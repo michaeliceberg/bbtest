@@ -9,11 +9,12 @@
 // Всё идёт строго по очереди: текст печатается → пауза → маркер → следующая строка → кнопка.
 
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { Check } from 'lucide-react'
 import { animate, motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion'
 import { PlainMath } from '@/components/geometry/plain-math'
 import 'katex/dist/katex.min.css'
 import { ChoiceGame, Note, type Scene } from '@/components/geometry/scene-engine'
-import { walkthroughButtonClass, walkthroughButtonStyle } from '@/components/geometry/WalkthroughLog'
+import { CORRECT_COLOR, walkthroughButtonClass, walkthroughButtonStyle } from '@/components/geometry/WalkthroughLog'
 import { Typewriter } from '@/components/geometry/Typewriter'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
@@ -85,7 +86,7 @@ const DEFAULT_LINES: [Seg[], Seg[]] = [
     [{ t: 'Она ' }, { t: 'спускается вниз налево', c: KEY }],
 ]
 
-const LESS_LINE: Seg[] = [{ t: 'А сама степень станет ' }, { t: 'на 1 меньше', c: WARN }]
+const LESS_LINE: Seg[] = [{ t: 'И ' }, { t: 'степень уменьшаем на 1', c: WARN }]
 
 export const DropDemo = ({ c, n, label, label2 = 'Степень на 1 меньше', lines = DEFAULT_LINES, intro, onDone }: DropProps) => {
     const hasC = c !== 1
@@ -100,8 +101,9 @@ export const DropDemo = ({ c, n, label, label2 = 'Степень на 1 мень
     const [phase, setPhase] = useState<Phase>('idle')
     const [caption, setCaption] = useState('')
     // ip: -1 пауза, 0 печатается первая строка, 1 маркер, 2 печатается вторая строка и рисуется стрелка,
-    // 3 печатается строка про «на 1 меньше» (если n > 0), 4 кнопка (при n = 0 кнопка на 3)
-    const lastIp = n > 0 ? 4 : 3
+    // 3 кнопка
+    const lastIp = 3
+    const [btn2, setBtn2] = useState(false)  // вторая кнопка появляется после печати строки «уменьшаем на 1»
     const [ip, setIp] = useState(intro ? -1 : 9)
     const timers = useRef<ReturnType<typeof setTimeout>[]>([])
     useEffect(() => {
@@ -150,11 +152,11 @@ export const DropDemo = ({ c, n, label, label2 = 'Степень на 1 мень
     }
     // Второй этап: к бледной старой степени приписываем «−1», вместе они превращаются в новую степень
     const go2 = () => {
-        if (phase !== 'wait') return
+        if (phase !== 'wait' || !btn2) return
         playJustClick()
         let t = 0
-        at(t, 'minus', 'Старая степень — на 1 меньше')
-        t += 1500; at(t, 'newexp', `${n} − 1 = ${newExp}`)
+        at(t, 'minus', '')
+        t += 1900; at(t, 'newexp', `${n} − 1 = ${newExp}`)
         if (newExp <= 1) { t += 1500; at(t, 'simp', newExp === 1 ? 't¹ — это просто t' : 't⁰ = 1, поэтому t исчезает') }
         t += 1100; at(t, 'done')
         later(t + 600, onDone)
@@ -166,7 +168,7 @@ export const DropDemo = ({ c, n, label, label2 = 'Степень на 1 мень
     const flying = phase === 'fly'
     const mark = intro ? ip >= 1 : true
     // Что осталось от t и степени в ответе
-    const iMinus = ORDER.indexOf('minus'), iNew = ORDER.indexOf('newexp'), iSimp = ORDER.indexOf('simp')
+    const iWait = ORDER.indexOf('wait'), iMinus = ORDER.indexOf('minus'), iNew = ORDER.indexOf('newexp'), iSimp = ORDER.indexOf('simp')
     const showT = n === 0 ? idx < 5 : !(idx >= iSimp && newExp === 0)
     const showExp = n === 0 ? idx < 5 : !(idx >= iSimp && newExp <= 1)
     // степень спустилась (копия улетела) — наверху она остаётся бледной, пока её не уменьшат
@@ -207,38 +209,54 @@ export const DropDemo = ({ c, n, label, label2 = 'Степень на 1 мень
                             {idx >= iNew ? (
                                 <motion.span key="ne" className="inline-block" initial={{ scale: 3 }} animate={{ scale: 1 }} transition={POP}>{newExp}</motion.span>
                             ) : idx === iMinus ? (
-                                <>
+                                // бледная старая степень и «−1» обведены вместе — смотреть сюда, потом они сольются в новую степень
+                                <motion.span className="inline-flex items-center rounded-[6px] px-[3px]" style={{ boxShadow: `0 0 0 2px ${GGEGE_PALETTE.orange.button}` }}
+                                    initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={POP}>
                                     <span style={{ opacity: 0.35 }}>{n}</span>
-                                    <motion.span className="ml-[2px] inline-block rounded-[4px] px-[3px]" style={{ backgroundColor: WARN }} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={POP}>−1</motion.span>
-                                </>
+                                    <motion.span className="ml-[2px] inline-block rounded-[4px] px-[3px]" style={{ backgroundColor: WARN }} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...POP, delay: 0.25 }}>−1</motion.span>
+                                </motion.span>
                             ) : n}
                         </Sup>
                     )}
                 </span>
                 {flying && <FlyingNum from={from} x={x} y={y} scale={sc} text={String(n)} />}
             </div>
-            {intro && ip >= 0 && (
-                <MarkSay key="l1" segs={lines[0]} onDone={() => { setTimeout(() => setIp(1), 600); setTimeout(() => setIp(2), 1700) }} />
-            )}
-            {intro && ip >= 2 && (
-                <MarkSay key="l2" segs={lines[1]} onDone={() => setTimeout(() => setIp(3), 1000)} />
-            )}
-            {intro && ip >= 3 && n > 0 && (
-                <MarkSay key="l3" segs={LESS_LINE} onDone={() => setTimeout(() => setIp(4), 600)} />
-            )}
+            {/* после нажатия кнопки прошлые строки бледнеют */}
+            <div className="flex w-full flex-col gap-4 transition-[opacity,filter] duration-500" style={phase !== 'idle' ? { opacity: 0.3, filter: 'grayscale(1)' } : undefined}>
+                {intro && ip >= 0 && (
+                    <MarkSay key="l1" segs={lines[0]} onDone={() => { setTimeout(() => setIp(1), 600); setTimeout(() => setIp(2), 1700) }} />
+                )}
+                {intro && ip >= 2 && (
+                    <MarkSay key="l2" segs={lines[1]} onDone={() => setTimeout(() => setIp(3), 1000)} />
+                )}
+            </div>
             {phase === 'idle' && ip >= lastIp && (
                 <div className="w-full flex">
                     <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={go}>{label}</button>
                 </div>
             )}
-            {phase === 'wait' && (
-                <div className="w-full flex">
-                    <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={go2}>{label2}</button>
-                </div>
-            )}
             {phase !== 'idle' && (
                 <div className="min-h-[30px] w-full text-center text-lg font-black text-[#F2F7FB]">
-                    {caption && <motion.div key={caption} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>{caption}</motion.div>}
+                    {caption && (
+                        <motion.div key={caption} className="flex items-center justify-center gap-2" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+                            {phase === 'wait' && (
+                                <motion.span className="inline-flex" initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={POP} style={{ color: CORRECT_COLOR }}>
+                                    <Check size={26} strokeWidth={4} />
+                                </motion.span>
+                            )}
+                            {caption}
+                        </motion.div>
+                    )}
+                </div>
+            )}
+            {(phase === 'wait' || idx > iWait) && (
+                <div className="w-full transition-opacity duration-500" style={idx > iWait ? { opacity: 0.3 } : undefined}>
+                    <MarkSay key="l3" segs={LESS_LINE} onDone={() => setBtn2(true)} />
+                </div>
+            )}
+            {phase === 'wait' && btn2 && (
+                <div className="w-full flex">
+                    <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={go2}>{label2}</button>
                 </div>
             )}
         </div>
@@ -458,7 +476,7 @@ const scenes: Scene[] = [
             { t: 'say', text: 'А считается легко' },
             { t: 'pause', ms: 500 },
             drop(1, 4, 'Спустить степень', true),
-            { t: 'ack', label: 'Понял, степень спускается' },
+            { t: 'ack', label: 'Понял, вниз и на 1 меньше' },
             { t: 'say', text: 'Ещё раз, теперь сам' },
             drop(1, 5, 'Спустить степень'),
             { t: 'remember', title: 'ЗАПОМНИ', lines: ["$(t^n)' = n \\cdot t^{n-1}$", 'Степень спускается вниз налево', 'А сама степень уменьшается на 1'] },
