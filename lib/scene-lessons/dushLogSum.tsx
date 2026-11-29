@@ -123,7 +123,9 @@ export const DUSH_LOG_SUM: SceneLesson = {
                 { t: 'fig', node: <Fig tex={`8 = \\textcolor{${A}}{2 \\cdot 2 \\cdot 2}`} /> },
                 { t: 'pause', ms: 700 },
                 { t: 'say', text: '4 — это две двойки' },
-                { t: 'fig', node: <Fig tex={`4 = \\textcolor{${B}}{2 \\cdot 2}`} /> },
+                {
+                    t: 'fig', node: <div className="w-full flex flex-col"><Fig tex={`8 = \\textcolor{${A}}{2 \\cdot 2 \\cdot 2}`} /><Fig tex={`4 = \\textcolor{${B}}{2 \\cdot 2}`} /></div>,
+                },
                 { t: 'pause', ms: 700 },
                 { t: 'custom', label: 'Склеим двойки', render: (done) => <MergeDemo done={done} /> },
                 { t: 'calc', tex: '8 \\cdot 4 = 2^3 \\cdot 2^2 = 2^5' },
