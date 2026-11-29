@@ -14,6 +14,7 @@ import {
     AdminSceneMap, MAP_INTRO_COLOR, MAP_PRACTICE_COLOR, type AdminMapEntry, FieryFeedbackBanner } from '@/components/geometry/WalkthroughLog'
 import { SceneRunner, SLOT_COL, shuffleOptions, fillAnswer } from '@/components/geometry/scene-engine'
 import { findSceneLesson } from '@/lib/scene-lessons'
+import { reportAchievement } from '@/lib/achievementsClient'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { Typewriter } from '@/components/geometry/Typewriter'
@@ -114,7 +115,7 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
     }
     const nextTrial = () => {
         if (advancing) return
-        if (trialIndex + 1 >= TRIALS.length) { onComplete(!hadMistake); onAnswer(hadMistake ? 'wrong' : 'right'); return }
+        if (trialIndex + 1 >= TRIALS.length) { if (lesson.dush) reportAchievement('dushnila'); onComplete(!hadMistake); onAnswer(hadMistake ? 'wrong' : 'right'); return }
         setAdvancing(true)
         setTimeout(() => {
             setAdvancing(false)

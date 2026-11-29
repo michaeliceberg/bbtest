@@ -48,6 +48,7 @@ const RAW_ACHIEVEMENTS: AchievementDef[] = [
 	{ key: 'all_physics', group: 'progress', emoji: '🪐', title: 'Властелин вселенной (локально)', desc: 'Прошёл весь тренажёр по физике' },
 	{ key: 'all_achievements', group: 'progress', emoji: '👑', title: 'Настоящий король', desc: 'Получил все остальные ачивки' },
 	{ key: 'boss_first', group: 'progress', emoji: '👹', title: 'Босс повержен (почти)', desc: 'Прошёл босс-экзамен' },
+	{ key: 'dushnila', group: 'progress', emoji: '🪟', title: 'Задушил', desc: 'Прошёл урок «Душная теория» и узнал, почему всё так работает' },
 	{ key: 'step_clean', group: 'progress', emoji: '🧠', title: 'Прочитал, понял, победил', desc: 'Прошёл разбор «Урок» без единой ошибки' },
 
 	// Точность
@@ -162,6 +163,7 @@ export const REWARDS: Record<string, AchievementReward> = {
 	all_achievements: { kind: 'pizza', amount: 2 },
 	boss_first: { kind: 'gems', amount: 10 },
 	step_clean: { kind: 'gems', amount: 5 },
+	dushnila: { kind: 'gems', amount: 5 },
 	lesson_clean: { kind: 'coins', amount: 50 },
 	clean_5: { kind: 'gems', amount: 8 },
 	combo_8: { kind: 'gems', amount: 5 },
@@ -238,5 +240,5 @@ export type AchievementDTO = { key: string; title: string; desc: string; emoji: 
 export const toDTO = (a: AchievementDef): AchievementDTO => ({ key: a.key, title: a.title, desc: a.desc, emoji: a.emoji, iconSrc: a.iconSrc, group: a.group });
 
 // События, о которых может сообщить браузер (остальные ачивки выдаются только сервером).
-export const CLIENT_EVENT_KEYS = ['first_mistake', 'mistakes_3', 'combo_8', 'review_ok', 'review_first', 'reference_open', 'fridge_sg', 'schrodinger', 'mouse_spy'] as const;
+export const CLIENT_EVENT_KEYS = ['first_mistake', 'mistakes_3', 'combo_8', 'review_ok', 'review_first', 'reference_open', 'fridge_sg', 'schrodinger', 'mouse_spy', 'dushnila'] as const;
 export type ClientEventKey = (typeof CLIENT_EVENT_KEYS)[number];

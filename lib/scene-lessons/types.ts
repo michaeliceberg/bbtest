@@ -9,5 +9,6 @@ export type SceneLesson = {
     scenes: Scene[]
     trials: SceneTrial[]
     last: string            // подпись кнопки после последнего задания
+    dush?: boolean          // «Душная теория»: за прохождение выдаётся ачивка «Задушил»
     plainMath?: boolean     // простые формулы шрифтом урока, без KaTeX и без плашек «🎮 …»
 }
