@@ -149,7 +149,7 @@ const poly = (keys: string[]) => keys.map((k) => { const p = P(V[k]); return `${
 const polyPts = (keys: PtKey[]) => keys.map((k) => { const p = P(PT[k]); return `${p.x.toFixed(1)},${p.y.toFixed(1)}` }).join(' ')
 
 // slow — линию «проводят» медленно, чтобы было видно, как она рисуется
-type Seg = { id: string; a: PtKey; b: PtKey; color: string; dash?: string; instant?: boolean; opacity?: number; slow?: boolean }
+type Seg = { id: string; a: PtKey; b: PtKey; color: string; dash?: string; instant?: boolean; opacity?: number; slow?: boolean; thin?: boolean }
 type FaceHL = { face: Face; color: string; label?: string }
 
 const CubeSvg = ({ drawIn = false, faces = [], points = [], segs = [], selected = null, glowPts = [], fill = false, fillPts = ['M', 'N', 'L', 'K'], onFace, onPoint, children, dimExcept = null, bounceFaces = false, popKey = {}, wide = false, labels = {} }: {
@@ -219,13 +219,13 @@ const CubeSvg = ({ drawIn = false, faces = [], points = [], segs = [], selected 
                     const A = P(PT[s.a]), B = P(PT[s.b])
                     return (
                         <motion.g key={s.id} initial={false} animate={{ opacity: s.opacity ?? 1 }} transition={{ duration: 0.4 }}>
-                            {!s.dash && (
+                            {!s.dash && !s.thin && (
                                 <motion.line x1={A.x} y1={A.y} stroke={s.color} strokeOpacity={0.3} strokeWidth={13} strokeLinecap="round"
                                     initial={s.instant ? { x2: B.x, y2: B.y } : { x2: A.x, y2: A.y }} animate={{ x2: B.x, y2: B.y }}
                                     transition={{ duration: s.slow ? 1.5 : 0.6, ease: 'easeInOut' }} />
                             )}
                             {/* «прорисовываем» концом линии от A к B (а не pathLength — тот стирает пунктир) */}
-                            <motion.line x1={A.x} y1={A.y} stroke={s.color} strokeWidth={5} strokeLinecap="round" strokeDasharray={s.dash}
+                            <motion.line x1={A.x} y1={A.y} stroke={s.color} strokeWidth={s.thin ? 2 : 5} strokeLinecap="round" strokeDasharray={s.dash}
                                 initial={s.instant ? { x2: B.x, y2: B.y } : { x2: A.x, y2: A.y }} animate={{ x2: B.x, y2: B.y }}
                                 transition={{ duration: s.slow ? 1.5 : 0.6, ease: 'easeInOut' }} />
                         </motion.g>
@@ -568,12 +568,12 @@ const RuleIcon = ({ n }: { n: number }) => {
             )}
             {n === 3 && (
                 <>
-                    {/* линия между точками продлевается пунктиром до прямой ребра — там новая точка */}
+                    {/* линия между точками продлевается тонкой линией до прямой ребра — там новая точка */}
                     <line x1={46} y1={1} x2={46} y2={39} stroke={EDGE} strokeWidth={2} strokeLinecap="round" opacity={0.7} />
                     <line x1={8} y1={33} x2={24} y2={21} stroke={SECT_COLOR} strokeWidth={3} strokeLinecap="round" />
                     <circle cx={8} cy={33} r={4} fill={SECT_COLOR} stroke="#F2F7FB" strokeWidth={1.5} />
                     <circle cx={24} cy={21} r={4} fill={SECT_COLOR} stroke="#F2F7FB" strokeWidth={1.5} />
-                    <motion.line x1={24} y1={21} stroke={SECT_COLOR} strokeWidth={2.5} strokeDasharray="4 3" strokeLinecap="round"
+                    <motion.line x1={24} y1={21} stroke={SECT_COLOR} strokeWidth={2} strokeLinecap="round"
                         initial={{ x2: 24, y2: 21, opacity: 0 }} animate={{ x2: [24, 24, 46, 46, 46], y2: [21, 21, 4.5, 4.5, 4.5], opacity: [0, 1, 1, 1, 0] }}
                         transition={loop([0, 0.12, 0.55, 0.9, 1])} />
                     <Dot cx={46} cy={4.5} scale={[0, 0, 1.5, 1, 0]} times={[0, 0.55, 0.65, 0.9, 1]} />
@@ -1215,10 +1215,10 @@ const C2Rule3Scene = ({ onSettled, onMistake }: SceneProps) => {
                 {phase >= 1 && (
                     <>
                         {/* продолжение линии на потолке — от E к G */}
-                        <motion.line x1={E.x} y1={E.y} stroke={SECT_COLOR} strokeWidth={3} strokeDasharray="7 6" strokeLinecap="round"
+                        <motion.line x1={E.x} y1={E.y} stroke={SECT_COLOR} strokeWidth={2} strokeLinecap="round"
                             initial={{ x2: E.x, y2: E.y }} animate={{ x2: G.x, y2: G.y }} transition={{ duration: 1.4, ease: 'easeInOut' }} />
                         {/* продолжение переднего ребра потолка — от левого переднего угла к G */}
-                        <motion.line x1={A1.x} y1={A1.y} stroke={EDGE} strokeWidth={2.5} strokeDasharray="5 6" strokeLinecap="round"
+                        <motion.line x1={A1.x} y1={A1.y} stroke={EDGE} strokeWidth={2} strokeLinecap="round"
                             initial={{ x2: A1.x, y2: A1.y }} animate={{ x2: G.x, y2: G.y }} transition={{ duration: 1.4, ease: 'easeInOut' }} />
                     </>
                 )}
@@ -1275,11 +1275,11 @@ const C2FinishScene = ({ onSettled, onMistake }: SceneProps) => {
         if (step === 0) {
             // часть G–Q — вне куба (вспомогательная, пунктир), Q–H — уже сечение; рисуем от точки, выбранной первой
             if (a === 'G') {
-                setSegs((s) => [...s, { id: 'GQ', a: 'G', b: 'Q', color: SECT_COLOR, dash: '7 6', slow: true, opacity: 0.6 }])
+                setSegs((s) => [...s, { id: 'GQ', a: 'G', b: 'Q', color: SECT_COLOR, thin: true, slow: true, opacity: 0.85 }])
                 setTimeout(() => { setPoints((p) => [...p, 'Q']); setSegs((s) => [...s, { id: 'QH', a: 'Q', b: 'H', color: SECT_COLOR, slow: true }]) }, 1500)
             } else {
                 setSegs((s) => [...s, { id: 'QH', a: 'H', b: 'Q', color: SECT_COLOR, slow: true }])
-                setTimeout(() => { setPoints((p) => [...p, 'Q']); setSegs((s) => [...s, { id: 'GQ', a: 'Q', b: 'G', color: SECT_COLOR, dash: '7 6', slow: true, opacity: 0.6 }]) }, 1500)
+                setTimeout(() => { setPoints((p) => [...p, 'Q']); setSegs((s) => [...s, { id: 'GQ', a: 'Q', b: 'G', color: SECT_COLOR, thin: true, slow: true, opacity: 0.85 }]) }, 1500)
             }
             setTimeout(() => { setMsg({ ok: true, text: 'Линия вошла в куб — тут новая точка сечения 📍', meme: true }); setStep(1); setTyped(false); setBusy(false) }, 3200)
         } else if (step === 1) {
@@ -1543,12 +1543,12 @@ const SandboxScene = ({ onSettled, onMistake, start, title, text, init, rules }:
             const AP: V3 = [A[0], A[1], 0], BP: V3 = [B[0], B[1], 0]
             const far = dist3(A, X) > dist3(B, X) ? A : B, farP: V3 = [far[0], far[1], 0]
             setBusy(true)
-            setAux((x) => [...x, { id: nid(), a: far, b: X, color: AUX_COLOR, width: 3, dash: '7 6' }])
+            setAux((x) => [...x, { id: nid(), a: far, b: X, color: AUX_COLOR, width: 2.5 }])
             setTimeout(() => {
                 setAux((x) => [...x, { id: nid(), a: A, b: AP, color: '#F2F7FB', width: 2, dash: '4 5' }, { id: nid(), a: B, b: BP, color: '#F2F7FB', width: 2, dash: '4 5' }])
                 setDeco((d) => [...d, AP, BP])
             }, 1000)
-            setTimeout(() => setAux((x) => [...x, { id: nid(), a: farP, b: X, color: PROJ_COLOR, width: 3, dash: '7 6' }]), 2000)
+            setTimeout(() => setAux((x) => [...x, { id: nid(), a: farP, b: X, color: PROJ_COLOR, width: 2.5 }]), 2000)
             setTimeout(() => {
                 setPts((cur) => addPoints([X], cur)); setBusy(false)
                 setMsg({ ok: true, text: 'Правило 4: линия и её проекция встретились — новая точка на полу', meme: true })
@@ -1661,7 +1661,7 @@ const SandboxScene = ({ onSettled, onMistake, start, title, text, init, rules }:
                     })}
                     {aux.map((x) => {
                         const L = lineOf(x.a, x.b)
-                        return <motion.line key={x.id} x1={L.x1} y1={L.y1} stroke={x.color ?? SECT_COLOR} strokeWidth={x.width ?? 2.5} strokeDasharray={x.dash ?? '6 5'} strokeLinecap="round" opacity={x.color ? 0.95 : 0.7}
+                        return <motion.line key={x.id} x1={L.x1} y1={L.y1} stroke={x.color ?? SECT_COLOR} strokeWidth={x.width ?? 2.5} strokeDasharray={x.dash} strokeLinecap="round" opacity={x.color ? 0.95 : 0.7}
                             initial={{ x2: L.x1, y2: L.y1 }} animate={{ x2: L.x2, y2: L.y2 }} transition={{ duration: 0.9, ease: 'easeInOut' }} />
                     })}
                     {/* проекции точек на пол (правило 4) — синие полые кружки */}
@@ -1919,23 +1919,23 @@ const R4ProjScene = ({ onSettled, onMistake, g = R4_GEO }: SceneProps & { g?: R4
     if (phase >= 4) pts.push({ id: 'X', v: g.X, label: 'X' })
     if (phase >= 6) g.ends.forEach((v, k) => pts.push({ id: `n${k}`, v }))
     const lines: R4Line[] = []
-    if (phase >= 1 && pair) lines.push({ id: 'aux', a: pair[0], b: pair[1], color: AUX_COLOR, dash: '7 6', width: 3, slow: true })
+    if (phase >= 1 && pair) lines.push({ id: 'aux', a: pair[0], b: pair[1], color: AUX_COLOR, width: 2.5, slow: true })
     if (phase >= 2) {
         lines.push({ id: 'dropC', a: g.b, b: g.bP, color: '#F2F7FB', dash: '4 5', width: 2, opacity: 0.8 })
         lines.push({ id: 'dropE', a: g.a, b: g.aP, color: '#F2F7FB', dash: '4 5', width: 2, opacity: 0.8 })
     }
-    if (phase >= 3) lines.push({ id: 'proj', a: g.bP, b: g.aP, color: PROJ_COLOR, dash: '7 6', width: 3, slow: true })
+    if (phase >= 3) lines.push({ id: 'proj', a: g.bP, b: g.aP, color: PROJ_COLOR, width: 2.5, slow: true })
     if (phase >= 4) {
-        lines.push({ id: 'extAux', a: g.a, b: g.X, color: AUX_COLOR, dash: '7 6', width: 3, slow: true })
-        lines.push({ id: 'extProj', a: g.aP, b: g.X, color: PROJ_COLOR, dash: '7 6', width: 3, slow: true })
+        lines.push({ id: 'extAux', a: g.a, b: g.X, color: AUX_COLOR, width: 2.5, slow: true })
+        lines.push({ id: 'extProj', a: g.aP, b: g.X, color: PROJ_COLOR, width: 2.5, slow: true })
     }
     if (phase >= 6) {
         const near = dist3(g.chord[0], floorFirst) <= dist3(g.chord[1], floorFirst)
         const [c0, c1] = near ? g.chord : [g.chord[1], g.chord[0]]
         const segDashP = ceil ? undefined : '9 7' // потолок виден — сплошная, пол не виден — пунктир
-        if (same(floorFirst, g.X)) lines.push({ id: 'xFloor', a: g.X, b: g.N1, color: SECT_COLOR, dash: '6 5', width: 2.5, opacity: 0.7 })
+        if (same(floorFirst, g.X)) lines.push({ id: 'xFloor', a: g.X, b: g.N1, color: SECT_COLOR, width: 2.5, opacity: 0.7 })
         lines.push({ id: 'floorSeg', a: c0, b: c1, color: SECT_COLOR, dash: segDashP, slow: true })
-        if (!same(floorFirst, g.X)) lines.push({ id: 'xFloor', a: g.N1, b: g.X, color: SECT_COLOR, dash: '6 5', width: 2.5, opacity: 0.7 })
+        if (!same(floorFirst, g.X)) lines.push({ id: 'xFloor', a: g.N1, b: g.X, color: SECT_COLOR, width: 2.5, opacity: 0.7 })
     }
     const prompt = phase === 0 ? `Выбери две точки, которые НЕ ${W.on}`
         : phase === 1 ? 'Проведём через них вспомогательную линию — она идёт сквозь куб'
@@ -2118,7 +2118,7 @@ const PyrSvg = ({ solid: s, drawIn = false, faces = [], points = [], segs = [], 
                 })}
                 {aux.map((x) => {
                     const L = pyrLine(x.a, x.b)
-                    return <motion.line key={x.id} x1={L.x1} y1={L.y1} stroke={x.color ?? SECT_COLOR} strokeWidth={x.width ?? 2.5} strokeDasharray="6 5" strokeLinecap="round" opacity={0.75}
+                    return <motion.line key={x.id} x1={L.x1} y1={L.y1} stroke={x.color ?? SECT_COLOR} strokeWidth={x.width ?? 2} strokeLinecap="round" opacity={0.8}
                         initial={x.instant ? { x2: L.x2, y2: L.y2 } : { x2: L.x1, y2: L.y1 }} animate={{ x2: L.x2, y2: L.y2 }} transition={{ duration: 0.9, ease: 'easeInOut' }} />
                 })}
                 {segs.map((x) => {
@@ -2428,7 +2428,7 @@ const PyrSandboxScene = ({ onSettled, onMistake, solid: s, start, title, text }:
                     {/* сечение готово — камера вернулась к пирамиде, вспомогательные продления и точки вне неё убираем */}
                     {!done && aux.map((x) => {
                         const L = pyrLine(x.a, x.b)
-                        return <motion.line key={x.id} x1={L.x1} y1={L.y1} stroke={x.color ?? SECT_COLOR} strokeWidth={2.5} strokeDasharray="6 5" strokeLinecap="round" opacity={0.75}
+                        return <motion.line key={x.id} x1={L.x1} y1={L.y1} stroke={x.color ?? SECT_COLOR} strokeWidth={2} strokeLinecap="round" opacity={0.8}
                             initial={{ x2: L.x1, y2: L.y1 }} animate={{ x2: L.x2, y2: L.y2 }} transition={{ duration: 0.9, ease: 'easeInOut' }} />
                     })}
                     {segs.map((x) => {
