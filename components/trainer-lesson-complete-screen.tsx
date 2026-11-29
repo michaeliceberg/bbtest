@@ -16,7 +16,7 @@
 
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Zap, Target, Timer, ArrowRight } from 'lucide-react'
+import { Zap, Target, Timer, ArrowRight, Wind } from 'lucide-react'
 import { declensionRu } from '@/usefulFunctions'
 import { playSound, WIN_SOUND } from '@/lib/sound'
 import { RollingNumber } from '@/components/rolling-number'
@@ -39,6 +39,8 @@ type Props = {
     // Вторая дополнительная кнопка рядом с secondary (в один ряд).
     tertiaryLabel?: string
     onTertiary?: () => void
+    // карточка-приглашение в необязательный урок «Душная теория» (lib/dushLessons.ts)
+    onDush?: () => void
     // курсы с «Сетом»: вместо заголовка «Вы запустили серию» — сколько блюд осталось до сундука (actions/plan-lesson-case.ts)
     setHint?: { title: string; text: string; chest: string; chestLabel?: string } | null
     // Стиль: игровой (по умолчанию) или тёплый «cozy» — плоские блоки с
@@ -109,7 +111,7 @@ const StatCard = ({
 )
 
 export const TrainerLessonCompleteScreen = ({
-    lottieData, streak, xp, elapsedSeconds, primaryLabel, onPrimary, secondaryLabel, onSecondary, tertiaryLabel, onTertiary, setHint, theme = 'metal',
+    lottieData, streak, xp, elapsedSeconds, primaryLabel, onPrimary, secondaryLabel, onSecondary, tertiaryLabel, onTertiary, onDush, setHint, theme = 'metal',
 }: Props) => {
     const cozy = theme === 'cozy'
     const streakWord = declensionRu(streak, 'верный ответ', 'верных ответа', 'верных ответов')
@@ -225,6 +227,16 @@ export const TrainerLessonCompleteScreen = ({
                 className="relative z-10 px-4 pb-4 pt-2 shrink-0 flex flex-col gap-3"
                 style={{ pointerEvents: buttonsShown ? 'auto' : 'none' }}
             >
+                {onDush && (
+                    <button type="button" onClick={onDush}
+                        className="w-full flex items-center gap-3 rounded-2xl border-2 border-b-4 active:border-b-0 border-[#5A4A86] bg-[#2A2342] px-4 py-3 text-left transition-colors hover:border-[#7A66B8]">
+                        <Wind className="h-7 w-7 shrink-0 text-[#C385F7]" />
+                        <span className="flex flex-col">
+                            <span className="text-base font-black text-[#F2F7FB]">Хочешь понять, почему так работает?</span>
+                            <span className="text-sm font-bold text-[#C9B8F0]">Необязательный урок для душнил</span>
+                        </span>
+                    </button>
+                )}
                 {cozy ? (
                     <motion.button
                         onClick={onPrimary}

@@ -50,6 +50,7 @@ import { useStreakCelebrationStore } from "@/store/use-streak-celebration-store"
 import { useLevelUpStore } from "@/store/use-level-up-store"
 import { xpForAmount } from "@/lib/xp"
 import { TrainerLessonCompleteScreen } from "@/components/trainer-lesson-complete-screen"
+import { DUSH_FOR_LESSON } from "@/lib/dushLessons"
 import { ReferralGiftScreen } from "@/components/referral-screens"
 import { HangarUnveilReadyScreen, type UnveilTask } from "@/components/hangar-unveil-ready-screen"
 import { GuestRewardScreen } from "@/components/guest-reward-screen"
@@ -1016,6 +1017,23 @@ export default function TQuiz({
     })
   }, [updateQuestProgress, router, t_lessonId, nextTLessonHref, backTask])
 
+  // «Душная теория»: с экрана итогов — в необязательный урок «почему так работает» (lib/dushLessons.ts).
+  // Те же действия, что и у «Следующий урок»: засчитать квест дня и отметить урок пройденным для карты.
+  const dushLessonId = DUSH_FOR_LESSON[Number(t_lessonId)]
+  const handleDush = useCallback(() => {
+    if (!dushLessonId) return
+    updateQuestProgress()
+    try {
+      sessionStorage.setItem('justCompletedTLesson', String(t_lessonId))
+    } catch {
+      // см. комментарий в handleFinishLesson выше
+    }
+    router.refresh()
+    requestAnimationFrame(() => {
+      router.push(`/t-lesson/${dushLessonId}`)
+    })
+  }, [updateQuestProgress, router, t_lessonId, dushLessonId])
+
   const handleMoveNext = useCallback(async () => {
     if (!moveId) return
     updateQuestProgress()
@@ -1212,6 +1230,7 @@ export default function TQuiz({
             // где уже кнопки «Следующий урок»/«Завершить».
             primaryLabel="Дальше"
             onPrimary={continueAfterSummary}
+            onDush={dushLessonId ? handleDush : undefined}
             // Одна кнопка: сообщение с позывным и ссылкой ggege.ru/i/КОД.
             // Картинку мессенджер подтягивает сам из превью ссылки
             // (app/i/[code]/opengraph) — так текст и картинка приходят

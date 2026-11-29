@@ -31,6 +31,7 @@ export default function TestCompletePage() {
                 elapsedSeconds={134}
                 primaryLabel="Показать ещё раз"
                 onPrimary={() => setKey((k) => k + 1)}
+                onDush={() => {}}
                 secondaryLabel={chain ? 'Обычный вариант' : 'Вариант «сет»'}
                 onSecondary={() => {
                     setChain((c) => !c)
