@@ -27,6 +27,7 @@ const INK = '#F2F7FB'
 const KEY = hexToRgba(GGEGE_PALETTE.blue.button, 0.3)       // маркер на степени
 const WARN = hexToRgba(GGEGE_PALETTE.orange.button, 0.35)   // маркер на «−1»
 const SPRING = { type: 'spring' as const, stiffness: 320, damping: 14 }
+const SLOW = { type: 'spring' as const, stiffness: 90, damping: 12 }
 const POP = { type: 'spring' as const, stiffness: 320, damping: 11 }
 
 // Печатная строка с маркером на ключевых словах (как в логарифмах): печатаем, после печати подсвечиваем
@@ -63,9 +64,9 @@ const Arrow = () => (
         viewBox="-4 -2.6 6 5" fill="none" stroke={GGEGE_PALETTE.blue.button} strokeWidth={0.26} strokeLinecap="round" strokeLinejoin="round"
         initial={{ opacity: 1 }} exit={{ opacity: 0 }}>
         <motion.path d={`M ${ARC.s[0]} ${ARC.s[1]} C ${ARC.c1[0]} ${ARC.c1[1]}, ${ARC.c2[0]} ${ARC.c2[1]}, ${ARC.e[0]} ${ARC.e[1]}`}
-            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: 'easeInOut' }} />
+            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.8, ease: 'easeInOut' }} />
         <motion.path d={arcHead} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} style={{ transformOrigin: `${ARC.e[0]}px ${ARC.e[1]}px` }}
-            transition={{ delay: 1.05, duration: 0.25 }} />
+            transition={{ delay: 1.7, duration: 0.4 }} />
     </motion.svg>
 )
 
@@ -125,7 +126,7 @@ export const DropDemo = ({ c, n, label, label2 = 'Степень на 1 мень
         playJustClick()
         let t = 0
         at(t, 'copy')
-        t += 1000
+        t += 1600
         later(t, () => {
             const s = src.current, e = dst.current, r = row.current
             if (!s || !e || !r) return
@@ -133,17 +134,17 @@ export const DropDemo = ({ c, n, label, label2 = 'Степень на 1 мень
             d.current = { x: er.left + er.width / 2 - (sr.left + sr.width / 2), y: er.top + er.height / 2 - (sr.top + sr.height / 2) }
             setFrom({ left: sr.left + sr.width / 2 - rr.left, top: sr.top + sr.height / 2 - rr.top })
             setPhase('fly')
-            animate(p, 1, { duration: 1.1, ease: 'easeInOut' })
+            animate(p, 1, { duration: 1.9, ease: 'easeInOut' })
         })
-        t += 1200
+        t += 2000
         at(t, 'land', hasC ? 'Умножаем её на число впереди' : '')
         if (hasC) {
-            t += 1300; at(t, 'dot', 'Умножаем её на число впереди')
-            t += 1200; at(t, 'prod', `${n} · ${c} = ${prod}`)
+            t += 2000; at(t, 'dot', 'Умножаем её на число впереди')
+            t += 1900; at(t, 'prod', `${n} · ${c} = ${prod}`)
         }
         if (n > 0) {
             // первый этап закончен: степень спустилась. Второй — по кнопке
-            t += 1300; at(t, 'wait', hasC ? `${n} · ${c} = ${prod}` : 'Степень спустилась вниз налево')
+            t += 2000; at(t, 'wait', hasC ? `${n} · ${c} = ${prod}` : 'Степень спустилась вниз налево')
         } else {
             t += 1400; at(t, 'simp', 'Ноль на что ни умножай, будет ноль')
             t += 1100; at(t, 'done')
@@ -156,10 +157,10 @@ export const DropDemo = ({ c, n, label, label2 = 'Степень на 1 мень
         playJustClick()
         let t = 0
         at(t, 'minus', '')
-        t += 1900; at(t, 'newexp', `${n} − 1 = ${newExp}`)
-        if (newExp <= 1) { t += 1500; at(t, 'simp', newExp === 1 ? 't¹ — это просто t' : 't⁰ = 1, поэтому t исчезает') }
-        t += 1100; at(t, 'done')
-        later(t + 600, onDone)
+        t += 4200; at(t, 'newexp', `${n} − 1 = ${newExp}`)
+        if (newExp <= 1) { t += 2600; at(t, 'simp', newExp === 1 ? 't¹ — это просто t' : 't⁰ = 1, поэтому t исчезает') }
+        t += 1800; at(t, 'done')
+        later(t + 800, onDone)
     }
 
     const idx = ORDER.indexOf(phase)
@@ -207,13 +208,13 @@ export const DropDemo = ({ c, n, label, label2 = 'Степень на 1 мень
                     {showExp && (
                         <Sup innerRef={src} style={{ opacity: idx === iMinus ? 1 : expOpacity }}>
                             {idx >= iNew ? (
-                                <motion.span key="ne" className="inline-block" initial={{ scale: 3 }} animate={{ scale: 1 }} transition={POP}>{newExp}</motion.span>
+                                <motion.span key="ne" className="inline-block" initial={{ scale: 3 }} animate={{ scale: 1 }} transition={SLOW}>{newExp}</motion.span>
                             ) : idx === iMinus ? (
                                 // бледная старая степень и «−1» обведены вместе — смотреть сюда, потом они сольются в новую степень
                                 <motion.span className="inline-flex items-center rounded-[6px] px-[3px]" style={{ boxShadow: `0 0 0 2px ${GGEGE_PALETTE.orange.button}` }}
-                                    initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={POP}>
+                                    initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={SLOW}>
                                     <span style={{ opacity: 0.35 }}>{n}</span>
-                                    <motion.span className="ml-[2px] inline-block rounded-[4px] px-[3px]" style={{ backgroundColor: WARN }} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...POP, delay: 0.25 }}>−1</motion.span>
+                                    <motion.span className="ml-[2px] inline-block rounded-[4px] px-[3px]" style={{ backgroundColor: WARN }} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...SLOW, delay: 1.4 }}>−1</motion.span>
                                 </motion.span>
                             ) : n}
                         </Sup>
@@ -227,7 +228,7 @@ export const DropDemo = ({ c, n, label, label2 = 'Степень на 1 мень
                     <MarkSay key="l1" segs={lines[0]} onDone={() => { setTimeout(() => setIp(1), 600); setTimeout(() => setIp(2), 1700) }} />
                 )}
                 {intro && ip >= 2 && (
-                    <MarkSay key="l2" segs={lines[1]} onDone={() => setTimeout(() => setIp(3), 1000)} />
+                    <MarkSay key="l2" segs={lines[1]} onDone={() => setTimeout(() => setIp(3), 1800)} />
                 )}
             </div>
             {phase === 'idle' && ip >= lastIp && (
@@ -344,8 +345,8 @@ const parseTerm = (o: string): Term => {
 }
 type PolyStep = { term: Term; options: string[]; correct: string; hint: string; result: Term | null }
 // Тайминги: ответ спускается под скобку → пауза → скобка едет к следующему слагаемому
-const DROP_S = 0.9
-const BRACE_MOVE_MS = 2000
+const DROP_S = 1.5
+const BRACE_MOVE_MS = 3200
 export const PolyDerivative = ({ steps, onDone, finish }: { steps: PolyStep[]; onDone: () => void; finish: string }) => {
     const [i, setI] = useState(0)          // где сейчас скобка
     const [shown, setShown] = useState(0)  // сколько ответов уже записано
@@ -394,7 +395,7 @@ export const PolyDerivative = ({ steps, onDone, finish }: { steps: PolyStep[]; o
                                 <span className="h-8 w-full">
                                     {k === i && !finished && (
                                         <motion.svg layoutId="poly-brace" className="h-8 w-full overflow-visible" viewBox="0 0 100 30" preserveAspectRatio="none"
-                                            transition={{ layout: { duration: 0.8, ease: [0.4, 0, 0.2, 1] } }}>
+                                            transition={{ layout: { duration: 1.3, ease: [0.4, 0, 0.2, 1] } }}>
                                             <path d="M 2 2 Q 2 12 14 12 L 40 12 Q 50 12 50 26 Q 50 12 60 12 L 86 12 Q 98 12 98 2" fill="none" stroke="#7dd3fc" strokeWidth={3} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
                                         </motion.svg>
                                     )}
