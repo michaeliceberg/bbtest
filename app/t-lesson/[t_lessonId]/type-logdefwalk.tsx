@@ -47,6 +47,7 @@ import {
     ACTIVE_COLOR, WRONG_COLOR, CORRECT_COLOR, ATTENTION_COLOR,
     walkthroughButtonClass, walkthroughButtonStyle, LocalAnswerConfetti,
     BlinkingExclaim, SceneWrapper, useSceneFocus, useReplayNonces, BackButton, ReplayButton,
+    AdminSceneMap, MAP_INTRO_COLOR, MAP_PRACTICE_COLOR, type AdminMapEntry,
     isFieryMilestoneTrial, FieryMiguel,
     useWalkthroughCombo,
     RememberPlate, FieryFeedbackBanner } from '@/components/geometry/WalkthroughLog'
@@ -574,11 +575,12 @@ const ForbidScene = ({ intro, rows, onSettled }: {
     )
 }
 
-export const TypeLogDefWalk = ({ onAnswer, onComplete }: Props) => {
+export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & { isAdmin?: boolean }) => {
     const [phase, setPhase] = useState<'intro' | 'existence'>('intro')
     const [hadMistake, setHadMistake] = useState(false)
 
     const [step, setStep] = useState(0)
+    const [startStep, setStartStep] = useState(0) // админская карта: с какого шага показывать сцены
     const [stepReady, setStepReady] = useState(false)
     const [advancing, setAdvancing] = useState(false)
 
@@ -752,10 +754,34 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete }: Props) => {
         }
     }
 
+    // Админская карта этапов: быстрый переход к любой сцене или заданию (без прохождения урока целиком)
+    const SCENE_MAP_LABELS = ['Определение: 2³ = 8', 'Квиз 1', 'Квиз 2', 'Квиз 3', 'Квиз 4', 'ВНИМАНИЕ: минусы нельзя', 'ВНИМАНИЕ: основание 1']
+    const jumpTo = (key: string) => {
+        if (advancing) return
+        bumpNonce(key)
+        setQuizWrongTried([]); setQuizWrongFlash(null)
+        if (key.startsWith('exist-')) {
+            const idx = Number(key.slice(6))
+            setPhase('existence'); setExistIndex(idx); setExistChecked(false)
+            setExistAnswers((prev) => prev.map((v, k) => (k >= idx ? null : v)))
+            setStartStep(TOTAL_INTRO_STEPS); setStep(TOTAL_INTRO_STEPS - 1)
+        } else {
+            const idx = Number(key.slice(5))
+            setPhase('intro'); setStartStep(idx); setStep(idx); setStepReady(false)
+            if (idx <= 4) setQuizAnswers((prev) => prev.map((v, k) => (k >= idx ? null : v)))
+        }
+    }
+    const mapEntries: AdminMapEntry[] = [
+        ...SCENE_MAP_LABELS.map((label, i) => ({ dotKey: `s${i}`, label, jumpKey: `step-${i}`, isActive: phase === 'intro' && step === i, color: MAP_INTRO_COLOR })),
+        ...EXIST_ITEMS.map((_, i) => ({ dotKey: `e${i}`, label: `Бывает ли такой логарифм? ${i + 1}`, jumpKey: `exist-${i}`, isActive: phase === 'existence' && existIndex === i, color: MAP_PRACTICE_COLOR })),
+    ]
+
     return (
         <div className="w-full max-w-2xl mx-auto flex flex-col items-center gap-4">
+            {isAdmin && <AdminSceneMap enabled entries={mapEntries} onJump={jumpTo} disabled={advancing} />}
             <div className="w-full flex flex-col gap-4">
                 {/* Шаг 0 — определение через 2³=8 → log₂8=3. */}
+                {startStep === 0 && (
                 <SceneWrapper key="step-0" innerRef={sceneRef('step-0')} active={isSceneActive('step-0')}>
                     <Fragment key={`step-0-${nonceFor('step-0')}`}>
                         <DiagramBlock>
@@ -793,11 +819,12 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete }: Props) => {
                         )}
                     </Fragment>
                 </SceneWrapper>
+                )}
 
                 {/* Шаги 1-4 — практика: чему равен log_a x? */}
                 {LOG_QUIZZES.map((def, idx) => {
                     const i = idx + 1
-                    if (step < i) return null
+                    if (step < i || i < startStep) return null
                     const answer = quizAnswers[i]
                     return (
                         <SceneWrapper key={`step-${i}`} innerRef={sceneRef(`step-${i}`)} active={isSceneActive(`step-${i}`)}>
@@ -856,7 +883,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete }: Props) => {
                 })}
 
                 {/* Шаг 5 — ВНИМАНИЕ: отрицательные числа. */}
-                {step >= 5 && (
+                {step >= 5 && startStep <= 5 && (
                     <SceneWrapper key="step-5" innerRef={sceneRef('step-5')} active={isSceneActive('step-5')}>
                         <Fragment key={`step-5-${nonceFor('step-5')}`}>
                             <ForbidScene
@@ -873,7 +900,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete }: Props) => {
                 )}
 
                 {/* Шаг 6 — ВНИМАНИЕ: основание не может быть 1. */}
-                {step >= 6 && (
+                {step >= 6 && startStep <= 6 && (
                     <SceneWrapper key="step-6" innerRef={sceneRef('step-6')} active={isSceneActive('step-6')}>
                         <Fragment key={`step-6-${nonceFor('step-6')}`}>
                             <ForbidScene

@@ -375,49 +375,49 @@ export default function TrainerQuestion({
         // Тот же принцип, что и у SINWALK (см. комментарий выше) — только
         // разбор правила сложения логарифмов вместо синуса угла. См.
         // type-logwalk.tsx.
-        return <TypeLogWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} />
+        return <TypeLogWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} isAdmin={isAdmin} />
 
       case "LOGDEFWALK":
         // Тот же принцип, что и у SINWALK/LOGWALK — разбор "что такое
         // логарифм" (определение + ОДЗ + мини-викторина "бывает ли такой
         // логарифм?"). См. type-logdefwalk.tsx.
-        return <TypeLogDefWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} />
+        return <TypeLogDefWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} isAdmin={isAdmin} />
 
       case "LOGSUBWALK":
         // Тот же принцип, что и у LOGWALK (см. комментарий выше) — только
         // разбор правила вычитания логарифмов (аргументы делятся). См.
         // type-logsubwalk.tsx.
-        return <TypeLogSubWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} />
+        return <TypeLogSubWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} isAdmin={isAdmin} />
 
       case "LOGPOWWALK":
         // Тот же принцип, что и у LOGWALK/LOGSUBWALK — разбор правила
         // "степень в основании и аргументе" (log_{a^n} b^m = (m/n)·log_a b).
         // См. type-logpowwalk.tsx.
-        return <TypeLogPowWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} />
+        return <TypeLogPowWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} isAdmin={isAdmin} />
 
       case "LOGSWAPWALK":
         // Тот же принцип, что и у LOGWALK/LOGSUBWALK/LOGPOWWALK — разбор
         // тождества "логарифм в степени" (a^{log_b c} = c^{log_b a}). См.
         // type-logswapwalk.tsx.
-        return <TypeLogSwapWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} />
+        return <TypeLogSwapWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} isAdmin={isAdmin} />
 
       case "LOGDIVWALK":
         // Тот же принцип, что и у LOGSUBWALK/LOGSWAPWALK — разбор правила
         // деления логарифмов с одинаковым основанием (log_a x / log_a y =
         // log_y x). См. type-logdivwalk.tsx.
-        return <TypeLogDivWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} />
+        return <TypeLogDivWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} isAdmin={isAdmin} />
 
       case "LOGCOMBOWALK":
         // Тот же принцип, что и у LOGDIVWALK/LOGSWAPWALK — разбор
         // "цепного правила" логарифмов (log_a b · log_b c = log_a c). См.
         // type-logcombowalk.tsx.
-        return <TypeLogComboWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} />
+        return <TypeLogComboWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} isAdmin={isAdmin} />
 
       case "LOGFLIPWALK":
         // Тот же принцип, что и у LOGCOMBOWALK/LOGDIVWALK — разбор
         // "перевёртыша" логарифма (log_a(b) = 1/log_b(a)). См.
         // type-logflipwalk.tsx.
-        return <TypeLogFlipWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} />
+        return <TypeLogFlipWalk question={question} onAnswer={onAnswer} onComplete={handleMultistepComplete} isAdmin={isAdmin} />
 
       case "FARADAYWALK":
         // Интерактивная песочница "магнит + кольцо" — закон Фарадея. См. type-faradaywalk.tsx.

@@ -71,4 +71,4 @@ const CFG: ChainWalkConfig = {
     },
 }
 
-export const TypeLogFlipWalk = ({ onAnswer, onComplete }: Props) => <LogChainWalk cfg={CFG} onAnswer={onAnswer} onComplete={onComplete} />
+export const TypeLogFlipWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & { isAdmin?: boolean }) => <LogChainWalk cfg={CFG} onAnswer={onAnswer} onComplete={onComplete} isAdmin={isAdmin} />

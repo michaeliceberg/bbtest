@@ -21,6 +21,7 @@ import {
     ACTIVE_COLOR, CORRECT_COLOR,
     walkthroughButtonClass, walkthroughButtonStyle, LocalAnswerConfetti,
     SceneWrapper, useSceneFocus, useReplayNonces, BackButton, ReplayButton,
+    AdminSceneMap, MAP_INTRO_COLOR, MAP_PRACTICE_COLOR, type AdminMapEntry,
     isFieryMilestoneTrial, FieryFeedbackBanner,
     useWalkthroughCombo,
 } from '@/components/geometry/WalkthroughLog'
@@ -396,7 +397,7 @@ const SwapAnswer = ({ t, filled, done }: { t: SwapTrial; filled: number; done: b
     )
 }
 
-export const TypeLogSwapWalk = ({ onAnswer, onComplete }: Props) => {
+export const TypeLogSwapWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & { isAdmin?: boolean }) => {
     const [phase, setPhase] = useState<'intro' | 'practice'>('intro')
     const [hadMistake, setHadMistake] = useState(false)
 
@@ -541,8 +542,28 @@ export const TypeLogSwapWalk = ({ onAnswer, onComplete }: Props) => {
         }
     }
 
+    // Админская карта этапов: быстрый переход к любой сцене или заданию (без прохождения урока целиком)
+    const SCENE_MAP_LABELS = ['Пример 1: выделяем', 'Пример 1: меняем местами', 'Пример 2: выделяем', 'Пример 2: меняем местами']
+    const jumpTo = (key: string) => {
+        if (advancing) return
+        setChecked(false); setStage(0); setWrongTried([]); setWrongFlash(null)
+        if (key.startsWith('trial-')) {
+            bumpNonce(key)
+            setPhase('practice'); setStep(INTRO_STEPS - 1); setTrialIndex(Number(key.slice(6)))
+        } else {
+            const idx = Number(key.slice(5))
+            bumpNonce(idx >= 2 ? 'step-2' : 'step-0')
+            setPhase('intro'); setStep(idx); setStepReady(false)
+        }
+    }
+    const mapEntries: AdminMapEntry[] = [
+        ...SCENE_MAP_LABELS.map((label, i) => ({ dotKey: `s${i}`, label, jumpKey: `step-${i}`, isActive: phase === 'intro' && step === i, color: MAP_INTRO_COLOR })),
+        ...trials.map((_, i) => ({ dotKey: `t${i}`, label: `Задание ${i + 1}`, jumpKey: `trial-${i}`, isActive: phase === 'practice' && trialIndex === i, color: MAP_PRACTICE_COLOR })),
+    ]
+
     return (
         <div className="w-full max-w-2xl mx-auto flex flex-col items-center gap-4">
+            {isAdmin && <AdminSceneMap enabled entries={mapEntries} onJump={jumpTo} disabled={advancing} />}
             <div className="w-full flex flex-col gap-4">
                 {/* Пример 1: шаги 0 (выделение, стрелка) и 1 (обмен). */}
                 <SceneWrapper key="step-0" innerRef={sceneRef('step-0')} active={isSceneActive('step-0')}>

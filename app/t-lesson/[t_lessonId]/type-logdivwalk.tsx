@@ -73,4 +73,4 @@ const CFG: ChainWalkConfig = {
     },
 }
 
-export const TypeLogDivWalk = ({ onAnswer, onComplete }: Props) => <LogChainWalk cfg={CFG} onAnswer={onAnswer} onComplete={onComplete} />
+export const TypeLogDivWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & { isAdmin?: boolean }) => <LogChainWalk cfg={CFG} onAnswer={onAnswer} onComplete={onComplete} isAdmin={isAdmin} />

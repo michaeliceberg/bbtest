@@ -21,6 +21,7 @@ import {
     ACTIVE_COLOR, CORRECT_COLOR,
     walkthroughButtonClass, walkthroughButtonStyle, LocalAnswerConfetti,
     SceneWrapper, useSceneFocus, useReplayNonces, BackButton, ReplayButton,
+    AdminSceneMap, MAP_INTRO_COLOR, MAP_PRACTICE_COLOR, type AdminMapEntry,
     isFieryMilestoneTrial, FieryFeedbackBanner,
     useWalkthroughCombo,
 } from '@/components/geometry/WalkthroughLog'
@@ -387,7 +388,7 @@ const PowAnswer = ({ t, filled, done }: { t: PowTrial; filled: number; done: boo
     )
 }
 
-export const TypeLogPowWalk = ({ onAnswer, onComplete }: Props) => {
+export const TypeLogPowWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & { isAdmin?: boolean }) => {
     const [phase, setPhase] = useState<'intro' | 'practice'>('intro')
     const [hadMistake, setHadMistake] = useState(false)
 
@@ -533,8 +534,28 @@ export const TypeLogPowWalk = ({ onAnswer, onComplete }: Props) => {
         }
     }
 
+    // Админская карта этапов: быстрый переход к любой сцене или заданию (без прохождения урока целиком)
+    const SCENE_MAP_LABELS = ['Степень под логарифмом', 'Выносим степень']
+    const jumpTo = (key: string) => {
+        if (advancing) return
+        setChecked(false); setStage(0); setWrongTried([]); setWrongFlash(null)
+        if (key.startsWith('trial-')) {
+            bumpNonce(key)
+            setPhase('practice'); setStep(INTRO_STEPS - 1); setTrialIndex(Number(key.slice(6)))
+        } else {
+            const idx = Number(key.slice(5))
+            bumpNonce('step-0')
+            setPhase('intro'); setStep(idx); setStepReady(false)
+        }
+    }
+    const mapEntries: AdminMapEntry[] = [
+        ...SCENE_MAP_LABELS.map((label, i) => ({ dotKey: `s${i}`, label, jumpKey: `step-${i}`, isActive: phase === 'intro' && step === i, color: MAP_INTRO_COLOR })),
+        ...trials.map((_, i) => ({ dotKey: `t${i}`, label: `Задание ${i + 1}`, jumpKey: `trial-${i}`, isActive: phase === 'practice' && trialIndex === i, color: MAP_PRACTICE_COLOR })),
+    ]
+
     return (
         <div className="w-full max-w-2xl mx-auto flex flex-col items-center gap-4">
+            {isAdmin && <AdminSceneMap enabled entries={mapEntries} onJump={jumpTo} disabled={advancing} />}
             <div className="w-full flex flex-col gap-4">
                 {/* Шаги 0-1 — одна сцена с растущей формулой (MergedPowScene). */}
                 <SceneWrapper key="step-0" innerRef={sceneRef('step-0')} active={isSceneActive('step-0')}>

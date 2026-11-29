@@ -21,6 +21,7 @@ import {
     CORRECT_COLOR,
     walkthroughButtonClass, walkthroughButtonStyle, LocalAnswerConfetti,
     SceneWrapper, useSceneFocus, useReplayNonces, BackButton, ReplayButton,
+    AdminSceneMap, MAP_INTRO_COLOR, MAP_PRACTICE_COLOR, type AdminMapEntry,
     isFieryMilestoneTrial, FieryFeedbackBanner,
     useWalkthroughCombo,
 } from '@/components/geometry/WalkthroughLog'
@@ -482,7 +483,7 @@ const DESSERT: ChoiceExtra = {
 
 const NUM_TRIALS = 4
 
-export const LogChainWalk = ({ cfg, onAnswer, onComplete }: { cfg: ChainWalkConfig; onAnswer: (a: string) => void; onComplete: (ok: boolean) => void }) => {
+export const LogChainWalk = ({ cfg, onAnswer, onComplete, isAdmin = false }: { cfg: ChainWalkConfig; onAnswer: (a: string) => void; onComplete: (ok: boolean) => void; isAdmin?: boolean }) => {
     const [phase, setPhase] = useState<'intro' | 'practice'>('intro')
     const [hadMistake, setHadMistake] = useState(false)
     const [step, setStep] = useState(0)
@@ -612,8 +613,30 @@ export const LogChainWalk = ({ cfg, onAnswer, onComplete }: { cfg: ChainWalkConf
         )
     )
 
+    // Админская карта этапов: быстрый переход к любой сцене или заданию (без прохождения урока целиком)
+    const jumpTo = (key: string) => {
+        if (advancing) return
+        resetTrial()
+        if (key.startsWith('trial-')) {
+            bumpNonce(key)
+            setPhase('practice'); setStep(totalSteps - 1); setTrialIndex(Number(key.slice(6)))
+        } else {
+            const n = Number(key.slice(5))
+            bumpNonce(`step-${n >= starts[1] ? 1 : 0}`)
+            setPhase('intro'); setStep(n); setStepReady(false)
+        }
+    }
+    const mapEntries: AdminMapEntry[] = [
+        ...Array.from({ length: totalSteps }, (_, n) => {
+            const ei = n >= starts[1] ? 1 : 0
+            return { dotKey: `s${n}`, label: `Пример ${ei + 1}: ${cfg.examples[ei].labels[n - starts[ei]] ?? `шаг ${n - starts[ei] + 1}`}`, jumpKey: `step-${n}`, isActive: phase === 'intro' && step === n, color: MAP_INTRO_COLOR }
+        }),
+        ...Array.from({ length: total }, (_, i) => ({ dotKey: `t${i}`, label: `Задание ${i + 1}`, jumpKey: `trial-${i}`, isActive: phase === 'practice' && trialIndex === i, color: MAP_PRACTICE_COLOR })),
+    ]
+
     return (
         <div className="w-full max-w-2xl mx-auto flex flex-col items-center gap-4">
+            {isAdmin && <AdminSceneMap enabled entries={mapEntries} onJump={jumpTo} disabled={advancing} />}
             <div className="w-full flex flex-col gap-4">
                 {[0, 1].map((i) => step >= starts[i] && (
                     <SceneWrapper key={`step-${i}`} innerRef={sceneRef(`step-${i}`)} active={isSceneActive(`step-${i}`)}>
