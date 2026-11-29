@@ -10,7 +10,6 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { animate, motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion'
-import { ArrowDown } from 'lucide-react'
 import { PlainMath } from '@/components/geometry/plain-math'
 import 'katex/dist/katex.min.css'
 import { ChoiceGame, Note, type Scene } from '@/components/geometry/scene-engine'
@@ -49,12 +48,24 @@ const Sup = ({ children, innerRef, style, className }: { children: React.ReactNo
     <span ref={innerRef} className={cn('ml-0.5 mt-[-0.05em] inline-block text-[0.55em] leading-none self-start', className)} style={style}>{children}</span>
 )
 
+// Изогнутая стрелка от степени: дуга вверх, налево и вниз — туда, куда степень спустится. Рисуется линией, потом наконечник.
+// Единицы viewBox = em шрифта степени; начало координат — левый верхний угол степени.
+const ARC = { s: [0.05, -0.2], c1: [-0.2, -1.5], c2: [-2.5, -1.3], e: [-2.25, 1.55] }
+const arcHead = (() => {
+    const dx = ARC.e[0] - ARC.c2[0], dy = ARC.e[1] - ARC.c2[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L
+    const w = (a: number) => { const c = Math.cos(a), sn = Math.sin(a); return [ARC.e[0] - 0.6 * (ux * c - uy * sn), ARC.e[1] - 0.6 * (ux * sn + uy * c)] }
+    const l = w(0.5), r = w(-0.5)
+    return `M ${l[0]} ${l[1]} L ${ARC.e[0]} ${ARC.e[1]} L ${r[0]} ${r[1]}`
+})()
 const Arrow = () => (
-    <motion.span className="absolute left-1/2 -top-[42px] -ml-[15px] block" style={{ color: GGEGE_PALETTE.blue.button }}
-        initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: [0, 9, 0] }}
-        transition={{ opacity: { duration: 0.3 }, y: { duration: 0.9, repeat: Infinity, ease: 'easeInOut' } }}>
-        <ArrowDown size={30} strokeWidth={3.5} />
-    </motion.span>
+    <motion.svg className="pointer-events-none absolute overflow-visible" style={{ left: '-4em', top: '-2.6em', width: '6em', height: '5em' }}
+        viewBox="-4 -2.6 6 5" fill="none" stroke={GGEGE_PALETTE.blue.button} strokeWidth={0.26} strokeLinecap="round" strokeLinejoin="round"
+        initial={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <motion.path d={`M ${ARC.s[0]} ${ARC.s[1]} C ${ARC.c1[0]} ${ARC.c1[1]}, ${ARC.c2[0]} ${ARC.c2[1]}, ${ARC.e[0]} ${ARC.e[1]}`}
+            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: 'easeInOut' }} />
+        <motion.path d={arcHead} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} style={{ transformOrigin: `${ARC.e[0]}px ${ARC.e[1]}px` }}
+            transition={{ delay: 1.05, duration: 0.25 }} />
+    </motion.svg>
 )
 
 // Летящая копия числа: поверх всего, двигается только transform
@@ -65,16 +76,18 @@ const FlyingNum = ({ from, x, y, scale, text }: { from: { left: number; top: num
 )
 
 // ===== (c·tⁿ)′: копия степени спускается вниз налево, умножается на число, сама степень −1 =====
-const ORDER = ['idle', 'copy', 'fly', 'land', 'dot', 'prod', 'minus', 'newexp', 'simp', 'done'] as const
+const ORDER = ['idle', 'copy', 'fly', 'land', 'dot', 'prod', 'wait', 'minus', 'newexp', 'simp', 'done'] as const
 type Phase = typeof ORDER[number]
-type DropProps = { c: number; n: number; label: string; lines?: [Seg[], Seg[]]; intro?: boolean; onDone: () => void }
+type DropProps = { c: number; n: number; label: string; label2?: string; lines?: [Seg[], Seg[]]; intro?: boolean; onDone: () => void }
 
 const DEFAULT_LINES: [Seg[], Seg[]] = [
     [{ t: 'Смотрим на ' }, { t: 'степень', c: KEY }],
     [{ t: 'Она ' }, { t: 'спускается вниз налево', c: KEY }],
 ]
 
-export const DropDemo = ({ c, n, label, lines = DEFAULT_LINES, intro, onDone }: DropProps) => {
+const LESS_LINE: Seg[] = [{ t: 'А сама степень станет ' }, { t: 'на 1 меньше', c: WARN }]
+
+export const DropDemo = ({ c, n, label, label2 = 'Степень на 1 меньше', lines = DEFAULT_LINES, intro, onDone }: DropProps) => {
     const hasC = c !== 1
     const prod = n * c
     const newExp = n - 1
@@ -86,8 +99,10 @@ export const DropDemo = ({ c, n, label, lines = DEFAULT_LINES, intro, onDone }: 
     const d = useRef({ x: 0, y: 0 })
     const [phase, setPhase] = useState<Phase>('idle')
     const [caption, setCaption] = useState('')
-    // ip: -1 пауза, 0 печатается первая строка, 1 маркер и стрелка, 2 печатается вторая строка, 3 кнопка
-    const [ip, setIp] = useState(intro ? -1 : 3)
+    // ip: -1 пауза, 0 печатается первая строка, 1 маркер, 2 печатается вторая строка и рисуется стрелка,
+    // 3 печатается строка про «на 1 меньше» (если n > 0), 4 кнопка (при n = 0 кнопка на 3)
+    const lastIp = n > 0 ? 4 : 3
+    const [ip, setIp] = useState(intro ? -1 : 9)
     const timers = useRef<ReturnType<typeof setTimeout>[]>([])
     useEffect(() => {
         const ts = timers.current
@@ -102,12 +117,12 @@ export const DropDemo = ({ c, n, label, lines = DEFAULT_LINES, intro, onDone }: 
     const y = useTransform(p, (v) => d.current.y * v - 56 * 4 * v * (1 - v))
     const sc = useTransform(p, (v) => 0.55 + 0.45 * v)
 
+    const at = (t: number, ph: Phase, cap = '') => { later(t, () => { setPhase(ph); setCaption(cap) }) }
     const go = () => {
-        if (phase !== 'idle' || ip < 3) return
+        if (phase !== 'idle' || ip < lastIp) return
         playJustClick()
         let t = 0
-        const at = (ph: Phase, cap = '') => { later(t, () => { setPhase(ph); setCaption(cap) }) }
-        at('copy')
+        at(t, 'copy')
         t += 1000
         later(t, () => {
             const s = src.current, e = dst.current, r = row.current
@@ -119,19 +134,29 @@ export const DropDemo = ({ c, n, label, lines = DEFAULT_LINES, intro, onDone }: 
             animate(p, 1, { duration: 1.1, ease: 'easeInOut' })
         })
         t += 1200
-        at('land', hasC ? 'Умножаем её на число впереди' : '')
+        at(t, 'land', hasC ? 'Умножаем её на число впереди' : '')
         if (hasC) {
-            t += 1300; at('dot', 'Умножаем её на число впереди')
-            t += 1200; at('prod', `${n} · ${c} = ${prod}`)
+            t += 1300; at(t, 'dot', 'Умножаем её на число впереди')
+            t += 1200; at(t, 'prod', `${n} · ${c} = ${prod}`)
         }
         if (n > 0) {
-            t += 1500; at('minus', 'А сама степень на один меньше')
-            t += 1400; at('newexp', `${n} − 1 = ${newExp}`)
-            if (newExp <= 1) { t += 1500; at('simp', newExp === 1 ? 't¹ — это просто t' : 't⁰ = 1, поэтому t исчезает') }
+            // первый этап закончен: степень спустилась. Второй — по кнопке
+            t += 1300; at(t, 'wait', hasC ? `${n} · ${c} = ${prod}` : 'Степень спустилась вниз налево')
         } else {
-            t += 1400; at('simp', 'Ноль на что ни умножай, будет ноль')
+            t += 1400; at(t, 'simp', 'Ноль на что ни умножай, будет ноль')
+            t += 1100; at(t, 'done')
+            later(t + 600, onDone)
         }
-        t += 1100; at('done')
+    }
+    // Второй этап: к бледной старой степени приписываем «−1», вместе они превращаются в новую степень
+    const go2 = () => {
+        if (phase !== 'wait') return
+        playJustClick()
+        let t = 0
+        at(t, 'minus', 'Старая степень — на 1 меньше')
+        t += 1500; at(t, 'newexp', `${n} − 1 = ${newExp}`)
+        if (newExp <= 1) { t += 1500; at(t, 'simp', newExp === 1 ? 't¹ — это просто t' : 't⁰ = 1, поэтому t исчезает') }
+        t += 1100; at(t, 'done')
         later(t + 600, onDone)
     }
 
@@ -141,9 +166,12 @@ export const DropDemo = ({ c, n, label, lines = DEFAULT_LINES, intro, onDone }: 
     const flying = phase === 'fly'
     const mark = intro ? ip >= 1 : true
     // Что осталось от t и степени в ответе
-    const showT = n === 0 ? idx < 5 : !(idx >= 8 && newExp === 0)
-    const showExp = n === 0 ? idx < 5 : !(idx >= 8 && newExp <= 1)
-    const expOpacity = ghost && idx < 6 ? 0.4 : 1
+    const iMinus = ORDER.indexOf('minus'), iNew = ORDER.indexOf('newexp'), iSimp = ORDER.indexOf('simp')
+    const showT = n === 0 ? idx < 5 : !(idx >= iSimp && newExp === 0)
+    const showExp = n === 0 ? idx < 5 : !(idx >= iSimp && newExp <= 1)
+    // степень спустилась (копия улетела) — наверху она остаётся бледной, пока её не уменьшат
+    const palePhase = idx >= 2 && idx < iNew
+    const expOpacity = palePhase ? 0.35 : ghost && idx < iNew ? 0.4 : 1
     return (
         <div className="w-full flex flex-col items-center gap-4">
             <div ref={row} className="relative flex items-center justify-center gap-2 font-black text-[#F2F7FB] text-[34px] md:text-5xl h-[170px] max-w-full">
@@ -153,7 +181,7 @@ export const DropDemo = ({ c, n, label, lines = DEFAULT_LINES, intro, onDone }: 
                     <span className="italic" style={{ opacity: n === 0 ? 0.4 : 1 }}>t</span>
                     <Sup className="relative rounded-[4px] px-[3px] transition-colors duration-500" style={{ backgroundColor: mark ? KEY : 'transparent', opacity: ghost ? 0.4 + (mark ? 0.6 : 0) : 1 }}>
                         {n}
-                        {mark && phase === 'idle' && ip >= 1 && <Arrow />}
+                        {mark && phase === 'idle' && ip >= 2 && <Arrow />}
                     </Sup>
                     <span>)′</span>
                 </span>
@@ -175,12 +203,12 @@ export const DropDemo = ({ c, n, label, lines = DEFAULT_LINES, intro, onDone }: 
                     )}
                     {showT && <motion.span className="italic inline-block" initial={false} animate={{ scale: shown ? 1 : 0.4, opacity: shown ? (n === 0 ? 0.4 : 1) : 0 }} transition={SPRING}>t</motion.span>}
                     {showExp && (
-                        <Sup innerRef={src} style={{ opacity: expOpacity }}>
-                            {idx >= 7 ? (
+                        <Sup innerRef={src} style={{ opacity: idx === iMinus ? 1 : expOpacity }}>
+                            {idx >= iNew ? (
                                 <motion.span key="ne" className="inline-block" initial={{ scale: 3 }} animate={{ scale: 1 }} transition={POP}>{newExp}</motion.span>
-                            ) : idx === 6 ? (
+                            ) : idx === iMinus ? (
                                 <>
-                                    {n}
+                                    <span style={{ opacity: 0.35 }}>{n}</span>
                                     <motion.span className="ml-[2px] inline-block rounded-[4px] px-[3px]" style={{ backgroundColor: WARN }} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={POP}>−1</motion.span>
                                 </>
                             ) : n}
@@ -193,11 +221,19 @@ export const DropDemo = ({ c, n, label, lines = DEFAULT_LINES, intro, onDone }: 
                 <MarkSay key="l1" segs={lines[0]} onDone={() => { setTimeout(() => setIp(1), 600); setTimeout(() => setIp(2), 1700) }} />
             )}
             {intro && ip >= 2 && (
-                <MarkSay key="l2" segs={lines[1]} onDone={() => setTimeout(() => setIp(3), 600)} />
+                <MarkSay key="l2" segs={lines[1]} onDone={() => setTimeout(() => setIp(3), 1000)} />
             )}
-            {phase === 'idle' && ip >= 3 && (
+            {intro && ip >= 3 && n > 0 && (
+                <MarkSay key="l3" segs={LESS_LINE} onDone={() => setTimeout(() => setIp(4), 600)} />
+            )}
+            {phase === 'idle' && ip >= lastIp && (
                 <div className="w-full flex">
                     <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={go}>{label}</button>
+                </div>
+            )}
+            {phase === 'wait' && (
+                <div className="w-full flex">
+                    <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={go2}>{label2}</button>
                 </div>
             )}
             {phase !== 'idle' && (
