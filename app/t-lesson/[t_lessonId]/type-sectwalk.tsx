@@ -2054,6 +2054,11 @@ type PyrFaceHL = { id: string; color: string; label?: string }
 const PYR_FACE_NAME: Record<string, string> = { base: 'основание', SAB: 'передняя грань', SBC: 'правая грань', SCA: 'задняя грань', SCD: 'задняя грань', SDA: 'левая грань' }
 const PYR_FACE_ON: Record<string, string> = { base: 'в основании', SAB: 'на передней грани', SBC: 'на правой грани', SCA: 'на задней грани', SCD: 'на задней грани', SDA: 'на левой грани' }
 const PYR_FACE_LABEL: Record<string, string> = { base: 'Основание', SAB: 'Передняя', SBC: 'Правая', SCA: 'Задняя', SCD: 'Задняя', SDA: 'Левая' }
+// У треугольной пирамиды (2026-11-29) грань SAB смотрит влево-вперёд, а не прямо на зрителя — зовём её «левой»
+const pyrFace = (m: Record<string, string>, s: PY.Solid, id: string) => {
+    if (s === PY.TRI && id === 'SAB') return m === PYR_FACE_NAME ? 'левая грань' : m === PYR_FACE_ON ? 'на левой грани' : 'Левая'
+    return m[id]
+}
 const PYR_ASPECT = 384 / 306
 // Рамка: пирамида + все точки с полем, соотношение сторон постоянное (высота блока не прыгает)
 const pyrViewFor = (s: PY.Solid, extra: PY.V3[] = []) => {
@@ -2164,7 +2169,7 @@ const PyrSvg = ({ solid: s, drawIn = false, faces = [], points = [], segs = [], 
 // --- Разбор на треугольной пирамиде: K на SA, L на SB, M на BC (подобрано pyr_search: X слева от основания) ---
 const PD = (() => {
     const s = PY.TRI
-    const K = PY.onEdge(s, 'S', 'A', 0.65), L = PY.onEdge(s, 'S', 'B', 0.3), M = PY.onEdge(s, 'B', 'C', 0.6)
+    const K = PY.onEdge(s, 'S', 'A', 0.6), L = PY.onEdge(s, 'S', 'B', 0.35), M = PY.onEdge(s, 'B', 'C', 0.65)
     const X = PY.meet(K, PY.sub(L, K), s.V.A, PY.sub(s.V.B, s.V.A))!
     const ch = PY.chordIn(s, 'base', X, PY.sub(M, X))!
     const N = PY.dist3(ch[0], X) < PY.dist3(ch[1], X) ? ch[0] : ch[1]
@@ -2198,7 +2203,7 @@ const PyrIntroScene = ({ onSettled }: SceneProps) => {
             <TypedBig text="Теперь — пирамиды 🔺" onDone={() => go(1)} />
             {phase >= 1 && (
                 <DiagramBlock onSettled={() => setTimeout(() => go(2), 1200)}>
-                    <PyrSvg solid={PY.TRI} drawIn view={pyrBaseView(PY.TRI)} faces={cur ? [{ id: cur, color: FACE_COLOR, label: PYR_FACE_LABEL[cur] }] : []} dimExcept={cur} />
+                    <PyrSvg solid={PY.TRI} drawIn view={pyrBaseView(PY.TRI)} faces={cur ? [{ id: cur, color: FACE_COLOR, label: pyrFace(PYR_FACE_LABEL, PY.TRI, cur) }] : []} dimExcept={cur} />
                 </DiagramBlock>
             )}
             {phase >= 2 && <TypedBig small text="У пирамиды есть основание и боковые грани. Задняя грань не видна — её рёбра пунктиром" onDone={() => go(3)} readMs={0} />}
@@ -2257,8 +2262,8 @@ const PyrRule3Scene = ({ onSettled }: SceneProps) => {
                 segs={[pyrInstant(PD_KL), pyrInstant(PD_LM)]}
                 aux={phase >= 3 ? [auxKX, auxAX] : []}
                 faces={phase >= 2 && phase < 5 ? [{ id: 'SAB', color: FACE_COLOR }] : []} />
-            {phase >= 2 && <TypedBig small text="Правило 3: на передней грани продлеваем линию и ребро основания — до пересечения" onDone={() => go(3)} readMs={200} />}
-            {phase >= 5 && <TypedBig small text="Точка X лежит и на передней грани, и в плоскости основания" meme="wow" onDone={() => go(6)} readMs={300} />}
+            {phase >= 2 && <TypedBig small text="Правило 3: на левой грани продлеваем линию и ребро основания — до пересечения" onDone={() => go(3)} readMs={200} />}
+            {phase >= 5 && <TypedBig small text="Точка X лежит и на левой грани, и в плоскости основания" meme="wow" onDone={() => go(6)} readMs={300} />}
         </>
     )
 }
@@ -2335,7 +2340,7 @@ const PyrSandboxScene = ({ onSettled, onMistake, solid: s, start, title, text }:
         setSegs(next); setBusy(true)
         setTimeout(() => {
             setPts((cur) => addPoints([c0, c1], cur)); setBusy(false)
-            setMsg({ ok: true, text: `Правило 1 сработало: линия ${PYR_FACE_ON[face]}`, meme: true })
+            setMsg({ ok: true, text: `Правило 1 сработало: линия ${pyrFace(PYR_FACE_ON, s, face)}`, meme: true })
             setTool(1)
             if (exp.faces.every((f) => next.some((x) => x.face === f))) {
                 setDone(true); setTool(null); setMsg({ ok: true, text: 'Сечение замкнулось! 🎉', meme: true })
@@ -2354,7 +2359,7 @@ const PyrSandboxScene = ({ onSettled, onMistake, solid: s, start, title, text }:
         const sg = segs.find((x) => x.id === selSeg)!
         resetSel()
         const fv = s.faces.find((f) => f.id === sg.face)!.v
-        if (!(fv.includes(a) && fv.includes(b))) return fail(`Ребро должно лежать на той же грани, что и линия (${PYR_FACE_ON[sg.face]})`)
+        if (!(fv.includes(a) && fv.includes(b))) return fail(`Ребро должно лежать на той же грани, что и линия (${pyrFace(PYR_FACE_ON, s, sg.face)})`)
         const X = PY.meet(sg.a, PY.sub(sg.b, sg.a), s.V[a], PY.sub(s.V[b], s.V[a]))
         if (!X) return fail('Линия и ребро параллельны — они не пересекутся')
         if (PY.inSolid(s, X)) return fail('Они уже пересекаются в точке сечения — продлевать не нужно')
@@ -2471,7 +2476,7 @@ const PYR_SANDBOXES: PyrSandboxCfg[] = [
     { solid: PY.TRI, title: 'Строй сам ⚡', text: 'Три точки на боковых рёбрах — построй сечение',
         start: [PY.onEdge(PY.TRI, 'S', 'A', 0.7), PY.onEdge(PY.TRI, 'S', 'B', 0.6), PY.onEdge(PY.TRI, 'S', 'C', 0.3)] },
     { solid: PY.TRI, title: 'Пирамида 2 🔥', text: 'Здесь понадобится и правило 3',
-        start: [PY.onEdge(PY.TRI, 'A', 'B', 0.3), PY.onEdge(PY.TRI, 'B', 'C', 0.5), PY.onEdge(PY.TRI, 'S', 'A', 0.4)] },
+        start: [PY.onEdge(PY.TRI, 'A', 'B', 0.35), PY.onEdge(PY.TRI, 'B', 'C', 0.5), PY.onEdge(PY.TRI, 'S', 'A', 0.4)] },
     { solid: PY.QUAD, title: 'Четырёхугольная ⚡', text: 'В основании — четырёхугольник. Построй сечение',
         start: [PY.onEdge(PY.QUAD, 'A', 'B', 0.3), PY.onEdge(PY.QUAD, 'B', 'C', 0.6), PY.onEdge(PY.QUAD, 'S', 'B', 0.3)] },
     { solid: PY.QUAD, title: 'Финал 💀', text: 'Четырёхугольная пирамида — с правилом 3',
