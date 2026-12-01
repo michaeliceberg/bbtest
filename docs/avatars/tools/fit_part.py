@@ -1,5 +1,5 @@
 # Вписывает деталь аватарки (картинка из Leonardo на пурпурном/розовом фоне: цвет берётся из углов, белая обводка и тень срезаются) в холст 512×512 по якорю слота.
-#   python3 docs/avatars/tools/fit_part.py hat docs/avatars/raw/hat/ushanka.png [rare|epic] [flip] [w=ширина] [h=макс.высота] [bc]
+#   python3 docs/avatars/tools/fit_part.py hat docs/avatars/raw/hat/ushanka.png [rare|epic] [flip] [w=ширина] [h=макс.высота] [bc] [y=уровень]
 # Результат: public/avatar-parts/<слот>/<имя>[.rare].webp. Откройте /test-avatar-parts и проверьте на глаз; якоря — ниже.
 import sys, os
 from PIL import Image, ImageDraw, ImageFilter
@@ -24,6 +24,7 @@ mode, ax, ay, w = SLOTS[slot]
 for a_ in sys.argv[3:]:
     if a_.startswith('w='): w = int(a_[2:])
     if a_.startswith('h='): MAXH_OVERRIDE = int(a_[2:])
+    if a_.startswith('y='): ay = int(a_[2:])   # свой уровень (низ детали для bc, верх для tc)
     if a_ == 'bc': mode, ay = 'bc', 172   # высокая шапка (колпак): низ (поля) на макушке, а не верх у макушки   # своя ширина детали на холсте, например w=270 для академической шапочки
 src = Image.open(path).convert('RGB')
 W, H = src.size
@@ -77,7 +78,7 @@ im = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LA
 x = int(ax - im.width / 2)
 y = int(ay - (im.height if mode == 'bc' else 0 if mode == 'tc' else im.height / 2))
 canvas = Image.new('RGBA', (512, 512), (0, 0, 0, 0)); canvas.alpha_composite(im, (x, y)) if x >= 0 and y >= 0 else canvas.paste(im, (x, y), im)
-name = os.path.splitext(os.path.basename(path))[0] + ('-flip' if flip else '') + (f'.{rarity}' if rarity else '')
+name = os.path.splitext(os.path.basename(path))[0] + (f'.{rarity}' if rarity else '')
 os.makedirs(f'public/avatar-parts/{slot}', exist_ok=True)
 canvas.save(f'public/avatar-parts/{slot}/{name}.webp', quality=92)
 print('saved', slot, name)

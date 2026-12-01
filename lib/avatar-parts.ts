@@ -5,7 +5,7 @@
 // SVG собирается на сервере из слоёв, вшитых как data-URI (в <img src=svg> внешние картинки не грузятся), и кэшируется навсегда.
 // Пока в папках нет ни одной детали кроме тела, возвращаем null — маршрут отдаёт старую Multiavatar-картинку.
 //
-// Имя файла — редкость детали: `hat-ushanka.rare.webp` (weight 0.25), `.epic.` (0.08), без метки — обычная (1).
+// Имя файла: `crown-1.epic.webp` — группа «crown», вариант 1, редкость epic (0.08; rare — 0.25, без метки — 1).
 // Папка слоя ↔ шанс, что слой вообще есть, и порядок отрисовки — в SLOTS.
 
 import fs from 'fs'
@@ -26,7 +26,8 @@ export const SLOTS: Slot[] = [
 const RARITY: Record<string, number> = { rare: 0.25, epic: 0.08 }
 const DIR = path.join(process.cwd(), 'public', 'avatar-parts')
 
-type Part = { file: string; weight: number }
+// Группа = варианты одной вещи: crown-1, crown-2, crown-3 → «crown». Сначала выбирается группа (с весом редкости), потом случайный вариант внутри.
+type Part = { files: string[]; weight: number }
 let listing: Record<string, Part[]> | null = null
 const list = (): Record<string, Part[]> => {
 	if (listing) return listing
@@ -34,7 +35,17 @@ const list = (): Record<string, Part[]> => {
 	for (const s of SLOTS) {
 		let files: string[] = []
 		try { files = fs.readdirSync(path.join(DIR, s.id)).filter((f) => /\.(webp|png)$/i.test(f)).sort() } catch { /* папки нет */ }
-		out[s.id] = files.map((f) => ({ file: f, weight: RARITY[f.split('.').slice(-2, -1)[0]] ?? 1 }))
+		const groups = new Map<string, Part>()
+		for (const f of files) {
+			const base = f.replace(/\.(webp|png)$/i, '')
+			const parts = base.split('.')
+			const rarity = parts.length > 1 ? parts[parts.length - 1] : ''
+			const group = parts[0].replace(/-\d+$/, '')
+			const g = groups.get(group)
+			if (g) g.files.push(f)
+			else groups.set(group, { files: [f], weight: RARITY[rarity] ?? 1 })
+		}
+		out[s.id] = Array.from(groups.values())
 	}
 	listing = out
 	return out
@@ -95,10 +106,10 @@ export const renderLayeredAvatar = (seed: string): string | null => {
 	let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${rays(c1, c2)}`
 	for (const s of SLOTS) {
 		const parts = l[s.id] ?? []
-		const roll = r(), pick = r() // оба броска делаем всегда, чтобы набор деталей не «плыл» при добавлении новых файлов в другие слоты
+		const roll = r(), pick = r(), variant = r() // броски делаем всегда, чтобы набор деталей не «плыл» при добавлении новых файлов в другие слоты
 		if (!parts.length || roll >= s.chance) continue
 		const p = pickWeighted(parts, pick)
-		svg += `<image href="${dataUri(s.id, p.file)}" width="512" height="512"/>`
+		svg += `<image href="${dataUri(s.id, p.files[Math.floor(variant * p.files.length)])}" width="512" height="512"/>`
 	}
 	return svg + '</svg>'
 }

@@ -5,12 +5,12 @@
 Негатив один на все — вставить в поле Negative Prompt один раз:
 
 ```
-sticker, die-cut, white border, white outline, white frame, border, frame, drop shadow, cast shadow, floor shadow, face, head, eyes, bird, duck, goose, character, person, mannequin, hands, body, text, letters, watermark, realistic, photo, 3d render, glossy vector icon
+sticker, die-cut, white border, white outline, white frame, border, frame, drop shadow, cast shadow, floor shadow, face, head, eyes, bird, duck, goose, character, person, mannequin, hands, body, beak, neck, skin, forehead, ears, text, letters, watermark, realistic, photo, 3d render, glossy vector icon
 ```
 
 Что генерировать и как называть файл: имя перед двоеточием — имя файла (`.epic` = редкая деталь). Готовую картинку класть в `docs/avatars/raw/<слот>/<имя>.png` (или присылать мне), дальше `python3 docs/avatars/tools/fit_part.py <слот> <файл> [epic]`.
 
-**Ракурс (важно):** голова гуся повёрнута влево, клюв смотрит влево. Поэтому шапки, причёски и очки рисуем в **3/4 слева** (как на головах, повёрнутых влево), а не анфас.
+**Ракурс (важно):** голова гуся повёрнута влево. Шапки рисуем в **3/4 слева**. Очки и причёски — **отдельным предметом**: никаких «как на голове/на лице» (от этих слов Leonardo рисует саму голову).
 
 Фон везде зелёный (#00FF00). Если на картинке нарисованы лицо, голова или птица, это брак: перегенерировать.
 
@@ -72,32 +72,32 @@ folded newspaper tricorn hat, three-quarter side view as if worn on a head turne
 
 **ginger-tuft**
 ```
-single ginger hair tuft swoosh, three-quarter side view as if growing on a head turned slightly to the left, hair only, no head, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+single ginger hair tuft swoosh, a detached hairpiece shape floating alone on the flat background like a wig on nothing, slightly angled front view, nothing else, no head, no face, no skin, no forehead, no bird, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **three-hairs**
 ```
-three thin sticking-up black hairs, three-quarter side view as if growing on a head turned slightly to the left, hair only, no head, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+three thin sticking-up black hairs, a detached hairpiece shape floating alone on the flat background like a wig on nothing, slightly angled front view, nothing else, no head, no face, no skin, no forehead, no bird, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **curls**
 ```
-bouncy brown spring curls, three-quarter side view as if growing on a head turned slightly to the left, hair only, no head, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+bouncy brown spring curls, a detached hairpiece shape floating alone on the flat background like a wig on nothing, slightly angled front view, nothing else, no head, no face, no skin, no forehead, no bird, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **mohawk**
 ```
-green punk mohawk, three-quarter side view as if growing on a head turned slightly to the left, hair only, no head, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+green punk mohawk, a detached hairpiece shape floating alone on the flat background like a wig on nothing, slightly angled front view, nothing else, no head, no face, no skin, no forehead, no bird, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **bun**
 ```
-small purple hair bun on top, three-quarter side view as if growing on a head turned slightly to the left, hair only, no head, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+small purple hair bun on top, a detached hairpiece shape floating alone on the flat background like a wig on nothing, slightly angled front view, nothing else, no head, no face, no skin, no forehead, no bird, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **slick**
 ```
-slicked-back blond hair quiff, three-quarter side view as if growing on a head turned slightly to the left, hair only, no head, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+slicked-back blond hair quiff, a detached hairpiece shape floating alone on the flat background like a wig on nothing, slightly angled front view, nothing else, no head, no face, no skin, no forehead, no bird, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 
@@ -105,32 +105,32 @@ slicked-back blond hair quiff, three-quarter side view as if growing on a head t
 
 **round-glasses**
 ```
-round thin black-frame glasses, three-quarter side view as if worn on a face turned slightly to the left, glasses only, no face, no ears, no temples, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+round thin black-frame glasses, product illustration of a pair of eyeglasses lying alone on the flat background, slightly angled front view, clear transparent lenses, nothing else, no face, no head, no bird, no eyes, no beak, no ears, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **aviators**
 ```
-golden aviator sunglasses, three-quarter side view as if worn on a face turned slightly to the left, glasses only, no face, no ears, no temples, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+golden aviator sunglasses, product illustration of a pair of eyeglasses lying alone on the flat background, slightly angled front view, clear transparent lenses, nothing else, no face, no head, no bird, no eyes, no beak, no ears, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **monocle**
 ```
-golden monocle with a thin chain, three-quarter side view as if worn on a face turned slightly to the left, glasses only, no face, no ears, no temples, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+golden monocle with a thin chain, product illustration of a pair of eyeglasses lying alone on the flat background, slightly angled front view, clear transparent lenses, nothing else, no face, no head, no bird, no eyes, no beak, no ears, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **glasses-3d**
 ```
-red and cyan 3D cinema glasses, three-quarter side view as if worn on a face turned slightly to the left, glasses only, no face, no ears, no temples, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+red and cyan 3D cinema glasses, product illustration of a pair of eyeglasses lying alone on the flat background, slightly angled front view, clear transparent lenses, nothing else, no face, no head, no bird, no eyes, no beak, no ears, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **welder**
 ```
-round welder goggles with orange lenses, three-quarter side view as if worn on a face turned slightly to the left, glasses only, no face, no ears, no temples, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+round welder goggles with orange lenses, product illustration of a pair of eyeglasses lying alone on the flat background, slightly angled front view, clear transparent lenses, nothing else, no face, no head, no bird, no eyes, no beak, no ears, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **sunglasses**
 ```
-black cool sunglasses, three-quarter side view as if worn on a face turned slightly to the left, glasses only, no face, no ears, no temples, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+black cool sunglasses, product illustration of a pair of eyeglasses lying alone on the flat background, slightly angled front view, clear transparent lenses, nothing else, no face, no head, no bird, no eyes, no beak, no ears, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 
