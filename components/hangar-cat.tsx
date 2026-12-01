@@ -313,13 +313,13 @@ function Fridge({ p, fixed, onClick, justFixed }: { p: Place; fixed: boolean; on
 /** Табличка с именем котика — стоит на крыше холодильника на двух ножках. Нет имени — «Назови котика ✏️». */
 function NameSign({ fr, name, onClick, rank = null, onRank }: { fr: Place; name: string | null; onClick?: () => void; rank?: number | null; onRank?: () => void }) {
     return (
-        <div className="absolute -translate-x-1/2 -translate-y-full" style={{ left: pct(Math.min(Math.max(fr.x - 6, 105), 919)), top: pct(fr.y - fr.h + 12), zIndex: zOf(fr) + 1 }}>
-            {/* место котика в рейтинге: кубок и номер кнопкой над табличкой, нажал — таблица рейтинга */}
+        <div className="absolute flex -translate-x-1/2 -translate-y-full items-start gap-[1cqw]" style={{ marginLeft: rank !== null && onRank ? '3.5cqw' : undefined, left: pct(Math.min(Math.max(fr.x - 6, 105), 919)), top: pct(fr.y - fr.h + 12), zIndex: zOf(fr) + 1 }}>
+            {/* место котика в рейтинге: маленькая кнопка слева от таблички, нажал — таблица рейтинга */}
             {rank !== null && onRank && (
                 <button type="button" onClick={onRank} aria-label={`Рейтинг котиков, место ${rank}`}
-                    className="mx-auto mb-[0.7cqw] flex cursor-pointer items-center gap-[0.5cqw] rounded-[1.2cqw] bg-[#F2A93B] px-[1.8cqw] py-[0.5cqw] font-black leading-none text-[#4A2A0A] active:translate-y-[0.7cqw] active:!shadow-none"
-                    style={{ fontSize: '2.4cqw', boxShadow: '0 0.7cqw 0 #8A5416' }}>
-                    <svg viewBox="0 0 24 24" className="h-[1.25em] w-[1.25em]" fill="#FFF3D0" stroke="#6B3F12" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+                    className="flex shrink-0 cursor-pointer items-center gap-[0.4cqw] rounded-[0.8cqw] border-[0.35cqw] border-[#5A3A22] px-[1cqw] py-[0.35cqw] font-black leading-none text-[#5A3A22] active:translate-y-[0.5cqw] active:!shadow-none"
+                    style={{ fontSize: '2.1cqw', background: 'linear-gradient(180deg,#FFF6E4,#EAD9B6)', boxShadow: '0 0.5cqw 0 #3B2412', rotate: '-2deg' }}>
+                    <svg viewBox="0 0 24 24" className="h-[1.2em] w-[1.2em]" fill="#E3B95A" stroke="#5A3A22" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
                         <path d="M7 3h10v6a5 5 0 0 1-10 0z" />
                         <path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" fill="none" />
                         <path d="M10.5 14h3v3h-3z" />
