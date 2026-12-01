@@ -130,6 +130,15 @@ const TokChip = ({ tok, tappable, dim, glow, selected, onTap }: { tok: Tok; tapp
     )
 }
 
+// Буква в тексте — тот же стикер (цвет + рамка), что и на доске
+const LetterTag = ({ v }: { v: string }) => {
+    const color = colorOf(v)
+    return (
+        <span className="inline-flex items-center justify-center min-w-[1.5em] px-1.5 mx-0.5 rounded-lg border-2 font-black align-baseline leading-[1.25]"
+            style={{ ...glassStickerStyle(color), borderColor: color, color }}>{v}</span>
+    )
+}
+
 const OneChip = ({ k }: { k: string }) => (
     <motion.span key={k} layout className="inline-flex items-center justify-center min-w-[42px] h-[46px] md:min-w-[50px] md:h-[54px] font-black text-3xl md:text-4xl"
         style={{ color: MUTED }}
@@ -372,9 +381,14 @@ const DiagonalScheme = () => (
     <svg viewBox="0 0 280 120" className="w-full max-w-[300px]" style={{ fontFamily: 'var(--font-nunito), sans-serif' }}>
         <defs>
             {[['dg-a', GGEGE_PALETTE.teal.button], ['dg-b', ACCENT]].map(([id, c]) => (
-                <marker key={id} id={id} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                    <path d="M0,0 L10,5 L0,10 z" fill={c} />
-                </marker>
+                <Fragment key={id}>
+                    <marker id={id} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M0,0 L10,5 L0,10 z" fill={c} />
+                    </marker>
+                    <marker id={`${id}-s`} viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M0,0 L10,5 L0,10 z" fill={c} />
+                    </marker>
+                </Fragment>
             ))}
         </defs>
         {[50, 230].map((x) => (
@@ -385,8 +399,8 @@ const DiagonalScheme = () => (
             </g>
         ))}
         <text x={140} y={67} textAnchor="middle" fontSize="28" fontWeight={900} fill={MUTED}>=</text>
-        <line x1={92} y1={30} x2={186} y2={84} stroke={GGEGE_PALETTE.teal.button} strokeWidth={4} strokeLinecap="round" markerEnd="url(#dg-a)" />
-        <line x1={92} y1={86} x2={186} y2={32} stroke={ACCENT} strokeWidth={4} strokeLinecap="round" markerEnd="url(#dg-b)" />
+        <line x1={92} y1={30} x2={186} y2={84} stroke={GGEGE_PALETTE.teal.button} strokeWidth={4} strokeLinecap="round" markerStart="url(#dg-a-s)" markerEnd="url(#dg-a)" />
+        <line x1={92} y1={86} x2={186} y2={32} stroke={ACCENT} strokeWidth={4} strokeLinecap="round" markerStart="url(#dg-b-s)" markerEnd="url(#dg-b)" />
     </svg>
 )
 
@@ -400,7 +414,7 @@ const RuleScene = ({ onSettled }: SceneProps) => {
                 <motion.div className="w-full" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                     <RememberPlate>
                         <div className="text-lg md:text-xl">Перекидываем через «=» — <span style={{ color: ACCENT }}>меняем этаж</span></div>
-                        <div className="text-sm md:text-base" style={{ color: MUTED }}>Это не обсуждается. Это заучивается 😤</div>
+                        <div className="text-sm md:text-base" style={{ color: MUTED }}>Выучи, как пароль от вайфая</div>
                         <div className="w-full flex justify-center pt-1"><DiagonalScheme /></div>
                     </RememberPlate>
                 </motion.div>
@@ -417,7 +431,7 @@ const PickHint = ({ sel, wrong }: { sel: string | null; wrong: string | null }) 
     if (sel) return (
         <motion.div className="w-full text-center text-sm md:text-base font-bold" style={{ color: ZONE_COLOR }}
             initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}>
-            Куда полетит <span className="font-black" style={{ color: colorOf(sel) }}>{sel}</span>?
+            Куда полетит <LetterTag v={sel} />?
         </motion.div>
     )
     return null
@@ -455,7 +469,7 @@ const Puzzle = ({ init, target, best, groupId, onSolved }: { init: string; targe
             </div>
             {!solved && moves > best && (
                 <div className="w-full text-center text-sm font-bold rounded-xl px-3 py-2" style={{ color: MUTED, backgroundColor: '#1C272C' }}>
-                    Подсказка: <span style={{ color: colorOf(target) }}>{target}</span> должна остаться одна — перекидывай её соседей на другую сторону.
+                    Подсказка: <LetterTag v={target} /> должна остаться одна — перекидывай её соседей на другую сторону.
                 </div>
             )}
         </div>
@@ -463,7 +477,7 @@ const Puzzle = ({ init, target, best, groupId, onSolved }: { init: string; targe
 }
 
 // ===== Мини-игра «кликни букву и выбери этаж»: общий движок для сцен 4–6. Минимум слов — больше кликов =====
-type ClickRound = { init: string; letter: string; after: string }
+type ClickRound = { init: string; letter: string; after: React.ReactNode }
 const ClickRoundsScene = ({ title, rounds, ask, onSettled }: { title: string; rounds: ClickRound[]; ask: (letter: string) => React.ReactNode; onSettled?: () => void }) => {
     const { phase, go } = usePhase()
     const [ri, setRi] = useState(0)
@@ -518,8 +532,8 @@ const ClickRoundsScene = ({ title, rounds, ask, onSettled }: { title: string; ro
 
 // Следим, чтобы в «Куда полетит?» этаж не пустел: «1» и «исчезла дробь» открываем ученику в следующих сценах
 const WHERE_ROUNDS: ClickRound[] = [
-    { init: 'a / b = c / d', letter: 'b', after: 'Была внизу — стала наверху.' },
-    { init: 'a / b = c / d', letter: 'c', after: 'Была наверху — стала внизу.' },
+    { init: 'a / b c = d / e', letter: 'b', after: 'Была внизу — стала наверху.' },
+    { init: 'a t / b = c d / e', letter: 'c', after: 'Была наверху — стала внизу.' },
     { init: 'a b = c', letter: 'a', after: 'Справа появился нижний этаж.' },
     { init: 'a t = b / c d', letter: 'c', after: 'Была внизу — стала наверху.' },
     { init: 'x y / z = w', letter: 'x', after: 'Была слева — теперь справа.' },
@@ -527,17 +541,17 @@ const WHERE_ROUNDS: ClickRound[] = [
 ]
 const WhereScene = ({ onSettled }: SceneProps) => (
     <ClickRoundsScene title="Куда полетит?" rounds={WHERE_ROUNDS} onSettled={onSettled}
-        ask={(l) => <>Кликни на <span style={{ color: colorOf(l) }}>{l}</span></>} />
+        ask={(l) => <>Кликни на <LetterTag v={l} /></>} />
 )
 
 // ===== Сцена 5: пустой этаж — ученик сам замечает «1» =====
 const ONE_ROUNDS: ClickRound[] = [
-    { init: 'a / b = c / d', letter: 'a', after: 'Наверху пусто — там 1.' },
-    { init: 'm / n = k', letter: 'k', after: 'Опять пусто — опять 1.' },
+    { init: 'a / b = c / d', letter: 'a', after: <>Буква пропала — вместо неё <span className="rounded-[3px] px-[3px]" style={{ backgroundColor: MUTED, color: '#10181C' }}>1</span></> },
+    { init: 'm / n = k', letter: 'k', after: <>Пусто не бывает — снова <span className="rounded-[3px] px-[3px]" style={{ backgroundColor: MUTED, color: '#10181C' }}>1</span></> },
 ]
 const OneScene = ({ onSettled }: SceneProps) => (
     <ClickRoundsScene title="Опустеет верх?" rounds={ONE_ROUNDS} onSettled={onSettled}
-        ask={(l) => <>Отправь <span style={{ color: colorOf(l) }}>{l}</span> через «=»</>} />
+        ask={(l) => <>Отправь <LetterTag v={l} /> через «=»</>} />
 )
 
 // ===== Сцена 6: пустой низ — дробь исчезает =====
@@ -547,7 +561,7 @@ const VANISH_ROUNDS: ClickRound[] = [
 ]
 const VanishScene = ({ onSettled }: SceneProps) => (
     <ClickRoundsScene title="Опустеет низ?" rounds={VANISH_ROUNDS} onSettled={onSettled}
-        ask={(l) => <>Отправь <span style={{ color: colorOf(l) }}>{l}</span> через «=»</>} />
+        ask={(l) => <>Отправь <LetterTag v={l} /> через «=»</>} />
 )
 
 
@@ -556,8 +570,14 @@ const ExpressScene = ({ onSettled }: SceneProps) => {
     const { phase, go } = usePhase()
     return (
         <>
-            <TLine text="Теперь сам! Вырази a — сделай так, чтобы a осталась одна." onDone={() => go(1)} />
+            <TLine text="Теперь сам!" onDone={() => go(1)} />
             {phase >= 1 && (
+                <motion.div className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                    onAnimationComplete={() => go(1.5)}>
+                    Оставь <LetterTag v="a" /> одну
+                </motion.div>
+            )}
+            {phase >= 1.5 && (
                 <DiagramBlock>
                     <Puzzle init="a / b = c / d" target="a" best={1} groupId="express" onSolved={() => go(2)} />
                 </DiagramBlock>
@@ -602,7 +622,7 @@ const RoundsScene = ({ onSettled }: SceneProps) => {
                             {r.title && <span style={{ color: MUTED }}>{r.title}</span>}
                         </div>
                         <div className="text-xl md:text-2xl font-black text-[#F2F7FB]">
-                            Вырази <span style={{ color: colorOf(r.target) }}>{r.target}</span>
+                            Чему равно <LetterTag v={r.target} />?
                         </div>
                         <Puzzle init={r.init} target={r.target} best={r.best} groupId={`round-${ri}`} onSolved={() => setSolvedIdx(ri)} />
                         </div>
