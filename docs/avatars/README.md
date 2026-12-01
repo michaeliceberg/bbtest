@@ -7,7 +7,7 @@
 Проверка на глаз: `/test-avatar-parts` (24 случайных ключа в круге).
 
 ## Как добавить деталь
-1. Сгенерировать в Leonardo (промпты ниже) **на пурпурном фоне #FF00FF**, класть в `docs/avatars/raw/<слот>/имя.png`.
+1. Сгенерировать в Leonardo (промпты ниже) **на однотонном фоне (зелёный #00FF00 или пурпурный #FF00FF)**, класть в `docs/avatars/raw/<слот>/имя.png`.
 2. `python3 docs/avatars/tools/fit_part.py <слот> docs/avatars/raw/<слот>/имя.png [rare|epic]`
    — вырежет пурпур, вставит деталь по якорю слота и сохранит `public/avatar-parts/<слот>/имя[.rare].webp` (холст 512×512).
 3. Открыть `/test-avatar-parts`, посмотреть, что деталь села. Не села — править якорь слота в `fit_part.py` (`SLOTS`).
@@ -26,8 +26,8 @@
 | `hat` | шапка на макушку | 6 | 80% | 10 |
 | `extra` | рядом с гусем (внизу справа) | 7 | 35% | 6 |
 
-## Общий кусок промпта (стиль Мигеля)
-> Cartoon game sticker, single object centered, thick clean black outline, flat cel shading with one soft highlight, bold saturated colors, kid-friendly mobile game style, flat solid pure magenta background #FF00FF, no text, no characters, no hands, no shadow
+## Общий кусок промпта
+Актуальный хвост и негатив — в `docs/avatars/leonardo-prompts.md` (версия 2: без слова sticker, без белой рамки и тени).
 
 Каждый промпт = «что рисуем» + этот хвост. Для вида спереди/сбоку: шапки и очки — *front view*; предмет в клюве — *side view, horizontal*;
 одежда — *front view, only the garment, as if worn by a bird with a long thin neck, neckline at the top*.

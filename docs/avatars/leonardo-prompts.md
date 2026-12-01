@@ -1,18 +1,38 @@
 # Промпты для Leonardo: детали аватарок-гусей
 
+**Версия 2 (2026-12-01):** первая версия хвоста рисовала белую рамку, тень и лица внутри шапок. Хвост и негатив ниже исправлены.
+
 Каждый промпт = строка ниже + общий хвост (вставляется в конец). Генерировать **по одной детали**, 1:1, без референса гуся.
 Результат класть в `docs/avatars/raw/<слот>/<имя>.png`, потом `python3 docs/avatars/tools/fit_part.py <слот> <файл> [rare|epic]`.
 
-## Общий хвост (в конец каждого промпта)
+## Общий хвост (в конец каждого промпта) — версия 2 (2026-12-01)
+Слово **sticker** убрано: Leonardo понимает его как вырезанную наклейку и сам рисует белую рамку и тень (так было у первых трёх шапок).
+Стиль — как у Мигеля и ангара: грубоватая комиксовая «чернильная» графика, неровный чёрный контур, плоские цвета с тёмной тенью.
 ```
-, cartoon game sticker, single object centered, thick clean black outline, flat cel shading with one soft highlight, bold saturated colors, kid-friendly mobile game style, flat solid pure magenta background #FF00FF, no text, no characters, no hands, no shadow
+, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, olive green and red military palette, same art style as a comic goose commander mascot, the object alone and nothing else, floating, empty, centered, flat solid pure green background #00FF00, no text, no white outline, no border, no shadow
 ```
-Важно: в самой детали не должно быть пурпурного/розового цвета (скрипт его вырезает). Негативный промпт: `magenta, pink, bird, body, face, text, watermark`.
+**Негатив (обязательно):**
+```
+sticker, die-cut, white border, white outline, white frame, border, frame, drop shadow, cast shadow, floor shadow, face, head, eyes, bird, duck, goose, character, person, mannequin, hands, body, text, letters, watermark, realistic, photo, 3d render, glossy vector icon
+```
+- Фон: **зелёный #00FF00** для всего, что содержит розовый или красный цвет (косынка, красная звезда, леденец, красный берет). Для остального можно пурпурный #FF00FF.
+  Точный оттенок не важен: скрипт берёт цвет фона из углов картинки и срезает его с допуском, а белую рамку и тень, если они всё же нарисуются, срезает сам.
+- Если на картинке всё равно нарисованы лицо, голова или птица — это брак, перегенерировать (негатив не всегда срабатывает):
+  в начале промпта добавить `hat only, empty hollow hat, nothing inside it, no head`.
+
+## Тело без фуражки (сначала это!)
+У базовой головы Мигеля уже надета фуражка: шапки из слота `hat` нельзя класть поверх неё. Нужна та же голова **без фуражки**:
+Image Guidance → `docs/miguel/miguel-base-leonardo.jpg`, сила 0.6, 1:1, промпт:
+```
+Same goose commander mascot as the reference image, but bare head with no cap and no hat at all, smooth white feathers on top of the head with a small single feather tuft, long S-curved white neck, long orange beak with a pencil in the beak, thick black angry eyebrows, tough squinting eyes, red bandana scarf with a small golden "GG" emblem, olive green field jacket collar, only head neck and shoulders, front three-quarter view like the reference, gritty hand-inked cartoon illustration, bold uneven black outlines, flat solid pure magenta background #FF00FF, no text, no white outline, no border, no shadow
+```
+Негатив — как у Мигеля из `docs/miguel/miguel.md` + `cap, hat, helmet, beret, sticker, white border, white outline, drop shadow`.
+Фуражку Мигеля потом добавим как обычную шапку в слот `hat`.
 
 ## hat (шапки, вид спереди)
-- `ushanka-snow`: winter ushanka fur hat with ear flaps and a small snowflake badge, front view
+- `ushanka-snow`: winter ushanka fur hat with the ear flaps tied up on top and a small snowflake badge, hat only, empty hollow hat, front view
 - `wizard-stars`: tall pointed wizard hat, deep blue with golden stars and a slightly bent tip, front view
-- `graduate`: graduation mortarboard cap with a golden tassel, front view
+- `graduate`: graduation mortarboard cap with a golden tassel, hat only, empty, front view
 - `pilot`: vintage aviator leather cap with goggles pushed up on the forehead, front view
 - `nightcap`: sleepy striped nightcap with a fluffy pom-pom, front view
 - `beret`: red artist beret, front view
@@ -66,6 +86,6 @@
 - `wand`: wooden magic wand with sparkles
 
 ## Про референс
-Референс гуся (`docs/miguel/miguel-base-leonardo.jpg`) для деталей **не нужен**: они рисуются как отдельные предметы. Скрипт сам ставит их
-на голову по якорю. Референс пригодится только для одежды, если Leonardo рисует её не под птичью шею: тогда включить Image Guidance
-с этим файлом и подчеркнуть в промпте «worn by a long-necked goose».
+Для деталей референс гуся **не нужен**: они рисуются как отдельные предметы, а на голову их ставит `fit_part.py` по якорям. Исключение —
+тело без фуражки (выше) и, возможно, одежда: если Leonardo рисует её не под птичью шею, включить Image Guidance с `miguel-base-leonardo.jpg`
+и добавить «worn by a long-necked goose».

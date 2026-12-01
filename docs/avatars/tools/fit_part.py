@@ -1,14 +1,14 @@
-# Вписывает деталь аватарки (картинка из Leonardo на ПУРПУРНОМ фоне #FF00FF) в холст 512×512 по якорю слота.
+# Вписывает деталь аватарки (картинка из Leonardo на пурпурном/розовом фоне: цвет берётся из углов, белая обводка и тень срезаются) в холст 512×512 по якорю слота.
 #   python3 docs/avatars/tools/fit_part.py hat docs/avatars/raw/hat/ushanka.png [rare|epic]
 # Результат: public/avatar-parts/<слот>/<имя>[.rare].webp. Откройте /test-avatar-parts и проверьте на глаз; якоря — ниже.
 import sys, os
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
 K = 385 / 375.0
 def cv(x, y): return (256 + (x - 402) * K, 66 + (y - 60) * K)   # координаты исходного jpg 1024 → холст 512
 # слот: (режим, x, y, ширина детали на холсте); 'bc' — низ-центр детали в точке, 'c' — центр детали в точке
 SLOTS = {
-    'hat':     ('bc', *cv(452, 192), 300),   # шапка садится на макушку
+    'hat':     ('bc', *cv(452, 192), 300),   # шапка садится на макушку (высота не больше MAXH, иначе острый колпак вылезет за холст)
     'hair':    ('bc', *cv(470, 150), 215),   # причёска/хохолок: рисуется под шапкой
     'face':    ('c',  *cv(412, 238), 175),   # очки и т.п. на глаза
     'beak':    ('c',  *cv(462, 322), 120),   # предмет в клюве: карандаш, ветка, свисток
@@ -18,15 +18,32 @@ SLOTS = {
 slot, path = sys.argv[1], sys.argv[2]
 rarity = sys.argv[3] if len(sys.argv) > 3 else ''
 mode, ax, ay, w = SLOTS[slot]
-im = Image.open(path).convert('RGBA')
-a = np.array(im).astype(int)
-r, g, b = a[..., 0], a[..., 1], a[..., 2]
-key = (r > 170) & (b > 170) & (g < 110) & (abs(r - b) < 90)       # пурпур и его полутона
-alpha = np.where(key, 0, 255).astype('uint8')
-im.putalpha(Image.fromarray(alpha))
+src = Image.open(path).convert('RGB')
+W, H = src.size
+# 1) фон: заливка от углов с допуском от цвета угла (Leonardo часто рисует не чисто #FF00FF, а розовый, и тёмную тень от детали)
+work = src.copy()
+MARK = (1, 254, 1)
+for pt in [(2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3)]:
+    if work.getpixel(pt) != MARK:
+        ImageDraw.floodfill(work, pt, MARK, thresh=110)
+bg = np.all(np.array(work) == MARK, axis=-1)
+# 2) белая обводка-«наклейка» вокруг детали: от фона заливаем почти белое, пока не упрёмся в чёрный контур детали
+w2 = src.copy()
+arr = np.array(w2); arr[bg] = (255, 255, 255); w2 = Image.fromarray(arr)
+MARK2 = (254, 1, 254)
+for pt in [(2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3)]:
+    if w2.getpixel(pt) != MARK2:
+        ImageDraw.floodfill(w2, pt, MARK2, thresh=45)
+rim = np.all(np.array(w2) == MARK2, axis=-1)
+corner = np.median(np.array([src.getpixel(p) for p in [(2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3)]]), axis=0)
+near_bg = np.abs(np.array(src).astype(int) - corner).sum(axis=-1) < 70      # островки фона внутри детали (между кисточкой и шапкой)
+alpha = np.where(rim | bg | near_bg, 0, 255).astype('uint8')
+alpha_img = Image.fromarray(alpha).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
+im = src.convert('RGBA'); im.putalpha(alpha_img)
 bbox = im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
 im = im.crop(bbox)
-k = w / im.width
+MAXH = {'hat': 205, 'hair': 150, 'face': 110, 'beak': 90, 'clothes': 210, 'extra': 250}
+k = min(w / im.width, MAXH[slot] / im.height)
 im = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS)
 x = int(ax - im.width / 2)
 y = int(ay - (im.height if mode == 'bc' else im.height / 2))
