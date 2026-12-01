@@ -34,7 +34,7 @@ graduation mortarboard cap with a golden tassel, three-quarter side view as if w
 
 **pilot**
 ```
-vintage aviator leather cap with goggles pushed up on the forehead, three-quarter side view as if worn on a head turned slightly to the left, hat only, nothing inside it, no head, flat straight bottom edge, no strings, no laces, no dangling parts, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+vintage brown leather aviator flying cap, empty and hollow, with round goggles strapped around the outside of the cap on top, three-quarter side view as if worn on a head turned slightly to the left, hat only, nothing inside it, no head, flat straight bottom edge, no strings, no laces, no dangling parts, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **nightcap**

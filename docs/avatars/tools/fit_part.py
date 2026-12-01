@@ -1,5 +1,5 @@
 # Вписывает деталь аватарки (картинка из Leonardo на пурпурном/розовом фоне: цвет берётся из углов, белая обводка и тень срезаются) в холст 512×512 по якорю слота.
-#   python3 docs/avatars/tools/fit_part.py hat docs/avatars/raw/hat/ushanka.png [rare|epic] [flip]
+#   python3 docs/avatars/tools/fit_part.py hat docs/avatars/raw/hat/ushanka.png [rare|epic] [flip] [w=ширина] [h=макс.высота] [bc]
 # Результат: public/avatar-parts/<слот>/<имя>[.rare].webp. Откройте /test-avatar-parts и проверьте на глаз; якоря — ниже.
 import sys, os
 from PIL import Image, ImageDraw, ImageFilter
@@ -18,9 +18,13 @@ SLOTS = {
     'extra':   ('bc', 440, 530, 150),         # то, что рядом: сова, метла, чашка
 }
 slot, path = sys.argv[1], sys.argv[2]
-rarity = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != 'flip' else ''
+rarity = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] not in ('flip',) and not sys.argv[3].startswith('w=') else ''
 flip = 'flip' in sys.argv[3:]
 mode, ax, ay, w = SLOTS[slot]
+for a_ in sys.argv[3:]:
+    if a_.startswith('w='): w = int(a_[2:])
+    if a_.startswith('h='): MAXH_OVERRIDE = int(a_[2:])
+    if a_ == 'bc': mode, ay = 'bc', 172   # высокая шапка (колпак): низ (поля) на макушке, а не верх у макушки   # своя ширина детали на холсте, например w=270 для академической шапочки
 src = Image.open(path).convert('RGB')
 W, H = src.size
 # 1) фон: заливка от углов с допуском от цвета угла (Leonardo часто рисует не чисто #FF00FF, а розовый, и тёмную тень от детали)
@@ -41,12 +45,33 @@ rim = np.all(np.array(w2) == MARK2, axis=-1)
 corner = np.median(np.array([src.getpixel(p) for p in [(2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3)]]), axis=0)
 near_bg = np.abs(np.array(src).astype(int) - corner).sum(axis=-1) < 70      # островки фона внутри детали (между кисточкой и шапкой)
 alpha = np.where(rim | bg | near_bg, 0, 255).astype('uint8')
+# остатки тени фона (тёмный зелёный ободок у края): пиксели того же оттенка, что фон, связные с уже прозрачной областью
+import colorsys
+hsv = np.array([colorsys.rgb_to_hsv(*(c / 255.0)) for c in corner.reshape(1, 3)])[0]
+rgbn = np.array(src).astype(float) / 255.0
+mx, mn = rgbn.max(axis=-1), rgbn.min(axis=-1)
+sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+hue = np.zeros_like(mx)
+rr, gg, bb = rgbn[..., 0], rgbn[..., 1], rgbn[..., 2]
+d_ = np.maximum(mx - mn, 1e-6)
+hue = np.where(mx == rr, ((gg - bb) / d_) % 6, np.where(mx == gg, (bb - rr) / d_ + 2, (rr - gg) / d_ + 4)) / 6.0
+dh = np.minimum(abs(hue - hsv[0]), 1 - abs(hue - hsv[0]))
+M = (dh < 0.07) & (sat > 0.35)
+trans = Image.fromarray(np.where(alpha == 0, 255, 0).astype('uint8'))
+Mi = Image.fromarray((M * 255).astype('uint8'))
+for _ in range(25):
+    grown = trans.filter(ImageFilter.MaxFilter(3))
+    new = Image.fromarray(np.maximum(np.array(trans), np.minimum(np.array(grown), np.array(Mi))))
+    if (np.array(new) == np.array(trans)).all(): break
+    trans = new
+alpha = np.where(np.array(trans) > 0, 0, 255).astype('uint8')
 alpha_img = Image.fromarray(alpha).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
 im = src.convert('RGBA'); im.putalpha(alpha_img)
 bbox = im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
 im = im.crop(bbox)
 if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)  # деталь нарисована лицом вправо, а гусь смотрит влево
 MAXH = {'hat': 300, 'hair': 110, 'face': 85, 'beak': 70, 'clothes': 170, 'extra': 200}
+MAXH[slot] = globals().get('MAXH_OVERRIDE', MAXH[slot])
 k = min(w / im.width, MAXH[slot] / im.height)
 im = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS)
 x = int(ax - im.width / 2)
