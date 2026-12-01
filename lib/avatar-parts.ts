@@ -27,7 +27,7 @@ const RARITY: Record<string, number> = { rare: 0.25, epic: 0.08 }
 const DIR = path.join(process.cwd(), 'public', 'avatar-parts')
 
 // Группа = варианты одной вещи: crown-1, crown-2, crown-3 → «crown». Сначала выбирается группа (с весом редкости), потом случайный вариант внутри.
-type Part = { files: string[]; weight: number }
+type Part = { files: string[]; weight: number; group: string }
 let listing: Record<string, Part[]> | null = null
 const list = (): Record<string, Part[]> => {
 	if (listing) return listing
@@ -43,7 +43,7 @@ const list = (): Record<string, Part[]> => {
 			const group = parts[0].replace(/-\d+$/, '')
 			const g = groups.get(group)
 			if (g) g.files.push(f)
-			else groups.set(group, { files: [f], weight: RARITY[rarity] ?? 1 })
+			else groups.set(group, { files: [f], weight: RARITY[rarity] ?? 1, group })
 		}
 		out[s.id] = Array.from(groups.values())
 	}
@@ -104,12 +104,20 @@ export const renderLayeredAvatar = (seed: string): string | null => {
 	const l = list(), r = rng(seed)
 	const [c1, c2] = BACKGROUNDS[Math.floor(r() * BACKGROUNDS.length)]
 	let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${rays(c1, c2)}`
+	// Сначала выбираем детали всех слотов (порядок бросков фиксирован), потом рисуем: с шапкой хохолок тела не торчит (body-bald)
+	const chosen: { slot: string; file: string; group: string }[] = []
 	for (const s of SLOTS) {
 		const parts = l[s.id] ?? []
 		const roll = r(), pick = r(), variant = r() // броски делаем всегда, чтобы набор деталей не «плыл» при добавлении новых файлов в другие слоты
 		if (!parts.length || roll >= s.chance) continue
 		const p = pickWeighted(parts, pick)
-		svg += `<image href="${dataUri(s.id, p.files[Math.floor(variant * p.files.length)])}" width="512" height="512"/>`
+		chosen.push({ slot: s.id, file: p.files[Math.floor(variant * p.files.length)], group: p.group })
+	}
+	const hat = chosen.find((c) => c.slot === 'hat')
+	for (const c of chosen) {
+		let folder = c.slot, file = c.file
+		if (c.slot === 'body' && hat && hat.group !== 'halo' && fs.existsSync(path.join(DIR, 'body-bald', file))) folder = 'body-bald'
+		svg += `<image href="${dataUri(folder, file)}" width="512" height="512"/>`
 	}
 	return svg + '</svg>'
 }

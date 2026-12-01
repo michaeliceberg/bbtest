@@ -10,7 +10,7 @@ sticker, die-cut, white border, white outline, white frame, border, frame, drop 
 
 Что генерировать и как называть файл: имя перед двоеточием — имя файла (`.epic` = редкая деталь). Готовую картинку класть в `docs/avatars/raw/<слот>/<имя>.png` (или присылать мне), дальше `python3 docs/avatars/tools/fit_part.py <слот> <файл> [epic]`.
 
-**Ракурс (важно):** голова гуся повёрнута влево. Шапки рисуем в **3/4 слева**. Очки и причёски — **отдельным предметом**: никаких «как на голове/на лице» (от этих слов Leonardo рисует саму голову).
+**Ракурс (важно):** голова гуся повёрнута влево. Шапки рисуем в **3/4 слева**. Очки — **строго анфас, только оправа без дужек** (дужек у гуся всё равно не видно, а сложенные дужки внутри линз выглядят криво). Причёски — **отдельным предметом**: никаких «как на голове/на лице» (от этих слов Leonardo рисует саму голову).
 
 Фон везде зелёный (#00FF00). Если на картинке нарисованы лицо, голова или птица, это брак: перегенерировать.
 
@@ -105,32 +105,32 @@ slicked-back blond hair quiff, a detached hairpiece shape floating alone on the 
 
 **round-glasses**
 ```
-round thin black-frame glasses, product illustration of a pair of eyeglasses lying alone on the flat background, slightly angled front view, clear transparent lenses, nothing else, no face, no head, no bird, no eyes, no beak, no ears, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+round thin black-frame glasses, perfectly frontal flat view, only the front frame rims with both round lenses facing the camera symmetrically and the nose bridge, no temple arms at all, no folded arms, no side arms, completely clear transparent lenses showing the plain background, nothing else, no face, no head, no bird, no eyes, no beak, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **aviators**
 ```
-golden aviator sunglasses, product illustration of a pair of eyeglasses lying alone on the flat background, slightly angled front view, clear transparent lenses, nothing else, no face, no head, no bird, no eyes, no beak, no ears, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+golden aviator sunglasses, perfectly frontal flat view, only the front frame rims with both round lenses facing the camera symmetrically and the nose bridge, no temple arms at all, no folded arms, no side arms, completely clear transparent lenses showing the plain background, nothing else, no face, no head, no bird, no eyes, no beak, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **monocle**
 ```
-golden monocle with a thin chain, product illustration of a pair of eyeglasses lying alone on the flat background, slightly angled front view, clear transparent lenses, nothing else, no face, no head, no bird, no eyes, no beak, no ears, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+golden monocle with a thin chain, perfectly frontal flat view, only the front frame rims with both round lenses facing the camera symmetrically and the nose bridge, no temple arms at all, no folded arms, no side arms, completely clear transparent lenses showing the plain background, nothing else, no face, no head, no bird, no eyes, no beak, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **glasses-3d**
 ```
-red and cyan 3D cinema glasses, product illustration of a pair of eyeglasses lying alone on the flat background, slightly angled front view, clear transparent lenses, nothing else, no face, no head, no bird, no eyes, no beak, no ears, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+red and cyan 3D cinema glasses, perfectly frontal flat view, only the front frame rims with both round lenses facing the camera symmetrically and the nose bridge, no temple arms at all, no folded arms, no side arms, completely clear transparent lenses showing the plain background, nothing else, no face, no head, no bird, no eyes, no beak, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **welder**
 ```
-round welder goggles with orange lenses, product illustration of a pair of eyeglasses lying alone on the flat background, slightly angled front view, clear transparent lenses, nothing else, no face, no head, no bird, no eyes, no beak, no ears, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+round welder goggles with orange lenses, perfectly frontal flat view, only the front frame rims with both round lenses facing the camera symmetrically and the nose bridge, no temple arms at all, no folded arms, no side arms, completely clear transparent lenses showing the plain background, nothing else, no face, no head, no bird, no eyes, no beak, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 **sunglasses**
 ```
-black cool sunglasses, product illustration of a pair of eyeglasses lying alone on the flat background, slightly angled front view, clear transparent lenses, nothing else, no face, no head, no bird, no eyes, no beak, no ears, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
+black cool sunglasses, perfectly frontal flat view, only the front frame rims with both round lenses facing the camera symmetrically and the nose bridge, no temple arms at all, no folded arms, no side arms, completely clear transparent lenses showing the plain background, nothing else, no face, no head, no bird, no eyes, no beak, gritty hand-inked cartoon illustration, bold uneven black comic-book outlines, flat colors with simple dark shading, same art style as a comic goose commander mascot, drawn directly on a flat solid pure green background #00FF00 like a raw game asset, no text, no white outline, no border, no shadow
 ```
 
 

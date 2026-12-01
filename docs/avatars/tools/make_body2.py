@@ -22,3 +22,10 @@ joined = joined.resize((int(joined.width * K), int(joined.height * K)), Image.LA
 canvas = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
 canvas.alpha_composite(joined, (int(OX - 160 * K), int(OY - 55 * K)))
 canvas.save('public/avatar-parts/body/student.webp', quality=92)
+
+# Вариант без хохолка: с короной/шапкой хохолок не должен торчать из-под неё (стираем всё выше макушки)
+TUFT = (380, 30, 720, 118)
+im2 = im.copy(); a2 = np.array(im2.getchannel('A')); a2[TUFT[1]:TUFT[3], TUFT[0]:TUFT[2]] = 0; im2.putalpha(Image.fromarray(a2))
+j2 = im2.resize((int(im2.width * K), int(im2.height * K)), Image.LANCZOS)
+c2 = Image.new('RGBA', (512, 512), (0, 0, 0, 0)); c2.alpha_composite(j2, (int(OX - 160 * K), int(OY - 55 * K)))
+c2.save('public/avatar-parts/body-bald/student.webp', quality=92)
