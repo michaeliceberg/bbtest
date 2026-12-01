@@ -1,5 +1,5 @@
 # Вписывает деталь аватарки (картинка из Leonardo на пурпурном/розовом фоне: цвет берётся из углов, белая обводка и тень срезаются) в холст 512×512 по якорю слота.
-#   python3 docs/avatars/tools/fit_part.py hat docs/avatars/raw/hat/ushanka.png [rare|epic]
+#   python3 docs/avatars/tools/fit_part.py hat docs/avatars/raw/hat/ushanka.png [rare|epic] [flip]
 # Результат: public/avatar-parts/<слот>/<имя>[.rare].webp. Откройте /test-avatar-parts и проверьте на глаз; якоря — ниже.
 import sys, os
 from PIL import Image, ImageDraw, ImageFilter
@@ -8,9 +8,9 @@ import numpy as np
 # (картинка 1024×1024, шея целая). Командира (старое тело с фуражкой) убрали из выдачи.
 K, OX, OY = 0.47, 96, 98
 def cv(x, y): return ((x - 160) * K + OX, (y - 55) * K + OY)
-# слот: (режим, x, y, ширина детали на холсте); 'bc' — низ-центр детали в точке, 'c' — центр детали в точке
+# слот: (режим, x, y, ширина детали на холсте); 'bc' — низ-центр детали в точке, 'tc' — верх-центр, 'c' — центр
 SLOTS = {
-    'hat':     ('bc', *cv(565, 218), 210),   # шапка садится на макушку (высота не больше MAXH, иначе острый колпак вылезет за холст)
+    'hat':     ('tc', cv(560, 0)[0], 58, 232),   # шапка: верх детали чуть выше макушки, остальное свисает по голове   # шапка садится на макушку (высота не больше MAXH, иначе острый колпак вылезет за холст)
     'hair':    ('bc', *cv(560, 150), 100),   # причёска/хохолок: рисуется под шапкой
     'face':    ('c',  *cv(495, 320), 155),   # очки и т.п. на глаза
     'beak':    ('c',  *cv(640, 432), 92),   # предмет в клюве: карандаш, ветка, свисток
@@ -18,7 +18,8 @@ SLOTS = {
     'extra':   ('bc', 440, 530, 150),         # то, что рядом: сова, метла, чашка
 }
 slot, path = sys.argv[1], sys.argv[2]
-rarity = sys.argv[3] if len(sys.argv) > 3 else ''
+rarity = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != 'flip' else ''
+flip = 'flip' in sys.argv[3:]
 mode, ax, ay, w = SLOTS[slot]
 src = Image.open(path).convert('RGB')
 W, H = src.size
@@ -44,13 +45,14 @@ alpha_img = Image.fromarray(alpha).filter(ImageFilter.MinFilter(3)).filter(Image
 im = src.convert('RGBA'); im.putalpha(alpha_img)
 bbox = im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
 im = im.crop(bbox)
-MAXH = {'hat': 150, 'hair': 110, 'face': 85, 'beak': 70, 'clothes': 170, 'extra': 200}
+if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)  # деталь нарисована лицом вправо, а гусь смотрит влево
+MAXH = {'hat': 300, 'hair': 110, 'face': 85, 'beak': 70, 'clothes': 170, 'extra': 200}
 k = min(w / im.width, MAXH[slot] / im.height)
 im = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS)
 x = int(ax - im.width / 2)
-y = int(ay - (im.height if mode == 'bc' else im.height / 2))
+y = int(ay - (im.height if mode == 'bc' else 0 if mode == 'tc' else im.height / 2))
 canvas = Image.new('RGBA', (512, 512), (0, 0, 0, 0)); canvas.alpha_composite(im, (x, y)) if x >= 0 and y >= 0 else canvas.paste(im, (x, y), im)
-name = os.path.splitext(os.path.basename(path))[0] + (f'.{rarity}' if rarity else '')
+name = os.path.splitext(os.path.basename(path))[0] + ('-flip' if flip else '') + (f'.{rarity}' if rarity else '')
 os.makedirs(f'public/avatar-parts/{slot}', exist_ok=True)
 canvas.save(f'public/avatar-parts/{slot}/{name}.webp', quality=92)
 print('saved', slot, name)
