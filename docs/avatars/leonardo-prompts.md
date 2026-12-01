@@ -26,12 +26,22 @@ sticker, die-cut, white border, white outline, white frame, border, frame, drop 
 будут похожи на командира. Карандаша в клюве у ученика нет: предметы в клюве — отдельный слот `beak`.
 Голова без фуражки с карандашом, которую вы уже сгенерировали (суровая), остаётся как редкий скин «командант» (`.epic`).
 
-Генерация: Image Guidance → `docs/miguel/miguel-base-leonardo.jpg`, сила **0.4** (ниже, чем для Мигеля: нужно унаследовать стиль,
-а не характер), 1:1, 4 варианта. Рамка кадра — как у вашей удачной головы: голова слева направо, клюв смотрит влево, шея и плечи внизу.
+Генерация: Image Guidance → `docs/miguel/miguel-base-leonardo.jpg`, сила **0.4**, 1:1, 4 варианта.
+
+**Версия 2 (после первых двух результатов):** вышло слишком «мило/женственно». Причины: длинные изогнутые ресницы, тонкие дугой брови, широкая
+улыбка до уха. Теперь: прямые густые брови (чуть опущены внутрь: усилие), закрытый серьёзный клюв, капелька пота, никаких ресниц.
+Взгляд — прямо в камеру (понравилось, оставляем): голова повёрнута к зрителю, оба глаза видны, клюв направлен влево-вперёд.
+
+Основа (вставлять целиком, потом одну из трёх «эмоций» ниже):
 ```
-Friendly cartoon goose recruit, same art style and same species as the reference image but a different personality: eager, obedient, cheerful and brave young soldier, big round bright open eyes looking forward with a hint of excitement, soft raised eyebrows, a small friendly smile, bare head with no cap and no hat at all, smooth white feathers on top with a single small feather tuft, long S-curved white neck, long orange beak that is completely empty and closed with nothing in it, plain neutral light blue neckerchief with a small golden "GG" emblem, simple olive green recruit jacket collar, only head neck and shoulders, side view with the beak pointing left like the reference, gritty hand-inked cartoon illustration, bold uneven black outlines, flat colors with simple shading, flat solid pure magenta background #FF00FF, no text, no white outline, no border, no shadow
+Cartoon goose recruit, same art style and same species as the reference image but a different personality, determined hardworking young soldier who is trying his best, head turned three-quarters toward the viewer with both eyes visible and looking straight into the camera, big round open eyes with thick black pupils and no eyelashes, thick straight dark eyebrows, bare head with no cap and no hat, smooth white feathers on top with a single small feather tuft, long S-curved white neck, long orange beak completely empty with nothing in it, plain light blue neckerchief with a small golden "GG" emblem, simple olive green recruit jacket collar, only head neck and shoulders, gritty hand-inked cartoon illustration, bold uneven black outlines, flat colors with simple shading, flat solid pure magenta background #FF00FF, no text, no white outline, no border, no shadow,
 ```
-Негатив — как у Мигеля из `docs/miguel/miguel.md` + `cap, hat, helmet, beret, pencil, cigarette, angry, frown, thick eyebrows, squint, sticker, white border, white outline, drop shadow`.
+Эмоции (дописать одну в конец):
+- **А. Старается:** `eyebrows slightly lowered toward the center showing effort, beak closed in a firm straight line, a single small sweat drop on the forehead, focused and a little tense`
+- **Б. Сосредоточенный отличник:** `eyebrows level and steady, lips of the beak pressed together with a tiny confident smirk on one side only, eyes wide and attentive, serious studious look`
+- **В. Бравый:** `chin slightly raised, eyebrows straight and strong, beak closed with a small proud almost-smile, eyes wide and bright, ready-for-duty look`
+
+Негатив — как у Мигеля из `docs/miguel/miguel.md` + `cap, hat, helmet, beret, pencil, cigarette, eyelashes, long eyelashes, makeup, blush, girly, cute, kawaii, big smile, open mouth, thin curved eyebrows, sticker, white border, white outline, drop shadow`.
 
 Если выходит слишком похож на командира — поднять «eager / cheerful», опустить силу референса до 0.3. Если слишком далёк от стиля — до 0.5.
 Свой цвет косынки у ученика (голубая, не красная) — чтобы с первого взгляда отличать от командира. Знак GG оставляем.
