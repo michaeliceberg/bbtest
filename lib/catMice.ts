@@ -1,7 +1,7 @@
 // lib/catMice.ts
 //
 // Мыши и сытость котика в ангаре (components/hangar-mice.tsx). Одно событие в день по Москве (таблица cat_mice_events):
-// • raid — котика вчера весь день не кормили: мышка крадёт ЕДУ КОТИКА (одну порцию случайного вида из холодильника),
+// • raid — котика не кормили, пока сытость не упала до нуля: мышка крадёт ЕДУ КОТИКА (одну порцию случайного вида из холодильника),
 //   а если еды нет — случайное число монет от 90 до 250.
 //   Кража списывается сразу при создании события; сцену ученик увидит, когда зайдёт в ангар (котик спит, сирена).
 // • catch — котика кормили вчера или сегодня: с шансом CATCH_CHANCE котик ловит мышку и держит, пока ученик не нажмёт.
@@ -48,8 +48,11 @@ export async function getCatStatus(userId: string): Promise<CatStatus> {
     if (have) return { hasCat: true, event: toEvent(have), fedAt }
 
     // голодал весь вчерашний день: кормили раньше вчера; никогда не кормили — если котик живёт в ангаре с позавчера
+    // ограбление только когда сытость дошла до нуля (CAT_SATIETY_DAYS суток без еды), а не раньше
     const fedDate = (up.fed_date as string | null) ?? null
-    let hungry = fedDate !== null && fedDate < yesterday
+    let hungry = fedAt !== null
+        ? satietyOf(fedAt) === 0
+        : fedDate !== null && fedDate < dayBefore(dayBefore(yesterday))
     if (fedDate === null) {
         const home = (await rows(sql`SELECT (unlocked_at AT TIME ZONE 'Europe/Moscow')::date::text AS d FROM achievement_unlocks
             WHERE user_id = ${userId} AND key = 'cat_home'`))[0]

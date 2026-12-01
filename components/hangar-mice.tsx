@@ -347,7 +347,7 @@ export function HangarMice({ scene, auto = false, chest: showChest = true, offli
                         )}
                     </div>
                     {loot && (
-                        <motion.div className="pointer-events-none absolute" style={LOOT_BIG(loot) ? { left: '-110%', top: '-300%', width: '320%', aspectRatio: '1' } : { left: '-70%', top: '-228%', width: '240%', aspectRatio: '1' }}
+                        <motion.div className="pointer-events-none absolute" style={LOOT_BIG(loot) ? { left: '-110%', top: loot === 'coins' ? '-340%' : '-420%', width: '320%', aspectRatio: '1' } : { left: '-70%', top: '-228%', width: '240%', aspectRatio: '1' }}
                             initial={{ scale: 0, y: 10 }} animate={{ scale: 1, y: [0, -10, 0] }} transition={{ y: { duration: 1.1, repeat: Infinity, ease: 'easeInOut' }, scale: { type: 'spring', stiffness: 400, damping: 12 } }}>
                             <Loot kind={loot} />
                         </motion.div>
