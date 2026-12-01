@@ -318,9 +318,9 @@ function NameSign({ fr, name, onClick, rank = null, onRank }: { fr: Place; name:
             {/* место котика в рейтинге: кубок и номер кнопкой над табличкой, нажал — таблица рейтинга */}
             {rank !== null && onRank && (
                 <button type="button" onClick={onRank} aria-label={`Рейтинг котиков, место ${rank}`}
-                    className="mx-auto mb-[0.7cqw] flex cursor-pointer items-center gap-[0.5cqw] rounded-[1cqw] border-[0.3cqw] border-[#B8862E] bg-[#FFE9A8] px-[1.4cqw] py-[0.3cqw] font-black leading-none text-[#5A3A22] active:translate-y-[3px] active:!shadow-none"
-                    style={{ fontSize: '2.4cqw', boxShadow: '0 0.7cqw 0 #B8862E' }}>
-                    <Trophy className="h-[1.15em] w-[1.15em] text-[#D9A21B]" fill="#F2C35B" />{rank}
+                    className="mx-auto mb-[0.7cqw] flex cursor-pointer items-center gap-[0.5cqw] rounded-[1.2cqw] bg-[#3B82E0] px-[1.8cqw] py-[0.5cqw] font-black leading-none text-white active:translate-y-[0.7cqw] active:!shadow-none"
+                    style={{ fontSize: '2.4cqw', boxShadow: '0 0.7cqw 0 #1F4E96' }}>
+                    <Trophy className="h-[1.15em] w-[1.15em] text-[#FFD45E]" fill="#FFD45E" />{rank}
                 </button>
             )}
             <button type="button" disabled={!onClick} onClick={onClick} aria-label={name ? `Котика зовут ${name}` : 'Назови котика'}
