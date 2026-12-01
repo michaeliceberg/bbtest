@@ -1,5 +1,5 @@
 # Вписывает деталь аватарки (картинка из Leonardo на пурпурном/розовом фоне: цвет берётся из углов, белая обводка и тень срезаются) в холст 512×512 по якорю слота.
-#   python3 docs/avatars/tools/fit_part.py hat docs/avatars/raw/hat/ushanka.png [rare|epic] [flip] [w=ширина] [h=макс.высота] [bc] [y=уровень]
+#   python3 docs/avatars/tools/fit_part.py hat docs/avatars/raw/hat/ushanka.png [rare|epic] [flip] [w=ширина] [h=макс.высота] [bc] [y=уровень] [dx=сдвиг] [cut=x1,y1,x2,y2,провис]
 # Результат: public/avatar-parts/<слот>/<имя>[.rare].webp. Откройте /test-avatar-parts и проверьте на глаз; якоря — ниже.
 import sys, os
 from PIL import Image, ImageDraw, ImageFilter
@@ -24,6 +24,8 @@ mode, ax, ay, w = SLOTS[slot]
 for a_ in sys.argv[3:]:
     if a_.startswith('w='): w = int(a_[2:])
     if a_.startswith('h='): MAXH_OVERRIDE = int(a_[2:])
+    if a_.startswith('dx='): DX = int(a_[3:])   # сдвиг детали по горизонтали на холсте (минус — влево)
+    if a_.startswith('cut='): CUT = [float(v) for v in a_[4:].split(',')]   # срез: x1,y1,x2,y2,провис — убрать всё ниже кривой (изнанка короны, шапки)
     if a_.startswith('y='): ay = int(a_[2:])   # свой уровень (низ детали для bc, верх для tc)
     if a_ == 'bc': mode, ay = 'bc', 172   # высокая шапка (колпак): низ (поля) на макушке, а не верх у макушки   # своя ширина детали на холсте, например w=270 для академической шапочки
 src = Image.open(path).convert('RGB')
@@ -68,6 +70,15 @@ for _ in range(25):
 alpha = np.where(np.array(trans) > 0, 0, 255).astype('uint8')
 alpha_img = Image.fromarray(alpha).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
 im = src.convert('RGBA'); im.putalpha(alpha_img)
+if 'CUT' in globals():
+    # убираем «изнанку»: всё ниже линии (x1,y1)-(x2,y2) с провисом посередине, как нижний край надетой вещи
+    x1_, y1_, x2_, y2_, sag_ = CUT
+    al = np.array(im.getchannel('A'))
+    xs = np.arange(al.shape[1]); t = np.clip((xs - x1_) / (x2_ - x1_), 0, 1)
+    ycut = y1_ + (y2_ - y1_) * t + sag_ * 4 * t * (1 - t)
+    yy = np.arange(al.shape[0])[:, None]
+    al[yy > ycut[None, :]] = 0
+    im.putalpha(Image.fromarray(al))
 bbox = im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
 im = im.crop(bbox)
 if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)  # деталь нарисована лицом вправо, а гусь смотрит влево
@@ -75,7 +86,7 @@ MAXH = {'hat': 300, 'hair': 110, 'face': 85, 'beak': 70, 'clothes': 170, 'extra'
 MAXH[slot] = globals().get('MAXH_OVERRIDE', MAXH[slot])
 k = min(w / im.width, MAXH[slot] / im.height)
 im = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS)
-x = int(ax - im.width / 2)
+x = int(ax - im.width / 2) + globals().get('DX', 0)
 y = int(ay - (im.height if mode == 'bc' else 0 if mode == 'tc' else im.height / 2))
 canvas = Image.new('RGBA', (512, 512), (0, 0, 0, 0)); canvas.alpha_composite(im, (x, y)) if x >= 0 and y >= 0 else canvas.paste(im, (x, y), im)
 name = os.path.splitext(os.path.basename(path))[0] + (f'.{rarity}' if rarity else '')

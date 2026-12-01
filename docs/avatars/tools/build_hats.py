@@ -3,17 +3,28 @@
 # Опции у каждой: w — ширина, h — макс. высота, bc/tc — по какому краю ставить, y — уровень, flip — зеркально, epic/rare — редкость.
 import subprocess, os, glob
 OPT = {
-    'ushanka': 'flip',
-    'graduate': 'w=275',
-    'wizard': 'w=190 h=185 bc',
-    'pilot': 'w=240',
-    'crown': 'w=200 h=120 bc y=172 epic',
+    'ushanka': 'flip w=255',
+    'graduate': 'w=300',
+    'wizard': 'w=235 h=205 bc y=184',
+    'pilot': 'w=262',
+    'crown': 'w=228 h=130 bc y=178 epic',
     'halo': 'w=190 h=70 bc y=112 epic',
-    'hardhat': 'w=250 h=150 bc y=178',
-    'beret': 'w=235 h=95 bc y=176',
-    'nightcap': 'w=200 h=165 bc y=176',
-    'paper': 'w=225 h=130 bc y=176',
+    'hardhat': 'w=275 h=165 bc y=182',
+    'beret': 'w=275 h=120 bc y=180',
+    'nightcap': 'w=215 h=168 bc y=184',
+    'paper': 'w=245 h=145 bc y=180',
+}
+# своё на отдельную картинку: срез изнанки (корона и шапки с помпоном видны снизу — надетыми внутренности не видно), сдвиг
+OVERRIDE = {
+    'crown-1': 'cut=0,664,1024,664,22',
+    'crown-2': 'cut=0,712,1024,712,24',
+    'crown-3': 'cut=0,716,1024,716,22',
+    'nightcap-1': 'cut=200,626,760,742,18',
+    'nightcap-2': 'cut=160,706,800,816,18',
+    'hardhat-2': 'dx=-16',
+    'hardhat-3': 'dx=-16',
 }
 for f in sorted(glob.glob('docs/avatars/raw/hat/*')):
     group = os.path.basename(f).rsplit('-', 1)[0]
-    subprocess.run(['python3', '-W', 'ignore', 'docs/avatars/tools/fit_part.py', 'hat', f, *OPT[group].split()], check=True)
+    name = os.path.splitext(os.path.basename(f))[0]
+    subprocess.run(['python3', '-W', 'ignore', 'docs/avatars/tools/fit_part.py', 'hat', f, *OPT[group].split(), *OVERRIDE.get(name, '').split()], check=True)
