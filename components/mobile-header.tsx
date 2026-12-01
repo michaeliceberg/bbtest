@@ -18,13 +18,14 @@ type Props = {
 	userName?: string
 	userImageSrc?: string
 	learnLocked?: boolean
+	learnLeft?: number
 	learnSubject?: 'math' | 'physics'
 	isAdmin?: boolean
 	isPro?: boolean
 	catAlert?: 'raid' | 'hungry' | null
 }
 
-export const MobileHeader = ({ courseTitle, courses, activeCourseId, userName, userImageSrc, learnLocked, learnSubject, isAdmin, isPro, catAlert }: Props) => {
+export const MobileHeader = ({ courseTitle, courses, activeCourseId, userName, userImageSrc, learnLocked, learnLeft, learnSubject, isAdmin, isPro, catAlert }: Props) => {
 	// По прямой просьбе пользователя (2026-09-23) — единственный заголовок
 	// на телефоне (страничные Header'ы /learn и /trainer скрыты на
 	// мобильном, см. их файлы) получает префикс раздела, чтобы не быть
@@ -66,6 +67,7 @@ export const MobileHeader = ({ courseTitle, courses, activeCourseId, userName, u
 				userName={userName}
 				userImageSrc={userImageSrc}
 				learnLocked={learnLocked}
+				learnLeft={learnLeft}
 					learnSubject={learnSubject}
 				isAdmin={isAdmin}
 					isPro={isPro}

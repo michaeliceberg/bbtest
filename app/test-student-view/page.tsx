@@ -50,7 +50,7 @@ export default function TestStudentView() {
                 </div>
                 <div className="flex">
                     <div className="hidden lg:flex h-[calc(100vh-49px)] w-[256px] shrink-0 sticky top-[49px]">
-                        <Sidebar className="relative flex h-full w-full" courses={COURSES} activeCourseId={11} userName="Ученик" learnLocked={!unlocked} learnSubject="math" isAdmin={admin} isPro={pro} />
+                        <Sidebar className="relative flex h-full w-full" courses={COURSES} activeCourseId={11} userName="Ученик" learnLocked={!unlocked} learnLeft={Math.max(0, LEARN_UNLOCK_LESSONS - done.length)} learnSubject="math" isAdmin={admin} isPro={pro} />
                     </div>
                     <div className="mx-auto w-full max-w-[480px] p-4 flex flex-col gap-8">
                         <p className="text-xs font-bold text-[#7E8F99]">Сайдбар виден на экране шире 1024px. «Выполнено» — как будто урок пройден (повторное нажатие отменяет).</p>

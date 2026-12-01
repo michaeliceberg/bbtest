@@ -8,7 +8,7 @@ import { auth } from '@/lib/server-auth'
 import { getUserCourses, getUserCourseStreak, getUserHomework, getUserProgress } from '@/db/queries'
 import { cookies } from 'next/headers'
 import { getUiTheme } from '@/lib/uiThemeServer'
-import { isLearnUnlocked, learnSubjectOf } from '@/lib/learn-unlock'
+import { isLearnUnlocked, learnLessonsLeft, learnSubjectOf } from '@/lib/learn-unlock'
 import { LearnUnlockCelebration } from '@/components/learn-unlock-celebration'
 import { PwaInstallBanner } from '@/components/pwa-install-banner'
 import { AchievementClaimInit } from '@/components/achievement-claim-init'
@@ -108,6 +108,7 @@ const MainLayout = async ({ children }: Props) => {
     const learnDone = await isLearnUnlocked(userId, false, activeCourseTitle)
     const learnLocked = !learnDone && userProgressRow?.isAdmin !== 1
     const learnSubject = learnSubjectOf(activeCourseTitle)
+    const learnLeft = learnLocked ? await learnLessonsLeft(userId) : 0
 
     const achievementsToClaim = await countUnclaimedAchievements(userId).catch(() => 0)
 
@@ -125,6 +126,7 @@ const MainLayout = async ({ children }: Props) => {
                 userName={userProgressRow?.userName}
                 userImageSrc={userProgressRow?.userImageSrc}
                 learnLocked={learnLocked}
+                learnLeft={learnLeft}
                 learnSubject={learnSubject}
                 isAdmin={userProgressRow?.isAdmin === 1} isPro={proBought}
                 catAlert={catAlert}
@@ -138,6 +140,7 @@ const MainLayout = async ({ children }: Props) => {
                 userName={userProgressRow?.userName}
                 userImageSrc={userProgressRow?.userImageSrc}
                 learnLocked={learnLocked}
+                learnLeft={learnLeft}
                 learnSubject={learnSubject}
                 isAmbassador={userProgressRow?.isAmbassador}
                 catAlert={catAlert}

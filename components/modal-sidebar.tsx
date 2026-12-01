@@ -14,13 +14,14 @@ type Props = {
 	userName?: string
 	userImageSrc?: string
 	learnLocked?: boolean
+	learnLeft?: number
 	learnSubject?: 'math' | 'physics'
 	isAdmin?: boolean
 	isPro?: boolean
 	catAlert?: 'raid' | 'hungry' | null
 }
 
-export const MobileSidebar = ({ courses, activeCourseId, userName, userImageSrc, learnLocked, learnSubject, isAdmin, isPro, catAlert }: Props) => {
+export const MobileSidebar = ({ courses, activeCourseId, userName, userImageSrc, learnLocked, learnLeft, learnSubject, isAdmin, isPro, catAlert }: Props) => {
 	const [open, setOpen] = useState(false)
 	const pathname = usePathname()
 	const claimCount = useAchievementClaimStore((st) => st.count)
@@ -51,6 +52,7 @@ export const MobileSidebar = ({ courses, activeCourseId, userName, userImageSrc,
 					userName={userName}
 					userImageSrc={userImageSrc}
 					learnLocked={learnLocked}
+					learnLeft={learnLeft}
 					learnSubject={learnSubject}
 					isAdmin={isAdmin}
 					isPro={isPro}

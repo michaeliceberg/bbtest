@@ -18,6 +18,16 @@ export const learnSubjectOf = (courseTitle: string | null | undefined): TrialSub
 
 export const LEARN_UNLOCK_LESSONS = 3
 
+// Сколько ещё уроков до задачника (для подписи в сайдбаре: «Выполни ещё 3 любых урока»)
+export async function learnLessonsLeft(userId: string): Promise<number> {
+    const rows = await db
+        .selectDistinct({ id: t_lessonProgress.t_lessonId })
+        .from(t_lessonProgress)
+        .where(and(eq(t_lessonProgress.userId, userId), gt(t_lessonProgress.trainingPts, 0)))
+        .limit(LEARN_UNLOCK_LESSONS)
+    return Math.max(0, LEARN_UNLOCK_LESSONS - rows.length)
+}
+
 export async function isLearnUnlocked(userId: string, isAdmin: boolean, _courseTitle?: string | null): Promise<boolean> {
     if (isAdmin) return true
     const rows = await db

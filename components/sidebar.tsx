@@ -49,6 +49,7 @@ interface SidebarProps {
   onAfterCourseChange?: () => void
   // Задачник закрыт, пока не пройдены любые 3 урока тренажёра (lib/learn-unlock.ts)
   learnLocked?: boolean
+  learnLeft?: number // сколько уроков тренажёра осталось до задачника
   learnSubject?: 'math' | 'physics'
   isAdmin?: boolean
   // Бейдж-галочка "амбассадор" (userProgress.isAmbassador) — реальные
@@ -58,12 +59,14 @@ interface SidebarProps {
   isPro?: boolean // купленная подписка: кнопка PRO спокойная
 }
 
-export const Sidebar = ({ courses = [], activeCourseId = null, className, userName, userImageSrc, onAfterCourseChange, theme, learnLocked = false, learnSubject = 'physics', isAmbassador = false, isAdmin = false, isPro = false, catAlert = null }: SidebarProps) => {
+export const Sidebar = ({ courses = [], activeCourseId = null, className, userName, userImageSrc, onAfterCourseChange, theme, learnLocked = false, learnLeft = 3, learnSubject = 'physics', isAmbassador = false, isAdmin = false, isPro = false, catAlert = null }: SidebarProps) => {
   const claimCount = useAchievementClaimStore((st) => st.count)
   const liveTheme = useUiThemeLive()
   const cozy = (liveTheme ?? theme ?? 'metal') === 'cozy'
   // Тёплый стиль: фон/рамка сайдбара, пункты меню (активный — карточка-блок).
   const rootStyle = cozy ? { background: COZY.bg, borderColor: COZY.cardBorder } : undefined
+  // «Выполни ещё 3 любых урока из тренажёра» → 2 → «ещё 1 любой урок»
+  const learnHint = learnLeft === 1 ? 'Выполни ещё 1 любой\nурок из тренажёра' : `Выполни ещё ${learnLeft} любых\nурока из тренажёра`
   const navButtonClass = (isActive: boolean) =>
     cozy
       ? cn('justify-start h-[52px] w-full rounded-xl border-2 transition-none', isActive ? '' : 'border-transparent hover:bg-[#2D2A27]')
@@ -205,12 +208,12 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
             const isActive = pathname === item.href
             if (item.disabled) return (
               <div key={item.href}>
-              <Button variant='sidebar' disabled title={item.href === '/pro' ? 'Скоро' : 'Откроется после любых 3 уроков тренажёра'} className={cn(navButtonClass(false), 'opacity-40 cursor-not-allowed')} style={navButtonStyle(false)}>
+              <Button variant='sidebar' disabled title={item.href === '/pro' ? 'Скоро' : learnHint.replace('\n', ' ')} className={cn(navButtonClass(false), 'opacity-40 cursor-not-allowed')} style={navButtonStyle(false)}>
                 {navIconEl(item, false)}
                 <span className="text-sm text-[#F2F7FB]" style={navText}>{item.label}</span>
                 <Lock className="ml-auto h-4 w-4 text-[#9AA7B0]" />
               </Button>
-              <p className="-mt-0.5 px-4 pb-1 text-[11px] font-bold leading-tight text-[#7E8B94]">{item.href === '/pro' ? 'Скоро' : 'Откроется после любых 3 уроков тренажёра'}</p>
+              <p className="-mt-0.5 px-4 pb-1 text-[11px] font-bold leading-tight text-[#7E8B94] whitespace-pre-line">{item.href === '/pro' ? 'Скоро' : learnHint}</p>
               </div>
             )
             return (
@@ -252,12 +255,12 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
           const isActive = pathname === item.href
           if (item.disabled) return (
             <div key={item.href}>
-            <Button variant='sidebar' disabled title={item.href === '/pro' ? 'Скоро' : 'Откроется после любых 3 уроков тренажёра'} className={cn(navButtonClass(false), 'opacity-40 cursor-not-allowed')} style={navButtonStyle(false)}>
+            <Button variant='sidebar' disabled title={item.href === '/pro' ? 'Скоро' : learnHint.replace('\n', ' ')} className={cn(navButtonClass(false), 'opacity-40 cursor-not-allowed')} style={navButtonStyle(false)}>
               {navIconEl(item, false)}
               <span className="text-sm text-[#F2F7FB]" style={navText}>{item.label}</span>
               <Lock className="ml-auto h-4 w-4 text-[#9AA7B0]" />
             </Button>
-            <p className="-mt-0.5 px-4 pb-1 text-[11px] font-bold leading-tight text-[#7E8B94]">{item.href === '/pro' ? 'Скоро' : 'Откроется после любых 3 уроков тренажёра'}</p>
+            <p className="-mt-0.5 px-4 pb-1 text-[11px] font-bold leading-tight text-[#7E8B94] whitespace-pre-line">{item.href === '/pro' ? 'Скоро' : learnHint}</p>
             </div>
           )
           return (
