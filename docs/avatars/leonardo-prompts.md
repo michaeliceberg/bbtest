@@ -30,11 +30,12 @@ sticker, die-cut, white border, white outline, white frame, border, frame, drop 
 
 **Версия 2 (после первых двух результатов):** вышло слишком «мило/женственно». Причины: длинные изогнутые ресницы, тонкие дугой брови, широкая
 улыбка до уха. Теперь: прямые густые брови (чуть опущены внутрь: усилие), закрытый серьёзный клюв, капелька пота, никаких ресниц.
-Взгляд — прямо в камеру (понравилось, оставляем): голова повёрнута к зрителю, оба глаза видны, клюв направлен влево-вперёд.
+Взгляд — прямо в камеру: у выбранной головы зрачки смотрят вправо, а нужно **в центр глаз, на зрителя** (так сильнее связь с учеником).
+Поэтому голова повёрнута лишь слегка, зрачки по центру. Если зрачки снова уходят вбок, добавить в негатив `looking sideways, looking away, looking right, looking left`.
 
 Основа (вставлять целиком, потом одну из трёх «эмоций» ниже):
 ```
-Cartoon goose recruit, same art style and same species as the reference image but a different personality, determined hardworking young soldier who is trying his best, head turned three-quarters toward the viewer with both eyes visible and looking straight into the camera, big round open eyes with thick black pupils and no eyelashes, thick straight dark eyebrows, bare head with no cap and no hat, smooth white feathers on top with a single small feather tuft, long S-curved white neck, long orange beak completely empty with nothing in it, plain light blue neckerchief with a small golden "GG" emblem, simple olive green recruit jacket collar, only head neck and shoulders, gritty hand-inked cartoon illustration, bold uneven black outlines, flat colors with simple shading, flat solid pure magenta background #FF00FF, no text, no white outline, no border, no shadow,
+Cartoon goose recruit, same art style and same species as the reference image but a different personality, determined hardworking young soldier who is trying his best, head turned only slightly, almost facing the viewer, both eyes fully visible, pupils placed in the center of the eyes looking directly at the viewer, strong eye contact with the camera, big round open eyes with thick black pupils and no eyelashes, thick straight dark eyebrows, bare head with no cap and no hat, smooth white feathers on top with a single small feather tuft, long S-curved white neck, long orange beak completely empty with nothing in it, plain light blue neckerchief with a small golden "GG" emblem, simple olive green recruit jacket collar, only head neck and shoulders, gritty hand-inked cartoon illustration, bold uneven black outlines, flat colors with simple shading, flat solid pure magenta background #FF00FF, no text, no white outline, no border, no shadow,
 ```
 Эмоции (дописать одну в конец):
 - **А. Старается:** `eyebrows slightly lowered toward the center showing effort, beak closed in a firm straight line, a single small sweat drop on the forehead, focused and a little tense`

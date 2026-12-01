@@ -4,16 +4,18 @@
 import sys, os
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
-K = 385 / 375.0
-def cv(x, y): return (256 + (x - 402) * K, 66 + (y - 60) * K)   # координаты исходного jpg 1024 → холст 512
+# Координаты — под тело гуся-ученика (docs/avatars/tools/make_body2.py): холст 512, K=0.62, начало (56, 100) для точки (160, 55) исходника
+# (картинка 1024×1024, выше вырезанной полоски шеи координаты не сдвигаются). Командира (старое тело с фуражкой) убрали из выдачи.
+K, OX, OY = 0.62, 56, 100
+def cv(x, y): return ((x - 160) * K + OX, (y - 55) * K + OY)
 # слот: (режим, x, y, ширина детали на холсте); 'bc' — низ-центр детали в точке, 'c' — центр детали в точке
 SLOTS = {
-    'hat':     ('bc', *cv(452, 192), 300),   # шапка садится на макушку (высота не больше MAXH, иначе острый колпак вылезет за холст)
-    'hair':    ('bc', *cv(470, 150), 215),   # причёска/хохолок: рисуется под шапкой
-    'face':    ('c',  *cv(412, 238), 175),   # очки и т.п. на глаза
-    'beak':    ('c',  *cv(462, 322), 120),   # предмет в клюве: карандаш, ветка, свисток
-    'clothes': ('bc', 256, 530, 420),         # китель, мантия, фартук: низ холста
-    'extra':   ('bc', 430, 530, 190),         # то, что рядом: сова, метла, чашка
+    'hat':     ('bc', *cv(565, 218), 275),   # шапка садится на макушку (высота не больше MAXH, иначе острый колпак вылезет за холст)
+    'hair':    ('bc', *cv(560, 150), 130),   # причёска/хохолок: рисуется под шапкой
+    'face':    ('c',  *cv(495, 320), 205),   # очки и т.п. на глаза
+    'beak':    ('c',  *cv(640, 432), 120),   # предмет в клюве: карандаш, ветка, свисток
+    'clothes': ('bc', 300, 530, 400),         # китель, мантия, фартук: низ холста
+    'extra':   ('bc', 440, 530, 190),         # то, что рядом: сова, метла, чашка
 }
 slot, path = sys.argv[1], sys.argv[2]
 rarity = sys.argv[3] if len(sys.argv) > 3 else ''
@@ -42,7 +44,7 @@ alpha_img = Image.fromarray(alpha).filter(ImageFilter.MinFilter(3)).filter(Image
 im = src.convert('RGBA'); im.putalpha(alpha_img)
 bbox = im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
 im = im.crop(bbox)
-MAXH = {'hat': 205, 'hair': 150, 'face': 110, 'beak': 90, 'clothes': 210, 'extra': 250}
+MAXH = {'hat': 200, 'hair': 150, 'face': 110, 'beak': 90, 'clothes': 210, 'extra': 250}
 k = min(w / im.width, MAXH[slot] / im.height)
 im = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS)
 x = int(ax - im.width / 2)
