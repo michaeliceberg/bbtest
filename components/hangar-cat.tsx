@@ -26,7 +26,6 @@ import { reportAchievement } from '@/lib/achievementsClient'
 import { CAT_FOOD, catThinLevel, catFatVisualScale, catFatStage, liveFeedStreak, moscowToday, satietyAt, type CatFood, type CatFoodStock, type CatThin } from '@/lib/catFood'
 import { bringCatHome, fixCatFridge, getCatRating, setCatName } from '@/actions/cat'
 import { CatRatingModal } from '@/components/cat-rating-modal'
-import { Trophy } from 'lucide-react'
 import { checkCatName, CAT_NAME_MAX } from '@/lib/catName'
 import { useAchievementUnlockStore } from '@/store/use-achievement-unlock-store'
 import { playSound, playJustClick, preloadSound, CASE_PRIZE_SOUND, CAT_MEW_SOUNDS, CAT_PURR_SOUND, FRIDGE_OPEN_SOUND, FRIDGE_OPEN_VOLUME } from '@/lib/sound'
@@ -318,9 +317,15 @@ function NameSign({ fr, name, onClick, rank = null, onRank }: { fr: Place; name:
             {/* место котика в рейтинге: кубок и номер кнопкой над табличкой, нажал — таблица рейтинга */}
             {rank !== null && onRank && (
                 <button type="button" onClick={onRank} aria-label={`Рейтинг котиков, место ${rank}`}
-                    className="mx-auto mb-[0.7cqw] flex cursor-pointer items-center gap-[0.5cqw] rounded-[1.2cqw] bg-[#3B82E0] px-[1.8cqw] py-[0.5cqw] font-black leading-none text-white active:translate-y-[0.7cqw] active:!shadow-none"
-                    style={{ fontSize: '2.4cqw', boxShadow: '0 0.7cqw 0 #1F4E96' }}>
-                    <Trophy className="h-[1.15em] w-[1.15em] text-[#FFD45E]" fill="#FFD45E" />{rank}
+                    className="mx-auto mb-[0.7cqw] flex cursor-pointer items-center gap-[0.5cqw] rounded-[1.2cqw] bg-[#F2A93B] px-[1.8cqw] py-[0.5cqw] font-black leading-none text-[#4A2A0A] active:translate-y-[0.7cqw] active:!shadow-none"
+                    style={{ fontSize: '2.4cqw', boxShadow: '0 0.7cqw 0 #8A5416' }}>
+                    <svg viewBox="0 0 24 24" className="h-[1.25em] w-[1.25em]" fill="#FFF3D0" stroke="#6B3F12" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+                        <path d="M7 3h10v6a5 5 0 0 1-10 0z" />
+                        <path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" fill="none" />
+                        <path d="M10.5 14h3v3h-3z" />
+                        <rect x="7.5" y="17" width="9" height="3.5" rx="1" />
+                    </svg>
+                    {rank}
                 </button>
             )}
             <button type="button" disabled={!onClick} onClick={onClick} aria-label={name ? `Котика зовут ${name}` : 'Назови котика'}
