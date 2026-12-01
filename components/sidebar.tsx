@@ -47,7 +47,7 @@ interface SidebarProps {
   // чтобы плавно закрыться (redirect на /learn не всегда меняет pathname,
   // если пользователь уже был на /learn — тогда сайдбар сам не закрывался).
   onAfterCourseChange?: () => void
-  // Задачник закрыт, пока не пройдены 3 разбора электродинамики (lib/learn-unlock.ts)
+  // Задачник закрыт, пока не пройдены любые 3 урока тренажёра (lib/learn-unlock.ts)
   learnLocked?: boolean
   learnSubject?: 'math' | 'physics'
   isAdmin?: boolean
@@ -205,12 +205,12 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
             const isActive = pathname === item.href
             if (item.disabled) return (
               <div key={item.href}>
-              <Button variant='sidebar' disabled title={item.href === '/pro' ? 'Скоро' : learnSubject === 'math' ? 'Откроется после 3 первых разборов тригонометрии' : 'Откроется после 3 разборов электродинамики'} className={cn(navButtonClass(false), 'opacity-40 cursor-not-allowed')} style={navButtonStyle(false)}>
+              <Button variant='sidebar' disabled title={item.href === '/pro' ? 'Скоро' : 'Откроется после любых 3 уроков тренажёра'} className={cn(navButtonClass(false), 'opacity-40 cursor-not-allowed')} style={navButtonStyle(false)}>
                 {navIconEl(item, false)}
                 <span className="text-sm text-[#F2F7FB]" style={navText}>{item.label}</span>
                 <Lock className="ml-auto h-4 w-4 text-[#9AA7B0]" />
               </Button>
-              <p className="-mt-0.5 px-4 pb-1 text-[11px] font-bold leading-tight text-[#7E8B94]">{item.href === '/pro' ? 'Скоро' : `Откроется после 3 первых разборов${learnSubject === 'math' ? ' тригонометрии' : ' электродинамики'}`}</p>
+              <p className="-mt-0.5 px-4 pb-1 text-[11px] font-bold leading-tight text-[#7E8B94]">{item.href === '/pro' ? 'Скоро' : 'Откроется после любых 3 уроков тренажёра'}</p>
               </div>
             )
             return (
@@ -252,12 +252,12 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
           const isActive = pathname === item.href
           if (item.disabled) return (
             <div key={item.href}>
-            <Button variant='sidebar' disabled title={item.href === '/pro' ? 'Скоро' : learnSubject === 'math' ? 'Откроется после 3 первых разборов тригонометрии' : 'Откроется после 3 разборов электродинамики'} className={cn(navButtonClass(false), 'opacity-40 cursor-not-allowed')} style={navButtonStyle(false)}>
+            <Button variant='sidebar' disabled title={item.href === '/pro' ? 'Скоро' : 'Откроется после любых 3 уроков тренажёра'} className={cn(navButtonClass(false), 'opacity-40 cursor-not-allowed')} style={navButtonStyle(false)}>
               {navIconEl(item, false)}
               <span className="text-sm text-[#F2F7FB]" style={navText}>{item.label}</span>
               <Lock className="ml-auto h-4 w-4 text-[#9AA7B0]" />
             </Button>
-            <p className="-mt-0.5 px-4 pb-1 text-[11px] font-bold leading-tight text-[#7E8B94]">{item.href === '/pro' ? 'Скоро' : `Откроется после 3 первых разборов${learnSubject === 'math' ? ' тригонометрии' : ' электродинамики'}`}</p>
+            <p className="-mt-0.5 px-4 pb-1 text-[11px] font-bold leading-tight text-[#7E8B94]">{item.href === '/pro' ? 'Скоро' : 'Откроется после любых 3 уроков тренажёра'}</p>
             </div>
           )
           return (

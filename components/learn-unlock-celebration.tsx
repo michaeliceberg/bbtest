@@ -88,7 +88,7 @@ export const LearnUnlockCelebration = ({ subject = 'physics' }: { subject?: 'mat
                 className="mt-5 max-w-sm text-xl font-bold leading-snug"
                 style={{ color: cozy ? '#F3E3C8' : '#E5EEF2' }}
             >
-                {subject === 'math' ? 'Ты прошёл первые разборы тригонометрии 💪' : 'Ты прошёл все разборы электродинамики 💪'}
+                Ты прошёл 3 урока тренажёра 💪
             </motion.p>
             <motion.p
                 initial={{ opacity: 0, y: 8 }}
