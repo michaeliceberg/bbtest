@@ -762,7 +762,13 @@ export const TypePropWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & 
                                 <span>{trialIndex + 1}</span><span className="opacity-50 font-normal">/</span><span>{TRIALS.length}</span>
                             </motion.div>
                             <p className="text-base md:text-lg font-bold text-[#F2F7FB] text-center px-16">
-                                <Typewriter key={`q-${trialIndex}`} text={`Чему равно ${trial.target}?`} onDone={() => setTyped(true)} />
+                                <Typewriter key={`q-${trialIndex}`} text="Чему равно " onDone={() => setTyped(true)} />
+                                {typed && (
+                                    <motion.span key={`qt-${trialIndex}`} className="inline-block" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                                        transition={{ type: 'spring', stiffness: 420, damping: 14 }}>
+                                        <LetterTag v={trial.target} />?
+                                    </motion.span>
+                                )}
                             </p>
                         </div>
                         <Board eq={parseEq(trial.eq)} groupId={`trial-${trialIndex}`} interactive={false} />
