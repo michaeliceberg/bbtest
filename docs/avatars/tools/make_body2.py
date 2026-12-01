@@ -1,11 +1,11 @@
-# Базовое тело аватарки из головы гуся-ученика (docs/avatars/raw/body-student.jpg, Leonardo, пурпурный фон).
+# Базовое тело аватарки из головы гуся-ученика (docs/avatars/raw/body-student-orig.jpg, Leonardo, пурпурный фон).
 # Шея у гуся длинная и остаётся целой (2026-12-01: укорачивать нельзя — получается утка; косынка с бантом тоже должна влезать целиком).
 # Поэтому голова на холсте мельче: K=0.47.
 # Результат: public/avatar-parts/body/student.webp (холст 512×512). Якоря для fit_part.py считает cv() там же — формулы совпадают.
 #   python3 docs/avatars/tools/make_body2.py
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
-SRC = 'docs/avatars/raw/body-student.jpg'
+SRC = 'docs/avatars/raw/body-student-orig.jpg'  # исходник как нарисовал Leonardo: взгляд не правим (решение 2026-12-01)
 K, OX, OY = 0.47, 96, 98  # масштаб и положение на холсте: canvas(x,y) = ((x-160)*K+OX, (y-55)*K+OY)
 src = Image.open(SRC).convert('RGB')
 W, H = src.size
