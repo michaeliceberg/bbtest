@@ -20,13 +20,21 @@ sticker, die-cut, white border, white outline, white frame, border, frame, drop 
 - Если на картинке всё равно нарисованы лицо, голова или птица — это брак, перегенерировать (негатив не всегда срабатывает):
   в начале промпта добавить `hat only, empty hollow hat, nothing inside it, no head`.
 
-## Тело без фуражки (сначала это!)
-У базовой головы Мигеля уже надета фуражка: шапки из слота `hat` нельзя класть поверх неё. Нужна та же голова **без фуражки**:
-Image Guidance → `docs/miguel/miguel-base-leonardo.jpg`, сила 0.6, 1:1, промпт:
+## Тело: гусь-ученик (а не командант)
+Решение 2026-12-01: голова ученика **не копия Мигеля**. Мигель — суровый командант (тяжёлые брови, прищур, карандаш в зубах), ученик — его
+бравый, послушный, исполнительный боец: тот же стиль и тот же белый гусь с оранжевым клювом, но другой характер. Иначе все аватарки
+будут похожи на командира. Карандаша в клюве у ученика нет: предметы в клюве — отдельный слот `beak`.
+Голова без фуражки с карандашом, которую вы уже сгенерировали (суровая), остаётся как редкий скин «командант» (`.epic`).
+
+Генерация: Image Guidance → `docs/miguel/miguel-base-leonardo.jpg`, сила **0.4** (ниже, чем для Мигеля: нужно унаследовать стиль,
+а не характер), 1:1, 4 варианта. Рамка кадра — как у вашей удачной головы: голова слева направо, клюв смотрит влево, шея и плечи внизу.
 ```
-Same goose commander mascot as the reference image, but bare head with no cap and no hat at all, smooth white feathers on top of the head with a small single feather tuft, long S-curved white neck, long orange beak with a pencil in the beak, thick black angry eyebrows, tough squinting eyes, red bandana scarf with a small golden "GG" emblem, olive green field jacket collar, only head neck and shoulders, front three-quarter view like the reference, gritty hand-inked cartoon illustration, bold uneven black outlines, flat solid pure magenta background #FF00FF, no text, no white outline, no border, no shadow
+Friendly cartoon goose recruit, same art style and same species as the reference image but a different personality: eager, obedient, cheerful and brave young soldier, big round bright open eyes looking forward with a hint of excitement, soft raised eyebrows, a small friendly smile, bare head with no cap and no hat at all, smooth white feathers on top with a single small feather tuft, long S-curved white neck, long orange beak that is completely empty and closed with nothing in it, plain neutral light blue neckerchief with a small golden "GG" emblem, simple olive green recruit jacket collar, only head neck and shoulders, side view with the beak pointing left like the reference, gritty hand-inked cartoon illustration, bold uneven black outlines, flat colors with simple shading, flat solid pure magenta background #FF00FF, no text, no white outline, no border, no shadow
 ```
-Негатив — как у Мигеля из `docs/miguel/miguel.md` + `cap, hat, helmet, beret, sticker, white border, white outline, drop shadow`.
+Негатив — как у Мигеля из `docs/miguel/miguel.md` + `cap, hat, helmet, beret, pencil, cigarette, angry, frown, thick eyebrows, squint, sticker, white border, white outline, drop shadow`.
+
+Если выходит слишком похож на командира — поднять «eager / cheerful», опустить силу референса до 0.3. Если слишком далёк от стиля — до 0.5.
+Свой цвет косынки у ученика (голубая, не красная) — чтобы с первого взгляда отличать от командира. Знак GG оставляем.
 Фуражку Мигеля потом добавим как обычную шапку в слот `hat`.
 
 ## hat (шапки, вид спереди)
