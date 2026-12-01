@@ -14,8 +14,8 @@ for (hx, hy), r, (px, py), pw, ph in EYES:
     crop = np.array(im.crop((px - 10, py - 10, px + 10, py + 10))).reshape(-1, 3)
     dark = tuple(int(v) for v in crop[np.argsort(crop.sum(axis=1))[:30]].mean(axis=0))
     d.ellipse(((hx - r - 3) * S, (hy - r - 3) * S, (hx + r + 3) * S, (hy + r + 3) * S), fill=dark)
-    # 2) новый блик — по центру зрачка, чуть выше середины
-    cx, cy = px, py - int(ph * 0.30)
+    # 2) новый блик — по центру зрачка, почти по центру (чуть выше середины)
+    cx, cy = px, py - int(ph * 0.08)
     d.ellipse(((cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S), fill=(250, 250, 250))
 out = big.resize(im.size, Image.LANCZOS)
 out.save(DST, quality=96)
