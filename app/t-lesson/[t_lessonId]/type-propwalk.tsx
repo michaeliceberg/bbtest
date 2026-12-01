@@ -248,8 +248,8 @@ const PickBoard = ({ eq, groupId, tapLetters, glowLetters, disabled, onMove, onW
         setTimeout(() => setWrongKey((k) => (k === key ? null : k)), 700)
         playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false)
         onWrong?.(s === sel.s
-            ? `${pickWrongTryPhrase()} Без прыжка через «=» буква никуда не денется.`
-            : `${pickWrongTryPhrase()} ${sel.v} была ${FLOOR_WORD[sel.f]} — после «=» она будет ${FLOOR_WORD[flip(sel.f)]}.`)
+            ? `${pickWrongTryPhrase()} Нужно через «=».`
+            : `${pickWrongTryPhrase()} ${sel.v} была ${FLOOR_WORD[sel.f]}, значит будет ${FLOOR_WORD[flip(sel.f)]}.`)
     }
     return (
         <Board eq={eq} groupId={groupId} interactive={!disabled} tapLetters={tapLetters} glowLetters={sel ? undefined : glowLetters}
@@ -410,52 +410,6 @@ const RuleScene = ({ onSettled }: SceneProps) => {
     )
 }
 
-// ===== Сцена 3: пустой этаж = 1 =====
-const OneScene = ({ onSettled }: SceneProps) => {
-    const { phase, go } = usePhase()
-    const [eq, setEq] = useState(() => parseEq('a / b = c / d'))
-    const [sel, setSel] = useState<string | null>(null)
-    const [wrong, setWrong] = useState<string | null>(null)
-    const move = (s: SideKey, f: Floor, id: string) => { setEq((e) => moveTok(e, s, f, id)); setWrong(null); go(3) }
-    return (
-        <>
-            <TLine text="А что если этаж опустеет?" onDone={() => go(1)} />
-            {phase >= 1 && (
-                <DiagramBlock onSettled={() => go(2)}>
-                    <PickBoard eq={eq} groupId="one" disabled={phase >= 3} tapLetters={['a']} glowLetters={phase < 3 ? ['a'] : undefined}
-                        onMove={move} onWrong={setWrong} onSelect={(v) => { setSel(v); if (v) setWrong(null) }} />
-                </DiagramBlock>
-            )}
-            {phase >= 2 && <TLine small text="Кликни на a и отправь её на нужный этаж" />}
-            {phase === 2 && <PickHint sel={sel} wrong={wrong} />}
-            {phase >= 3 && <TLine small text="Сверху никого не осталось — там стоит 1. Пустой этаж — это 1." onDone={() => onSettled?.()} />}
-        </>
-    )
-}
-
-// ===== Сцена 4: дробь исчезает =====
-const VanishScene = ({ onSettled }: SceneProps) => {
-    const { phase, go } = usePhase()
-    const [eq, setEq] = useState(() => parseEq('a = b / c'))
-    const [sel, setSel] = useState<string | null>(null)
-    const [wrong, setWrong] = useState<string | null>(null)
-    const move = (s: SideKey, f: Floor, id: string) => { setEq((e) => moveTok(e, s, f, id)); setWrong(null); go(3) }
-    return (
-        <>
-            <TLine text="А если опустеет НИЖНИЙ этаж?" onDone={() => go(1)} />
-            {phase >= 1 && (
-                <DiagramBlock onSettled={() => go(2)}>
-                    <PickBoard eq={eq} groupId="vanish" disabled={phase >= 3} tapLetters={['c']} glowLetters={phase < 3 ? ['c'] : undefined}
-                        onMove={move} onWrong={setWrong} onSelect={(v) => { setSel(v); if (v) setWrong(null) }} />
-                </DiagramBlock>
-            )}
-            {phase >= 2 && <TLine small text="Кликни на c и отправь её на нужный этаж" />}
-            {phase === 2 && <PickHint sel={sel} wrong={wrong} />}
-            {phase >= 3 && <TLine small text="Внизу никого — дробь исчезла! Получилось ac = b." onDone={() => setTimeout(() => go(4), 600)} />}
-            {phase >= 4 && <TLine small text="b осталась справа? Ничего страшного: ac = b — это то же самое, что b = ac 👌" onDone={() => onSettled?.()} />}
-        </>
-    )
-}
 
 // Строка-подсказка под доской: «выбери этаж» (голубая) или «не туда» (красная, держится до следующего действия)
 const PickHint = ({ sel, wrong }: { sel: string | null; wrong: string | null }) => {
@@ -463,7 +417,7 @@ const PickHint = ({ sel, wrong }: { sel: string | null; wrong: string | null }) 
     if (sel) return (
         <motion.div className="w-full text-center text-sm md:text-base font-bold" style={{ color: ZONE_COLOR }}
             initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}>
-            Куда полетит <span className="font-black" style={{ color: colorOf(sel) }}>{sel}</span>? Нажми на подсвеченный этаж 👆
+            Куда полетит <span className="font-black" style={{ color: colorOf(sel) }}>{sel}</span>?
         </motion.div>
     )
     return null
@@ -508,51 +462,43 @@ const Puzzle = ({ init, target, best, groupId, onSolved }: { init: string; targe
     )
 }
 
-// ===== Сцена 3: «Куда полетит?» — кликни букву и выбери этаж сам =====
-type WhereRound = { init: string; letter: string; after: string }
-const WHERE_ROUNDS: WhereRound[] = [
-    { init: 'a / b = c / d', letter: 'b', after: 'b была внизу слева → стала наверху справа.' },
-    { init: 'a / b = c / d', letter: 'c', after: 'c была наверху справа → стала внизу слева.' },
-    { init: 'a b = c', letter: 'a', after: 'Справа не было нижнего этажа — a его создала!' },
-    { init: 'a = b / c', letter: 'c', after: 'c поднялась наверх влево: ac = b.' },
-    { init: 'x / y = z', letter: 'x', after: 'x ушла вниз вправо, а слева на её месте — 1.' },
-    { init: 'm = k / n', letter: 'm', after: 'm ушла вниз, к n: 1 = k / mn.' },
-]
-const WhereScene = ({ onSettled }: SceneProps) => {
+// ===== Мини-игра «кликни букву и выбери этаж»: общий движок для сцен 4–6. Минимум слов — больше кликов =====
+type ClickRound = { init: string; letter: string; after: string }
+const ClickRoundsScene = ({ title, rounds, ask, onSettled }: { title: string; rounds: ClickRound[]; ask: (letter: string) => React.ReactNode; onSettled?: () => void }) => {
     const { phase, go } = usePhase()
     const [ri, setRi] = useState(0)
-    const [eq, setEq] = useState(() => parseEq(WHERE_ROUNDS[0].init))
+    const [eq, setEq] = useState(() => parseEq(rounds[0].init))
     const [done, setDone] = useState(false)
     const [sel, setSel] = useState<string | null>(null)
     const [wrong, setWrong] = useState<string | null>(null)
-    const r = WHERE_ROUNDS[ri]
-    const last = ri + 1 >= WHERE_ROUNDS.length
+    const r = rounds[ri]
+    const last = ri + 1 >= rounds.length
     const nextRound = () => {
         const n = ri + 1
-        setRi(n); setEq(parseEq(WHERE_ROUNDS[n].init)); setDone(false); setSel(null); setWrong(null)
+        setRi(n); setEq(parseEq(rounds[n].init)); setDone(false); setSel(null); setWrong(null)
     }
     return (
         <>
-            <TLine text="Куда полетит? Теперь этаж выбираешь ты!" onDone={() => go(1)} />
+            <TLine text={title} onDone={() => go(1)} />
             {phase >= 1 && (
                 <DiagramBlock>
                     <div key={ri} className="w-full flex flex-col items-center gap-2">
                         {/* Новое задание падает сверху, как варианты ответа */}
                         <div className={cn('w-full flex flex-col items-center gap-2', ri > 0 && 'drop-in-options')}>
-                        <div className="flex items-center gap-2 text-sm font-black">
-                            <span className="px-2.5 h-7 inline-flex items-center rounded-full border-2 tabular-nums"
-                                style={{ borderColor: hexToRgba(ZONE_COLOR, 0.55), backgroundColor: hexToRgba(ZONE_COLOR, 0.16), color: ZONE_COLOR }}>
-                                {ri + 1}/{WHERE_ROUNDS.length}
-                            </span>
-                        </div>
-                        <div className="text-lg md:text-xl font-black text-[#F2F7FB] text-center">
-                            Кликни на <span style={{ color: colorOf(r.letter) }}>{r.letter}</span> и выбери, куда она полетит
-                        </div>
-                        <div>
-                        <PickBoard eq={eq} groupId={`where-${ri}`} tapLetters={[r.letter]} glowLetters={done ? undefined : [r.letter]} disabled={done}
-                            onMove={(s, f, id) => { setEq((e) => moveTok(e, s, f, id)); setDone(true); setWrong(null); showAnswerMeme(true) }}
-                            onWrong={setWrong} onSelect={(v) => { setSel(v); if (v) setWrong(null) }} />
-                        </div>
+                            {rounds.length > 1 && (
+                                <div className="flex items-center gap-2 text-sm font-black">
+                                    <span className="px-2.5 h-7 inline-flex items-center rounded-full border-2 tabular-nums"
+                                        style={{ borderColor: hexToRgba(ZONE_COLOR, 0.55), backgroundColor: hexToRgba(ZONE_COLOR, 0.16), color: ZONE_COLOR }}>
+                                        {ri + 1}/{rounds.length}
+                                    </span>
+                                </div>
+                            )}
+                            <div className="text-lg md:text-xl font-black text-[#F2F7FB] text-center">{ask(r.letter)}</div>
+                            <div>
+                                <PickBoard eq={eq} groupId={`${title}-${ri}`} tapLetters={[r.letter]} glowLetters={done ? undefined : [r.letter]} disabled={done}
+                                    onMove={(s, f, id) => { setEq((e) => moveTok(e, s, f, id)); setDone(true); setWrong(null); showAnswerMeme(true) }}
+                                    onWrong={setWrong} onSelect={(v) => { setSel(v); if (v) setWrong(null) }} />
+                            </div>
                         </div>
                         {!done && <PickHint sel={sel} wrong={wrong} />}
                         {done && (
@@ -569,6 +515,41 @@ const WhereScene = ({ onSettled }: SceneProps) => {
         </>
     )
 }
+
+// Следим, чтобы в «Куда полетит?» этаж не пустел: «1» и «исчезла дробь» открываем ученику в следующих сценах
+const WHERE_ROUNDS: ClickRound[] = [
+    { init: 'a / b = c / d', letter: 'b', after: 'Была внизу — стала наверху.' },
+    { init: 'a / b = c / d', letter: 'c', after: 'Была наверху — стала внизу.' },
+    { init: 'a b = c', letter: 'a', after: 'Справа появился нижний этаж.' },
+    { init: 'a t = b / c d', letter: 'c', after: 'Была внизу — стала наверху.' },
+    { init: 'x y / z = w', letter: 'x', after: 'Была слева — теперь справа.' },
+    { init: 'm k = p / n', letter: 'm', after: 'Через «=» и вниз.' },
+]
+const WhereScene = ({ onSettled }: SceneProps) => (
+    <ClickRoundsScene title="Куда полетит?" rounds={WHERE_ROUNDS} onSettled={onSettled}
+        ask={(l) => <>Кликни на <span style={{ color: colorOf(l) }}>{l}</span></>} />
+)
+
+// ===== Сцена 5: пустой этаж — ученик сам замечает «1» =====
+const ONE_ROUNDS: ClickRound[] = [
+    { init: 'a / b = c / d', letter: 'a', after: 'Наверху пусто — там 1.' },
+    { init: 'm / n = k', letter: 'k', after: 'Опять пусто — опять 1.' },
+]
+const OneScene = ({ onSettled }: SceneProps) => (
+    <ClickRoundsScene title="Опустеет верх?" rounds={ONE_ROUNDS} onSettled={onSettled}
+        ask={(l) => <>Отправь <span style={{ color: colorOf(l) }}>{l}</span> через «=»</>} />
+)
+
+// ===== Сцена 6: пустой низ — дробь исчезает =====
+const VANISH_ROUNDS: ClickRound[] = [
+    { init: 'a = b / c', letter: 'c', after: 'Внизу пусто — дроби нет.' },
+    { init: 'p / q = r', letter: 'q', after: 'Дроби снова нет.' },
+]
+const VanishScene = ({ onSettled }: SceneProps) => (
+    <ClickRoundsScene title="Опустеет низ?" rounds={VANISH_ROUNDS} onSettled={onSettled}
+        ask={(l) => <>Отправь <span style={{ color: colorOf(l) }}>{l}</span> через «=»</>} />
+)
+
 
 // ===== Сцена 7: вырази a =====
 const ExpressScene = ({ onSettled }: SceneProps) => {
