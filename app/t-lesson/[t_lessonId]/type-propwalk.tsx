@@ -405,8 +405,12 @@ const DiagonalScheme = () => (
 )
 
 // ===== Сцена 2: правило =====
+const REMEMBER_PHRASES = ['Здесь не думаем, здесь запоминаем', 'Тот случай, когда зубрить — норм', 'Выучи, как пароль от вайфая']
 const RuleScene = ({ onSettled }: SceneProps) => {
     const { phase, go } = usePhase()
+    // Случайная фраза — только после монтирования (hydration)
+    const [phrase, setPhrase] = useState(REMEMBER_PHRASES[2])
+    useEffect(() => { setPhrase(REMEMBER_PHRASES[Math.floor(Math.random() * REMEMBER_PHRASES.length)]) }, [])
     useEffect(() => { const t = setTimeout(() => go(1), 600); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <>
@@ -414,7 +418,7 @@ const RuleScene = ({ onSettled }: SceneProps) => {
                 <motion.div className="w-full" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                     <RememberPlate>
                         <div className="text-lg md:text-xl">Перекидываем через «=» — <span style={{ color: ACCENT }}>меняем этаж</span></div>
-                        <div className="text-sm md:text-base" style={{ color: MUTED }}>Выучи, как пароль от вайфая</div>
+                        <div className="text-sm md:text-base" style={{ color: MUTED }}>{phrase}</div>
                         <div className="w-full flex justify-center pt-1"><DiagonalScheme /></div>
                     </RememberPlate>
                 </motion.div>
