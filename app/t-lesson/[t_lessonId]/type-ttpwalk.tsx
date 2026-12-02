@@ -347,8 +347,37 @@ const spearFlight = (t: number) => {
 
 const DUST = Array.from({ length: 9 }, (_, i) => ({ ang: (i / 9) * Math.PI * 2 + 0.3, dist: 26 + ((i * 37) % 22), rise: 14 + ((i * 53) % 18), r: 2 + (i % 3) }))
 
+// Угол «?» между лучом u и лучом w (единичные векторы) из точки O: дуга рисуется, затем «?» прилетает с отскоком.
+const ARROW_DIR: [number, number, number] = (() => { const n = Math.hypot(1, SLOPE); return [0, 1 / n, SLOPE / n] })()
+const ArcQ = ({ u, w }: { u: [number, number, number]; w: [number, number, number] }) => {
+    const pts = Array.from({ length: 13 }, (_, i) => {
+        const th = (i / 12) * (Math.PI / 2), r = 1.0
+        return ptStr(O3.x + r * (Math.cos(th) * u[0] + Math.sin(th) * w[0]), O3.y + r * (Math.cos(th) * u[1] + Math.sin(th) * w[1]), O3.z + r * (Math.cos(th) * u[2] + Math.sin(th) * w[2]))
+    })
+    const c = Math.cos(Math.PI / 4), sn = Math.sin(Math.PI / 4), rl = 1.9
+    const q = P3(O3.x + rl * (c * u[0] + sn * w[0]), O3.y + rl * (c * u[1] + sn * w[1]), O3.z + rl * (c * u[2] + sn * w[2]))
+    return (
+        <g>
+            <motion.path d={`M${pts.join(' L')}`} fill="none" stroke={MARK_COLOR} strokeWidth={2.6} strokeLinecap="round"
+                initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.6, ease: 'easeOut' }} />
+            <g transform={`translate(${q.x},${q.y})`}>
+                <motion.g initial={{ opacity: 0, scale: 2.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 14, delay: 0.55 }}>
+                    <text x={0} y={7} textAnchor="middle" fontSize={22} fontWeight={900} fill={MARK_COLOR}>?</text>
+                </motion.g>
+            </g>
+        </g>
+    )
+}
+// Крупный прямой угол 90° с отскоком (на месте знака «?»).
+const BigRight = ({ d }: { d: string }) => (
+    <motion.g initial={{ scale: 3.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', bounce: 0.6, duration: 0.9 }}>
+        <path d={d} fill="none" stroke={MARK_COLOR} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
+    </motion.g>
+)
+
 // scene: 0 земля · 1 стрела · 2 линия · 3 вопрос · 4 тень · 5 угол 90° · 6-7 «по-школьному»
-const Figure = ({ scene, pick, beat = 0, onPick, phi = 0, rotate, fly = false, pre = 3, spearOn = true, forceLine = false, lineFresh = false }: {
+const Figure = ({ scene, pick, beat = 0, onPick, phi = 0, rotate, fly = false, pre = 3, spearOn = true, forceLine = false, lineFresh = false, qArrow = false, qShadow = false, raShadow = false, raArrow = false }: {
+    qArrow?: boolean; qShadow?: boolean; raShadow?: boolean; raArrow?: boolean
     scene: number; pick: number | null; beat?: number; onPick?: (s: number) => void
     // false — стрелы ещё нет (она появится позже отдельным экземпляром с fly)
     spearOn?: boolean
@@ -571,12 +600,12 @@ const Figure = ({ scene, pick, beat = 0, onPick, phi = 0, rotate, fly = false, p
 
                 {projEl}
 
-                {/* прямой угол между тенью и линией */}
-                {scene >= 5 && perpendicular && (
-                    <FadeIn fresh={scene === 5} delay={0.1}>
-                        <path d={rightAngleMark(O3, [0.8, 0, 0], [0, 0.8, 0])} fill="none" stroke={MARK_COLOR} strokeWidth={2.4} strokeLinecap="round" />
-                    </FadeIn>
-                )}
+                {/* угол стрела–линия: «?» → прямой угол */}
+                {hasSpear && qArrow && !raArrow && <ArcQ u={[-1, 0, 0]} w={ARROW_DIR} />}
+                {hasSpear && raArrow && <BigRight d={rightAngleMark(O3, [-0.9, 0, 0], [0, 0.9 * ARROW_DIR[1], 0.9 * ARROW_DIR[2]])} />}
+                {/* угол тень–линия: «?» → прямой угол */}
+                {qShadow && !raShadow && <ArcQ u={[1, 0, 0]} w={[0, 1, 0]} />}
+                {raShadow && perpendicular && <BigRight d={rightAngleMark(O3, [0.9, 0, 0], [0, 0.9, 0])} />}
 
                 {/* солнце (стикер) опускается слева сверху */}
                 {sunOn && (
@@ -668,7 +697,7 @@ const SCHOOL_ROWS: { life: string; lifeColor: string; school: string; schoolColo
 const Blk = ({ dim, children }: { dim: boolean; children: React.ReactNode }) => (
     <div className="w-full" style={{ opacity: dim ? 0.3 : 1, filter: dim ? 'grayscale(1)' : undefined, transition: 'opacity 0.4s' }}>{children}</div>
 )
-const ACK_STAGES = [4, 6, 11, 14, 19]
+const ACK_STAGES = [4, 6, 8, 10, 14]
 const MainScene = ({ onSettled }: SceneProps) => {
     const [st, setSt] = useState(0)
     const [line, setLine] = useState(false)
@@ -677,7 +706,10 @@ const MainScene = ({ onSettled }: SceneProps) => {
     const [shootBtn, setShootBtn] = useState(false)
     const [pickS, setPickS] = useState<number | null>(null)
     const [beat, setBeat] = useState(0)
-    const [angle, setAngle] = useState(false)
+    const [qArrow, setQArrow] = useState(false)
+    const [qShadow, setQShadow] = useState(false)
+    const [raShadow, setRaShadow] = useState(false)
+    const [raArrow, setRaArrow] = useState(false)
     const [party, setParty] = useState(false)
     const [school, setSchool] = useState(false)
     const [rows, setRows] = useState(0)
@@ -714,16 +746,19 @@ const MainScene = ({ onSettled }: SceneProps) => {
         later(() => setShootBtn(true), 700)
     }
     const startPerp = () => {
-        setPickS(S_HIGH); setBeat(1)
-        later(() => setBeat(2), 1100)
-        later(() => setSt((s) => Math.max(s, 12)), 1900)
+        // пауза 1,5 с → перпендикуляр → точка H → тень → пауза 1,5 с → угол «?» между тенью и линией → кнопка
+        later(() => { setPickS(S_HIGH); setBeat(1) }, 1500)
+        later(() => setBeat(2), 1500 + 1100)
+        later(() => setBeat(3), 1500 + 2200)
+        later(() => setQShadow(true), 1500 + 2200 + 1500)
+        later(() => setSt((s) => Math.max(s, 9)), 1500 + 2200 + 1500 + 1500)
     }
     const startSchool = () => {
         setSchool(true)
         SCHOOL_ROWS.forEach((_, i) => later(() => setRows(i + 1), 900 + i * 1000))
         later(() => onSettled?.(), 900 + SCHOOL_ROWS.length * 1000 + 600)
     }
-    const scene = school ? 6 : angle ? 5 : st >= 11 ? 4 : bow >= 3 ? 1 : 0
+    const scene = school ? 6 : st >= 8 ? 4 : bow >= 3 ? 1 : 0
 
     return (
         <SceneBox>
@@ -735,7 +770,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
                     <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35 }} className="w-full">
                         <div className="relative mx-auto w-full max-w-[448px]" style={{ aspectRatio: '340 / 290', overflowX: 'clip' }}>
                             <motion.div className="absolute inset-0" initial={false} animate={{ opacity: bow >= 0 && bow < 2 ? 0.3 : 1 }} transition={{ duration: 0.6, delay: bow >= 2 ? 0.7 : 0 }}>
-                                <Figure scene={scene} pick={pickS} beat={beat} phi={GROUND_PHI} forceLine={line} lineFresh fly={bow >= 3} spearOn={bow >= 3} />
+                                <Figure scene={scene} pick={pickS} beat={beat} phi={GROUND_PHI} forceLine={line} lineFresh fly={bow >= 3} spearOn={bow >= 3} qArrow={qArrow} qShadow={qShadow} raShadow={raShadow} raArrow={raArrow} />
                             </motion.div>
                             {bow >= 0 && (
                                 <motion.div
@@ -776,91 +811,48 @@ const MainScene = ({ onSettled }: SceneProps) => {
                 <Blk dim={past(6)}>
                     <TypedLineWithParts
                         parts={[{ text: 'А ' }, { bold: 'перпендикулярно' }, { text: ' ли ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' этой ' }, { sticker: 'линии', color: B_COLOR }, { text: '? 🤔' }]}
-                        onSettled={() => go(7, 700)}
+                        onSettled={() => { later(() => setQArrow(true), 300); go(7, 1300) }}
                     />
                 </Blk>
             )}
-            {st >= 7 && (
-                <Blk dim={past(7)}>
-                    <TypedLineWithParts
-                        parts={[{ text: 'Чтобы понять, надо ответить: а перпендикулярна ли ' }, { sticker: 'ТЕНЬ', ...SHD }, { text: ' стрелы этой ' }, { sticker: 'линии', color: B_COLOR }, { text: '?' }]}
-                        onSettled={() => go(8, 600)}
-                    />
-                </Blk>
-            )}
+            {st === 7 && <AckBtn label="Как понять?" onClick={() => setSt(8)} />}
             {st >= 8 && (
                 <Blk dim={past(8)}>
                     <TypedLineWithParts
-                        parts={[{ text: 'Если ' }, { sticker: 'тень', ...SHD }, { text: ' ⟂ ' }, { sticker: 'линии', color: B_COLOR }, { text: ' — то и ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' ⟂.' }]}
-                        onSettled={() => go(9, 500)}
+                        parts={[{ text: 'Чтобы понять, надо ответить: а перпендикулярна ли ' }, { sticker: 'ТЕНЬ', ...SHD }, { text: ' стрелы этой ' }, { sticker: 'линии', color: B_COLOR }, { text: '?' }]}
+                        onSettled={startPerp}
                     />
                 </Blk>
             )}
-            {st >= 9 && (
-                <Blk dim={past(9)}>
+            {st === 9 && <AckBtn label="Так, интересно" onClick={() => setSt(10)} />}
+            {st >= 10 && (
+                <Blk dim={past(10)}>
                     <TypedLineWithParts
-                        parts={[{ text: 'Если ' }, { sticker: 'тень', ...SHD }, { text: ' НЕ ⟂ — то и ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' НЕ ⟂.' }]}
-                        onSettled={() => go(10, 600)}
+                        parts={[{ text: 'Если ' }, { sticker: 'тень', ...SHD }, { text: ' ⟂ ' }, { sticker: 'линии', color: B_COLOR }]}
+                        onSettled={() => { later(() => setRaShadow(true), 200); go(11, 1500) }}
                     />
                 </Blk>
             )}
-            {st === 10 && <AckBtn label="Понял, смотрим на тень" onClick={() => setSt(11)} />}
             {st >= 11 && (
                 <Blk dim={past(11)}>
                     <TypedLineWithParts
-                        parts={[{ text: 'Из конца ' }, { sticker: 'стрелы', color: A_COLOR }, { text: ' опускаем ' }, { bold: 'перпендикуляр' }, { text: ' на землю 👇' }]}
-                        onSettled={startPerp}
+                        parts={[{ text: 'то и ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' ⟂ ' }, { sticker: 'линии', color: B_COLOR }]}
+                        onSettled={() => { later(() => setRaArrow(true), 200); go(12, 1800) }}
                     />
                 </Blk>
             )}
             {st >= 12 && (
                 <Blk dim={past(12)}>
                     <TypedLineWithParts
-                        parts={[{ text: 'Он упал в точку ' }, { sticker: 'H', color: X_COLOR }]}
-                        onSettled={() => go(13, 600)}
-                    />
-                </Blk>
-            )}
-            {st === 13 && <AckBtn label="Агась" onClick={() => { setBeat(3); setSt(14) }} />}
-            {st >= 14 && (
-                <Blk dim={past(14)}>
-                    <TypedLineWithParts
-                        parts={[{ bold: 'УРА! Вот она!' }, { break: true }, { sticker: 'OH', ...SHD }, { text: ' — ' }, { sticker: 'тень', ...SHD }, { text: ' от «стрелы»' }]}
-                        onSettled={() => go(15, 900)}
-                    />
-                </Blk>
-            )}
-            {st >= 15 && (
-                <Blk dim={past(15)}>
-                    <TypedLineWithParts
-                        parts={[{ text: 'Смотрим, какой угол между ' }, { sticker: 'тенью', ...SHD }, { text: ' и ' }, { sticker: 'линией', color: B_COLOR }, { text: '…' }]}
-                        onSettled={() => { later(() => setAngle(true), 300); go(16, 1500) }}
-                    />
-                </Blk>
-            )}
-            {st >= 16 && (
-                <Blk dim={past(16)}>
-                    <TypedLineWithParts
-                        parts={[{ text: 'Ровно ' }, { sticker: '90°', color: MARK_COLOR }, { text: '! Глаз — алмаз 🎯' }]}
-                        onSettled={() => go(17, 900)}
-                    />
-                </Blk>
-            )}
-            {st >= 17 && (
-                <Blk dim={past(17)}>
-                    <TypedLineWithParts
-                        parts={[
-                            { text: 'Теперь ' }, { sticker: 'тень', ...SHD }, { text: ' ⟂ ' }, { sticker: 'линии', color: B_COLOR },
-                            { text: ' — значит и ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' ⟂ ' }, { sticker: 'линии', color: B_COLOR }, { text: '!' },
-                        ]}
-                        onSettled={() => { setParty(true); go(18, 500) }}
+                        parts={[{ text: 'А если ' }, { sticker: 'тень', ...SHD }, { text: ' НЕ ⟂ — то и ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' НЕ ⟂.' }]}
+                        onSettled={() => { setParty(true); go(13, 700) }}
                     />
                     {party && <LocalAnswerConfetti />}
                 </Blk>
             )}
-            {st === 18 && <AckBtn label="Изи катка" onClick={() => setSt(19)} />}
-            {st >= 19 && (
-                <Blk dim={past(19)}>
+            {st === 13 && <AckBtn label="Изи катка" onClick={() => setSt(14)} />}
+            {st >= 14 && (
+                <Blk dim={past(14)}>
                     <TypedLineWithParts parts={[{ text: 'А теперь — ' }, { bold: 'по-школьному 🎓' }]} onSettled={startSchool} />
                 </Blk>
             )}
