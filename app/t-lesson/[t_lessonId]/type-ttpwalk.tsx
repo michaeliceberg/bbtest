@@ -664,6 +664,10 @@ const SCHOOL_ROWS: { life: string; lifeColor: string; school: string; schoolColo
 // Тексты и кнопки идут ниже по очереди; прошлые бледнеют после каждого подтверждения.
 // Номера st: 0 «плоскость» · 1 чертёж · 2 «линия» · 3 кнопка · 4 лучник · 5 кнопка · 6 вопрос · 7-9 правило · 10 кнопка ·
 // 11 перпендикуляр · 12 точка H · 13 «Агась» · 14 тень · 15 угол · 16 ровно 90° · 17 вывод · 18 кнопка · 19 «по-школьному».
+// ВАЖНО: компонент объявлен СНАРУЖИ MainScene — иначе на каждый setState он новый тип и всё внутри (печать строк) перемонтируется.
+const Blk = ({ dim, children }: { dim: boolean; children: React.ReactNode }) => (
+    <div className="w-full" style={{ opacity: dim ? 0.3 : 1, filter: dim ? 'grayscale(1)' : undefined, transition: 'opacity 0.4s' }}>{children}</div>
+)
 const ACK_STAGES = [4, 6, 11, 14, 19]
 const MainScene = ({ onSettled }: SceneProps) => {
     const [st, setSt] = useState(0)
@@ -690,9 +694,6 @@ const MainScene = ({ onSettled }: SceneProps) => {
     }, [st, bow, shootBtn, rows])
 
     const past = (n: number) => ACK_STAGES.some((a) => a > n && st >= a)
-    const Blk = ({ n, children }: { n: number; children: React.ReactNode }) => (
-        <div className="w-full" style={{ opacity: past(n) ? 0.3 : 1, filter: past(n) ? 'grayscale(1)' : undefined, transition: 'opacity 0.4s' }}>{children}</div>
-    )
 
     const shotDone = useRef(false)
     const afterShot = () => {
@@ -726,7 +727,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
 
     return (
         <SceneBox>
-            <Blk n={0}>
+            <Blk dim={past(0)}>
                 <TypedLineWithParts parts={[{ text: 'Это ' }, { sticker: 'плоскость', color: PLANE_MARK }]} onSettled={() => { setSt((s) => Math.max(s, 1)); go(2, 1300) }} />
             </Blk>
             {st >= 1 && (
@@ -753,7 +754,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
                 </div>
             )}
             {st >= 2 && (
-                <Blk n={2}>
+                <Blk dim={past(2)}>
                     <TypedLineWithParts
                         parts={[{ text: 'И на ' }, { sticker: 'плоскости', color: PLANE_MARK }, { text: ' проведена ' }, { sticker: 'линия', color: B_COLOR }]}
                         onSettled={() => { setLine(true); go(3, 1700) }}
@@ -763,7 +764,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
             {st === 3 && <AckBtn label="Вижу 👀 плоскость и линию на ней" onClick={startBow} />}
             {shootBtn && <AckBtn label="Лучник, огонь!" onClick={shoot} />}
             {bow >= 4 && (
-                <Blk n={4}>
+                <Blk dim={past(4)}>
                     <TypedLineWithParts
                         parts={[{ text: 'Стрела воткнулась в ' }, { sticker: 'линию', color: B_COLOR }, { text: ' в точке ' }, { sticker: 'O', color: O_TEXT }, { text: '.' }]}
                         onSettled={() => go(5)}
@@ -772,7 +773,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
             )}
             {st === 5 && <AckBtn label="Стрела попала в линию" onClick={() => setSt(6)} />}
             {st >= 6 && (
-                <Blk n={6}>
+                <Blk dim={past(6)}>
                     <TypedLineWithParts
                         parts={[{ text: 'А ' }, { bold: 'перпендикулярно' }, { text: ' ли ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' этой ' }, { sticker: 'линии', color: B_COLOR }, { text: '? 🤔' }]}
                         onSettled={() => go(7, 700)}
@@ -780,7 +781,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
                 </Blk>
             )}
             {st >= 7 && (
-                <Blk n={7}>
+                <Blk dim={past(7)}>
                     <TypedLineWithParts
                         parts={[{ text: 'Чтобы понять, надо ответить: а перпендикулярна ли ' }, { sticker: 'ТЕНЬ', ...SHD }, { text: ' стрелы этой ' }, { sticker: 'линии', color: B_COLOR }, { text: '?' }]}
                         onSettled={() => go(8, 600)}
@@ -788,7 +789,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
                 </Blk>
             )}
             {st >= 8 && (
-                <Blk n={8}>
+                <Blk dim={past(8)}>
                     <TypedLineWithParts
                         parts={[{ text: 'Если ' }, { sticker: 'тень', ...SHD }, { text: ' ⟂ ' }, { sticker: 'линии', color: B_COLOR }, { text: ' — то и ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' ⟂.' }]}
                         onSettled={() => go(9, 500)}
@@ -796,7 +797,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
                 </Blk>
             )}
             {st >= 9 && (
-                <Blk n={9}>
+                <Blk dim={past(9)}>
                     <TypedLineWithParts
                         parts={[{ text: 'Если ' }, { sticker: 'тень', ...SHD }, { text: ' НЕ ⟂ — то и ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' НЕ ⟂.' }]}
                         onSettled={() => go(10, 600)}
@@ -805,7 +806,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
             )}
             {st === 10 && <AckBtn label="Понял, смотрим на тень" onClick={() => setSt(11)} />}
             {st >= 11 && (
-                <Blk n={11}>
+                <Blk dim={past(11)}>
                     <TypedLineWithParts
                         parts={[{ text: 'Из конца ' }, { sticker: 'стрелы', color: A_COLOR }, { text: ' опускаем ' }, { bold: 'перпендикуляр' }, { text: ' на землю 👇' }]}
                         onSettled={startPerp}
@@ -813,7 +814,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
                 </Blk>
             )}
             {st >= 12 && (
-                <Blk n={12}>
+                <Blk dim={past(12)}>
                     <TypedLineWithParts
                         parts={[{ text: 'Он упал в точку ' }, { sticker: 'H', color: X_COLOR }]}
                         onSettled={() => go(13, 600)}
@@ -822,7 +823,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
             )}
             {st === 13 && <AckBtn label="Агась" onClick={() => { setBeat(3); setSt(14) }} />}
             {st >= 14 && (
-                <Blk n={14}>
+                <Blk dim={past(14)}>
                     <TypedLineWithParts
                         parts={[{ bold: 'УРА! Вот она!' }, { break: true }, { sticker: 'OH', ...SHD }, { text: ' — ' }, { sticker: 'тень', ...SHD }, { text: ' от «стрелы»' }]}
                         onSettled={() => go(15, 900)}
@@ -830,7 +831,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
                 </Blk>
             )}
             {st >= 15 && (
-                <Blk n={15}>
+                <Blk dim={past(15)}>
                     <TypedLineWithParts
                         parts={[{ text: 'Смотрим, какой угол между ' }, { sticker: 'тенью', ...SHD }, { text: ' и ' }, { sticker: 'линией', color: B_COLOR }, { text: '…' }]}
                         onSettled={() => { later(() => setAngle(true), 300); go(16, 1500) }}
@@ -838,7 +839,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
                 </Blk>
             )}
             {st >= 16 && (
-                <Blk n={16}>
+                <Blk dim={past(16)}>
                     <TypedLineWithParts
                         parts={[{ text: 'Ровно ' }, { sticker: '90°', color: MARK_COLOR }, { text: '! Глаз — алмаз 🎯' }]}
                         onSettled={() => go(17, 900)}
@@ -846,7 +847,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
                 </Blk>
             )}
             {st >= 17 && (
-                <Blk n={17}>
+                <Blk dim={past(17)}>
                     <TypedLineWithParts
                         parts={[
                             { text: 'Теперь ' }, { sticker: 'тень', ...SHD }, { text: ' ⟂ ' }, { sticker: 'линии', color: B_COLOR },
@@ -859,7 +860,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
             )}
             {st === 18 && <AckBtn label="Изи катка" onClick={() => setSt(19)} />}
             {st >= 19 && (
-                <Blk n={19}>
+                <Blk dim={past(19)}>
                     <TypedLineWithParts parts={[{ text: 'А теперь — ' }, { bold: 'по-школьному 🎓' }]} onSettled={startSchool} />
                 </Blk>
             )}
