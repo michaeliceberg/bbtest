@@ -46,7 +46,7 @@ const inkFor = (bg: string) => {
     const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
     return lum < 0.4 ? '#F2F7FB' : MARK_INK
 }
-const Sticker = ({ value, color, border }: { value: React.ReactNode; color: string; bg?: string; border?: string }) => (
+export const Sticker = ({ value, color, border }: { value: React.ReactNode; color: string; bg?: string; border?: string }) => (
     <motion.span
         initial={{ scale: 2.4, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -66,7 +66,7 @@ const Sticker = ({ value, color, border }: { value: React.ReactNode; color: stri
 // принудительного разрыва в конкретном месте). bold — жирный текст БЕЗ
 // цветной рамки (смысловое усиление слова, не термин-объект).
 type LinePart = { text: string } | { sticker: string; color: string; bg?: string; border?: string } | { break: true } | { bold: string }
-const TypedLineWithParts = ({ parts, onSettled }: { parts: LinePart[]; onSettled?: () => void }) => {
+export const TypedLineWithParts = ({ parts, onSettled }: { parts: LinePart[]; onSettled?: () => void }) => {
     const [typed, setTyped] = useState(false)
     const plainText = parts.map((p) => ('text' in p ? p.text : 'sticker' in p ? p.sticker : 'bold' in p ? p.bold : ' ')).join('')
     return (
@@ -174,7 +174,7 @@ const SHADOW_BAND = '#000' // тень — одним чёрным цветом 
 const SHADOW_OP = 0.78
 // Цвет слова «тень/проекция» в тексте — тот же тёмный, что и сама тень на чертеже (текст на нём белый)
 const SHADOW_MARK = '#0A1013'
-const SHD = { color: SHADOW_MARK, bg: SHADOW_MARK, border: SHADOW_MARK }
+export const SHD = { color: SHADOW_MARK, bg: SHADOW_MARK, border: SHADOW_MARK }
 const SHADOW_W = 10
 const PERP_WHITE = 'rgba(242,247,251,0.78)' // перпендикуляр и прямой угол у H — белый, чуть прозрачный
 // Плоскость — песочная (выбрано на /test-ttp-colors): овал, почти прозрачная заливка и тот же песочный маркер слова «плоскость»
@@ -661,9 +661,9 @@ export const Figure = ({ scene, pick, beat = 0, onPick, phi = 0, rotate, fly = f
     )
 }
 
-type SceneProps = { onSettled?: (nextLabel?: string) => void; leaving?: boolean; onAutoNext?: () => void }
+export type SceneProps = { onSettled?: (nextLabel?: string) => void; leaving?: boolean; onAutoNext?: () => void }
 
-const SceneBox = ({ children }: { children: React.ReactNode }) => <div className="w-full flex flex-col items-center gap-3">{children}</div>
+export const SceneBox = ({ children }: { children: React.ReactNode }) => <div className="w-full flex flex-col items-center gap-3">{children}</div>
 
 // Лучник (Lottie): один цикл выстрела — кадры BOW_FROM…BOW_TO.
 const BOW_FROM = 109, BOW_TO = 214
@@ -678,7 +678,7 @@ const GuessBtn = ({ children, onClick, color }: { children: React.ReactNode; onC
 )
 
 // Кнопка-подтверждение внутри единой сцены: подпись повторяет тезис.
-const AckBtn = ({ label, onClick }: { label: string; onClick: () => void }) => (
+export const AckBtn = ({ label, onClick }: { label: string; onClick: () => void }) => (
     <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', bounce: 0.5 }} className="w-full">
         <button type="button" onClick={onClick} className={cn('w-full', walkthroughButtonClass(true))} style={walkthroughButtonStyle(true)}>
             {label}
@@ -693,7 +693,7 @@ const AckBtn = ({ label, onClick }: { label: string; onClick: () => void }) => (
 // Номера st: 0 «плоскость» · 1 чертёж · 2 «линия» · 3 кнопка · 4 лучник · 5 кнопка · 6 вопрос · 7-9 правило · 10 кнопка ·
 // 11 перпендикуляр · 12 вывод → кнопка «Изи катка» внизу (следующая сцена).
 // ВАЖНО: компонент объявлен СНАРУЖИ MainScene — иначе на каждый setState он новый тип и всё внутри (печать строк) перемонтируется.
-const Blk = ({ dim, children }: { dim: boolean; children: React.ReactNode }) => (
+export const Blk = ({ dim, children }: { dim: boolean; children: React.ReactNode }) => (
     <div className="w-full" style={{ opacity: dim ? 0.3 : 1, filter: dim ? 'grayscale(1)' : undefined, transition: 'opacity 0.4s' }}>{children}</div>
 )
 const ACK_STAGES = [4, 6, 8, 10]
@@ -1284,8 +1284,9 @@ const RoundsScene = ({ onSettled }: SceneProps) => {
 
 const CONCEPT_SCENES = [MainScene, RotateScene, RoundsScene]
 
-const ConceptPhase = ({ onDone, scenes = CONCEPT_SCENES }: { onDone: () => void; scenes?: ((p: SceneProps) => JSX.Element)[] }) => {
+export const ConceptPhase = ({ onDone, scenes = CONCEPT_SCENES, onStep }: { onDone: () => void; scenes?: ((p: SceneProps) => JSX.Element)[]; onStep?: (i: number) => void }) => {
     const [step, setStep] = useState(0)
+    useEffect(() => { onStep?.(step) }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
     const [stepReady, setStepReady] = useState(false)
     const [advancing, setAdvancing] = useState(false)
     const [nextLabel, setNextLabel] = useState('Дальше')
@@ -1338,7 +1339,7 @@ const ConceptPhase = ({ onDone, scenes = CONCEPT_SCENES }: { onDone: () => void;
     )
 }
 
-type ConceptQuizItem = {
+export type ConceptQuizItem = {
     renderPrompt: () => React.ReactNode
     renderOptions: () => React.ReactNode[]
     correct: number
@@ -1410,7 +1411,7 @@ const pickQuizFeedbackPhrase = (i: number): string =>
 
 const CONCEPT_QUIZ_TITLE = 'Проверим себя'
 
-const QuizAnswerButton = ({
+export const QuizAnswerButton = ({
     children, onClick, disabled, state,
 }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean; state: 'idle' | 'correct' | 'wrong' }) => (
     <button
@@ -1428,8 +1429,9 @@ const QuizAnswerButton = ({
     </button>
 )
 
-const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ }: { onDone: (hadMistake: boolean) => void; items?: ConceptQuizItem[] }) => {
+export const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ, onStep }: { onDone: (hadMistake: boolean) => void; items?: ConceptQuizItem[]; onStep?: (i: number) => void }) => {
     const [trialIndex, setTrialIndex] = useState(0)
+    useEffect(() => { onStep?.(trialIndex) }, [trialIndex]) // eslint-disable-line react-hooks/exhaustive-deps
     const [checked, setChecked] = useState(false)
     const [wrongTried, setWrongTried] = useState<number[]>([])
     const registerCombo = useWalkthroughCombo()
@@ -1642,14 +1644,14 @@ const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ }: { onDone: (hadMistak
 // Сцены: комната → «наклонная ⟂ ребру пола?» через тень → «Куда падает тень?» (тап по углу) → «⟂ или нет» (4 наклонные) →
 // «Выбери линию» (диагональ пола ⟂ наклонной-диагонали куба) → квиз.
 // ===================================================================
-type QK = 'a' | 'b' | 'c' | 'd' | 'a1' | 'b1' | 'c1' | 'd1'
+export type QK = 'a' | 'b' | 'c' | 'd' | 'a1' | 'b1' | 'c1' | 'd1'
 // Глубина уходит вправо-вверх под 30° (а не 45°, как в «Сечениях»): при 45° диагональ куба на рисунке ложится
 // ровно на рёбра (через скрытый угол) — ребёнок путает диагональ с рёбрами.
 const Q_S = 150, Q_D = 0.55, Q_ANG = Math.PI / 6
 const Q_OX = (330 - Q_S * (1 + Q_D * Math.cos(Q_ANG))) / 2, Q_OY = 258
-const QP = (v: W3) => ({ x: Q_OX + Q_S * v[0] + Q_S * Q_D * v[1] * Math.cos(Q_ANG), y: Q_OY - Q_S * v[2] - Q_S * Q_D * v[1] * Math.sin(Q_ANG) })
+export const QP = (v: W3) => ({ x: Q_OX + Q_S * v[0] + Q_S * Q_D * v[1] * Math.cos(Q_ANG), y: Q_OY - Q_S * v[2] - Q_S * Q_D * v[1] * Math.sin(Q_ANG) })
 // a — передний левый нижний угол, d — передний правый, c — задний правый, b — задний левый (скрыт); «1» — потолок
-const QV: Record<QK, W3> = {
+export const QV: Record<QK, W3> = {
     a: [0, 0, 0], d: [1, 0, 0], c: [1, 1, 0], b: [0, 1, 0],
     a1: [0, 0, 1], d1: [1, 0, 1], c1: [1, 1, 1], b1: [0, 1, 1],
 }
@@ -1666,11 +1668,11 @@ const v3at = (o: W3, d: W3, t: number): W3 => [o[0] + d[0] * t, o[1] + d[1] * t,
 const qPathStr = (pts: W3[]) => pts.map((p, i) => { const q = QP(p); return `${i ? 'L' : 'M'}${q.x.toFixed(1)},${q.y.toFixed(1)}` }).join(' ')
 
 // наклонная в кубе: нижний конец в углу пола foot, верхний — в углу потолка top
-type CubeArrow = { foot: QK; top: QK }
+export type CubeArrow = { foot: QK; top: QK }
 // угол на полу в точке o между лучами u и w (единичные, на полу): 90° — значок прямого угла, иначе дуга и число
 type FloorMark = { o: W3; u: W3; w: W3; deg: number }
 type QSegState = 'idle' | 'ok' | 'bad'
-type QCand = { id: string; a: QK; b: QK; state: QSegState }
+export type QCand = { id: string; a: QK; b: QK; state: QSegState; seg?: boolean }
 type QCorner = { k: QK; state: QSegState }
 
 // Наклонная — просто цветной отрезок (без обводок, с 2026-12-03): рисуется сверху вниз, внизу белая точка (где она упирается в пол).
@@ -1740,11 +1742,13 @@ const QFloorMark = ({ m, still = false, dim = false }: { m: FloorMark; still?: b
     )
 }
 
-const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = false, perp = false, shadow = false, line = null, cands = [], onCand, corners = [], onCorner, floorMark = null, arrowMark = null, still = false }: {
+export const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = false, perp = false, shadow = false, line = null, cands = [], onCand, corners = [], onCorner, floorMark = null, arrowMark = null, still = false, vArc = null, letters = false }: {
     drawIn?: boolean; floor?: boolean; arrow?: CubeArrow | null; topGlow?: boolean; perp?: boolean; shadow?: boolean
     line?: { a: QK; b: QK } | null; cands?: QCand[]; onCand?: (id: string) => void
     corners?: QCorner[]; onCorner?: (k: QK) => void
     floorMark?: FloorMark | null; arrowMark?: { o: W3; u: W3; w: W3 } | null; still?: boolean
+    // угол наклонной с тенью (стоит вертикально, в нижнем конце); letters — буквы вершин A…D₁
+    vArc?: { foot: QK; top: QK; label: string } | null; letters?: boolean
 }) => {
     const T = arrow ? QV[arrow.top] : null
     const H = arrow ? QV[under(arrow.top)] : null
@@ -1784,7 +1788,7 @@ const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = false, 
                 })()}
                 {/* линии-кандидаты на полу: тап выбирает */}
                 {cands.map((c) => {
-                    const [a3, b3] = extSeg(c.a, c.b)
+                    const [a3, b3] = c.seg ? [QV[c.a], QV[c.b]] : extSeg(c.a, c.b)
                     const A = QP(a3), B = QP(b3)
                     const col = c.state === 'ok' ? LINE_BRIGHT : c.state === 'bad' ? '#DC605B' : NEU_LINE
                     return (
@@ -1808,6 +1812,11 @@ const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = false, 
                 {arrow && <SlantLine key={`${arrow.foot}-${arrow.top}`} foot={arrow.foot} top={arrow.top} still={still} topGlow={topGlow} />}
                 {/* угол наклонной с линией — в цвет наклонной и крупнее, «стоит» над полом */}
                 {arrowMark && <QRight o={arrowMark.o} u={arrowMark.u} w={arrowMark.w} size={0.3} color={A_COLOR} still={still} />}
+                {vArc && <QVArc {...vArc} />}
+                {letters && (Object.keys(QV) as QK[]).map((k) => {
+                    const v = QV[k], p = QP(v)
+                    return <text key={k} x={p.x + (v[0] ? 13 : -13)} y={p.y + (v[2] ? -7 : 17)} textAnchor="middle" fontSize={15} fontWeight={900} fill={X_COLOR} stroke={HALO} strokeWidth={3} paintOrder="stroke">{Q_LETTER[k]}</text>
+                })}
                 {/* углы пола: тап — «сюда падает тень» */}
                 {corners.map((c) => {
                     const p = QP(QV[c.k])
@@ -1826,13 +1835,30 @@ const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = false, 
         </div>
     )
 }
+const Q_LETTER: Record<QK, string> = { a: 'A', d: 'B', c: 'C', b: 'D', a1: 'A₁', d1: 'B₁', c1: 'C₁', b1: 'D₁' }
+// Дуга угла между наклонной и её тенью: лежит в вертикальной плоскости, в нижнем конце наклонной.
+const QVArc = ({ foot, top, label }: { foot: QK; top: QK; label: string }) => {
+    const o = QV[foot], u = fdir(foot, under(top)), w = fdir(foot, top)
+    const dot = u[0] * w[0] + u[1] * w[1] + u[2] * w[2]
+    const e = v3norm(v3sub(w, [u[0] * dot, u[1] * dot, u[2] * dot]))
+    const full = Math.acos(dot)
+    const at = (t: number, r: number): W3 => [o[0] + r * (Math.cos(t) * u[0] + Math.sin(t) * e[0]), o[1] + r * (Math.cos(t) * u[1] + Math.sin(t) * e[1]), o[2] + r * (Math.cos(t) * u[2] + Math.sin(t) * e[2])]
+    const d = qPathStr(Array.from({ length: 15 }, (_, i) => at((full * i) / 14, 0.34)))
+    const lab = QP(at(full / 2, 0.52))
+    return (
+        <g>
+            <motion.path d={d} fill="none" stroke={GGEGE_PALETTE.orange.button} strokeWidth={4} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />
+            <HaloText x={lab.x + 6} y={lab.y - 8} text={label} size={22} color={GGEGE_PALETTE.orange.button} delay={0.4} plain />
+        </g>
+    )
+}
 const NEU_LINE = '#9AA7B0'
 // прямая на полу — ярко-голубая (#38BDF8): на песочном полу и рядом с серыми рёбрами видна сразу
 const LINE_BRIGHT = '#38BDF8'
 const HL_CORNER = '#F2C35B'
 
 // направления на полу (единичные) из точки o к точке p
-const fdir = (o: QK | W3, p: QK | W3) => v3norm(v3sub(typeof p === 'string' ? QV[p] : p, typeof o === 'string' ? QV[o] : o))
+export const fdir = (o: QK | W3, p: QK | W3) => v3norm(v3sub(typeof p === 'string' ? QV[p] : p, typeof o === 'string' ? QV[o] : o))
 // угол тени с линией в нижнем конце: смотрим от него назад, к углу под верхним концом
 const markAtFoot = (ar: CubeArrow, lineTo: QK, deg: number): FloorMark => ({ o: QV[ar.foot], u: fdir(ar.foot, under(ar.top)), w: fdir(ar.foot, lineTo), deg })
 const arrowMarkAt = (ar: CubeArrow, lineTo: QK) => ({ o: QV[ar.foot], u: fdir(ar.foot, ar.top), w: fdir(ar.foot, lineTo) })

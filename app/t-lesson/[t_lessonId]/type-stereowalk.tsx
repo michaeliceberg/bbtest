@@ -1,17 +1,16 @@
 // app/t-lesson/[t_lessonId]/type-stereowalk.tsx
 //
-// Тип STEREOWALK — пошаговые разборы стереометрии (ЕГЭ №15) после ТТП. Режим — по тексту вопроса:
-//   «Угол между прямой и плоскостью…»  → MODE 'angle'
-//   «Расстояние от точки до плоскости…» → MODE 'dist'
-// Общая картинка: плоскость α (бирюзовая), наклонная a (голубая) из точки A в точку O плоскости,
-// перпендикуляр AH (белый), проекция OH (тёмно-зелёная, как «тень» в ТТП), угол φ (оранжевый), куб для примера ЕГЭ.
-// Каркас — как в TTPWALK (накопительный лог сцен → «Проверим себя»), плюс админская карта этапов (правило проекта).
+// Тип STEREOWALK — стереометрия после ТТП. Режим — по тексту вопроса:
+//   «Расстояние от точки до плоскости…» → разбор в этом файле;
+//   «Угол между прямой и плоскостью…»  → type-lineangle.tsx (переделан 2026-12-03).
+// Каркас — накопительный лог сцен → «Проверим себя», плюс админская карта этапов (правило проекта).
 
 'use client'
 
 import { Fragment, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { QuestionType } from './page'
+import { TypeLineAngle } from './type-lineangle'
 import {
     pickWalkthroughNextLabel, pickWrongTryPhrase, CORRECT_FEEDBACK_PHRASES,
     walkthroughButtonClass, walkthroughButtonStyle, LocalAnswerConfetti,
@@ -186,96 +185,6 @@ const AngleFigure = ({ stage, deg = 35, wrongLine = false, label = 'φ' }: { sta
     )
 }
 
-const AIntroScene = ({ onSettled }: SceneProps) => {
-    const [ph, setPh] = useState(0)
-    return (
-        <>
-            <DiagramBlock onSettled={() => setPh(1)}><AngleFigure stage={ph >= 1 ? 2 : 1} /></DiagramBlock>
-            {ph >= 1 && <Typed parts={[{ text: 'Наклонная ' }, { sticker: 'a', color: A_COLOR }, { text: ' втыкается в плоскость ' }, { sticker: 'α', color: PLANE_COLOR }, { text: ' в точке O' }]} onDone={() => setPh(2)} />}
-            {ph >= 2 && <Typed big parts={[{ text: 'А какой у неё угол с плоскостью? 🤔' }]} onDone={() => onSettled?.('Интересно…')} />}
-        </>
-    )
-}
-const AWrongScene = ({ onSettled }: SceneProps) => {
-    const [ph, setPh] = useState(0)
-    return (
-        <>
-            <DiagramBlock onSettled={() => setPh(1)}><AngleFigure stage={2} wrongLine /></DiagramBlock>
-            {ph >= 1 && <Typed parts={[{ text: 'Через O на плоскости можно провести сколько угодно прямых — и с каждой у ' }, { sticker: 'a', color: A_COLOR }, { text: ' свой угол' }]} onDone={() => setPh(2)} />}
-            {ph >= 2 && <Typed parts={[{ text: 'Какую же взять? Ту, что «под» наклонной — её ' }, { bold: 'ТЕНЬ' }, { text: ' 👇' }]} onDone={() => onSettled?.('Как её найти?')} />}
-        </>
-    )
-}
-const APerpScene = ({ onSettled }: SceneProps) => {
-    const [ph, setPh] = useState(0)
-    return (
-        <>
-            <DiagramBlock onSettled={() => setPh(1)}><AngleFigure stage={ph >= 2 ? 3 : 2} /></DiagramBlock>
-            {ph >= 1 && ph < 2 && <Typed parts={[{ text: 'Опустим из A ' }, { bold: 'ПЕРПЕНДИКУЛЯР' }, { text: ' на плоскость' }]} onDone={() => setPh(1.5)} />}
-            {ph === 1.5 && <Reply onClick={() => setPh(2)}>⬇ Опустить перпендикуляр</Reply>}
-            {ph >= 2 && <Typed parts={[{ text: 'Он упал в точку H. AH ⟂ плоскости — угол 90°' }]} onDone={() => onSettled?.('Понял-принял')} />}
-        </>
-    )
-}
-const AProjScene = ({ onSettled }: SceneProps) => {
-    const [ph, setPh] = useState(0)
-    return (
-        <>
-            <DiagramBlock onSettled={() => setPh(1)}><AngleFigure stage={ph >= 2 ? 4 : 3} /></DiagramBlock>
-            {ph >= 1 && ph < 2 && <Typed parts={[{ text: 'Соединим O и H' }]} onDone={() => setPh(1.5)} />}
-            {ph === 1.5 && <Reply onClick={() => setPh(2)}>✏ Соединить O и H</Reply>}
-            {ph >= 2 && <Typed parts={[{ sticker: 'OH', color: PROJ_COLOR }, { text: ' — это ' }, { bold: 'ПРОЕКЦИЯ' }, { text: ' наклонной (её тень, если солнце в зените ☀️)' }]} onDone={() => onSettled?.('Вижу тень')} />}
-        </>
-    )
-}
-const ARuleScene = ({ onSettled }: SceneProps) => {
-    const [ph, setPh] = useState(0)
-    return (
-        <>
-            <DiagramBlock onSettled={() => setPh(1)}><AngleFigure stage={5} /></DiagramBlock>
-            {ph >= 1 && (
-                <RememberPlate>
-                    <span>Угол между прямой и плоскостью =</span>
-                    <span>угол между прямой и её <span style={{ color: '#5FCB8E' }}>ПРОЕКЦИЕЙ</span></span>
-                </RememberPlate>
-            )}
-            {ph >= 1 && <PauseThen ms={1500} onDone={() => onSettled?.('Запомнил')} />}
-        </>
-    )
-}
-// Наклон: 3 положения, угол φ пересчитывается.
-const ATiltScene = ({ onSettled }: SceneProps) => {
-    const DEGS = [25, 45, 65]
-    const [i, setI] = useState(0)
-    const [seen, setSeen] = useState<number[]>([0])
-    useEffect(() => { if (seen.length >= 3) { const t = setTimeout(() => onSettled?.('Чем круче — тем больше φ'), 900); return () => clearTimeout(t) } }, [seen.length]) // eslint-disable-line react-hooks/exhaustive-deps
-    return (
-        <>
-            <Typed parts={[{ text: 'Наклони наклонную — смотри на угол φ' }]} />
-            <DiagramBlock><AngleFigure key={i} stage={5} deg={DEGS[i]} label={`${DEGS[i]}°`} /></DiagramBlock>
-            <div className="drop-in-options grid grid-cols-3 gap-3 w-full">
-                {['Пологая', 'Средняя', 'Крутая'].map((t, k) => (
-                    <button key={t} type="button" onClick={() => { setI(k); setSeen((s) => (s.includes(k) ? s : [...s, k])) }}
-                        className={cn('min-h-[52px] rounded-xl border-2 font-black transition-colors', i === k ? 'border-[#F09B38] bg-[#F09B3822] text-[#F09B38]' : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB]')}>{t}</button>
-                ))}
-            </div>
-            {seen.length >= 3 && <Typed parts={[{ text: 'Перпендикуляр к плоскости — это 90°, а лежит в плоскости — 0°' }]} />}
-        </>
-    )
-}
-const ACalcScene = ({ onSettled }: SceneProps) => {
-    const [ph, setPh] = useState(0)
-    return (
-        <>
-            <Typed parts={[{ text: 'Как посчитать? Смотрим на треугольник ' }, { bold: 'AHO' }, { text: ' — он прямоугольный!' }]} onDone={() => setPh(1)} />
-            {ph >= 1 && <DiagramBlock><AngleFigure stage={5} deg={30} /><div className="text-center font-black text-lg text-[#F2F7FB]">AO = 10, AH = 5</div></DiagramBlock>}
-            {ph >= 1 && <Typed parts={[{ text: 'sin φ = AH / AO = ? Чему равен φ?' }]} onDone={() => setPh(2)} />}
-            {ph >= 2 && <Choice options={['30°', '45°', '60°']} correct={0} hint="sin φ = 5/10 = 1/2" onDone={() => setPh(3)} />}
-            {ph >= 3 && <Typed parts={[{ text: 'sin φ = 1/2 → ' }, { sticker: 'φ = 30°', color: ANGLE_COLOR }]} onDone={() => onSettled?.('Изи')} />}
-        </>
-    )
-}
-
 // ===== Куб (пример ЕГЭ) =====
 // Куб «учебниковой» проекцией: передняя грань квадратом, глубина под 45°×0.5.
 const CS = 120, CX0 = 90, CY0 = 205
@@ -301,30 +210,6 @@ const CLine = ({ a, b, color, w = 5, dash }: { a: string; b: string; color: stri
     const p = CPt(...CUBE[a]), q = CPt(...CUBE[b])
     return <motion.line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={color} strokeWidth={w} strokeLinecap="round" strokeDasharray={dash} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7 }} />
 }
-const ACubeScene = ({ onSettled }: SceneProps) => {
-    const [ph, setPh] = useState(0)
-    return (
-        <>
-            <Typed big parts={[{ text: 'Задача ЕГЭ: куб' }]} onDone={() => setPh(1)} />
-            {ph >= 1 && <Typed parts={[{ text: 'Угол между диагональю ' }, { sticker: 'A₁B', color: A_COLOR }, { text: ' и плоскостью основания ABCD?' }]} onDone={() => setPh(2)} />}
-            {ph >= 1 && (
-                <DiagramBlock>
-                    <CubeFig>
-                        <CLine a="A1" b="B" color={A_COLOR} />
-                        {ph >= 2 && <CLine a="A1" b="A" color={PERP} w={3} dash="6 5" />}
-                        {ph >= 3 && <CLine a="A" b="B" color="#5FCB8E" w={6} />}
-                    </CubeFig>
-                </DiagramBlock>
-            )}
-            {ph >= 2 && ph < 3 && <Typed parts={[{ text: 'Перпендикуляр из A₁ на основание — ребро ' }, { bold: 'A₁A' }, { text: '. Значит проекция — ?' }]} onDone={() => setPh(2.5)} />}
-            {ph === 2.5 && <Choice options={['AB', 'BC', 'A₁B₁']} correct={0} hint="Проекция идёт от основания перпендикуляра (A) к B" onDone={() => setPh(3)} />}
-            {ph >= 3 && <Typed parts={[{ text: 'Треугольник A₁AB прямоугольный и равнобедренный (AA₁ = AB). Угол = ?' }]} onDone={() => setPh(4)} />}
-            {ph >= 4 && ph < 5 && <Choice options={['30°', '45°', '60°']} correct={1} hint="Катеты равны — углы при гипотенузе по 45°" onDone={() => setPh(5)} />}
-            {ph >= 5 && <Typed parts={[{ text: 'Ответ: ' }, { sticker: '45°', color: ANGLE_COLOR }]} onDone={() => onSettled?.('Задача ЕГЭ решена 🔥')} />}
-        </>
-    )
-}
-
 // ===== Режим «Расстояние от точки до плоскости» =====
 const D_A: V3 = [4.6, 2.4, 3.2]
 const D_H: V3 = [4.6, 2.4, 0]
@@ -426,25 +311,12 @@ const PauseThen = ({ ms, onDone }: { ms: number; onDone: () => void }) => {
 }
 
 type SceneDef = { C: (p: SceneProps) => JSX.Element; label: string }
-const ANGLE_SCENES: SceneDef[] = [
-    { C: AIntroScene, label: 'Наклонная и плоскость' }, { C: AWrongScene, label: 'Какую прямую взять' },
-    { C: APerpScene, label: 'Перпендикуляр AH' }, { C: AProjScene, label: 'Проекция OH' }, { C: ARuleScene, label: 'ЗАПОМНИ: угол с проекцией' },
-    { C: ATiltScene, label: 'Наклони наклонную' }, { C: ACalcScene, label: 'Считаем: sin φ' }, { C: ACubeScene, label: 'Куб: A₁B и основание' },
-]
 const DIST_SCENES: SceneDef[] = [
     { C: DIntroScene, label: 'Точка над плоскостью' }, { C: DGameScene, label: 'Игра: самый короткий' },
     { C: DRuleScene, label: 'ЗАПОМНИ: перпендикуляр' }, { C: DCalcScene, label: 'Считаем: Пифагор' }, { C: DCubeScene, label: 'Куб: B₁ до основания' },
 ]
 
 type QuizItem = { prompt: React.ReactNode; options: string[]; correct: number; feedback: string }
-const ANGLE_QUIZ: QuizItem[] = [
-    { prompt: 'Угол между прямой и плоскостью — это угол между прямой и…', options: ['её проекцией на плоскость', 'любой прямой плоскости'], correct: 0, feedback: 'Именно с проекцией (тенью).' },
-    { prompt: 'Прямая перпендикулярна плоскости. Угол с плоскостью = ?', options: ['90°', '0°'], correct: 0, feedback: 'Перпендикуляр — самый крутой: 90°.' },
-    { prompt: 'Прямая лежит в плоскости. Угол = ?', options: ['0°', '90°'], correct: 0, feedback: 'Лежит в плоскости — угла нет: 0°.' },
-    { prompt: 'AO = 8, AH = 4 (AH ⟂ плоскости). Угол φ = ?', options: ['30°', '60°'], correct: 0, feedback: 'sin φ = 4/8 = 1/2 → 30°.' },
-    { prompt: 'Чтобы найти проекцию наклонной, сначала…', options: ['опускаем перпендикуляр из её точки на плоскость', 'продлеваем наклонную'], correct: 0, feedback: 'Перпендикуляр даёт точку H, а OH — проекция.' },
-    { prompt: 'Бонус! Кто теперь шарит в стереометрии? 🧊', options: ['Я! 🔥'], correct: 0, feedback: 'Без вариантов — ты!' },
-]
 const DIST_QUIZ: QuizItem[] = [
     { prompt: 'Расстояние от точки до плоскости — это длина…', options: ['перпендикуляра на плоскость', 'любого отрезка до плоскости'], correct: 0, feedback: 'Перпендикуляр — самый короткий путь.' },
     { prompt: 'Наклонная из A длиннее перпендикуляра из A?', options: ['Да, всегда', 'Нет, короче'], correct: 0, feedback: 'Перпендикуляр — катет, наклонная — гипотенуза.' },
@@ -454,10 +326,12 @@ const DIST_QUIZ: QuizItem[] = [
 ]
 
 // ===== Основной компонент =====
-export const TypeStereoWalk = ({ question, onAnswer, onComplete, isAdmin = false }: Props) => {
-    const mode: 'angle' | 'dist' = question.question.startsWith('Расстояние') ? 'dist' : 'angle'
-    const scenes = mode === 'dist' ? DIST_SCENES : ANGLE_SCENES
-    const quiz = mode === 'dist' ? DIST_QUIZ : ANGLE_QUIZ
+export const TypeStereoWalk = (props: Props) =>
+    props.question.question.startsWith('Расстояние') ? <TypeDistWalk {...props} /> : <TypeLineAngle {...props} />
+
+const TypeDistWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) => {
+    const scenes = DIST_SCENES
+    const quiz = DIST_QUIZ
 
     const [phase, setPhase] = useState<'intro' | 'quiz'>('intro')
     const [startStep, setStartStep] = useState(0)
