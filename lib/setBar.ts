@@ -71,11 +71,15 @@ type Row = Record<string, unknown>
 
 export const isSetCourse = (courseTitle?: string | null) => !!courseTitle?.startsWith('ЕГЭ Математика')
 
+// t_lesson_progress.date_done проставляет БД (now() в её часовом поясе — Москва), а ege_moves.created_at пишет приложение
+// (UTC). Голое сравнение «date_done >= created_at» даёт +3 часа форы: любой урок, пройденный за последние 3 часа,
+// засчитывался новому сету мгновенно (2026-12-02: ученик крутил мифические сундуки на одном коротком уроке).
+// Поэтому момент создания сета переводим в часовой пояс БД.
 async function lessonDoneSince(userId: string, tLessonId: number, since: Date) {
     const r = (await db.execute(sql`
         SELECT 1 FROM t_lesson_progress
         WHERE user_id = ${userId} AND t_lesson_id = ${tLessonId} AND training_pts > 0
-          AND date_done >= ${since.toISOString()} LIMIT 1`)) as unknown as Row[]
+          AND date_done >= (${since.toISOString()}::timestamptz AT TIME ZONE current_setting('TimeZone')) LIMIT 1`)) as unknown as Row[]
     return r.length > 0
 }
 
