@@ -72,7 +72,10 @@ const LessonIdPage = async ({ params }: Props) => {
     const hwChallengeIds = Array.from(new Set([...teacherHwChallengeIds, ...dailyChallengeIds]))
 
     const initialHearts = userProgress.hearts
-    const initialPercentage = lesson.challenges.filter(c => c.completed).length / lesson.challenges.length * 100
+    // «Практика» (модалка, повтор без жизней) — только когда все задачи решены ВЕРНО; задачи с ошибкой
+    // перерешиваются по-настоящему, иначе урок со 2+ ошибками навсегда остаётся «пройденным» и не открывает следующий.
+    const rightIds = new Set(challengeProgress.filter(p => p.doneRight === true).map(p => p.challengeId))
+    const initialPercentage = lesson.challenges.filter(c => rightIds.has(c.id)).length / lesson.challenges.length * 100
     const oldCourseProgress = userProgress.courseProgress
     // Тот же индекс, что и на /learn (позиция юнита по order, 0-based) — чтобы
     // цвет карточки урока совпадал с цветом её же кнопки на /learn.

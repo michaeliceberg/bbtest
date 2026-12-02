@@ -239,11 +239,13 @@ export const Quiz = ({
     const wrongChallengesId = challengesDoneWrong.map(a => a.challengeId)
     const doneChallengesId = challengesDone.map(a => a.challengeId)
     const challengesInLessonThatIsNOTDone = challenges.filter((el) => !doneChallengesId.includes(el.id))
+    // Отвечены, но ни разу не верно. Пока такие есть, урок не «завершён»: ученик их перерешивает,
+    // иначе не набрать 4 верных для следующего урока (2026-12-02: ученик застрял на финальном экране с 2 ошибками).
+    const doneRightIds = new Set(challengesDone.filter((el) => el.doneRight === true).map((el) => el.challengeId))
+    const challengesToRetry = moveId ? [] : challenges.filter((el) => doneChallengesId.includes(el.id) && !doneRightIds.has(el.id))
 
     const [activeIndex, setActiveIndex] = useState(
-        undefined === challengesInLessonThatIsNOTDone[0]
-            ? challenges[0].id
-            : challengesInLessonThatIsNOTDone[0].id
+        (challengesInLessonThatIsNOTDone[0] ?? challengesToRetry[0] ?? challenges[0]).id
     )
 
     const [isDoneWrongChallenge, setIsDoneWrongChallenge] = useState(false)
@@ -324,10 +326,10 @@ export const Quiz = ({
     const playIncorrectSound = () => playSound(WRONG_ANSWER_SOUND)
 
     useEffect(() => {
-        if (challenges.length === challengesDone.length) {
+        if (challenges.length === challengesDone.length && challengesToRetry.length === 0) {
             playFinishSound()
         }
-    }, [challenges.length, challengesDone.length])
+    }, [challenges.length, challengesDone.length, challengesToRetry.length])
 
     const onClickNumber = (num: number) => {
         const newIndex = num - 1;
@@ -403,6 +405,18 @@ export const Quiz = ({
 
     const onNext = () => {
         setAnimationDirection(1);
+        // Все задачи уже отвечены — идём к следующей нерешённой верно, а не по порядку.
+        if (challengesInLessonThatIsNOTDone.length === 0 && challengesToRetry.length > 0) {
+            const at = challenges.findIndex((c) => c.id === activeIndex)
+            const next = [...challenges.slice(at + 1), ...challenges.slice(0, at + 1)]
+                .find((c) => c.id !== activeIndex && challengesToRetry.some((r) => r.id === c.id))
+            if (next) {
+                setActiveIndex(next.id)
+                setShowMascotCorrect(false)
+                setShowMascotWrong(false)
+                return
+            }
+        }
         setActiveIndex((current) => current + 1)
         setShowMascotCorrect(false)
         setShowMascotWrong(false)
@@ -735,7 +749,7 @@ export const Quiz = ({
         )
     }
 
-    if (challenges.length === challengesDone.length) {
+    if (challenges.length === challengesDone.length && challengesToRetry.length === 0) {
         return (
             <>
                 <Confetti
