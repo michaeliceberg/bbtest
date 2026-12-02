@@ -1643,8 +1643,11 @@ const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ }: { onDone: (hadMistak
 // «Выбери линию» (диагональ пола ⟂ наклонной-диагонали куба) → квиз.
 // ===================================================================
 type QK = 'a' | 'b' | 'c' | 'd' | 'a1' | 'b1' | 'c1' | 'd1'
-const Q_S = 150, Q_D = 0.5, Q_OX = 62, Q_OY = 252
-const QP = (v: W3) => ({ x: Q_OX + Q_S * v[0] + Q_S * Q_D * v[1] * Math.SQRT1_2, y: Q_OY - Q_S * v[2] - Q_S * Q_D * v[1] * Math.SQRT1_2 })
+// Глубина уходит вправо-вверх под 30° (а не 45°, как в «Сечениях»): при 45° диагональ куба на рисунке ложится
+// ровно на рёбра (через скрытый угол) — ребёнок путает диагональ с рёбрами.
+const Q_S = 150, Q_D = 0.55, Q_ANG = Math.PI / 6
+const Q_OX = (330 - Q_S * (1 + Q_D * Math.cos(Q_ANG))) / 2, Q_OY = 258
+const QP = (v: W3) => ({ x: Q_OX + Q_S * v[0] + Q_S * Q_D * v[1] * Math.cos(Q_ANG), y: Q_OY - Q_S * v[2] - Q_S * Q_D * v[1] * Math.sin(Q_ANG) })
 // a — передний левый нижний угол, d — передний правый, c — задний правый, b — задний левый (скрыт); «1» — потолок
 const QV: Record<QK, W3> = {
     a: [0, 0, 0], d: [1, 0, 0], c: [1, 1, 0], b: [0, 1, 0],
@@ -1671,12 +1674,28 @@ type QCand = { id: string; a: QK; b: QK; state: QSegState }
 type QCorner = { k: QK; state: QSegState }
 
 // Наклонная — просто цветной отрезок (без обводок, с 2026-12-03): рисуется сверху вниз, внизу белая точка (где она упирается в пол).
-const SlantLine = ({ foot, top, still }: { foot: QK; top: QK; still?: boolean }) => {
+// Наклонная невидима (пунктир), если идёт сквозь куб (у концов нет общей грани) или по скрытой грани — левой (x = 0) или задней (y = 1).
+const slantHidden = (foot: QK, top: QK) => {
+    const f = QV[foot], t = QV[top]
+    const common: string[] = []
+    if (f[0] === t[0]) common.push(f[0] === 0 ? 'left' : 'right')
+    if (f[1] === t[1]) common.push(f[1] === 0 ? 'front' : 'back')
+    return common.length === 0 || common.every((c) => c === 'left' || c === 'back')
+}
+const SlantLine = ({ foot, top, still, topGlow = false }: { foot: QK; top: QK; still?: boolean; topGlow?: boolean }) => {
     const B = QP(QV[foot]), T = QP(QV[top])
+    const dash = slantHidden(foot, top) ? '12 9' : undefined
     const anim = { initial: still ? false as const : { x2: T.x, y2: T.y }, animate: { x2: B.x, y2: B.y }, transition: { duration: 0.8, ease: 'easeInOut' as const } }
     return (
         <g>
-            <motion.line x1={T.x} y1={T.y} stroke={A_COLOR} strokeWidth={6} strokeLinecap="round" {...anim} />
+            <motion.line x1={T.x} y1={T.y} stroke={A_COLOR} strokeWidth={dash ? 5 : 6} strokeLinecap={dash ? 'butt' : 'round'} strokeDasharray={dash} {...anim} />
+            {/* «верхний конец» — пульсирующее кольцо и точка в цвет наклонной */}
+            {topGlow && (
+                <g transform={`translate(${T.x.toFixed(1)},${T.y.toFixed(1)})`}>
+                    <motion.circle r={15} fill={hexToRgba(A_COLOR, 0.25)} stroke={A_COLOR} strokeWidth={2.5} animate={{ scale: [1, 1.25, 1], opacity: [0.9, 0.4, 0.9] }} transition={{ duration: 1.4, repeat: Infinity }} />
+                    <circle r={6.5} fill={A_COLOR} />
+                </g>
+            )}
             <motion.circle cx={B.x} cy={B.y} r={5} fill={X_COLOR}
                 initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: still ? 0 : 0.8 }} />
         </g>
@@ -1721,8 +1740,8 @@ const QFloorMark = ({ m, still = false, dim = false }: { m: FloorMark; still?: b
     )
 }
 
-const CubeTtp = ({ drawIn = false, floor = true, arrow = null, perp = false, shadow = false, line = null, cands = [], onCand, corners = [], onCorner, floorMark = null, arrowMark = null, still = false }: {
-    drawIn?: boolean; floor?: boolean; arrow?: CubeArrow | null; perp?: boolean; shadow?: boolean
+const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = false, perp = false, shadow = false, line = null, cands = [], onCand, corners = [], onCorner, floorMark = null, arrowMark = null, still = false }: {
+    drawIn?: boolean; floor?: boolean; arrow?: CubeArrow | null; topGlow?: boolean; perp?: boolean; shadow?: boolean
     line?: { a: QK; b: QK } | null; cands?: QCand[]; onCand?: (id: string) => void
     corners?: QCorner[]; onCorner?: (k: QK) => void
     floorMark?: FloorMark | null; arrowMark?: { o: W3; u: W3; w: W3 } | null; still?: boolean
@@ -1786,7 +1805,7 @@ const CubeTtp = ({ drawIn = false, floor = true, arrow = null, perp = false, sha
                 )}
                 {/* угол тени с линией (белый, на полу) — ПОД наклонной: она выше пола; когда появляется угол наклонной, он бледнеет */}
                 {floorMark && <QFloorMark m={floorMark} still={still} dim={!!arrowMark} />}
-                {arrow && <SlantLine key={`${arrow.foot}-${arrow.top}`} foot={arrow.foot} top={arrow.top} still={still} />}
+                {arrow && <SlantLine key={`${arrow.foot}-${arrow.top}`} foot={arrow.foot} top={arrow.top} still={still} topGlow={topGlow} />}
                 {/* угол наклонной с линией — в цвет наклонной и крупнее, «стоит» над полом */}
                 {arrowMark && <QRight o={arrowMark.o} u={arrowMark.u} w={arrowMark.w} size={0.3} color={A_COLOR} still={still} />}
                 {/* углы пола: тап — «сюда падает тень» */}
@@ -1907,9 +1926,9 @@ const CubeShadowScene = ({ onSettled }: SceneProps) => {
     return (
         <SceneBox>
             {typed && !done && <div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">Наклонная {round + 1} из {SHADOW_ROUNDS.length}</div>}
-            <CubeTtp key={`s-${round}`} arrow={ar} perp={solved} shadow={shadowOn} corners={typed && !done ? corners : []} onCorner={tap} />
+            <CubeTtp key={`s-${round}`} arrow={ar} topGlow={typed && !solved && !done} perp={solved} shadow={shadowOn} corners={typed && !done ? corners : []} onCorner={tap} />
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ text: 'Куда падает ' }, { sticker: 'тень', ...SHD }, { text: ' от верхнего конца?' }]} onSettled={() => later(() => setTyped(true), 400)} />
+                <TypedLineWithParts parts={[{ text: 'Куда падает ' }, { sticker: 'тень', ...SHD }, { text: ' от ' }, { sticker: 'верхнего конца', color: A_COLOR }, { text: ' наклонной?' }]} onSettled={() => later(() => setTyped(true), 400)} />
             </Blk>
             {wrong && !solved && <div className="flex w-full items-center justify-center rounded-xl bg-[#DC605B22] px-4 py-2 font-bold text-[#DC605B]">{wrong}</div>}
             {solved && !done && (
@@ -2152,7 +2171,7 @@ export const TtpPracticePreview = ({ part }: { part: TtpPreviewPart }) => {
             <CubeTtp arrow={K2_ARROW} line={{ a: 'd', b: 'c' }} perp shadow floorMark={markAtFoot(K2_ARROW, 'c', 90)} arrowMark={arrowMarkAt(K2_ARROW, 'c')} still />
             {CUBE_ROUNDS.map((r, i) => <CubeTtp key={i} arrow={r.ar} perp shadow line={{ a: r.ar.foot, b: r.lineTo }} floorMark={markAtFoot(r.ar, r.lineTo, r.deg)} arrowMark={r.deg === 90 ? arrowMarkAt(r.ar, r.lineTo) : null} still />)}
             <CubeTtp arrow={PICK_ARROW} perp shadow cands={PICK_CANDS.map((c) => ({ id: c.id, a: c.a, b: c.b, state: c.ok ? 'ok' : 'idle' }))} floorMark={{ o: [0.5, 0.5, 0], u: fdir([0.5, 0.5, 0], 'c'), w: fdir([0.5, 0.5, 0], 'd'), deg: 90 }} still />
-            <CubeTtp arrow={SHADOW_ROUNDS[2]} corners={Q_FLOOR.filter((k) => k !== SHADOW_ROUNDS[2].foot).map((k) => ({ k, state: 'idle' }))} still />
+            {SHADOW_ROUNDS.map((ar, i) => <CubeTtp key={`sh-${i}`} arrow={ar} topGlow corners={Q_FLOOR.filter((k) => k !== ar.foot).map((k) => ({ k, state: 'idle' }))} still />)}
         </div>
     )
     if (quiz) return <ConceptQuizPhase items={isCube ? CUBE_QUIZ : CONCEPT_QUIZ} onDone={() => setQuiz(false)} />
