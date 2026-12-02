@@ -578,7 +578,7 @@ export const Figure = ({ scene, pick, beat = 0, onPick, phi = 0, rotate, fly = f
                             <line x1={vx * 0.0} y1={vy * 0.0} x2={vx * 0.55 * flight.f} y2={vy * 0.55 * flight.f} stroke="#F2F7FB" strokeOpacity={0.28 * flight.f} strokeWidth={3} strokeLinecap="round" transform={`translate(${vx},${vy})`} />
                         )}
                         <g transform={`rotate(${flight.wob})`}>
-                            <g transform={`rotate(${spearRot})`}>
+                            <g transform={`rotate(${spearRot.toFixed(2)})`}>
                                 {/* стрела (949×114, остриё справа): поворачиваем остриём вверх, остриё — в точке O */}
                                 <g transform={`translate(${-spearW / 2},${vLen}) rotate(-90)`}>
                                     <image href="/ttp-arrow-bright.webp" x={0} y={0} width={vLen} height={spearW} preserveAspectRatio="none" />
@@ -1634,12 +1634,13 @@ const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ }: { onDone: (hadMistak
 
 
 // ===================================================================
-// УРОК «ТТП в кубе» (вопрос «ТТП куб…», второй в юните после 497): те же стрела, тень и линия,
+// УРОК «ТТП в кубе» (вопрос «ТТП куб…», второй в юните после 497): те же тень и линия, а стрела стала наклонной,
 // но в кубе-комнате. Куб — как в «Сечениях» (type-sectwalk.tsx): без букв у вершин, передняя грань — квадрат,
 // глубина уходит вправо-вверх под 45° с коэффициентом 0.5, рёбра рисуются по очереди, дальний нижний левый угол скрыт.
-// Пол — земля (песочный), стрела — от угла пола к углу потолка (остриё в полу), тень — от угла под оперением к острию.
-// Сцены: комната → «стрела ⟂ ребру пола?» через тень → «Куда падает тень?» (тап по углу) → «⟂ или нет» (4 стрелы) →
-// «Выбери линию» (диагональ пола ⟂ стреле-диагонали куба) → квиз.
+// Пол — земля (песочный), наклонная — фиолетовый отрезок от угла пола к углу потолка (стрелу тут уже не рисуем, с 2026-12-03),
+// тень — от угла под верхним концом к нижнему, прямая на полу — ярко-голубая и выходит за рёбра куба.
+// Сцены: комната → «наклонная ⟂ ребру пола?» через тень → «Куда падает тень?» (тап по углу) → «⟂ или нет» (4 наклонные) →
+// «Выбери линию» (диагональ пола ⟂ наклонной-диагонали куба) → квиз.
 // ===================================================================
 type QK = 'a' | 'b' | 'c' | 'd' | 'a1' | 'b1' | 'c1' | 'd1'
 const Q_S = 150, Q_D = 0.5, Q_OX = 62, Q_OY = 252
@@ -1652,6 +1653,7 @@ const QV: Record<QK, W3> = {
 const Q_EDGES: [QK, QK][] = [['a', 'd'], ['d', 'c'], ['c', 'b'], ['b', 'a'], ['a1', 'd1'], ['d1', 'c1'], ['c1', 'b1'], ['b1', 'a1'], ['a', 'a1'], ['d', 'd1'], ['c', 'c1'], ['b', 'b1']]
 const qHidden = (a: QK, b: QK) => a === 'b' || b === 'b'
 const Q_EDGE = '#C9D3D9'
+const Q_EDGE_DIM = '#6E7C85'
 const Q_FLOOR: QK[] = ['a', 'd', 'c', 'b']
 const under = (k: QK) => k.replace('1', '') as QK
 const qPoly = (ks: QK[]) => ks.map((k) => { const p = QP(QV[k]); return `${p.x.toFixed(1)},${p.y.toFixed(1)}` }).join(' ')
@@ -1660,7 +1662,7 @@ const v3norm = (v: W3): W3 => { const n = Math.hypot(...v) || 1; return [v[0] / 
 const v3at = (o: W3, d: W3, t: number): W3 => [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t]
 const qPathStr = (pts: W3[]) => pts.map((p, i) => { const q = QP(p); return `${i ? 'L' : 'M'}${q.x.toFixed(1)},${q.y.toFixed(1)}` }).join(' ')
 
-// стрела в кубе: остриё в углу пола foot, оперение в углу потолка top
+// наклонная в кубе: нижний конец в углу пола foot, верхний — в углу потолка top
 type CubeArrow = { foot: QK; top: QK }
 // угол на полу в точке o между лучами u и w (единичные, на полу): 90° — значок прямого угла, иначе дуга и число
 type FloorMark = { o: W3; u: W3; w: W3; deg: number }
@@ -1668,46 +1670,51 @@ type QSegState = 'idle' | 'ok' | 'bad'
 type QCand = { id: string; a: QK; b: QK; state: QSegState }
 type QCorner = { k: QK; state: QSegState }
 
-const CubeSpear = ({ foot, top, still }: { foot: QK; top: QK; still?: boolean }) => {
+// Наклонная — цветной отрезок с тёмным контуром: рисуется сверху вниз, внизу белая точка (где она упирается в пол).
+const CUBE_HALO = '#0B1216'
+const SlantLine = ({ foot, top, still }: { foot: QK; top: QK; still?: boolean }) => {
     const B = QP(QV[foot]), T = QP(QV[top])
-    const vx = T.x - B.x, vy = T.y - B.y, len = Math.hypot(vx, vy) || 1
-    const rot = (Math.atan2(-vx / len, vy / len) * 180) / Math.PI
-    const w = Math.max(12, Math.min(17, len * 0.08))
+    const anim = { initial: still ? false as const : { x2: T.x, y2: T.y }, animate: { x2: B.x, y2: B.y }, transition: { duration: 0.8, ease: 'easeInOut' as const } }
     return (
-        <g transform={`translate(${B.x.toFixed(1)},${B.y.toFixed(1)})`}>
-            {/* влетает остриём вперёд вдоль своей линии и втыкается в угол пола */}
-            <motion.g initial={still ? false : { x: vx * 0.5, y: vy * 0.5, opacity: 0 }} animate={{ x: 0, y: 0, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
-                <g transform={`rotate(${rot.toFixed(2)})`}>
-                    <g transform={`translate(${-w / 2},${len}) rotate(-90)`}>
-                        <image href="/ttp-arrow-bright.webp" x={0} y={0} width={len} height={w} preserveAspectRatio="none" />
-                    </g>
-                </g>
+        <g>
+            <motion.line x1={T.x} y1={T.y} stroke={CUBE_HALO} strokeWidth={10} strokeLinecap="round" {...anim} />
+            <motion.line x1={T.x} y1={T.y} stroke={A_COLOR} strokeWidth={6} strokeLinecap="round" {...anim} />
+            <motion.circle cx={B.x} cy={B.y} r={5.5} fill={X_COLOR} stroke={CUBE_HALO} strokeWidth={2}
+                initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: still ? 0 : 0.8 }} />
+        </g>
+    )
+}
+// Прямая на полу выходит за рёбра куба (это прямая, а не ребро) — так она не сливается с ребром.
+const LINE_EXT = 0.28
+const extSeg = (a: QK, b: QK): [W3, W3] => { const d = v3norm(v3sub(QV[b], QV[a])); return [v3at(QV[a], d, -LINE_EXT), v3at(QV[b], d, LINE_EXT)] }
+
+// Значок прямого угла: квадратик с полупрозрачной заливкой (видно, ЧЕЙ это угол), цветной контур.
+// Отскок — масштаб вокруг самого угла (transformOrigin в точке o), а не вокруг начала координат.
+const QRight = ({ o, u, w, size = 0.13, color = X_COLOR, dim = false, still = false }: { o: W3; u: W3; w: W3; size?: number; color?: string; dim?: boolean; still?: boolean }) => {
+    const pts = [o, v3at(o, u, size), v3at(v3at(o, u, size), w, size), v3at(o, w, size)]
+    const d = qPathStr(pts.slice(1))
+    const O = QP(o)
+    return (
+        <g style={{ opacity: dim ? 0.3 : 1, transition: 'opacity 0.4s' }}>
+            <motion.g style={{ transformOrigin: `${O.x}px ${O.y}px` }} initial={still ? false : { scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', bounce: 0.55, duration: 0.9 }}>
+                <path d={`${qPathStr(pts)} Z`} fill={hexToRgba(color, 0.28)} stroke="none" />
+                <path d={d} fill="none" stroke={CUBE_HALO} strokeWidth={6.5} strokeLinecap="round" strokeLinejoin="round" />
+                <path d={d} fill="none" stroke={color} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
             </motion.g>
         </g>
     )
 }
 
-const QRight = ({ o, u, w, size = 0.13, still = false }: { o: W3; u: W3; w: W3; size?: number; still?: boolean }) => {
-    const d = qPathStr([v3at(o, u, size), v3at(v3at(o, u, size), w, size), v3at(o, w, size)])
-    return (
-        <motion.g initial={still ? false : { scale: 3.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', bounce: 0.6, duration: 0.9 }}>
-            <path d={d} fill="none" stroke={HALO} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
-            <path d={d} fill="none" stroke={X_COLOR} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
-        </motion.g>
-    )
-}
-
-const QFloorMark = ({ m, still = false }: { m: FloorMark; still?: boolean }) => {
-    if (m.deg === 90) return <QRight o={m.o} u={m.u} w={m.w} size={0.14} still={still} />
+const QFloorMark = ({ m, still = false, dim = false }: { m: FloorMark; still?: boolean; dim?: boolean }) => {
+    if (m.deg === 90) return <QRight o={m.o} u={m.u} w={m.w} size={0.2} dim={dim} still={still} />
     const a0 = Math.atan2(m.u[1], m.u[0])
     let a1 = Math.atan2(m.w[1], m.w[0])
     while (a1 - a0 > Math.PI) a1 -= 2 * Math.PI
     while (a1 - a0 < -Math.PI) a1 += 2 * Math.PI
-    const r = 0.2
+    const r = 0.34
     const pts: W3[] = Array.from({ length: 13 }, (_, i) => { const t = a0 + ((a1 - a0) * i) / 12; return [m.o[0] + r * Math.cos(t), m.o[1] + r * Math.sin(t), 0] })
     const mid = (a0 + a1) / 2
-    const lab = QP([m.o[0] + 0.4 * Math.cos(mid), m.o[1] + 0.4 * Math.sin(mid), 0])
+    const lab = QP([m.o[0] + 0.62 * Math.cos(mid), m.o[1] + 0.62 * Math.sin(mid), 0])
     const d = qPathStr(pts)
     return (
         <g>
@@ -1737,49 +1744,60 @@ const CubeTtp = ({ drawIn = false, floor = true, arrow = null, perp = false, sha
                 {Q_EDGES.map(([a, b], i) => {
                     const A = QP(QV[a]), B = QP(QV[b]), hid = qHidden(a, b)
                     const onFloor = floor && Q_FLOOR.includes(a) && Q_FLOOR.includes(b)
+                    // когда на кубе есть цветные линии, рёбра тише и тоньше — цветное не сливается с белым ребром
+                    const busy = !!(arrow || line || cands.length)
                     return (
-                        <motion.line key={a + b} x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke={onFloor ? hexToRgba(PLANE_COLOR, 0.9) : Q_EDGE} strokeWidth={hid ? 2 : 3} strokeLinecap="round"
+                        <motion.line key={a + b} x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke={onFloor ? hexToRgba(PLANE_COLOR, busy ? 0.55 : 0.9) : busy ? Q_EDGE_DIM : Q_EDGE} strokeWidth={hid ? 2 : busy ? 2.2 : 3} strokeLinecap="round"
                             strokeDasharray={hid ? '6 6' : undefined}
                             initial={drawIn ? (hid ? { opacity: 0 } : { pathLength: 0 }) : false}
                             animate={hid ? { opacity: 0.6 } : { pathLength: 1, opacity: 1 }}
                             transition={{ pathLength: { duration: 0.35, delay: drawIn ? i * 0.09 : 0, ease: 'easeOut' }, opacity: { duration: 0.25, delay: drawIn && hid ? i * 0.09 : 0 } }} />
                     )
                 })}
-                {/* тень: от угла под оперением к острию */}
-                {shadow && Hs && Fs && (
-                    <motion.line x1={Hs.x} y1={Hs.y} stroke={SHADOW_BAND} strokeOpacity={SHADOW_OP} strokeWidth={SHADOW_W} strokeLinecap="round"
+                {/* тень: от угла под верхним концом к нижнему */}
+                {/* светлая песочная кайма — чтобы тёмная тень на краю пола не терялась на тёмном фоне */}
+                {shadow && Hs && Fs && [{ c: hexToRgba(PLANE_COLOR, 0.75), w: SHADOW_W + 5, op: 1 }, { c: SHADOW_BAND, w: SHADOW_W, op: 0.9 }].map((l, i) => (
+                    <motion.line key={i} x1={Hs.x} y1={Hs.y} stroke={l.c} strokeOpacity={l.op} strokeWidth={l.w} strokeLinecap="round"
                         initial={still ? false : { x2: Hs.x, y2: Hs.y }} animate={{ x2: Fs.x, y2: Fs.y }} transition={{ type: 'spring', bounce: 0.5, duration: 1 }} />
-                )}
+                ))}
                 {line && (() => {
-                    const A = QP(QV[line.a]), B = QP(QV[line.b])
+                    const [a3, b3] = extSeg(line.a, line.b)
+                    const A = QP(a3), B = QP(b3)
+                    const anim = { initial: still ? false as const : { x2: A.x, y2: A.y }, animate: { x2: B.x, y2: B.y }, transition: { duration: 0.7, ease: 'easeInOut' as const } }
                     return (
-                        <motion.line x1={A.x} y1={A.y} stroke={B_COLOR} strokeWidth={5} strokeLinecap="round" strokeDasharray={qHidden(line.a, line.b) ? '9 7' : undefined}
-                            initial={still ? false : { x2: A.x, y2: A.y }} animate={{ x2: B.x, y2: B.y }} transition={{ duration: 0.7, ease: 'easeInOut' }} />
+                        <g>
+                            <motion.line x1={A.x} y1={A.y} stroke={CUBE_HALO} strokeWidth={10} strokeLinecap="round" {...anim} />
+                            <motion.line x1={A.x} y1={A.y} stroke={LINE_BRIGHT} strokeWidth={6} strokeLinecap="round" {...anim} />
+                        </g>
                     )
                 })()}
                 {/* линии-кандидаты на полу: тап выбирает */}
                 {cands.map((c) => {
-                    const A = QP(QV[c.a]), B = QP(QV[c.b])
-                    const col = c.state === 'ok' ? B_COLOR : c.state === 'bad' ? '#DC605B' : NEU_LINE
+                    const [a3, b3] = extSeg(c.a, c.b)
+                    const A = QP(a3), B = QP(b3)
+                    const col = c.state === 'ok' ? LINE_BRIGHT : c.state === 'bad' ? '#DC605B' : NEU_LINE
                     return (
                         <g key={c.id} onClick={() => c.state === 'idle' && onCand?.(c.id)} style={{ cursor: c.state === 'idle' && onCand ? 'pointer' : 'default' }}>
                             {c.state === 'idle' && onCand && (
                                 <motion.line x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke={NEU_LINE} strokeOpacity={0.35} strokeWidth={14} strokeLinecap="round"
                                     animate={{ opacity: [0.2, 0.9, 0.2] }} transition={{ duration: 1.4, repeat: Infinity }} />
                             )}
-                            <line x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke={col} strokeWidth={5} strokeLinecap="round" strokeDasharray={qHidden(c.a, c.b) ? '9 7' : undefined} />
+                            <line x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke={CUBE_HALO} strokeWidth={9} strokeLinecap="round" />
+                            <line x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke={col} strokeWidth={5} strokeLinecap="round" />
                             <line x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke="transparent" strokeWidth={28} strokeLinecap="round" />
                         </g>
                     )
                 })}
-                {/* луч солнца: пунктир от оперения вниз (идёт по ребру куба) */}
+                {/* луч солнца: пунктир от верхнего конца вниз (идёт по ребру куба) */}
                 {perp && Ts && Hs && (
                     <motion.line x1={Ts.x} y1={Ts.y} stroke={PERP_WHITE} strokeWidth={3.5} strokeDasharray="7 6" strokeLinecap="round"
                         initial={still ? false : { x2: Ts.x, y2: Ts.y }} animate={{ x2: Hs.x, y2: Hs.y }} transition={{ duration: 0.8, ease: 'easeOut' }} />
                 )}
-                {floorMark && <QFloorMark m={floorMark} still={still} />}
-                {arrow && <CubeSpear key={`${arrow.foot}-${arrow.top}`} foot={arrow.foot} top={arrow.top} still={still} />}
-                {arrowMark && <QRight o={arrowMark.o} u={arrowMark.u} w={arrowMark.w} size={0.16} still={still} />}
+                {arrow && <SlantLine key={`${arrow.foot}-${arrow.top}`} foot={arrow.foot} top={arrow.top} still={still} />}
+                {/* угол тени с линией (белый, на полу) — когда появляется угол наклонной, он бледнеет: смотрим на новое */}
+                {floorMark && <QFloorMark m={floorMark} still={still} dim={!!arrowMark} />}
+                {/* угол наклонной с линией — в цвет наклонной и крупнее, «стоит» над полом */}
+                {arrowMark && <QRight o={arrowMark.o} u={arrowMark.u} w={arrowMark.w} size={0.3} color={A_COLOR} still={still} />}
                 {/* углы пола: тап — «сюда падает тень» */}
                 {corners.map((c) => {
                     const p = QP(QV[c.k])
@@ -1799,11 +1817,13 @@ const CubeTtp = ({ drawIn = false, floor = true, arrow = null, perp = false, sha
     )
 }
 const NEU_LINE = '#9AA7B0'
+// прямая на полу — ярко-голубая (#38BDF8): на песочном полу и рядом с серыми рёбрами видна сразу
+const LINE_BRIGHT = '#38BDF8'
 const HL_CORNER = '#F2C35B'
 
 // направления на полу (единичные) из точки o к точке p
 const fdir = (o: QK | W3, p: QK | W3) => v3norm(v3sub(typeof p === 'string' ? QV[p] : p, typeof o === 'string' ? QV[o] : o))
-// угол тени с линией в точке острия: тень идёт к острию, поэтому от острия смотрим назад, к углу под оперением
+// угол тени с линией в нижнем конце: смотрим от него назад, к углу под верхним концом
 const markAtFoot = (ar: CubeArrow, lineTo: QK, deg: number): FloorMark => ({ o: QV[ar.foot], u: fdir(ar.foot, under(ar.top)), w: fdir(ar.foot, lineTo), deg })
 const arrowMarkAt = (ar: CubeArrow, lineTo: QK) => ({ o: QV[ar.foot], u: fdir(ar.foot, ar.top), w: fdir(ar.foot, lineTo) })
 
@@ -1827,10 +1847,10 @@ const CubeIntroScene = ({ onSettled }: SceneProps) => {
     )
 }
 
-// ===== К2. Первая стрела: ⟂ ли она ребру пола? =====
+// ===== К2. Первая наклонная: ⟂ ли она ребру пола? =====
 const K2_ARROW: CubeArrow = { foot: 'd', top: 'a1' }
 const CubeDemoScene = ({ onSettled }: SceneProps) => {
-    // 1 стрела · 2 текст · 3 линия · 4 вопрос · 5 кнопка · 6 луч · 7 тень · 8 «тень ⟂» + угол · 9 «и стрела ⟂» + угол
+    // 1 наклонная · 2 текст · 3 линия · 4 вопрос · 5 кнопка · 6 луч · 7 тень · 8 «тень ⟂» + угол · 9 «и наклонная ⟂» + угол
     const [st, setSt] = useState(0)
     const timers = useRef<ReturnType<typeof setTimeout>[]>([])
     const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)) }
@@ -1843,28 +1863,28 @@ const CubeDemoScene = ({ onSettled }: SceneProps) => {
                 floorMark={st >= 8 ? markAtFoot(K2_ARROW, 'c', 90) : null} arrowMark={st >= 9 ? arrowMarkAt(K2_ARROW, 'c') : null} />
             {st >= 2 && (
                 <Blk dim={st >= 6}>
-                    <TypedLineWithParts parts={[{ sticker: 'Стрела', color: A_COLOR }, { text: ' воткнулась в угол пола' }]} onSettled={() => go(3, 600)} />
+                    <TypedLineWithParts parts={[{ sticker: 'Наклонная', color: A_COLOR }, { text: ' упирается в угол пола' }]} onSettled={() => go(3, 600)} />
                 </Blk>
             )}
             {st >= 3 && (
                 <Blk dim={st >= 6}>
-                    <TypedLineWithParts parts={[{ text: 'По ребру пола идёт ' }, { sticker: 'линия', color: B_COLOR }]} onSettled={() => go(4, 900)} />
+                    <TypedLineWithParts parts={[{ text: 'По ребру пола идёт ' }, { sticker: 'линия', color: LINE_BRIGHT }]} onSettled={() => go(4, 900)} />
                 </Blk>
             )}
             {st >= 4 && (
                 <Blk dim={st >= 6}>
-                    <TypedLineWithParts parts={[{ sticker: 'Стрела', color: A_COLOR }, { text: ' ⟂ ' }, { sticker: 'линии', color: B_COLOR }, { text: '?' }]} onSettled={() => go(5, 700)} />
+                    <TypedLineWithParts parts={[{ sticker: 'Наклонная', color: A_COLOR }, { text: ' ⟂ ' }, { sticker: 'линии', color: LINE_BRIGHT }, { text: '?' }]} onSettled={() => go(5, 700)} />
                 </Blk>
             )}
             {st === 5 && <AckBtn label="Смотрим на тень" onClick={startShadow} />}
             {st >= 8 && (
                 <Blk dim={false}>
-                    <TypedLineWithParts parts={[{ sticker: 'Тень', ...SHD }, { text: ' ⟂ ' }, { sticker: 'линии', color: B_COLOR }]} onSettled={() => go(9, 1000)} />
+                    <TypedLineWithParts parts={[{ sticker: 'Тень', ...SHD }, { text: ' ⟂ ' }, { sticker: 'линии', color: LINE_BRIGHT }]} onSettled={() => go(9, 1000)} />
                 </Blk>
             )}
             {st >= 9 && (
                 <>
-                    <TypedLineWithParts parts={[{ text: 'значит, и ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' ⟂' }]} onSettled={() => later(() => onSettled?.('Тень снова решает'), 800)} />
+                    <TypedLineWithParts parts={[{ text: 'значит, и ' }, { sticker: 'наклонная', color: A_COLOR }, { text: ' ⟂' }]} onSettled={() => later(() => onSettled?.('Тень снова решает'), 800)} />
                     <LocalAnswerConfetti />
                 </>
             )}
@@ -1872,7 +1892,7 @@ const CubeDemoScene = ({ onSettled }: SceneProps) => {
     )
 }
 
-// ===== К3. «Куда падает тень?» — тап по углу пола под оперением =====
+// ===== К3. «Куда падает тень?» — тап по углу пола под верхним концом =====
 const SHADOW_ROUNDS: CubeArrow[] = [{ foot: 'c', top: 'a1' }, { foot: 'a', top: 'c1' }, { foot: 'b', top: 'd1' }]
 const CubeShadowScene = ({ onSettled }: SceneProps) => {
     const [round, setRound] = useState(0)
@@ -1905,29 +1925,29 @@ const CubeShadowScene = ({ onSettled }: SceneProps) => {
             setWrong(pickWrongTryPhrase())
         }
     }
-    // острие — не кандидат: тень не может начинаться там, где стрела уже в полу
+    // нижний конец — не кандидат: там наклонная уже в полу
     const corners: QCorner[] = Q_FLOOR.filter((k) => k !== ar.foot).map((k) => ({ k, state: solved && k === target ? 'ok' : bad.includes(k) ? 'bad' : 'idle' }))
     return (
         <SceneBox>
-            {typed && !done && <div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">Стрела {round + 1} из {SHADOW_ROUNDS.length}</div>}
+            {typed && !done && <div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">Наклонная {round + 1} из {SHADOW_ROUNDS.length}</div>}
             <CubeTtp key={`s-${round}`} arrow={ar} perp={solved} shadow={shadowOn} corners={typed && !done ? corners : []} onCorner={tap} />
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ text: 'Куда падает ' }, { sticker: 'тень', ...SHD }, { text: ' от оперения?' }]} onSettled={() => later(() => setTyped(true), 400)} />
+                <TypedLineWithParts parts={[{ text: 'Куда падает ' }, { sticker: 'тень', ...SHD }, { text: ' от верхнего конца?' }]} onSettled={() => later(() => setTyped(true), 400)} />
             </Blk>
             {wrong && !solved && <div className="flex w-full items-center justify-center rounded-xl bg-[#DC605B22] px-4 py-2 font-bold text-[#DC605B]">{wrong}</div>}
             {solved && !done && (
                 <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center font-extrabold" style={{ color: CORRECT_COLOR }}>
-                    Ровно под оперением
+                    Ровно под верхним концом
                 </motion.div>
             )}
             {done && (
-                <TypedLineWithParts parts={[{ sticker: 'Тень', ...SHD }, { text: ' идёт из угла под оперением к острию' }]} onSettled={() => onSettled?.('Тень найду всегда')} />
+                <TypedLineWithParts parts={[{ sticker: 'Тень', ...SHD }, { text: ' идёт от угла под верхним концом к нижнему' }]} onSettled={() => onSettled?.('Тень найду всегда')} />
             )}
         </SceneBox>
     )
 }
 
-// ===== К4. «⟂ или нет?» — стрела, её тень и линия по ребру пола =====
+// ===== К4. «⟂ или нет?» — наклонная, её тень и линия по ребру пола =====
 type CubeRound = { ar: CubeArrow; lineTo: QK; deg: number }
 const CUBE_ROUNDS: CubeRound[] = [
     { ar: { foot: 'a', top: 'b1' }, lineTo: 'd', deg: 90 },
@@ -1938,7 +1958,7 @@ const CUBE_ROUNDS: CubeRound[] = [
 const CubeRoundsScene = ({ onSettled }: SceneProps) => {
     const [typed, setTyped] = useState(false)
     const [round, setRound] = useState(0)
-    const [phase, setPhase] = useState(0) // 0 стрела и линия · 1 тень · 2 угол · 3 варианты
+    const [phase, setPhase] = useState(0) // 0 наклонная и линия · 1 тень · 2 угол · 3 варианты
     const [order, setOrder] = useState([0, 1])
     const [wrongTried, setWrongTried] = useState<string[]>([])
     const [solved, setSolved] = useState(false)
@@ -1987,11 +2007,11 @@ const CubeRoundsScene = ({ onSettled }: SceneProps) => {
     }
     return (
         <SceneBox>
-            {typed && !done && <div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">Стрела {round + 1} из {CUBE_ROUNDS.length}</div>}
+            {typed && !done && <div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">Наклонная {round + 1} из {CUBE_ROUNDS.length}</div>}
             <CubeTtp key={`r-${round}`} arrow={typed ? r.ar : null} line={typed ? { a: r.ar.foot, b: r.lineTo } : null} perp={phase >= 1} shadow={phase >= 1}
                 floorMark={phase >= 2 ? markAtFoot(r.ar, r.lineTo, r.deg) : null} arrowMark={solved && isPerp ? arrowMarkAt(r.ar, r.lineTo) : null} />
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ sticker: 'Стрела', color: A_COLOR }, { text: ' ⟂ ' }, { sticker: 'линии', color: B_COLOR }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
+                <TypedLineWithParts parts={[{ sticker: 'Наклонная', color: A_COLOR }, { text: ' ⟂ ' }, { sticker: 'линии', color: LINE_BRIGHT }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
             </Blk>
             {phase === 3 && !done && (
                 <div key={`o-${round}`} className="drop-in-options grid w-full grid-cols-2 gap-3">
@@ -2006,7 +2026,7 @@ const CubeRoundsScene = ({ onSettled }: SceneProps) => {
             {wrong && !solved && !done && <div className="flex w-full items-center justify-center rounded-xl bg-[#DC605B22] px-4 py-2 font-bold text-[#DC605B]">{wrong}</div>}
             {solved && !done && (
                 <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center font-extrabold" style={{ color: CORRECT_COLOR }}>
-                    {isPerp ? 'Тень 90°, значит стрела ⟂' : `Тень ${r.deg}°, значит стрела не ⟂`}
+                    {isPerp ? 'Тень 90°, значит наклонная ⟂' : `Тень ${r.deg}°, значит наклонная не ⟂`}
                 </motion.div>
             )}
             {done && (
@@ -2019,7 +2039,7 @@ const CubeRoundsScene = ({ onSettled }: SceneProps) => {
     )
 }
 
-// ===== К5. «Выбери линию» — стрела по диагонали куба; какая линия пола ей ⟂? Верная — диагональ пола (не касается стрелы) =====
+// ===== К5. «Выбери линию» — наклонная по диагонали куба; какая линия пола ей ⟂? Верная — диагональ пола (не касается наклонной) =====
 const PICK_ARROW: CubeArrow = { foot: 'c', top: 'a1' }
 const PICK_CANDS: { id: string; a: QK; b: QK; ok: boolean }[] = [
     { id: 'cd', a: 'c', b: 'd', ok: false },
@@ -2027,7 +2047,7 @@ const PICK_CANDS: { id: string; a: QK; b: QK; ok: boolean }[] = [
     { id: 'cb', a: 'c', b: 'b', ok: false },
 ]
 const CubePickScene = ({ onSettled }: SceneProps) => {
-    const [st, setSt] = useState(0) // 0 стрела · 1 тень · 2 вопрос · 3 выбор · 4 верно · 5 вывод
+    const [st, setSt] = useState(0) // 0 наклонная · 1 тень · 2 вопрос · 3 выбор · 4 верно · 5 вывод
     const [bad, setBad] = useState<string[]>([])
     const [wrong, setWrong] = useState<string | null>(null)
     const registerCombo = useWalkthroughCombo()
@@ -2056,14 +2076,14 @@ const CubePickScene = ({ onSettled }: SceneProps) => {
                 floorMark={st >= 4 ? { o: center, u: fdir(center, 'c'), w: fdir(center, 'd'), deg: 90 } : null} />
             {st >= 2 && (
                 <Blk dim={st >= 5}>
-                    <TypedLineWithParts parts={[{ text: 'Какая ' }, { sticker: 'линия', color: B_COLOR }, { text: ' на полу ⟂ ' }, { sticker: 'стреле', color: A_COLOR }, { text: '?' }]} onSettled={() => go(3, 500)} />
+                    <TypedLineWithParts parts={[{ text: 'Какая ' }, { sticker: 'линия', color: LINE_BRIGHT }, { text: ' на полу ⟂ ' }, { sticker: 'наклонной', color: A_COLOR }, { text: '?' }]} onSettled={() => go(3, 500)} />
                 </Blk>
             )}
             {wrong && st === 3 && <div className="flex w-full items-center justify-center rounded-xl bg-[#DC605B22] px-4 py-2 font-bold text-[#DC605B]">{wrong}</div>}
             {st >= 4 && <LocalAnswerConfetti />}
             {st >= 5 && (
                 <TypedLineWithParts
-                    parts={[{ text: 'Диагонали пола ⟂, и ' }, { sticker: 'линия', color: B_COLOR }, { text: ' может не касаться ' }, { sticker: 'стрелы', color: A_COLOR }]}
+                    parts={[{ text: 'Диагонали пола ⟂, и ' }, { sticker: 'линия', color: LINE_BRIGHT }, { text: ' может не касаться ' }, { sticker: 'наклонной', color: A_COLOR }]}
                     onSettled={() => onSettled?.('Диагональ ⟂ диагонали')}
                 />
             )}
@@ -2075,34 +2095,34 @@ const CUBE_SCENES = [CubeIntroScene, CubeDemoScene, CubeShadowScene, CubeRoundsS
 
 const CUBE_QUIZ: ConceptQuizItem[] = [
     {
-        renderPrompt: () => <><Sticker value="Стрела" color={A_COLOR} /> ⟂ <Sticker value="линии" color={B_COLOR} />?</>,
+        renderPrompt: () => <><Sticker value="Наклонная" color={A_COLOR} /> ⟂ <Sticker value="линии" color={LINE_BRIGHT} />?</>,
         renderFigure: () => <CubeTtp arrow={{ foot: 'd', top: 'b1' }} perp shadow line={{ a: 'd', b: 'c' }} still />,
         renderOptions: () => ['Да', 'Нет'],
         correct: 1,
-        feedback: 'Тень идёт по диагонали пола: с ребром 45°. Значит, не ⟂.',
+        feedback: 'Тень идёт по диагонали пола: с линией 45°. Значит, не ⟂.',
     },
     {
-        renderPrompt: () => <>Где начинается <Sticker value="тень" {...SHD} /> стрелы?</>,
+        renderPrompt: () => <>Где начинается <Sticker value="тень" {...SHD} /> наклонной?</>,
         renderFigure: () => <CubeTtp arrow={{ foot: 'a', top: 'c1' }} still />,
-        renderOptions: () => ['В углу под оперением', 'На потолке', 'В самом острие'],
+        renderOptions: () => ['В углу под верхним концом', 'На потолке', 'В нижнем конце'],
         correct: 0,
-        feedback: 'Луч падает из оперения строго вниз, по ребру куба.',
+        feedback: 'Из верхнего конца опускаем пунктир строго вниз, по ребру куба.',
     },
     {
-        renderPrompt: () => <><Sticker value="Стрела" color={A_COLOR} /> ⟂ <Sticker value="линии" color={B_COLOR} />?</>,
+        renderPrompt: () => <><Sticker value="Наклонная" color={A_COLOR} /> ⟂ <Sticker value="линии" color={LINE_BRIGHT} />?</>,
         renderFigure: () => <CubeTtp arrow={{ foot: 'd', top: 'b1' }} perp shadow line={{ a: 'a', b: 'c' }} still />,
         renderOptions: () => ['Да', 'Нет'],
         correct: 0,
-        feedback: 'Тень лежит на диагонали пола, а диагонали ⟂. Значит, и стрела ⟂.',
+        feedback: 'Тень лежит на диагонали пола, а диагонали ⟂. Значит, и наклонная ⟂.',
     },
     {
         renderPrompt: () => <>В комнате темно, тени не видно. Что делаем?</>,
         renderOptions: () => ['Пунктир вниз', 'Открываем окно', 'Зовём электрика', 'Ищем фонарик'],
         correct: 0,
-        feedback: 'Опускаем пунктир из оперения на пол — вот и тень.',
+        feedback: 'Опускаем пунктир из верхнего конца на пол — вот и тень.',
     },
     {
-        renderPrompt: () => <><Sticker value="Стрела" color={A_COLOR} /> ⟂ <Sticker value="линии" color={B_COLOR} />?</>,
+        renderPrompt: () => <><Sticker value="Наклонная" color={A_COLOR} /> ⟂ <Sticker value="линии" color={LINE_BRIGHT} />?</>,
         renderFigure: () => <CubeTtp arrow={{ foot: 'a', top: 'b1' }} perp shadow line={{ a: 'a', b: 'd' }} still />,
         renderOptions: () => ['Да', 'Нет'],
         correct: 0,
@@ -2151,6 +2171,7 @@ export const TtpPracticePreview = ({ part }: { part: TtpPreviewPart }) => {
     if (part === 'static') return <div className="flex flex-col gap-4">{ROUNDS.map((a, i) => <ArenaFig key={i} arrows={[a]} shadows={1} marks={[a.th === 90]} still sun={i === 0} />)}</div>
     if (part === 'cube-static') return (
         <div className="flex flex-col gap-4">
+            <CubeTtp arrow={K2_ARROW} line={{ a: 'd', b: 'c' }} perp shadow floorMark={markAtFoot(K2_ARROW, 'c', 90)} arrowMark={arrowMarkAt(K2_ARROW, 'c')} still />
             {CUBE_ROUNDS.map((r, i) => <CubeTtp key={i} arrow={r.ar} perp shadow line={{ a: r.ar.foot, b: r.lineTo }} floorMark={markAtFoot(r.ar, r.lineTo, r.deg)} arrowMark={r.deg === 90 ? arrowMarkAt(r.ar, r.lineTo) : null} still />)}
             <CubeTtp arrow={PICK_ARROW} perp shadow cands={PICK_CANDS.map((c) => ({ id: c.id, a: c.a, b: c.b, state: c.ok ? 'ok' : 'idle' }))} floorMark={{ o: [0.5, 0.5, 0], u: fdir([0.5, 0.5, 0], 'c'), w: fdir([0.5, 0.5, 0], 'd'), deg: 90 }} still />
             <CubeTtp arrow={SHADOW_ROUNDS[2]} corners={Q_FLOOR.filter((k) => k !== SHADOW_ROUNDS[2].foot).map((k) => ({ k, state: 'idle' }))} still />
