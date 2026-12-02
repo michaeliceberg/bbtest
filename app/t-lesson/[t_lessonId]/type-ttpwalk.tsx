@@ -1672,7 +1672,7 @@ export type CubeArrow = { foot: QK; top: QK }
 // угол на полу в точке o между лучами u и w (единичные, на полу): 90° — значок прямого угла, иначе дуга и число
 type FloorMark = { o: W3; u: W3; w: W3; deg: number }
 type QSegState = 'idle' | 'ok' | 'bad'
-export type QCand = { id: string; a: QK; b: QK; state: QSegState; seg?: boolean }
+export type QCand = { id: string; a: QK; b: QK; state: QSegState; seg?: boolean; to?: [number, number, number] }
 type QCorner = { k: QK; state: QSegState }
 
 // Наклонная — просто цветной отрезок (без обводок, с 2026-12-03): рисуется сверху вниз, внизу белая точка (где она упирается в пол).
@@ -1742,13 +1742,15 @@ const QFloorMark = ({ m, still = false, dim = false }: { m: FloorMark; still?: b
     )
 }
 
-export const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = false, perp = false, shadow = false, line = null, cands = [], onCand, corners = [], onCorner, floorMark = null, arrowMark = null, still = false, vArc = null, letters = false }: {
+export const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = false, perp = false, shadow = false, line = null, cands = [], onCand, corners = [], onCorner, floorMark = null, arrowMark = null, still = false, vArc = null, letters = false, face = null, dot = null, solid = null }: {
     drawIn?: boolean; floor?: boolean; arrow?: CubeArrow | null; topGlow?: boolean; perp?: boolean; shadow?: boolean
     line?: { a: QK; b: QK } | null; cands?: QCand[]; onCand?: (id: string) => void
     corners?: QCorner[]; onCorner?: (k: QK) => void
     floorMark?: FloorMark | null; arrowMark?: { o: W3; u: W3; w: W3 } | null; still?: boolean
     // угол наклонной с тенью (стоит вертикально, в нижнем конце); letters — буквы вершин A…D₁
     vArc?: { foot: QK; top: QK; label: string } | null; letters?: boolean
+    // face — подсвеченная плоскость (грань или сечение) вместо пола; dot — точка в вершине; solid — найденный отрезок от dot
+    face?: QK[] | null; dot?: QK | null; solid?: { to: [number, number, number]; color: string } | null
 }) => {
     const T = arrow ? QV[arrow.top] : null
     const H = arrow ? QV[under(arrow.top)] : null
@@ -1760,6 +1762,8 @@ export const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = 
                 {/* пол — земля */}
                 <motion.polygon points={qPoly(Q_FLOOR)} fill={hexToRgba(PLANE_COLOR, 0.24)} stroke="none"
                     initial={still ? false : { opacity: 0 }} animate={{ opacity: floor ? 1 : 0 }} transition={{ duration: 0.8 }} />
+                {face && <motion.polygon key={face.join()} points={qPoly(face)} fill={hexToRgba(PLANE_COLOR, 0.3)} stroke={PLANE_COLOR} strokeWidth={2} strokeLinejoin="round"
+                    initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }} />}
                 {Q_EDGES.map(([a, b], i) => {
                     const A = QP(QV[a]), B = QP(QV[b]), hid = qHidden(a, b)
                     const onFloor = floor && Q_FLOOR.includes(a) && Q_FLOOR.includes(b)
@@ -1788,7 +1792,7 @@ export const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = 
                 })()}
                 {/* линии-кандидаты на полу: тап выбирает */}
                 {cands.map((c) => {
-                    const [a3, b3] = c.seg ? [QV[c.a], QV[c.b]] : extSeg(c.a, c.b)
+                    const [a3, b3] = c.seg ? [QV[c.a], c.to ?? QV[c.b]] : extSeg(c.a, c.b)
                     const A = QP(a3), B = QP(b3)
                     const col = c.state === 'ok' ? LINE_BRIGHT : c.state === 'bad' ? '#DC605B' : NEU_LINE
                     return (
@@ -1817,6 +1821,11 @@ export const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = 
                     const v = QV[k], p = QP(v)
                     return <text key={k} x={p.x + (v[0] ? 13 : -13)} y={p.y + (v[2] ? -7 : 17)} textAnchor="middle" fontSize={15} fontWeight={900} fill={X_COLOR} stroke={HALO} strokeWidth={3} paintOrder="stroke">{Q_LETTER[k]}</text>
                 })}
+                {dot && solid && (() => {
+                    const A = QP(QV[dot]), B = QP(solid.to)
+                    return <motion.line x1={A.x} y1={A.y} stroke={solid.color} strokeWidth={6} strokeLinecap="round" initial={still ? false : { x2: A.x, y2: A.y }} animate={{ x2: B.x, y2: B.y }} transition={{ duration: 0.8 }} />
+                })()}
+                {dot && <circle cx={QP(QV[dot]).x} cy={QP(QV[dot]).y} r={8} fill={A_COLOR} stroke={HALO} strokeWidth={2} />}
                 {/* углы пола: тап — «сюда падает тень» */}
                 {corners.map((c) => {
                     const p = QP(QV[c.k])

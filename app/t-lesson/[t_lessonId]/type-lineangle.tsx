@@ -34,7 +34,7 @@ const HALO = '#10181C'
 const NEU = '#9AA7B0'
 const DEG = Math.PI / 180
 
-const useTimers = () => {
+export const useTimers = () => {
     const timers = useRef<ReturnType<typeof setTimeout>[]>([])
     useEffect(() => () => timers.current.forEach(clearTimeout), [])
     return (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)) }
@@ -48,7 +48,7 @@ const useTimers = () => {
 const AZ = 28
 const LEN = 6.4
 type Pt = { x: number; y: number }
-const OVAL = Array.from({ length: 96 }, (_, i) => {
+export const OVAL = Array.from({ length: 96 }, (_, i) => {
     const a = (i / 96) * Math.PI * 2
     const p = P3(CXW + PLANE_RX * Math.cos(a), CYW + PLANE_RY * Math.sin(a), 0)
     return `${p.x.toFixed(1)},${p.y.toFixed(1)}`
@@ -77,7 +77,7 @@ const geo = (deg: number, mirror: boolean, len = LEN) => {
     }
 }
 const screenAng = (o: Pt, p: Pt) => Math.atan2(p.y - o.y, p.x - o.x)
-const arcGeo = (o: Pt, p: Pt, q: Pt, r: number) => {
+export const arcGeo = (o: Pt, p: Pt, q: Pt, r: number) => {
     const a1 = screenAng(o, p)
     let da = screenAng(o, q) - a1
     while (da > Math.PI) da -= 2 * Math.PI
@@ -87,14 +87,14 @@ const arcGeo = (o: Pt, p: Pt, q: Pt, r: number) => {
     return { d: `M${s.x.toFixed(1)},${s.y.toFixed(1)} A${r},${r} 0 0 ${da > 0 ? 1 : 0} ${e.x.toFixed(1)},${e.y.toFixed(1)}`, mid: at(a1 + da / 2, r), lab: (rr: number) => at(a1 + da / 2, rr) }
 }
 
-const Txt = ({ p, text, color = INK, size = 20, delay = 0, still = false }: { p: Pt; text: string; color?: string; size?: number; delay?: number; still?: boolean }) => (
+export const Txt = ({ p, text, color = INK, size = 20, delay = 0, still = false }: { p: Pt; text: string; color?: string; size?: number; delay?: number; still?: boolean }) => (
     <g transform={`translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`}>
         <motion.g initial={still ? false : { scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', bounce: 0.55, duration: 0.8, delay }}>
             <text textAnchor="middle" y={size * 0.34} fontSize={size} fontWeight={900} fill={color} stroke={HALO} strokeWidth={4} paintOrder="stroke" strokeLinejoin="round">{text}</text>
         </motion.g>
     </g>
 )
-const RightAt = ({ o, p, q, color = INK, size = 13 }: { o: Pt; p: Pt; q: Pt; color?: string; size?: number }) => {
+export const RightAt = ({ o, p, q, color = INK, size = 13 }: { o: Pt; p: Pt; q: Pt; color?: string; size?: number }) => {
     const u = (t: Pt) => { const l = Math.hypot(t.x - o.x, t.y - o.y) || 1; return { x: ((t.x - o.x) / l) * size, y: ((t.y - o.y) / l) * size } }
     const a = u(p), b = u(q)
     return (
@@ -211,14 +211,14 @@ export const LineFig = ({ deg, mirror = false, slant = true, perp = false, shado
     )
 }
 
-const Counter = ({ i, n }: { i: number; n: number }) => <div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{i} из {n}</div>
-const Wrong = ({ text }: { text: string }) => <div className="flex w-full items-center justify-center rounded-xl bg-[#DC605B22] px-4 py-2 font-bold text-[#DC605B]">{text}</div>
-const Good = ({ children }: { children: React.ReactNode }) => (
+export const Counter = ({ i, n }: { i: number; n: number }) => <div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{i} из {n}</div>
+export const Wrong = ({ text }: { text: string }) => <div className="flex w-full items-center justify-center rounded-xl bg-[#DC605B22] px-4 py-2 font-bold text-[#DC605B]">{text}</div>
+export const Good = ({ children }: { children: React.ReactNode }) => (
     <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center font-extrabold" style={{ color: CORRECT_COLOR }}>{children}</motion.div>
 )
 
 // Варианты ответа: порядок случайный (компонент появляется только после действий ученика).
-const Options = ({ options, correct, onRight, cols = 3 }: { options: string[]; correct: string; onRight: () => void; cols?: 2 | 3 }) => {
+export const Options = ({ options, correct, onRight, cols = 3 }: { options: string[]; correct: string; onRight: () => void; cols?: 2 | 3 }) => {
     const [order] = useState(() => {
         const o = [...options].sort(() => Math.random() - 0.5)
         // верный не на первом месте чаще, чем положено
@@ -740,11 +740,9 @@ const QUIZ: ConceptQuizItem[] = [
 ]
 
 // ===================================================================
-const SCENES = [MainScene, TiltScene, WhereShadowScene, WhereAngleScene, CubeScene, FormulaScene, NumbersScene, EgeScene]
-const SCENE_LABELS = ['Что такое угол', 'Наклони сам', 'Где тень?', 'Где угол?', 'Куб', 'Собери формулу', 'Считаем угол', 'Задача ЕГЭ']
-
+// Общий каркас стерео-урока: сцены → «Проверим себя» + админская карта этапов.
 type Props = { question: QuestionType; onAnswer: (answer: string) => void; onComplete: (isCorrect: boolean) => void; isAdmin?: boolean }
-export const TypeLineAngle = ({ onAnswer, onComplete, isAdmin = false }: Props) => {
+export const StereoLesson = ({ scenes, labels, quiz, onAnswer, onComplete, isAdmin = false }: Props & { scenes: ((p: SceneProps) => JSX.Element)[]; labels: string[]; quiz: ConceptQuizItem[] }) => {
     const [view, setView] = useState({ phase: 'concept' as 'concept' | 'quiz', start: 0, nonce: 0 })
     const [cur, setCur] = useState(0)
     const finished = useRef(false)
@@ -760,15 +758,20 @@ export const TypeLineAngle = ({ onAnswer, onComplete, isAdmin = false }: Props) 
         setView((v) => ({ phase: phase as 'concept' | 'quiz', start: Number(i), nonce: v.nonce + 1 }))
     }
     const entries: AdminMapEntry[] = [
-        ...SCENES.map((_, i) => ({ dotKey: `s${i}`, label: SCENE_LABELS[i], jumpKey: `concept:${i}`, isActive: view.phase === 'concept' && view.start + cur === i, color: MAP_INTRO_COLOR })),
-        ...QUIZ.map((_, i) => ({ dotKey: `q${i}`, label: `Вопрос ${i + 1}/${QUIZ.length}`, jumpKey: `quiz:${i}`, isActive: view.phase === 'quiz' && view.start + cur === i, color: MAP_PRACTICE_COLOR })),
+        ...scenes.map((_, i) => ({ dotKey: `s${i}`, label: labels[i], jumpKey: `concept:${i}`, isActive: view.phase === 'concept' && view.start + cur === i, color: MAP_INTRO_COLOR })),
+        ...quiz.map((_, i) => ({ dotKey: `q${i}`, label: `Вопрос ${i + 1}/${quiz.length}`, jumpKey: `quiz:${i}`, isActive: view.phase === 'quiz' && view.start + cur === i, color: MAP_PRACTICE_COLOR })),
     ]
     return (
         <>
             {isAdmin && <AdminSceneMap enabled entries={entries} onJump={jump} />}
             {view.phase === 'concept'
-                ? <ConceptPhase key={view.nonce} scenes={SCENES.slice(view.start)} onStep={setCur} onDone={() => jump('quiz:0')} />
-                : <ConceptQuizPhase key={view.nonce} items={QUIZ.slice(view.start)} onStep={setCur} onDone={finish} />}
+                ? <ConceptPhase key={view.nonce} scenes={scenes.slice(view.start)} onStep={setCur} onDone={() => jump('quiz:0')} />
+                : <ConceptQuizPhase key={view.nonce} items={quiz.slice(view.start)} onStep={setCur} onDone={finish} />}
         </>
     )
 }
+
+const SCENES = [MainScene, TiltScene, WhereShadowScene, WhereAngleScene, CubeScene, FormulaScene, NumbersScene, EgeScene]
+const SCENE_LABELS = ['Что такое угол', 'Наклони сам', 'Где тень?', 'Где угол?', 'Куб', 'Собери формулу', 'Считаем угол', 'Задача ЕГЭ']
+
+export const TypeLineAngle = (props: Props) => <StereoLesson {...props} scenes={SCENES} labels={SCENE_LABELS} quiz={QUIZ} />
