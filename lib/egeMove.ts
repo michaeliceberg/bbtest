@@ -75,6 +75,12 @@ export async function createEgeMove(userId: string): Promise<EgeMoveRow | null> 
     }
     if (!locked || !tLessonId) ids = await pickMoveTasks(userId, st.unitIds, mv.tasks?.count ?? 0, [])
     if (!tLessonId && ids.length === 0) return null
+    // Сет без задач с уже пройденным уроком — это «пройди тот же урок ещё раз за сундук»: не собираем (2026-12-02, фарм сундуков).
+    if (tLessonId && !tLessonId2 && ids.length === 0) {
+        const passed = (await db.execute(sql`
+            SELECT 1 FROM t_lesson_progress WHERE user_id = ${userId} AND t_lesson_id = ${tLessonId} AND training_pts > 0 LIMIT 1`)) as unknown as Row[]
+        if (passed.length > 0) return null
+    }
 
     const [row] = await db.insert(egeMoves).values({
         userId, taskNum: st.num, tLessonId, tLessonId2,

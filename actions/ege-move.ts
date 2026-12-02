@@ -18,7 +18,7 @@ export async function startEgeMove(): Promise<{ id: number } | { error: string }
     const active = await getActiveEgeMove(userId)
     if (active) return { id: active.id }
     const m = await createEgeMove(userId)
-    return m ? { id: m.id } : { error: 'Для этого задания пока нет заданий' }
+    return m ? { id: m.id } : { error: 'Новых блюд для сета пока нет — загляни позже' }
 }
 
 // Шаг закончен (from = 'trainer' | 'tasks') — переходим к следующему.
