@@ -349,34 +349,43 @@ const DUST = Array.from({ length: 9 }, (_, i) => ({ ang: (i / 9) * Math.PI * 2 +
 
 // Угол «?» между лучом u и лучом w (единичные векторы) из точки O: дуга рисуется, затем «?» прилетает с отскоком.
 const ARROW_DIR: [number, number, number] = (() => { const n = Math.hypot(1, SLOPE); return [0, 1 / n, SLOPE / n] })()
-const ArcQ = ({ u, w }: { u: [number, number, number]; w: [number, number, number] }) => {
-    const pts = Array.from({ length: 13 }, (_, i) => {
-        const th = (i / 12) * (Math.PI / 2), r = 1.0
+export type AngleCfg = { color: string; arcR: number; rightSize: number; w: number; halo: boolean; bounce: number; qSize: number }
+export const ANGLE_DEFAULT: AngleCfg = { color: '#F2F7FB', arcR: 1.7, rightSize: 1.5, w: 3.8, halo: true, bounce: 4.6, qSize: 28 }
+const HALO = '#10181C'
+const ArcQ = ({ u, w, cfg }: { u: [number, number, number]; w: [number, number, number]; cfg: AngleCfg }) => {
+    const r = cfg.arcR
+    const pts = Array.from({ length: 17 }, (_, i) => {
+        const th = (i / 16) * (Math.PI / 2)
         return ptStr(O3.x + r * (Math.cos(th) * u[0] + Math.sin(th) * w[0]), O3.y + r * (Math.cos(th) * u[1] + Math.sin(th) * w[1]), O3.z + r * (Math.cos(th) * u[2] + Math.sin(th) * w[2]))
     })
-    const c = Math.cos(Math.PI / 4), sn = Math.sin(Math.PI / 4), rl = 1.9
+    const c = Math.cos(Math.PI / 4), sn = Math.sin(Math.PI / 4), rl = r + 1.1
     const q = P3(O3.x + rl * (c * u[0] + sn * w[0]), O3.y + rl * (c * u[1] + sn * w[1]), O3.z + rl * (c * u[2] + sn * w[2]))
+    const d = `M${pts.join(' L')}`
+    const anim = { initial: { pathLength: 0, opacity: 0 }, animate: { pathLength: 1, opacity: 1 }, transition: { duration: 0.6, ease: 'easeOut' as const } }
     return (
         <g>
-            <motion.path d={`M${pts.join(' L')}`} fill="none" stroke={MARK_COLOR} strokeWidth={2.6} strokeLinecap="round"
-                initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.6, ease: 'easeOut' }} />
+            {cfg.halo && <motion.path d={d} fill="none" stroke={HALO} strokeWidth={cfg.w + 3.5} strokeLinecap="round" {...anim} />}
+            <motion.path d={d} fill="none" stroke={cfg.color} strokeWidth={cfg.w} strokeLinecap="round" {...anim} />
             <g transform={`translate(${q.x},${q.y})`}>
                 <motion.g initial={{ opacity: 0, scale: 2.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 14, delay: 0.55 }}>
-                    <text x={0} y={7} textAnchor="middle" fontSize={22} fontWeight={900} fill={MARK_COLOR}>?</text>
+                    <text x={0} y={cfg.qSize * 0.32} textAnchor="middle" fontSize={cfg.qSize} fontWeight={900} fill={cfg.color}
+                        stroke={cfg.halo ? HALO : 'none'} strokeWidth={cfg.halo ? 4 : 0} paintOrder="stroke" strokeLinejoin="round">?</text>
                 </motion.g>
             </g>
         </g>
     )
 }
-// Крупный прямой угол 90° с отскоком (на месте знака «?»).
-const BigRight = ({ d }: { d: string }) => (
-    <motion.g initial={{ scale: 3.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', bounce: 0.6, duration: 0.9 }}>
-        <path d={d} fill="none" stroke={MARK_COLOR} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
+// Крупный прямой угол 90° с сильным отскоком (на месте дуги «?»).
+const BigRight = ({ d, cfg }: { d: string; cfg: AngleCfg }) => (
+    <motion.g initial={{ scale: cfg.bounce, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', bounce: 0.65, duration: 1 }}>
+        {cfg.halo && <path d={d} fill="none" stroke={HALO} strokeWidth={cfg.w + 3.5} strokeLinecap="round" strokeLinejoin="round" />}
+        <path d={d} fill="none" stroke={cfg.color} strokeWidth={cfg.w} strokeLinecap="round" strokeLinejoin="round" />
     </motion.g>
 )
 
 // scene: 0 земля · 1 стрела · 2 линия · 3 вопрос · 4 тень · 5 угол 90° · 6-7 «по-школьному»
-const Figure = ({ scene, pick, beat = 0, onPick, phi = 0, rotate, fly = false, pre = 3, spearOn = true, forceLine = false, lineFresh = false, qArrow = false, qShadow = false, raShadow = false, raArrow = false }: {
+export const Figure = ({ scene, pick, beat = 0, onPick, phi = 0, rotate, fly = false, pre = 3, spearOn = true, forceLine = false, lineFresh = false, qArrow = false, qShadow = false, raShadow = false, raArrow = false, ang = ANGLE_DEFAULT }: {
+    ang?: AngleCfg
     qArrow?: boolean; qShadow?: boolean; raShadow?: boolean; raArrow?: boolean
     scene: number; pick: number | null; beat?: number; onPick?: (s: number) => void
     // false — стрелы ещё нет (она появится позже отдельным экземпляром с fly)
@@ -601,11 +610,11 @@ const Figure = ({ scene, pick, beat = 0, onPick, phi = 0, rotate, fly = false, p
                 {projEl}
 
                 {/* угол стрела–линия: «?» → прямой угол */}
-                {hasSpear && qArrow && !raArrow && <ArcQ u={[-1, 0, 0]} w={ARROW_DIR} />}
-                {hasSpear && raArrow && <BigRight d={rightAngleMark(O3, [-0.9, 0, 0], [0, 0.9 * ARROW_DIR[1], 0.9 * ARROW_DIR[2]])} />}
+                {hasSpear && qArrow && !raArrow && <ArcQ cfg={ang} u={[-1, 0, 0]} w={ARROW_DIR} />}
+                {hasSpear && raArrow && <BigRight cfg={ang} d={rightAngleMark(O3, [-ang.rightSize, 0, 0], [0, ang.rightSize * ARROW_DIR[1], ang.rightSize * ARROW_DIR[2]])} />}
                 {/* угол тень–линия: «?» → прямой угол */}
-                {qShadow && !raShadow && <ArcQ u={[1, 0, 0]} w={[0, 1, 0]} />}
-                {raShadow && perpendicular && <BigRight d={rightAngleMark(O3, [0.9, 0, 0], [0, 0.9, 0])} />}
+                {qShadow && !raShadow && <ArcQ cfg={ang} u={[1, 0, 0]} w={[0, 1, 0]} />}
+                {raShadow && perpendicular && <BigRight cfg={ang} d={rightAngleMark(O3, [ang.rightSize, 0, 0], [0, ang.rightSize, 0])} />}
 
                 {/* солнце (стикер) опускается слева сверху */}
                 {sunOn && (
