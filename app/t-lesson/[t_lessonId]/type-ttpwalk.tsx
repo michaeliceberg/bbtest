@@ -2,8 +2,8 @@
 //
 // Тип TTPWALK — интерактивный разбор «Теорема о Трёх Перпендикулярах (ТТП)» (стереометрия,
 // ЕГЭ Математика) на метафоре «из жизни»: земля → стрела, воткнувшееся в землю → линия на земле
-// → «стрела ⟂ линии?» → тень стрелы (ученик сам выбирает точку, откуда падает луч) → угол 90° →
-// «по-школьному» (плоскость α, наклонная a, прямая b, проекция a) → вывод ТТП.
+// → «стрела ⟂ линии?» → тень стрелы → угол 90° → вывод → мини-игры: «Поверни линию» (живые углы тени и стрелы)
+// и «Стрелы по очереди» (солнце даёт тень с углом, решаем ⟂ или нет) → квиз. «По-школьному» убрано 2026-12-03.
 // Цвета: стрела/a — голубой, линия/b — зелёный, тень/проекция — тёмно-зелёный «теневой» (GGEGE_SHADOW), земля/плоскость —
 // бирюзовый, угол 90° — оранжевый.
 
@@ -315,12 +315,12 @@ const Dot = ({ x, y, color, fresh, delay = 0 }: { x: number; y: number; color: s
 )
 
 // Тег-слово («линия») — как SvgTag, но шире под длину слова.
-const SvgWordTag = ({ x, y, text, color, delay = 0, angle = 0, ink = MARK_INK }: { x: number; y: number; text: string; color: string; delay?: number; angle?: number; ink?: string }) => {
+const SvgWordTag = ({ x, y, text, color, delay = 0, angle = 0, ink = MARK_INK, still = false }: { x: number; y: number; text: string; color: string; delay?: number; angle?: number; ink?: string; still?: boolean }) => {
     const w = text.length * 8.6 + 18
     return (
         <g transform={`translate(${x},${y}) rotate(${angle.toFixed(1)})`}>
             <motion.g
-                initial={{ opacity: 0, scale: 2.2 }} animate={{ opacity: 1, scale: 1 }}
+                initial={still ? false : { opacity: 0, scale: 2.2 }} animate={{ opacity: 1, scale: 1 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 15, delay }}
             >
                 <rect x={-w / 2} y={-12} width={w} height={24} rx={3} fill={color} />
@@ -689,24 +689,17 @@ const AckBtn = ({ label, onClick }: { label: string; onClick: () => void }) => (
     </motion.div>
 )
 
-// «А теперь по-школьному»: те же объекты, но с настоящими названиями.
-const SCHOOL_ROWS: { life: string; lifeColor: string; school: string; schoolColor: string }[] = [
-    { life: 'земля', lifeColor: PLANE_MARK, school: 'плоскость α', schoolColor: PLANE_MARK },
-    { life: 'стрела', lifeColor: A_COLOR, school: 'наклонная a', schoolColor: A_COLOR },
-    { life: 'линия', lifeColor: B_COLOR, school: 'прямая b', schoolColor: B_COLOR },
-    { life: 'тень', lifeColor: SHADOW_MARK, school: 'проекция a', schoolColor: SHADOW_MARK },
-]
-
 // ЕДИНАЯ сцена: один чертёж сверху (прилипает к верху экрана), дальше он только дорисовывается:
-// плоскость → линия → выстрел лучника → стрела → перпендикуляр от оперения → точка H → тень → угол 90° → «по-школьному».
+// плоскость → линия → выстрел лучника → стрела → перпендикуляр от оперения → точка H → тень → угол 90° → вывод.
+// «По-школьному» (плоскость α, наклонная a…) убрано 2026-12-03: дальше идут мини-игры с теми же стрелами и тенями.
 // Тексты и кнопки идут ниже по очереди; прошлые бледнеют после каждого подтверждения.
 // Номера st: 0 «плоскость» · 1 чертёж · 2 «линия» · 3 кнопка · 4 лучник · 5 кнопка · 6 вопрос · 7-9 правило · 10 кнопка ·
-// 11 перпендикуляр · 12 точка H · 13 «Агась» · 14 тень · 15 угол · 16 ровно 90° · 17 вывод · 18 кнопка · 19 «по-школьному».
+// 11 перпендикуляр · 12 вывод → кнопка «Изи катка» внизу (следующая сцена).
 // ВАЖНО: компонент объявлен СНАРУЖИ MainScene — иначе на каждый setState он новый тип и всё внутри (печать строк) перемонтируется.
 const Blk = ({ dim, children }: { dim: boolean; children: React.ReactNode }) => (
     <div className="w-full" style={{ opacity: dim ? 0.3 : 1, filter: dim ? 'grayscale(1)' : undefined, transition: 'opacity 0.4s' }}>{children}</div>
 )
-const ACK_STAGES = [4, 6, 8, 10, 14]
+const ACK_STAGES = [4, 6, 8, 10]
 const MainScene = ({ onSettled }: SceneProps) => {
     // сначала молча рисуем плоскость, потом линию на ней, и только затем подписываем текстом
     const [st, setSt] = useState(1)
@@ -721,8 +714,6 @@ const MainScene = ({ onSettled }: SceneProps) => {
     const [raShadow, setRaShadow] = useState(false)
     const [raArrow, setRaArrow] = useState(false)
     const [party, setParty] = useState(false)
-    const [school, setSchool] = useState(false)
-    const [rows, setRows] = useState(0)
     const lottieRef = useRef<LottieRefCurrentProps>(null)
     const endRef = useRef<HTMLDivElement>(null)
     const timers = useRef<ReturnType<typeof setTimeout>[]>([])
@@ -737,7 +728,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
     useEffect(() => {
         const t = setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 350)
         return () => clearTimeout(t)
-    }, [st, bow, shootBtn, rows])
+    }, [st, bow, shootBtn])
 
     const past = (n: number) => ACK_STAGES.some((a) => a > n && st >= a)
 
@@ -767,12 +758,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
         later(() => setQShadow(true), 1500 + 2200 + 1500)
         later(() => setSt((s) => Math.max(s, 9)), 1500 + 2200 + 1500 + 1500)
     }
-    const startSchool = () => {
-        setSchool(true)
-        SCHOOL_ROWS.forEach((_, i) => later(() => setRows(i + 1), 900 + i * 1000))
-        later(() => onSettled?.(), 900 + SCHOOL_ROWS.length * 1000 + 600)
-    }
-    const scene = school ? 6 : st >= 8 ? 4 : bow >= 3 ? 1 : 0
+    const scene = st >= 8 ? 4 : bow >= 3 ? 1 : 0
 
     return (
         <SceneBox>
@@ -856,26 +842,11 @@ const MainScene = ({ onSettled }: SceneProps) => {
                 <Blk dim={past(12)}>
                     <TypedLineWithParts
                         parts={[{ text: 'А если ' }, { sticker: 'тень', ...SHD }, { text: ' НЕ ⟂ — то и ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' НЕ ⟂.' }]}
-                        onSettled={() => { setParty(true); go(13, 700) }}
+                        onSettled={() => { setParty(true); later(() => onSettled?.('Изи катка'), 700) }}
                     />
                     {party && <LocalAnswerConfetti />}
                 </Blk>
             )}
-            {st === 13 && <AckBtn label="Изи катка" onClick={() => setSt(14)} />}
-            {st >= 14 && (
-                <Blk dim={past(14)}>
-                    <TypedLineWithParts parts={[{ text: 'А теперь — ' }, { bold: 'по-школьному 🎓' }]} onSettled={startSchool} />
-                </Blk>
-            )}
-            <div className="w-full flex flex-col gap-2">
-                {SCHOOL_ROWS.slice(0, rows).map((r) => (
-                    <motion.div key={r.life} initial={{ opacity: 0, x: -18 }} animate={{ opacity: 1, x: 0 }} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-base md:text-lg">
-                        <span className="justify-self-end"><Sticker value={r.life} {...(r.life === 'тень' ? SHD : { color: r.lifeColor })} /></span>
-                        <span className="font-black text-[#9AA7B0]">→</span>
-                        <span className="justify-self-start"><Sticker value={r.school} {...(r.life === 'тень' ? SHD : { color: r.schoolColor })} /></span>
-                    </motion.div>
-                ))}
-            </div>
             <div ref={endRef} className="h-1 w-full" />
         </SceneBox>
     )
@@ -1000,7 +971,363 @@ const TheoremScene = ({ onSettled }: SceneProps) => {
     )
 }
 
-const CONCEPT_SCENES = [MainScene, TheoremScene]
+// ===================================================================
+// ПРАКТИКА после «Изи катка» (с 2026-12-03 вместо «по-школьному» и теоремы):
+// те же земля, линия, стрелы и тени — ученик сам крутит линию и ищет ⟂ стрелы.
+// ===================================================================
+type W3 = [number, number, number]
+// Линия полигона — как в первой сцене (вдоль оси x земли, ARENA_A = 0): так тень ⟂ линии и на экране
+// выглядит почти прямым углом (горизонтальная линия дала бы на экране ~30° — путает).
+const ARENA_A = 0
+const ARENA_O = { x: O3.x, y: O3.y }
+const ARENA_L: [number, number] = [Math.cos(ARENA_A), Math.sin(ARENA_A)]
+// полудлина линии полигона: до края овала с запасом
+const ARENA_HALF = (() => {
+    const ox = ARENA_O.x - CXW, oy = ARENA_O.y - CYW
+    const hit = (sg: number) => {
+        const dx = sg * ARENA_L[0], dy = sg * ARENA_L[1]
+        const A = (dx / PLANE_RX) ** 2 + (dy / PLANE_RY) ** 2
+        const B = 2 * (ox * dx / PLANE_RX ** 2 + oy * dy / PLANE_RY ** 2)
+        const C = (ox / PLANE_RX) ** 2 + (oy / PLANE_RY) ** 2 - 1
+        return (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A)
+    }
+    return 0.9 * Math.min(hit(1), hit(-1))
+})()
+const arenaPt = (t: number): [number, number] => [ARENA_O.x + t * ARENA_L[0], ARENA_O.y + t * ARENA_L[1]]
+// стрела в точке t на линии; th — угол её тени с линией на земле (90° — тень ⟂ линии), slope — крутизна
+type ArenaArrow = { x: number; th: number; L?: number; slope?: number }
+// толщина картинки стрелы — та же, что у главной стрелы
+const SPEAR_W = (() => { const a = P3(O3.x, O3.y, 0), b = P3(O3.x, O3.y + 4.2, 1.05 * 4.2); return Math.hypot(b.x - a.x, b.y - a.y) / 8.3 })()
+const arrowGeo = (a: ArenaArrow) => {
+    const L = a.L ?? 3.2, k = a.slope ?? SLOPE
+    const c = Math.cos(ARENA_A + a.th * DEG), s = Math.sin(ARENA_A + a.th * DEG)
+    const [bx, by] = arenaPt(a.x)
+    const base: W3 = [bx, by, 0]
+    const top: W3 = [bx + L * c, by + L * s, L * k]
+    const foot: W3 = [bx + L * c, by + L * s, 0]
+    const n = Math.hypot(1, k)
+    return { base, top, foot, c, s, dir: [c / n, s / n, k / n] as W3 }
+}
+// угол тени с линией — всегда от «правой» половины линии (так подпись не наезжает на стрелу)
+const shadowAngle = (th: number) => ({ ang: Math.round(th), from: 0 })
+
+const SpearImg = ({ base, top }: { base: W3; top: W3 }) => {
+    const B = P3(...base), T = P3(...top)
+    const vx = T.x - B.x, vy = T.y - B.y, len = Math.hypot(vx, vy) || 1
+    const rot = (Math.atan2(-vx / len, vy / len) * 180) / Math.PI
+    return (
+        <g transform={`rotate(${rot.toFixed(2)})`}>
+            <g transform={`translate(${-SPEAR_W / 2},${len}) rotate(-90)`}>
+                <image href="/ttp-arrow-bright.webp" x={0} y={0} width={len} height={SPEAR_W} preserveAspectRatio="none" />
+            </g>
+        </g>
+    )
+}
+
+const HaloText = ({ x, y, text, color = X_COLOR, size = 16, delay = 0, still = false }: { x: number; y: number; text: string; color?: string; size?: number; delay?: number; still?: boolean }) => (
+    <g transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`}>
+        <motion.g initial={still ? false : { opacity: 0, scale: 2.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 14, delay }}>
+            <text x={0} y={size * 0.34} textAnchor="middle" fontSize={size} fontWeight={900} fill={color}
+                stroke={HALO} strokeWidth={4} paintOrder="stroke" strokeLinejoin="round">{text}</text>
+        </motion.g>
+    </g>
+)
+
+// угол тени с линией на земле: дуга и число, а у 90° — значок прямого угла
+const ShadowAngleMark = ({ a, delay = 0, still = false }: { a: ArenaArrow; delay?: number; still?: boolean }) => {
+    const { ang, from } = shadowAngle(a.th)
+    const [ox, oy] = arenaPt(a.x)
+    const r = 1.45
+    const mid = ARENA_A + ((from === 0 ? ang / 2 : 180 - ang / 2) * DEG)
+    const lab = P3(ox + 2.7 * Math.cos(mid), oy + 2.7 * Math.sin(mid), 0)
+    if (ang === 90) {
+        const pc = Math.cos(ARENA_A + Math.PI / 2), ps = Math.sin(ARENA_A + Math.PI / 2)
+        const d = rightAngleMark({ x: ox, y: oy, z: 0 }, [1.25 * ARENA_L[0], 1.25 * ARENA_L[1], 0], [1.25 * pc, 1.25 * ps, 0])
+        return (
+            <g>
+                <motion.g initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay }}>
+                    <path d={d} fill="none" stroke={HALO} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
+                    <path d={d} fill="none" stroke={X_COLOR} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
+                </motion.g>
+                <HaloText x={lab.x} y={lab.y} text="90°" size={20} delay={delay + 0.15} still={still} />
+            </g>
+        )
+    }
+    const a0 = ARENA_A + from * DEG, a1 = ARENA_A + (from === 0 ? ang : 180 - ang) * DEG
+    const pts = Array.from({ length: 13 }, (_, i) => { const t = a0 + ((a1 - a0) * i) / 12; return ptStr(ox + r * Math.cos(t), oy + r * Math.sin(t), 0) })
+    const d = `M${pts.join(' L')}`
+    return (
+        <g>
+            <motion.path d={d} fill="none" stroke={HALO} strokeWidth={6} strokeLinecap="round" initial={still ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay }} />
+            <motion.path d={d} fill="none" stroke={X_COLOR} strokeWidth={2.8} strokeLinecap="round" initial={still ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay }} />
+            <HaloText x={lab.x} y={lab.y} text={`${ang}°`} size={20} delay={delay + 0.35} still={still} />
+        </g>
+    )
+}
+
+type ArrowState = 'idle' | 'ok' | 'bad'
+// Чертёж «полигон»: земля, линия вдоль x через O, несколько стрел, воткнутых в линию, их тени и углы.
+const ArenaFig = ({ arrows, shown = arrows.length, shadows = 0, marks = [], states = [], onTap, still = false, sun = false }: {
+    arrows: ArenaArrow[]; shown?: number; shadows?: number; marks?: boolean[]; states?: ArrowState[]
+    onTap?: (i: number) => void; still?: boolean; sun?: boolean
+}) => {
+    const bA = P3(...arenaPt(-ARENA_HALF), 0), bB = P3(...arenaPt(ARENA_HALF), 0)
+    const tag = tagAlong(bA, bB, 0.1, -17)
+    return (
+        <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className="w-full max-w-[448px] mx-auto" style={{ overflow: 'visible' }}>
+            <polygon points={PLANE_OVAL_PTS} fill={hexToRgba(PLANE_COLOR, PLANE_FILL_OP)} stroke={hexToRgba(PLANE_COLOR, PLANE_STROKE_OP)} strokeWidth={2} strokeLinejoin="round" />
+            <path d={`M${bA.x},${bA.y} L${bB.x},${bB.y}`} stroke={B_COLOR} strokeWidth={LINE_W} strokeLinecap="round" />
+            <SvgWordTag x={tag.x} y={tag.y} angle={tag.ang} text="линия" color={B_COLOR} delay={0.2} still={still} />
+            {/* солнце над головой */}
+            {sun && (
+                <g transform="translate(40,34)">
+                    <motion.g initial={still ? false : { y: -90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', bounce: 0.45, duration: 1 }}>
+                        <image href="/lesson-pics/sun.svg" x={-26} y={-26} width={52} height={52} />
+                    </motion.g>
+                </g>
+            )}
+            {/* тени, лучи солнца и углы тени с линией */}
+            {arrows.slice(0, shown).map((a, i) => {
+                if (i >= shadows) return null
+                const g = arrowGeo(a)
+                const B = P3(...g.base), F = P3(...g.foot), T = P3(...g.top)
+                return (
+                    <g key={`sh-${i}`}>
+                        <motion.line x1={B.x} y1={B.y} stroke={SHADOW_BAND} strokeOpacity={SHADOW_OP} strokeWidth={SHADOW_W} strokeLinecap="round"
+                            initial={still ? false : { x2: B.x, y2: B.y }} animate={{ x2: F.x, y2: F.y }} transition={{ type: 'spring', bounce: 0.55, duration: 1 }} />
+                        <motion.line x1={T.x} y1={T.y} x2={F.x} y2={F.y} stroke={PERP_WHITE} strokeWidth={2} strokeDasharray="5 5"
+                            initial={still ? false : { opacity: 0 }} animate={{ opacity: 0.7 }} transition={{ duration: 0.4, delay: 0.5 }} />
+                        <ShadowAngleMark a={a} delay={0.7} still={still} />
+                    </g>
+                )
+            })}
+            {/* стрелы: падают сверху и втыкаются */}
+            {arrows.slice(0, shown).map((a, i) => {
+                const g = arrowGeo(a)
+                const B = P3(...g.base)
+                return (
+                    <g key={`ar-${i}`} transform={`translate(${B.x.toFixed(1)},${B.y.toFixed(1)})`}>
+                        <motion.g initial={still ? false : { y: -70, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', bounce: 0.4, duration: 0.7 }}>
+                            <SpearImg base={g.base} top={g.top} />
+                        </motion.g>
+                    </g>
+                )
+            })}
+            {arrows.slice(0, shown).map((a, i) => {
+                const g = arrowGeo(a)
+                const B = P3(...g.base)
+                return (
+                    <g key={`o-${i}`}>
+                        <circle cx={B.x} cy={B.y} r={4.5} fill={O_TEXT} stroke={O_FILL} strokeWidth={1.5} />
+                        {marks[i] && (
+                            <BigRight cfg={ANGLE_DEFAULT} d={rightAngleMark({ x: g.base[0], y: g.base[1], z: 0 }, [-1.5 * ARENA_L[0], -1.5 * ARENA_L[1], 0], [1.5 * g.dir[0], 1.5 * g.dir[1], 1.5 * g.dir[2]])} />
+                        )}
+                    </g>
+                )
+            })}
+            {/* зоны нажатия на стрелы */}
+            {onTap && arrows.map((a, i) => {
+                const g = arrowGeo(a)
+                const M = P3((g.base[0] + g.top[0]) / 2, (g.base[1] + g.top[1]) / 2, g.top[2] * 0.5)
+                const st = states[i] ?? 'idle'
+                const col = st === 'ok' ? CORRECT_COLOR : st === 'bad' ? '#DC605B' : A_COLOR
+                return (
+                    <g key={`tap-${i}`} onClick={() => st === 'idle' && onTap(i)} style={{ cursor: st === 'idle' ? 'pointer' : 'default' }}>
+                        <circle cx={M.x} cy={M.y} r={30} fill="transparent" />
+                        {st === 'idle'
+                            ? <motion.circle cx={M.x} cy={M.y} r={22} fill="none" stroke={col} strokeWidth={2.5} animate={{ opacity: [0.2, 0.85, 0.2] }} transition={{ duration: 1.4, repeat: Infinity }} />
+                            : <circle cx={M.x} cy={M.y} r={22} fill={hexToRgba(col, 0.18)} stroke={col} strokeWidth={3} />}
+                    </g>
+                )
+            })}
+        </svg>
+    )
+}
+
+// ===== Сцена 2: «Покрути линию» — живые углы тени и стрелы с линией, оба доходят до 90° вместе =====
+const AngleRow = ({ who, whoColor, shd, value }: { who: string; whoColor: string; shd?: boolean; value: number }) => {
+    const done = value === 90
+    return (
+        <div className="flex items-center justify-between gap-2 rounded-xl px-3 py-2" style={{ backgroundColor: '#1E2A30' }}>
+            <span className="text-base md:text-lg text-[#F2F7FB]">
+                {shd ? <Sticker value={who} {...SHD} /> : <Sticker value={who} color={whoColor} />} и <Sticker value="линия" color={B_COLOR} />
+            </span>
+            <motion.span key={done ? 'done' : 'live'} initial={done ? { scale: 1.8 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', bounce: 0.6 }}
+                className="text-2xl font-black tabular-nums" style={{ color: done ? CORRECT_COLOR : X_COLOR }}>
+                {value}°
+            </motion.span>
+        </div>
+    )
+}
+
+const RotateScene = ({ onSettled }: SceneProps) => {
+    // 0 печать задания · 1 ручка активна, углы видны · 2 поймали 90° · 3 вывод
+    const [st, setSt] = useState(0)
+    const [target, setTarget] = useState(-40)
+    const phi = useEasedAngle(target, -40)
+    const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+    const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)) }
+    useEffect(() => () => timers.current.forEach(clearTimeout), [])
+    const perp = Math.abs(phi) < 0.6
+    useEffect(() => {
+        if (st === 1 && perp && target === 0) {
+            setSt(2)
+            later(() => setSt(3), 1800)
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [perp, st, target])
+    const shadowAng = Math.round(90 - Math.abs(phi))
+    const arrowAng = perp ? 90 : Math.round(Math.acos(Math.abs(Math.sin(phi * DEG)) / Math.hypot(1, SLOPE)) / DEG)
+    return (
+        <SceneBox>
+            <TypedLineWithParts
+                parts={[{ text: 'Поверни ' }, { sticker: 'линию', color: B_COLOR }, { text: ', чтобы ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' стала ⟂' }]}
+                onSettled={() => later(() => setSt((s) => Math.max(s, 1)), 300)}
+            />
+            <div className="w-full" style={{ opacity: st >= 3 ? 0.3 : 1, filter: st >= 3 ? 'grayscale(1)' : undefined, transition: 'opacity 0.4s' }}>
+                <Figure scene={5} pick={null} phi={phi} raShadow={st >= 2} raArrow={st >= 2}
+                    rotate={st >= 1 ? { locked: st >= 2, onRotate: (raw) => setTarget(detent(raw)) } : undefined} />
+                {st >= 1 && (
+                    <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.3 }} className="mt-2 flex w-full flex-col gap-2">
+                        <AngleRow who="тень" whoColor={SHADOW_MARK} shd value={shadowAng} />
+                        <AngleRow who="стрела" whoColor={A_COLOR} value={arrowAng} />
+                    </motion.div>
+                )}
+                {st >= 2 && <LocalAnswerConfetti />}
+            </div>
+            {st >= 3 && (
+                <TypedLineWithParts
+                    parts={[{ sticker: 'Тень', ...SHD }, { text: ' ⟂ — и ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' ⟂. Вместе!' }]}
+                    onSettled={() => onSettled?.('Тень и стрела — команда')}
+                />
+            )}
+        </SceneBox>
+    )
+}
+
+// ===== Сцена 3: «Стрелы по очереди» — стрелы разной крутизны и направления; на глаз не понять,
+// солнце даёт тень с углом, ученик решает «⟂ или нет». Ошибки мини-игры в зачёт не идут.
+const ROUNDS: ArenaArrow[] = [
+    { x: 0, th: 90, L: 3.4, slope: 1.9 },
+    { x: 0, th: 64, L: 4.6, slope: 1.0 },
+    { x: 0, th: 90, L: 5.0, slope: 0.75 },
+    { x: 0, th: 118, L: 4.2, slope: 1.35 },
+]
+const ROUND_OPTS = [{ id: 'yes', label: '⟂ линии' }, { id: 'no', label: 'Не ⟂' }]
+
+const RoundsScene = ({ onSettled }: SceneProps) => {
+    // 0 стрела падает · 1 вопрос · 2 «на глаз не понять» · 3 кнопка солнца · 4 игра · 5 вывод
+    const [st, setSt] = useState(0)
+    const [round, setRound] = useState(0)
+    const [shadow, setShadow] = useState(false)
+    const [opts, setOpts] = useState(false)
+    const [order, setOrder] = useState([0, 1])
+    const [wrongTried, setWrongTried] = useState<string[]>([])
+    const [solved, setSolved] = useState(false)
+    const [wrong, setWrong] = useState<string | null>(null)
+    const registerCombo = useWalkthroughCombo()
+    const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+    const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)) }
+    useEffect(() => {
+        later(() => setSt(1), 1300)
+        return () => timers.current.forEach(clearTimeout)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+    const cur = ROUNDS[round]
+    const isPerp = cur.th === 90
+    // солнце → тень → пауза на число угла → варианты (порядок случайный)
+    const sunOn = () => {
+        setSt(4)
+        later(() => setShadow(true), 900)
+        later(() => { if (Math.random() < 0.5) setOrder([1, 0]); setOpts(true) }, 900 + 2000)
+    }
+    const nextRound = () => {
+        if (round + 1 >= ROUNDS.length) { setSt(5); return }
+        setRound((r) => r + 1)
+        setShadow(false); setOpts(false); setSolved(false); setWrongTried([]); setWrong(null)
+    }
+    // новая стрела (раунд > 0): сама падает, тень — как солнце уже светит
+    useEffect(() => {
+        if (round === 0) return
+        later(() => setShadow(true), 1100)
+        later(() => {
+            const correctIdx = ROUNDS[round].th === 90 ? 0 : 1
+            const prevIdx = ROUNDS[round - 1].th === 90 ? 0 : 1
+            setOrder((o) => {
+                const prevPos = o.indexOf(prevIdx)
+                const want = 1 - prevPos // верный не на том же месте, что в прошлом раунде
+                return want === 0 ? [correctIdx, 1 - correctIdx] : [1 - correctIdx, correctIdx]
+            })
+            setOpts(true)
+        }, 1100 + 2000)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [round])
+    const pick = (id: string) => {
+        if (solved || wrongTried.includes(id)) return
+        if ((id === 'yes') === isPerp) {
+            registerCombo(wrongTried.length === 0)
+            setSolved(true); setWrong(null)
+            later(nextRound, 2300)
+        } else {
+            registerCombo(false)
+            playSound(WRONG_ANSWER_SOUND)
+            setWrongTried((w) => [...w, id])
+            setWrong(pickWrongTryPhrase())
+        }
+    }
+    const { ang } = shadowAngle(cur.th)
+    return (
+        <SceneBox>
+            {st >= 4 && st < 5 && (
+                <div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">Стрела {round + 1} из {ROUNDS.length}</div>
+            )}
+            <div className="w-full">
+                <ArenaFig key={`r-${round}`} arrows={[cur]} shadows={shadow ? 1 : 0} marks={[solved && isPerp]} sun={st >= 4} />
+            </div>
+            {st >= 1 && (
+                <Blk dim={st >= 5}>
+                    <TypedLineWithParts
+                        parts={[{ sticker: 'Стрела', color: A_COLOR }, { text: ' ⟂ ' }, { sticker: 'линии', color: B_COLOR }, { text: '?' }]}
+                        onSettled={() => later(() => setSt((s) => Math.max(s, 2)), 900)}
+                    />
+                </Blk>
+            )}
+            {st >= 2 && st < 4 && (
+                <TypedLineWithParts parts={[{ text: 'На глаз не понять' }]} onSettled={() => later(() => setSt((s) => Math.max(s, 3)), 700)} />
+            )}
+            {st === 3 && <AckBtn label="Включаем солнце" onClick={sunOn} />}
+            {st === 4 && opts && (
+                <div key={`o-${round}`} className="drop-in-options grid w-full grid-cols-2 gap-3">
+                    {order.map((k) => {
+                        const o = ROUND_OPTS[k]
+                        const right = (o.id === 'yes') === isPerp
+                        const state = solved && right ? 'correct' : wrongTried.includes(o.id) ? 'wrong' : 'idle'
+                        return <QuizAnswerButton key={o.id} state={state} disabled={solved || wrongTried.includes(o.id)} onClick={() => pick(o.id)}>{o.label}</QuizAnswerButton>
+                    })}
+                </div>
+            )}
+            {st === 4 && wrong && !solved && (
+                <div className="flex w-full items-center justify-center rounded-xl bg-[#DC605B22] px-4 py-2 font-bold text-[#DC605B]">{wrong}</div>
+            )}
+            {st === 4 && solved && (
+                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center font-extrabold" style={{ color: CORRECT_COLOR }}>
+                    {isPerp ? 'Тень 90°, значит стрела ⟂' : `Тень ${ang}°, значит стрела не ⟂`}
+                </motion.div>
+            )}
+            {st >= 5 && (
+                <>
+                    <LocalAnswerConfetti />
+                    <TypedLineWithParts
+                        parts={[{ text: 'Крутизна не важна, смотрим на ' }, { sticker: 'тень', ...SHD }]}
+                        onSettled={() => onSettled?.('Без тени никуда')}
+                    />
+                </>
+            )}
+        </SceneBox>
+    )
+}
+
+const CONCEPT_SCENES = [MainScene, RotateScene, RoundsScene]
 
 const ConceptPhase = ({ onDone, scenes = CONCEPT_SCENES }: { onDone: () => void; scenes?: ((p: SceneProps) => JSX.Element)[] }) => {
     const [step, setStep] = useState(0)
@@ -1066,43 +1393,60 @@ type ConceptQuizItem = {
     renderImage?: () => React.ReactNode
     // крупный чертёж под вопросом (на всю ширину)
     renderFigure?: () => React.ReactNode
+    // любой вариант верный (десерт в конце квиза)
+    allCorrect?: boolean
 }
+// один кадр «полигона» для вопросов квиза: стрела в O, её тень и угол тени с линией
+const QuizArena = ({ a, shadow = true, mark = false }: { a: ArenaArrow; shadow?: boolean; mark?: boolean }) => (
+    <ArenaFig arrows={[a]} shadows={shadow ? 1 : 0} marks={[mark]} still />
+)
 const CONCEPT_QUIZ: ConceptQuizItem[] = [
     {
-        renderPrompt: () => <><Sticker value="Стрела" color={A_COLOR} /> воткнулась. Как проверить, перпендикулярна ли она <Sticker value="линии" color={B_COLOR} /> на земле?</>,
-        renderOptions: () => ['Посмотреть, перпендикулярна ли линии ТЕНЬ стрелы', 'Измерить длину стрелы'],
+        renderPrompt: () => <>Как проверить, ⟂ ли <Sticker value="стрела" color={A_COLOR} /> <Sticker value="линии" color={B_COLOR} />?</>,
+        renderOptions: () => ['Глянуть на тень', 'Измерить стрелу', 'Спросить лучника'],
         correct: 0,
-        feedback: 'Тень (солнце над головой) — это проекция стрелы на землю. Смотрим на неё.',
+        feedback: 'Тень ⟂ линии — значит и стрела ⟂ линии.',
     },
     {
-        renderPrompt: () => <><Sticker value="Тень" {...SH} /> стрелы перпендикулярна <Sticker value="линии" color={B_COLOR} />. Тогда сама <Sticker value="стрела" color={A_COLOR} /> и линия…</>,
-        renderOptions: () => ['перпендикулярны (90°)', 'параллельны'],
+        renderPrompt: () => <><Sticker value="Тень" {...SHD} /> ⟂ <Sticker value="линии" color={B_COLOR} />. А <Sticker value="стрела" color={A_COLOR} />?</>,
+        renderFigure: () => <QuizArena a={{ x: 0, th: 90, L: 4.6 }} />,
+        renderOptions: () => ['Тоже ⟂', 'Не ⟂'],
         correct: 0,
-        feedback: 'Тень ⟂ линии — значит и стрела ⟂ линии. Это ТТП!',
+        feedback: 'У тени 90° — и у стрелы 90°.',
     },
     {
-        renderPrompt: () => <><Sticker value="Тень" {...SH} /> <b>НЕ</b> перпендикулярна <Sticker value="линии" color={B_COLOR} />. Тогда <Sticker value="стрела" color={A_COLOR} /> и линия…</>,
-        renderOptions: () => ['не перпендикулярны', 'всё равно перпендикулярны'],
-        correct: 0,
-        feedback: 'Работает в обе стороны: нет 90° у тени — нет 90° и у стрелы.',
+        renderPrompt: () => <><Sticker value="Стрела" color={A_COLOR} /> ⟂ <Sticker value="линии" color={B_COLOR} />?</>,
+        renderFigure: () => <QuizArena a={{ x: 0, th: 62, L: 4.4 }} />,
+        renderOptions: () => ['Да', 'Нет'],
+        correct: 1,
+        feedback: 'Тень с линией 62°, не 90°. Значит и стрела не ⟂.',
     },
     {
-        renderPrompt: () => <>Как «тень стрелы» называется <b>по-школьному</b>?</>,
-        renderOptions: () => ['Проекция наклонной', 'Диагональ плоскости'],
+        renderPrompt: () => <>Стрелу воткнули круче. <Sticker value="Стрела" color={A_COLOR} /> ⟂ <Sticker value="линии" color={B_COLOR} />?</>,
+        renderFigure: () => <QuizArena a={{ x: 0, th: 90, L: 2.8, slope: 2.3 }} />,
+        renderOptions: () => ['Да', 'Нет'],
         correct: 0,
-        feedback: 'Стрела — наклонная, земля — плоскость, тень — проекция наклонной.',
+        feedback: 'Крутизна не важна: тень ⟂ линии — значит стрела ⟂.',
     },
     {
-        renderPrompt: () => <>Как называется эта теорема?</>,
-        renderOptions: () => ['Теорема о Трёх Перпендикулярах (ТТП)', 'Теорема о Трёх Медведях'],
+        renderPrompt: () => <>Тень косая, а нужна ⟂ стрела. Что делаем?</>,
+        renderOptions: () => ['Крутим линию', 'Ждём заката', 'Пилим стрелу', 'Ищем лучника'],
         correct: 0,
-        feedback: 'ТТП: перпендикуляр к плоскости, проекция (тень) и наклонная (стрела).',
+        feedback: 'Повернём линию ⟂ тени — и стрела станет ⟂.',
     },
     {
-        renderPrompt: () => <>Бонус! Кто теперь чемпион по метанию стереометрии? 🏆</>,
-        renderOptions: () => ['Я! 🔥'],
+        renderPrompt: () => <><Sticker value="Стрела" color={A_COLOR} /> ⟂ <Sticker value="линии" color={B_COLOR} />. А <Sticker value="тень" {...SHD} />?</>,
+        renderFigure: () => <QuizArena a={{ x: 0, th: 90, L: 4.6 }} shadow={false} mark />,
+        renderOptions: () => ['Тоже ⟂', 'Какая угодно'],
         correct: 0,
-        feedback: 'Без вариантов — ты! Дальше будем решать задачи ЕГЭ 🚀',
+        feedback: 'Правило работает в обе стороны.',
+    },
+    {
+        renderPrompt: () => <>Кто теперь шарит в стрелах и тенях?</>,
+        renderOptions: () => ['Я', 'Конечно, я', 'Несомненно, я', 'Кто же ещё, как не я'],
+        correct: 0,
+        allCorrect: true,
+        feedback: 'Тень всё расскажет про стрелу. Дальше — задачи ЕГЭ.',
     },
 ]
 
@@ -1138,6 +1482,23 @@ const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ }: { onDone: (hadMistak
     const [hadMistake, setHadMistake] = useState(false)
     const [advancing, setAdvancing] = useState(false)
     const [nextLabel, setNextLabel] = useState('Дальше')
+    const [picked, setPicked] = useState<Record<number, number>>({})
+    // порядок вариантов на экране — случайный, верный не на том же месте, что в прошлом вопросе
+    // (квиз появляется только после действий ученика, поэтому Math.random здесь не ломает гидрацию)
+    const orders = useRef<Record<number, number[]>>({})
+    const orderFor = (i: number) => {
+        if (!orders.current[i]) {
+            const n = items[i].renderOptions().length
+            const prev = i > 0 && orders.current[i - 1] ? orders.current[i - 1].indexOf(items[i - 1].correct) : -1
+            let ord = Array.from({ length: n }, (_, k) => k)
+            for (let t = 0; t < 12; t++) {
+                ord = [...ord].sort(() => Math.random() - 0.5)
+                if (n < 2 || items[i].allCorrect || ord.indexOf(items[i].correct) !== prev) break
+            }
+            orders.current[i] = ord
+        }
+        return orders.current[i]
+    }
 
     const { bump: bumpNonce, nonceFor } = useReplayNonces()
     const latestSceneKey = `q-${trialIndex}`
@@ -1156,7 +1517,8 @@ const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ }: { onDone: (hadMistak
 
     const handlePick = (i: number, k: number) => {
         if (checked || wrongTried.includes(k)) return
-        if (k === items[i].correct) {
+        if (items[i].allCorrect || k === items[i].correct) {
+            setPicked((p) => ({ ...p, [i]: k }))
             registerCombo(wrongTried.length === 0)
             showAnswerMeme(true)
             setChecked(true)
@@ -1195,7 +1557,9 @@ const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ }: { onDone: (hadMistak
                     const qq = items[i]
                     const isCurrent = i === trialIndex
                     const isDone = i < trialIndex || (isCurrent && checked)
-                    const opts = qq.renderOptions()
+                    const raw = qq.renderOptions()
+                    const ord = orderFor(i)
+                    const opts = ord.map((k) => raw[k])
                     return (
                         <SceneWrapper key={`q-${i}`} innerRef={sceneRef(`q-${i}`)} active={isSceneActive(`q-${i}`)}>
                             <Fragment key={`q-${i}-${nonceFor(`q-${i}`)}`}>
@@ -1239,13 +1603,13 @@ const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ }: { onDone: (hadMistak
                                     <>
                                         <div className="drop-in-options grid grid-cols-1 gap-3">
                                             {opts.map((opt, oi) => {
-                                                const isWrongTriedOpt = wrongTried.includes(oi)
+                                                const isWrongTriedOpt = wrongTried.includes(ord[oi])
                                                 return (
                                                     <QuizAnswerButton
                                                         key={oi}
                                                         state={isWrongTriedOpt ? 'wrong' : 'idle'}
                                                         disabled={isWrongTriedOpt}
-                                                        onClick={() => handlePick(i, oi)}
+                                                        onClick={() => handlePick(i, ord[oi])}
                                                     >
                                                         {opt}
                                                     </QuizAnswerButton>
@@ -1263,8 +1627,8 @@ const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ }: { onDone: (hadMistak
                                     <>
                                         <div className="grid grid-cols-1 gap-3">
                                             {opts.map((opt, oi) => {
-                                                const isCorrectOpt = oi === qq.correct
-                                                const isWrongTriedOpt = isCurrent && wrongTried.includes(oi)
+                                                const isCorrectOpt = ord[oi] === (qq.allCorrect ? picked[i] : qq.correct)
+                                                const isWrongTriedOpt = isCurrent && wrongTried.includes(ord[oi])
                                                 return (
                                                     <QuizAnswerButton
                                                         key={oi}
@@ -2237,4 +2601,12 @@ export const TypeTtpWalk = ({ question, onAnswer, onComplete }: Props) => {
         )
     }
     return <ConceptQuizPhase onDone={handleFinish} items={warm ? WARM_QUIZ : quick ? QUICK_QUIZ : CONCEPT_QUIZ} />
+}
+
+// Превью новых сцен-практики урока 497 для /test-ttp-practice (без входа в аккаунт).
+export const TtpPracticePreview = ({ part }: { part: 'scenes' | 'quiz' | 'all' | 'static' }) => {
+    const [quiz, setQuiz] = useState(part === 'quiz')
+    if (part === 'static') return <div className="flex flex-col gap-4">{ROUNDS.map((a, i) => <ArenaFig key={i} arrows={[a]} shadows={1} marks={[a.th === 90]} still sun={i === 0} />)}</div>
+    if (quiz) return <ConceptQuizPhase onDone={() => setQuiz(false)} />
+    return <ConceptPhase onDone={() => setQuiz(true)} scenes={part === 'all' ? CONCEPT_SCENES : [RotateScene, RoundsScene]} />
 }
