@@ -708,7 +708,8 @@ const Blk = ({ dim, children }: { dim: boolean; children: React.ReactNode }) => 
 )
 const ACK_STAGES = [4, 6, 8, 10, 14]
 const MainScene = ({ onSettled }: SceneProps) => {
-    const [st, setSt] = useState(0)
+    // сначала молча рисуем плоскость, потом линию на ней, и только затем подписываем текстом
+    const [st, setSt] = useState(1)
     const [line, setLine] = useState(false)
     // -1 лучника нет · 0 стоит · 1 стреляет · 2 уехал · 3 стрела летит · 4 воткнулась
     const [bow, setBow] = useState(-1)
@@ -728,6 +729,10 @@ const MainScene = ({ onSettled }: SceneProps) => {
     const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)) }
     const go = (n: number, ms = 0) => later(() => setSt((s) => Math.max(s, n)), ms)
     useEffect(() => () => timers.current.forEach(clearTimeout), [])
+    useEffect(() => {
+        later(() => setLine(true), 1500)
+        later(() => setSt((s) => Math.max(s, 2)), 1500 + 1500)
+    }, [])
     // новый текст/кнопка — прокручиваем так, чтобы они были видны под чертежом
     useEffect(() => {
         const t = setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 350)
@@ -771,9 +776,6 @@ const MainScene = ({ onSettled }: SceneProps) => {
 
     return (
         <SceneBox>
-            <Blk dim={past(0)}>
-                <TypedLineWithParts parts={[{ text: 'Это ' }, { sticker: 'плоскость', color: PLANE_MARK }]} onSettled={() => { setSt((s) => Math.max(s, 1)); go(2, 1300) }} />
-            </Blk>
             {st >= 1 && (
                 <div className="sticky top-0 z-20 w-full bg-[#161F23] pb-4">
                     <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35 }} className="w-full">
@@ -800,8 +802,8 @@ const MainScene = ({ onSettled }: SceneProps) => {
             {st >= 2 && (
                 <Blk dim={past(2)}>
                     <TypedLineWithParts
-                        parts={[{ text: 'И на ' }, { sticker: 'плоскости', color: PLANE_MARK }, { text: ' проведена ' }, { sticker: 'линия', color: B_COLOR }]}
-                        onSettled={() => { setLine(true); go(3, 1700) }}
+                        parts={[{ text: 'Это ' }, { sticker: 'плоскость', color: PLANE_MARK }, { text: ' и на ней ' }, { sticker: 'линия', color: B_COLOR }]}
+                        onSettled={() => go(3, 1000)}
                     />
                 </Blk>
             )}
