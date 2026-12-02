@@ -255,3 +255,7 @@ wooden magic wand with sparkles, object only, gritty hand-inked cartoon illustra
 
 ## Если красное или розовое
 Косынка, красная звезда, леденец, красный берет: фон `#00FF00` уже зелёный, так что проблем нет. Если Leonardo всё равно рисует розовый фон, ничего страшного: скрипт берёт цвет фона из углов.
+
+
+## Очки (face) — НЕ через Leonardo
+Leonardo рисует гуся с очками или очки сложенными. Очки рисует скрипт `docs/avatars/tools/draw_glasses.py` (6 видов, анфас, по глазам тела student) → `public/avatar-parts/face/`. Промпты очков выше не использовать.
