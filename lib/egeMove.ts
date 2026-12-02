@@ -57,6 +57,7 @@ export async function createEgeMove(userId: string): Promise<EgeMoveRow | null> 
     // Задачи задания ещё под брезентом (тренажёры к нему не пройдены, задач не решено — как в ангаре, lib/hangar.ts):
     // сет из двух уроков тренажёра — закуска и основное, без задач.
     let tLessonId2: number | null = null
+    let lockedLessons = false
     let ids: number[] = []
     const keys = (await getTrainerKeysByTask(userId))[st.num] ?? []
     const locked = keys.length > 0 && keys.filter((k) => k.percent > 0).length < keys.length && st.courseSolved === 0
@@ -71,9 +72,12 @@ export async function createEgeMove(userId: string): Promise<EgeMoveRow | null> 
         if (r[0]) {
             tLessonId = Number(r[0].id)
             tLessonId2 = r[1] ? Number(r[1].id) : null
+            lockedLessons = true
         }
+        // Непройденных уроков в этих темах не осталось — «брезент» не держим, даём обычный сет с задачами
+        // (2026-12-02: у ученика был сет «тренажёр + без задач» на уже пройденном уроке, задачник не открывался).
     }
-    if (!locked || !tLessonId) ids = await pickMoveTasks(userId, st.unitIds, mv.tasks?.count ?? 0, [])
+    if (!lockedLessons) ids = await pickMoveTasks(userId, st.unitIds, mv.tasks?.count ?? 0, [])
     if (!tLessonId && ids.length === 0) return null
     // Сет без задач с уже пройденным уроком — это «пройди тот же урок ещё раз за сундук»: не собираем (2026-12-02, фарм сундуков).
     if (tLessonId && !tLessonId2 && ids.length === 0) {
