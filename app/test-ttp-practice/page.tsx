@@ -11,7 +11,7 @@ export default function Page() {
     return (
         <div className="min-h-screen bg-[#161F23] p-3 flex flex-col gap-3 max-w-md mx-auto">
             <div className="flex flex-wrap gap-2">
-                {(['scenes', 'quiz', 'all', 'static', 'cube', 'cube-quiz', 'cube-static'] as const).map((p) => (
+                {(['scenes', 'quiz', 'all', 'static', 'cube', 'cube-quiz', 'cube-static', 'walls'] as const).map((p) => (
                     <button key={p} type="button" className={btn(part === p)} onClick={() => { setPart(p); setNonce((n) => n + 1) }}>{p}</button>
                 ))}
             </div>

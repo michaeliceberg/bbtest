@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import {
     Sticker, TypedLineWithParts, SceneBox, AckBtn, Blk, ConceptPhase, ConceptQuizPhase, QuizAnswerButton, CubeTtp, SHD,
-    P3, VB_W, VB_H, useAfterPerp, useLater, PLANE_RX, PLANE_RY, CXW, CYW,
+    P3, VB_W, VB_H, useAfterPerp, useLater, PLANES, projK, type Plane, PLANE_RX, PLANE_RY, CXW, CYW,
     type ConceptQuizItem, type SceneProps, type CubeArrow, type QCand, type QK,
 } from './type-ttpwalk'
 
@@ -452,13 +452,14 @@ const WhereAngleScene = ({ onSettled }: SceneProps) => {
 // ===================================================================
 // 5. КУБ: сначала тапаем тень на полу, потом называем угол
 // ===================================================================
-type CubeRound = { ar: CubeArrow; cands: { id: string; to: QK }[]; shadowTo: QK; deg: string; options: string[]; why: string }
+// plane — грань вместо пола; tg — спрашиваем не градусы, а тангенс; flat — куда рисовать уголок 90°
+type CubeRound = { ar: CubeArrow; cands: { id: string; to: QK }[]; shadowTo: QK; deg: string; options: string[]; why: string; plane?: Plane; tg?: boolean; flat?: [number, number, number] }
 const CUBE_ROUNDS: CubeRound[] = [
     { ar: { foot: 'a', top: 'd1' }, shadowTo: 'd', cands: [{ id: 'ok', to: 'd' }, { id: 'n1', to: 'c' }, { id: 'n2', to: 'b' }], deg: '45°', options: ['30°', '45°', '90°'], why: 'Диагональ квадрата — 45°' },
     { ar: { foot: 'd', top: 'c1' }, shadowTo: 'c', cands: [{ id: 'n1', to: 'a' }, { id: 'ok', to: 'c' }, { id: 'n2', to: 'b' }], deg: '45°', options: ['45°', '60°', '0°'], why: 'Опять диагональ квадрата' },
     { ar: { foot: 'a', top: 'a1' }, shadowTo: 'a', cands: [], deg: '90°', options: ['0°', '45°', '90°'], why: 'Ребро стоит прямо: 90°' },
 ]
-const CubeScene = ({ onSettled }: SceneProps) => {
+const makeCubeScene = (rounds: CubeRound[], summary: React.ComponentProps<typeof TypedLineWithParts>['parts'], nextLabel: string) => function CubeGame({ onSettled }: SceneProps) {
     const [round, setRound] = useState(0)
     const [typed, setTyped] = useState(false)
     const [bad, setBad] = useState<string[]>([])
@@ -469,7 +470,8 @@ const CubeScene = ({ onSettled }: SceneProps) => {
     const [done, setDone] = useState(false)
     const later = useTimers()
     const registerCombo = useWalkthroughCombo()
-    const r = CUBE_ROUNDS[round]
+    const r = rounds[round]
+    const pl = r.plane ? PLANES[r.plane] : null
     const vertical = r.cands.length === 0
     useEffect(() => { if (typed && vertical) later(() => setAsk(true), 600) }, [typed, round]) // eslint-disable-line react-hooks/exhaustive-deps
     const cands: QCand[] = typed && !found && !vertical
@@ -485,19 +487,19 @@ const CubeScene = ({ onSettled }: SceneProps) => {
     const right = () => {
         setSolved(true)
         later(() => {
-            if (round + 1 >= CUBE_ROUNDS.length) { setDone(true); return }
-            setRound((x) => x + 1); setBad([]); setFound(false); setAsk(false); setSolved(false)
+            if (round + 1 >= rounds.length) { setDone(true); return }
+            setRound((x) => x + 1); setTyped(false); setBad([]); setFound(false); setAsk(false); setSolved(false)
         }, 2800)
     }
     return (
         <SceneBox>
-            {typed && !done && <Counter i={round + 1} n={CUBE_ROUNDS.length} />}
-            <CubeTtp key={round} arrow={r.ar} cands={cands} onCand={tap} perp={found && !vertical} shadow={found && !vertical}
-                vArc={solved ? { foot: r.ar.foot, top: r.ar.top, label: r.deg } : ask && !vertical ? { foot: r.ar.foot, top: r.ar.top, label: '?' } : null} />
+            {!done && <div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{round + 1} из {rounds.length}{pl ? ` · ${pl.name}` : ''}</div>}
+            <CubeTtp key={round} plane={r.plane} letters={!!r.plane} hide={r.ar.foot === 'a' && !r.plane ? ['b'] : []} arrow={r.ar} cands={cands} onCand={tap} perp={found && !vertical} shadow={found && !vertical}
+                vArc={solved || (ask && !vertical) ? { foot: r.ar.foot, top: r.ar.top, to: vertical ? r.ar.foot : r.shadowTo, flat: r.flat, label: solved && !r.tg ? r.deg : solved ? 'φ' : '?' } : null} />
             <Blk dim={done}>
                 {!ask
-                    ? <TypedLineWithParts key="q1" parts={[{ text: 'Пол — плоскость. Где ' }, { sticker: 'тень', ...SHD }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
-                    : <TypedLineWithParts key="q2" parts={[{ text: 'Чему равен ' }, { sticker: 'угол', color: ANG }, { text: ' с полом?' }]} />}
+                    ? <TypedLineWithParts key={`q1-${round}`} parts={[{ text: `Плоскость — ${pl ? pl.name : 'пол'}. ` }, ...(vertical ? [{ text: 'Смотри на наклонную' }] : [{ text: 'Где ' }, { sticker: 'тень', ...SHD }, { text: '?' }])]} onSettled={() => later(() => setTyped(true), 300)} />
+                    : <TypedLineWithParts key={`q2-${round}`} parts={[{ text: r.tg ? 'Чему равен tg ' : 'Чему равен ' }, { sticker: r.tg ? 'угла' : 'угол', color: ANG }, { text: '?' }]} />}
             </Blk>
             {wrong && !found && !done && <Wrong text={wrong} />}
             {ask && !done && <Options key={`o-${round}`} options={r.options} correct={r.deg} onRight={right} />}
@@ -505,7 +507,61 @@ const CubeScene = ({ onSettled }: SceneProps) => {
             {done && (
                 <>
                     <LocalAnswerConfetti />
-                    <TypedLineWithParts parts={[{ text: 'В кубе ' }, { sticker: 'тень', ...SHD }, { text: ' — отрезок на полу' }]} onSettled={() => onSettled?.('Куб расколот')} />
+                    <TypedLineWithParts parts={summary} onSettled={() => onSettled?.(nextLabel)} />
+                </>
+            )}
+        </SceneBox>
+    )
+}
+const CubeScene = makeCubeScene(CUBE_ROUNDS, [{ text: 'В кубе ' }, { sticker: 'тень', ...SHD }, { text: ' — отрезок на полу' }], 'Куб расколот')
+
+// 5б. Плоскость — уже не пол: стенки и потолок
+const WALL_ROUNDS: CubeRound[] = [
+    { plane: 'right', ar: { foot: 'd', top: 'a1' }, shadowTo: 'd1', cands: [{ id: 'ok', to: 'd1' }, { id: 'n1', to: 'c' }, { id: 'n2', to: 'c1' }], deg: '45°', options: ['45°', '90°', '30°'], why: 'Опять диагональ квадрата: 45°' },
+    { plane: 'back', ar: { foot: 'c', top: 'd1' }, shadowTo: 'c1', cands: [{ id: 'n1', to: 'b' }, { id: 'ok', to: 'c1' }, { id: 'n2', to: 'b1' }], deg: '45°', options: ['60°', '45°', '0°'], why: 'Стена сменилась, а 45° остались' },
+    { plane: 'left', ar: { foot: 'a', top: 'd' }, shadowTo: 'a', cands: [], flat: [0, 0, 1], deg: '90°', options: ['0°', '90°', '45°'], why: 'Ребро торчит прямо из стенки' },
+    { plane: 'front', ar: { foot: 'a1', top: 'b' }, shadowTo: 'a', cands: [{ id: 'n1', to: 'd' }, { id: 'n2', to: 'd1' }, { id: 'ok', to: 'a' }], deg: '45°', options: ['30°', '45°', '90°'], why: 'Диагональ боковой грани: 45°' },
+    { plane: 'ceil', ar: { foot: 'a1', top: 'c' }, shadowTo: 'c1', cands: [{ id: 'n1', to: 'd1' }, { id: 'ok', to: 'c1' }, { id: 'n2', to: 'b1' }], tg: true, deg: '$\\dfrac{1}{\\sqrt{2}}$', options: ['$\\dfrac{1}{\\sqrt{2}}$', '$\\sqrt{2}$', '$1$'], why: 'Ребро делить на диагональ грани' },
+]
+const WallScene = makeCubeScene(WALL_ROUNDS, [{ text: 'Плоскостью работает ' }, { bold: 'любая' }, { text: ' стенка' }], 'Кручу куб в голове')
+
+// 5в. Угадай, на какой стенке тень
+type Guess = { plane: Plane; ar: CubeArrow; options: Plane[] }
+const GUESS_ROUNDS: Guess[] = [
+    { plane: 'right', ar: { foot: 'd', top: 'b1' }, options: ['right', 'floor', 'back'] },
+    { plane: 'ceil', ar: { foot: 'c1', top: 'a' }, options: ['front', 'ceil', 'left'] },
+    { plane: 'back', ar: { foot: 'b', top: 'd1' }, options: ['floor', 'right', 'back'] },
+]
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1)
+const GuessScene = ({ onSettled }: SceneProps) => {
+    const [round, setRound] = useState(0)
+    const [ask, setAsk] = useState(false)
+    const [solved, setSolved] = useState(false)
+    const [done, setDone] = useState(false)
+    const later = useTimers()
+    const r = GUESS_ROUNDS[round]
+    const drawn = useLater(true, 3300)
+    useEffect(() => { later(() => setAsk(true), round === 0 ? 4600 : 3000) }, [round]) // eslint-disable-line react-hooks/exhaustive-deps
+    const right = () => {
+        setSolved(true)
+        later(() => {
+            if (round + 1 >= GUESS_ROUNDS.length) { setDone(true); return }
+            setRound((x) => x + 1); setAsk(false); setSolved(false)
+        }, 2600)
+    }
+    return (
+        <SceneBox>
+            {!done && <Counter i={round + 1} n={GUESS_ROUNDS.length} />}
+            <CubeTtp key={round} plane={r.plane} showFace={solved || done} letters arrow={r.ar} perp shadow />
+            <Blk dim={done}>
+                {drawn && <TypedLineWithParts parts={[{ text: 'На какую грань легла ' }, { sticker: 'тень', ...SHD }, { text: '?' }]} />}
+            </Blk>
+            {ask && !done && <Options key={`o-${round}`} options={r.options.map((p) => cap(PLANES[p].name))} correct={cap(PLANES[r.plane].name)} onRight={right} />}
+            {solved && !done && <Good>Туда упирается пунктир</Good>}
+            {done && (
+                <>
+                    <LocalAnswerConfetti />
+                    <TypedLineWithParts parts={[{ text: 'Куда пунктир — там и ' }, { sticker: 'тень', ...SHD }]} onSettled={() => onSettled?.('Вижу сквозь стены')} />
                 </>
             )}
         </SceneBox>
@@ -670,7 +726,7 @@ const EgeScene = ({ onSettled }: SceneProps) => {
     return (
         <SceneBox>
             <EgeTaskCard text={EGE_TEXT} typed focus={focus} onTyped={() => later(() => setSt(1), 600)} />
-            {st >= 1 && <CubeTtp letters arrow={EGE_AR} cands={cands} onCand={tap} perp={found} shadow={found}
+            {st >= 1 && <CubeTtp letters hide={['b']} edge={st >= 3 ? { a: 'c', b: 'c1', text: '1', side: 'right' } : null} arrow={EGE_AR} cands={cands} onCand={tap} perp={found} shadow={found}
                 vArc={st >= 2 && found ? { foot: 'a', top: 'c1', label: 'φ' } : null} />}
             {st === 1 && <AckBtn label="Найти тангенс" onClick={() => step(2, 'plane')} />}
             {st === 2 && <TypedLineWithParts key="s2" parts={[{ text: 'Где ' }, { sticker: 'тень', ...SHD }, { text: ' диагонали?' }]} />}
@@ -737,6 +793,20 @@ const QUIZ: ConceptQuizItem[] = [
         feedback: 'sin φ = 6 / 12. Это 30°.',
     },
     {
+        renderPrompt: () => <><Sticker value="Угол" color={ANG} /> с правой стенкой?</>,
+        renderFigure: () => <CubeTtp plane="right" letters arrow={{ foot: 'c', top: 'b1' }} still />,
+        renderOptions: () => ['45°', '90°', '30°'],
+        correct: 0,
+        feedback: 'Тень идёт по ребру CC₁, наклонная — диагональ задней грани.',
+    },
+    {
+        renderPrompt: () => <><Sticker value="Угол" color={ANG} /> с потолком?</>,
+        renderFigure: () => <CubeTtp plane="ceil" letters arrow={{ foot: 'd1', top: 'd' }} still />,
+        renderOptions: () => ['90°', '0°', '45°'],
+        correct: 0,
+        feedback: 'Ребро BB₁ входит в потолок прямо.',
+    },
+    {
         renderPrompt: () => <>Тень потерялась. Что делаем?</>,
         renderOptions: () => ['Перпендикуляр', 'Объявление', 'Ждём полудня', 'Зовём кота'],
         correct: 0,
@@ -783,7 +853,7 @@ export const StereoLesson = ({ scenes, labels, quiz, onAnswer, onComplete, isAdm
     )
 }
 
-const SCENES = [MainScene, TiltScene, WhereShadowScene, WhereAngleScene, CubeScene, FormulaScene, NumbersScene, EgeScene]
-const SCENE_LABELS = ['Что такое угол', 'Наклони сам', 'Где тень?', 'Где угол?', 'Куб', 'Собери формулу', 'Считаем угол', 'Задача ЕГЭ']
+const SCENES = [MainScene, TiltScene, WhereShadowScene, WhereAngleScene, CubeScene, WallScene, GuessScene, FormulaScene, NumbersScene, EgeScene]
+const SCENE_LABELS = ['Что такое угол', 'Наклони сам', 'Где тень?', 'Где угол?', 'Куб: пол', 'Куб: стенки и потолок', 'Угадай грань', 'Собери формулу', 'Считаем угол', 'Задача ЕГЭ']
 
 export const TypeLineAngle = (props: Props) => <StereoLesson {...props} scenes={SCENES} labels={SCENE_LABELS} quiz={QUIZ} />

@@ -17,7 +17,7 @@ import { MathText } from '@/components/geometry/plain-math'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
-import { Sticker, TypedLineWithParts, SceneBox, AckBtn, Blk, CubeTtp, SHD, P3, VB_W, VB_H, useAfterPerp, useLater, type ConceptQuizItem, type SceneProps, type QCand, type QK } from './type-ttpwalk'
+import { Sticker, TypedLineWithParts, SceneBox, AckBtn, Blk, CubeTtp, SHD, P3, VB_W, VB_H, useAfterPerp, useLater, PLANES, type Plane, type ConceptQuizItem, type SceneProps, type QCand, type QK } from './type-ttpwalk'
 import { StereoLesson, useTimers, Counter, Wrong, Good, Options, Txt, RightAt, OVAL } from './type-lineangle'
 
 const DIST = GGEGE_PALETTE.purple.button
@@ -276,7 +276,7 @@ const CUBE_ROUNDS: CubeRound[] = [
     { point: 'c1', face: ['a', 'd', 'c', 'b'], ask: 'От C₁ до пола ABCD', ok: 'c', others: ['a', 'b'], edge: 9, options: ['9', '$9\\sqrt{3}$', '18'] },
     { point: 'd1', face: ['a', 'a1', 'b1', 'b'], ask: 'От B₁ до стены AA₁D₁D', ok: 'a1', others: ['a', 'b1'], edge: 4, options: ['4', '$4\\sqrt{2}$', '2'] },
 ]
-const CubeScene = ({ onSettled }: SceneProps) => {
+const makeDistCube = (rounds: CubeRound[], summary: React.ComponentProps<typeof TypedLineWithParts>['parts'], nextLabel: string) => function DistCube({ onSettled }: SceneProps) {
     const [round, setRound] = useState(0)
     const [typed, setTyped] = useState(false)
     const [bad, setBad] = useState<string[]>([])
@@ -287,7 +287,7 @@ const CubeScene = ({ onSettled }: SceneProps) => {
     const [done, setDone] = useState(false)
     const later = useTimers()
     const registerCombo = useWalkthroughCombo()
-    const r = CUBE_ROUNDS[round]
+    const r = rounds[round]
     const cands: QCand[] = typed && !found
         ? [r.ok, ...r.others].map((k) => ({ id: k, a: r.point, b: k, seg: true, state: bad.includes(k) ? 'bad' : 'idle' }))
         : []
@@ -301,14 +301,14 @@ const CubeScene = ({ onSettled }: SceneProps) => {
     const right = () => {
         setSolved(true)
         later(() => {
-            if (round + 1 >= CUBE_ROUNDS.length) { setDone(true); return }
+            if (round + 1 >= rounds.length) { setDone(true); return }
             setRound((x) => x + 1); setTyped(false); setBad([]); setFound(false); setAsk(false); setSolved(false)
         }, 2600)
     }
     return (
         <SceneBox>
-            {!done && <Counter i={round + 1} n={CUBE_ROUNDS.length} />}
-            <CubeTtp key={round} letters face={r.face} dot={r.point} cands={cands} onCand={tap} solid={found ? { to: Q[r.ok], color: DIST } : null} />
+            {!done && <Counter i={round + 1} n={rounds.length} />}
+            <CubeTtp key={round} letters edge={ask ? { a: 'a', b: 'a1', text: String(r.edge), side: 'left' } : null} face={r.face} dot={r.point} cands={cands} onCand={tap} solid={found ? { to: Q[r.ok], color: DIST } : null} />
             <Blk dim={done}>
                 {!ask
                     ? <TypedLineWithParts key={`q-${round}`} parts={[{ text: r.ask + '. Где ' }, { sticker: 'перпендикуляр', color: DIST }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
@@ -320,7 +320,61 @@ const CubeScene = ({ onSettled }: SceneProps) => {
             {done && (
                 <>
                     <LocalAnswerConfetti />
-                    <TypedLineWithParts parts={[{ text: 'Плоскостью может быть и ' }, { bold: 'стена' }]} onSettled={() => onSettled?.('Стены меня не пугают')} />
+                    <TypedLineWithParts parts={summary} onSettled={() => onSettled?.(nextLabel)} />
+                </>
+            )}
+        </SceneBox>
+    )
+}
+const CubeScene = makeDistCube(CUBE_ROUNDS, [{ text: 'Плоскостью может быть и ' }, { bold: 'стена' }], 'Стены меня не пугают')
+
+// 4б. Все грани по очереди: правая, потолок, задняя, левая, передняя
+const WALL_ROUNDS: CubeRound[] = [
+    { point: 'a', face: PLANES.right.face, ask: 'От A до правой стенки', ok: 'd', others: ['c', 'd1'], edge: 5, options: ['5', '$5\\sqrt{2}$', '10'] },
+    { point: 'd', face: PLANES.ceil.face, ask: 'От B до потолка', ok: 'd1', others: ['c1', 'a1'], edge: 8, options: ['8', '$8\\sqrt{2}$', '4'] },
+    { point: 'a1', face: PLANES.back.face, ask: 'От A₁ до задней стенки', ok: 'b1', others: ['b', 'c1'], edge: 3, options: ['3', '$3\\sqrt{2}$', '6'] },
+    { point: 'c1', face: PLANES.left.face, ask: 'От C₁ до левой стенки', ok: 'b1', others: ['a1', 'b'], edge: 7, options: ['7', '$7\\sqrt{3}$', '14'] },
+    { point: 'c', face: PLANES.front.face, ask: 'От C до передней стенки', ok: 'd', others: ['a', 'a1'], edge: 10, options: ['10', '$10\\sqrt{2}$', '5'] },
+]
+const WallScene = makeDistCube(WALL_ROUNDS, [{ text: 'До любой грани — идём ' }, { bold: 'прямо в неё' }], 'Шесть граней покорены')
+
+// 4в. Наоборот: отрезок есть — до какой грани это расстояние?
+type Guess = { point: QK; to: QK; plane: Plane; options: Plane[] }
+const GUESS_ROUNDS: Guess[] = [
+    { point: 'd1', to: 'c1', plane: 'back', options: ['back', 'left', 'floor'] },
+    { point: 'c', to: 'c1', plane: 'ceil', options: ['right', 'ceil', 'front'] },
+    { point: 'a1', to: 'd1', plane: 'right', options: ['back', 'floor', 'right'] },
+    { point: 'c', to: 'b', plane: 'left', options: ['left', 'front', 'ceil'] },
+]
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1)
+const GuessScene = ({ onSettled }: SceneProps) => {
+    const [round, setRound] = useState(0)
+    const [ask, setAsk] = useState(false)
+    const [solved, setSolved] = useState(false)
+    const [done, setDone] = useState(false)
+    const later = useTimers()
+    const r = GUESS_ROUNDS[round]
+    useEffect(() => { later(() => setAsk(true), round === 0 ? 2800 : 1500) }, [round]) // eslint-disable-line react-hooks/exhaustive-deps
+    const right = () => {
+        setSolved(true)
+        later(() => {
+            if (round + 1 >= GUESS_ROUNDS.length) { setDone(true); return }
+            setRound((x) => x + 1); setAsk(false); setSolved(false)
+        }, 2600)
+    }
+    return (
+        <SceneBox>
+            {!done && <Counter i={round + 1} n={GUESS_ROUNDS.length} />}
+            <CubeTtp key={round} letters face={solved || done ? PLANES[r.plane].face : []} dot={r.point} solid={{ to: Q[r.to], color: DIST }} />
+            <Blk dim={done}>
+                <TypedLineWithParts parts={[{ text: 'До какой грани это ' }, { sticker: 'расстояние', color: DIST }, { text: '?' }]} />
+            </Blk>
+            {ask && !done && <Options key={`o-${round}`} options={r.options.map((p) => cap(PLANES[p].name))} correct={cap(PLANES[r.plane].name)} onRight={right} />}
+            {solved && !done && <Good>Отрезок упирается в неё под 90°</Good>}
+            {done && (
+                <>
+                    <LocalAnswerConfetti />
+                    <TypedLineWithParts parts={[{ text: 'Куда упёрся — до той и мерили' }]} onSettled={() => onSettled?.('Читаю куб насквозь')} />
                 </>
             )}
         </SceneBox>
@@ -487,7 +541,7 @@ const EgeScene = ({ onSettled }: SceneProps) => {
     return (
         <SceneBox>
             <EgeTaskCard text={EGE_TEXT} typed focus={focus} onTyped={() => later(() => setSt(1), 600)} />
-            {st >= 1 && <CubeTtp letters face={['d', 'b', 'b1', 'd1']} dot="c" cands={cands} onCand={tap} solid={found ? { to: CENTER, color: DIST } : null} />}
+            {st >= 1 && <CubeTtp letters edge={{ a: 'a', b: 'a1', text: '1', side: 'left' }} face={['d', 'b', 'b1', 'd1']} dot="c" cands={cands} onCand={tap} solid={found ? { to: CENTER, color: DIST } : null} />}
             {st === 1 && <AckBtn label="Найти расстояние" onClick={() => step(2, 'plane')} />}
             {st === 2 && <TypedLineWithParts key="s2" parts={[{ text: 'Где ' }, { sticker: 'перпендикуляр', color: DIST }, { text: ' из C?' }]} />}
             {st === 2 && wrong && !found && <Wrong text={wrong} />}
@@ -540,7 +594,7 @@ const QUIZ: ConceptQuizItem[] = [
     },
     {
         renderPrompt: () => <>Ребро 11. От A₁ до пола?</>,
-        renderFigure: () => <CubeTtp letters face={['a', 'd', 'c', 'b']} dot="a1" still />,
+        renderFigure: () => <CubeTtp letters edge={{ a: 'a', b: 'a1', text: '11', side: 'left' }} face={['a', 'd', 'c', 'b']} dot="a1" still />,
         renderOptions: () => ['11', '22', '5,5'],
         correct: 0,
         feedback: 'Это ребро AA₁.',
@@ -550,6 +604,20 @@ const QUIZ: ConceptQuizItem[] = [
         renderOptions: () => ['0', '1', '90'],
         correct: 0,
         feedback: 'Идти никуда не надо: ноль.',
+    },
+    {
+        renderPrompt: () => <>Ребро 4. От B до левой стенки?</>,
+        renderFigure: () => <CubeTtp letters edge={{ a: 'a', b: 'a1', text: '4', side: 'left' }} face={PLANES.left.face} dot="d" still />,
+        renderOptions: () => ['4', '8', '2'],
+        correct: 0,
+        feedback: 'Это ребро BA — прямо в стенку.',
+    },
+    {
+        renderPrompt: () => <>Ребро 6. От D до потолка?</>,
+        renderFigure: () => <CubeTtp letters edge={{ a: 'a', b: 'a1', text: '6', side: 'left' }} face={PLANES.ceil.face} dot="b" still />,
+        renderOptions: () => ['6', '12', '3'],
+        correct: 0,
+        feedback: 'Вверх по ребру DD₁.',
     },
     {
         renderPrompt: () => <>Точка висит слишком высоко. Что делаем?</>,
@@ -567,8 +635,8 @@ const QUIZ: ConceptQuizItem[] = [
 ]
 
 // ===================================================================
-const SCENES = [MainScene, DragScene, WherePickScene, CubeScene, PythScene, NumbersScene, EgeScene]
-const SCENE_LABELS = ['Что такое расстояние', 'Двигай конец', 'Где расстояние?', 'Куб: пол и стены', 'Собери Пифагора', 'Считаем', 'Задача ЕГЭ']
+const SCENES = [MainScene, DragScene, WherePickScene, CubeScene, WallScene, GuessScene, PythScene, NumbersScene, EgeScene]
+const SCENE_LABELS = ['Что такое расстояние', 'Двигай конец', 'Где расстояние?', 'Куб: пол и стены', 'Все грани', 'До какой грани?', 'Собери Пифагора', 'Считаем', 'Задача ЕГЭ']
 
 type Props = { question: QuestionType; onAnswer: (answer: string) => void; onComplete: (isCorrect: boolean) => void; isAdmin?: boolean }
 export const TypeLineDist = (props: Props) => <StereoLesson {...props} scenes={SCENES} labels={SCENE_LABELS} quiz={QUIZ} />
