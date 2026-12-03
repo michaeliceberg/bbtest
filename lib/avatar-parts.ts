@@ -2,7 +2,7 @@
 //
 // Конструктор аватарки-гуся из слоёв (2026-12-01). Ключ-строка (seed) детерминированно выбирает фон и по одной детали
 // из каждой папки public/avatar-parts/<слот>/. Все слои — прозрачные PNG/WebP 512×512 в общих координатах (см. docs/avatars/README.md).
-// SVG собирается на сервере из слоёв, вшитых как data-URI (в <img src=svg> внешние картинки не грузятся), и кэшируется навсегда.
+// SVG собирается на сервере из слоёв, вшитых как data-URI (в <img src=svg> внешние картинки не грузятся).
 // Пока в папках нет ни одной детали кроме тела, возвращаем null — маршрут отдаёт старую Multiavatar-картинку.
 //
 // Имя файла: `crown-1.epic.webp` — группа «crown», вариант 1, редкость epic (0.08; rare — 0.25, без метки — 1).
@@ -114,10 +114,19 @@ export const renderLayeredAvatar = (seed: string): string | null => {
 		chosen.push({ slot: s.id, file: p.files[Math.floor(variant * p.files.length)], group: p.group })
 	}
 	const hat = chosen.find((c) => c.slot === 'hat')
+	// В одежде гусь «отъезжает» назад (×0.8), иначе от неё видна только узкая полоска. Слой одежды 640×640 (см. fit_part.py neck=).
+	// От тела под одеждой остаются голова и шея: родные косынка и куртка спрятаны.
+	const dressed = chosen.some((c) => c.slot === 'clothes')
+	let aside = ''
+	if (dressed) svg += `<clipPath id="neck"><path d="M0 0H512V395H335L331 425L325 456L307 471L285 480L262 482L243 476L230 462L232 448L243 425L255 400L257 395H0Z"/></clipPath><g transform="translate(51.2 8) scale(0.8)">`
 	for (const c of chosen) {
 		let folder = c.slot, file = c.file
 		if (c.slot === 'body' && hat && hat.group !== 'halo' && fs.existsSync(path.join(DIR, 'body-bald', file))) folder = 'body-bald'
-		svg += `<image href="${dataUri(folder, file)}" width="512" height="512"/>`
+		const href = dataUri(folder, file)
+		if (c.slot === 'clothes') svg += `<image href="${href}" x="-64" width="640" height="640"/>`
+		else if (c.slot === 'extra') aside += `<image href="${href}" width="512" height="512"/>` // стоит рядом: не отъезжает вместе с гусём
+		else svg += `<image href="${href}" width="512" height="512"${c.slot === 'body' && dressed ? ' clip-path="url(#neck)"' : ''}/>`
 	}
+	svg += (dressed ? '</g>' : '') + aside
 	return svg + '</svg>'
 }

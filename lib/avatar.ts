@@ -4,7 +4,7 @@
 // детерминированно строится из строки-«ключа». В БД (user_progress.
 // user_image_src) лежит обычный путь `/api/avatar/<ключ>` — поэтому все
 // места, где показывается `<img src={userImageSrc}>`, работают без правок, а
-// сам SVG рисует route app/api/avatar/[seed]/route.ts (с вечным кэшем).
+// сам SVG рисует route app/api/avatar/[seed]/route.ts (с коротким кэшем).
 // Перегенерация = новый случайный ключ.
 
 // Стоимость перегенерации в /account (в монетах = userProgress.points).

@@ -15,14 +15,15 @@ SLOTS = {
     'face':    ('c',  *cv(495, 320), 155),   # очки и т.п. на глаза
     'beak':    ('c',  *cv(640, 432), 92),   # предмет в клюве: карандаш, ветка, свисток
     'clothes': ('bc', 290, 530, 330),         # китель, мантия, фартук: низ холста
-    'extra':   ('bc', 440, 530, 150),         # то, что рядом: сова, метла, чашка
+    'extra':   ('bc', 408, 470, 130),         # аватарка показывается в круге: низ-право ближе к центру         # то, что рядом: сова, метла, чашка
 }
 slot, path = sys.argv[1], sys.argv[2]
-rarity = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] not in ('flip',) and not sys.argv[3].startswith('w=') else ''
+rarity = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] not in ('flip',) and '=' not in sys.argv[3] else ''
 flip = 'flip' in sys.argv[3:]
 mode, ax, ay, w = SLOTS[slot]
 for a_ in sys.argv[3:]:
     if a_.startswith('w='): w = int(a_[2:])
+    if a_.startswith('neck='): NECK = [float(v) for v in a_[5:].split(',')]   # одежда: cx,ny (точка переднего края ворота в исходнике),масштаб
     if a_.startswith('h='): MAXH_OVERRIDE = int(a_[2:])
     if a_.startswith('dx='): DX = int(a_[3:])   # сдвиг детали по горизонтали на холсте (минус — влево)
     if a_.startswith('cut='): CUT = [float(v) for v in a_[4:].split(',')]   # срез: x1,y1,x2,y2,провис — убрать всё ниже кривой (изнанка короны, шапки)
@@ -30,23 +31,32 @@ for a_ in sys.argv[3:]:
     if a_ == 'bc': mode, ay = 'bc', 172   # высокая шапка (колпак): низ (поля) на макушке, а не верх у макушки   # своя ширина детали на холсте, например w=270 для академической шапочки
 src = Image.open(path).convert('RGB')
 W, H = src.size
+# erase=x,y;x,y;… — закрасить цветом фона лишнее на картинке (например, кисти рук на рукавах мантии)
+for a_ in sys.argv[3:]:
+    if a_.startswith('erase='):
+        ImageDraw.Draw(src).polygon([tuple(float(v) for v in p_.split(',')) for p_ in a_[6:].split(';')], fill=src.getpixel((2, 2)))
 # 1) фон: заливка от углов с допуском от цвета угла (Leonardo часто рисует не чисто #FF00FF, а розовый, и тёмную тень от детали)
 work = src.copy()
 MARK = (1, 254, 1)
-for pt in [(2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3)]:
+# seed=x,y — ещё точка фона внутри детали (дырка в петле фартука), оттуда тоже срезаем фон и белую обводку
+SEEDS = [tuple(int(v) for v in a_[5:].split(',')) for a_ in sys.argv[3:] if a_.startswith('seed=')]
+for pt in [(2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3), *SEEDS]:
     if work.getpixel(pt) != MARK:
         ImageDraw.floodfill(work, pt, MARK, thresh=110)
 bg = np.all(np.array(work) == MARK, axis=-1)
 # 2) белая обводка-«наклейка» вокруг детали: от фона заливаем почти белое, пока не упрёмся в чёрный контур детали
 w2 = src.copy()
-arr = np.array(w2); arr[bg] = (255, 255, 255); w2 = Image.fromarray(arr)
+# чуть расширяем фон, чтобы переходные «грязные» пиксели между фоном и белой обводкой не мешали заливке дойти до обводки
+bg_wide = np.array(Image.fromarray((bg * 255).astype('uint8')).filter(ImageFilter.MaxFilter(5))) > 0
+arr = np.array(w2); arr[bg_wide] = (255, 255, 255); w2 = Image.fromarray(arr)
 MARK2 = (254, 1, 254)
-for pt in [(2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3)]:
+for pt in [(2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3), *SEEDS]:
     if w2.getpixel(pt) != MARK2:
         ImageDraw.floodfill(w2, pt, MARK2, thresh=45)
-rim = np.all(np.array(w2) == MARK2, axis=-1)
+rim = np.all(np.array(w2) == MARK2, axis=-1) | (bg_wide & ~bg & (np.array(src).sum(axis=-1) > 250))
 corner = np.median(np.array([src.getpixel(p) for p in [(2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3)]]), axis=0)
 near_bg = np.abs(np.array(src).astype(int) - corner).sum(axis=-1) < 70      # островки фона внутри детали (между кисточкой и шапкой)
+if 'solid' in sys.argv[3:]: near_bg &= False   # вещь похожего на фон цвета (красный галстук на розовом) — островки не ищем
 alpha = np.where(rim | bg | near_bg, 0, 255).astype('uint8')
 # остатки тени фона (тёмный зелёный ободок у края): пиксели того же оттенка, что фон, связные с уже прозрачной областью
 import colorsys
@@ -79,6 +89,42 @@ if 'CUT' in globals():
     yy = np.arange(al.shape[0])[:, None]
     al[yy > ycut[None, :]] = 0
     im.putalpha(Image.fromarray(al))
+if 'NECK' in globals():
+    # одежда: ставим ворот под шею и вырезаем из вещи силуэт шеи, чтобы она «входила» в воротник; низ и рукава уходят за холст
+    cx_, ny_, s_ = NECK
+    im = im.resize((int(im.width * s_), int(im.height * s_)), Image.LANCZOS)
+    # холст одежды 640×640 (по 64 px шире аватарки с боков и на 128 px ниже): в lib/avatar-parts.ts гусь в одежде отъезжает назад
+    canvas = Image.new('RGBA', (640, 640), (0, 0, 0, 0))
+    canvas.paste(im, (int(64 + 280 - cx_ * s_), int(478 - ny_ * s_)), im)
+    NECK_POLY = [(263, 300), (263, 380), (255, 400), (243, 425), (232, 448), (230, 462), (243, 476), (262, 482), (285, 480), (307, 471), (325, 456), (331, 425), (335, 400), (340, 380), (340, 300)]
+    hole = Image.new('L', (2560, 2560), 0)
+    ImageDraw.Draw(hole).polygon([((x + 64) * 4, y * 4) for x, y in NECK_POLY], fill=255)
+    hole = np.array(hole.resize((640, 640), Image.LANCZOS)).astype(float) / 255.0
+    al = np.array(canvas.getchannel('A')).astype(float) * (1 - hole)
+    canvas.putalpha(Image.fromarray(al.astype('uint8')))
+    name = os.path.splitext(os.path.basename(path))[0] + (f'.{rarity}' if rarity else '')
+    os.makedirs(f'public/avatar-parts/{slot}', exist_ok=True)
+    canvas.save(f'public/avatar-parts/{slot}/{name}.webp', quality=92)
+    print('saved', slot, name)
+    sys.exit(0)
+for a_ in sys.argv[3:]:
+    if a_.startswith('hold='):
+        # предмет в клюве: точка A (этот конец берём в рот) и точка B (свободный конец) на исходнике, длина на холсте
+        import math
+        ax_, ay_, bx_, by_, L_ = [float(v) for v in a_[5:].split(',')]
+        TX, TY, ANG = 234, 294, math.radians(157)   # линия рта; свободный конец — вперёд и вниз
+        k_ = L_ / math.hypot(bx_ - ax_, by_ - ay_)
+        th = ANG - math.atan2(by_ - ay_, bx_ - ax_)
+        SS = 3
+        c_, s_ = math.cos(th) / (k_ * SS), math.sin(th) / (k_ * SS)
+        # обратное преобразование: точка холста (×SS) → точка исходника
+        data = (c_, s_, ax_ - c_ * TX * SS - s_ * TY * SS, -s_, c_, ay_ + s_ * TX * SS - c_ * TY * SS)
+        canvas = im.transform((512 * SS, 512 * SS), Image.AFFINE, data, resample=Image.BICUBIC).resize((512, 512), Image.LANCZOS)
+        name = os.path.splitext(os.path.basename(path))[0]
+        os.makedirs(f'public/avatar-parts/{slot}', exist_ok=True)
+        canvas.save(f'public/avatar-parts/{slot}/{name}.webp', quality=92)
+        print('saved', slot, name)
+        sys.exit(0)
 bbox = im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
 im = im.crop(bbox)
 if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)  # деталь нарисована лицом вправо, а гусь смотрит влево
