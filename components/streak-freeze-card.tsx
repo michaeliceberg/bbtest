@@ -9,6 +9,8 @@ import { toast } from 'sonner'
 import { buyStreakFreeze } from '@/actions/streak-freeze'
 import { STREAK_FREEZE_MAX, STREAK_FREEZE_PRICE_GEMS } from '@/lib/streakFreeze'
 import { cn } from '@/lib/utils'
+import { playBuySound } from '@/lib/sound'
+import { checkAchievementsAfterBuy } from '@/lib/achievementsClient'
 
 export const StreakFreezeCard = ({ freezes: initial, gems: initialGems, compact = false, onBought }: { freezes: number; gems: number; compact?: boolean; onBought?: (freezes: number) => void }) => {
     const [freezes, setFreezes] = useState(initial)
@@ -29,6 +31,7 @@ export const StreakFreezeCard = ({ freezes: initial, gems: initialGems, compact 
                 const r = await buyStreakFreeze()
                 if (r.ok) {
                     setFreezes(r.freezes); setGems(r.gems); setBought(true); onBought?.(r.freezes)
+                    playBuySound(); checkAchievementsAfterBuy()
                     if (!onBought) toast.success('❄️ Заморозка куплена — пропущенный день не сожжёт серию')
                 }
                 else toast.error(r.error === 'max' ? `Больше ${STREAK_FREEZE_MAX} заморозок держать нельзя` : r.error === 'gems' ? 'Не хватает гемов' : 'Нужно войти')

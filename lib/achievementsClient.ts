@@ -29,3 +29,8 @@ export const reportChest = (tier: 'common' | 'rare' | 'mythic' | 'mega') => {
 export const checkAchievements = () => {
     void useAchievementUnlockStore.getState().check();
 };
+
+// После покупки: сначала пусть отзвучит удар покупки, потом всплывашка ачивки со своим звуком.
+export const checkAchievementsAfterBuy = () => {
+    setTimeout(checkAchievements, 1800);
+};

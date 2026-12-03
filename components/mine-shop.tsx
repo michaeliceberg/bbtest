@@ -8,6 +8,7 @@ import { Pickaxe, Gem, Star, TrendingUp, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { purchaseMine } from '@/actions/purchase-mine';
 import { Button } from '@/components/ui/button';
+import { playBuySound } from '@/lib/sound';
 
 type MineType = {
     id: number;
@@ -35,6 +36,7 @@ export const MineShop = ({ mines, userGems, userPoints, userStreak, onPurchase }
         try {
             const result = await purchaseMine(mineId);
             if (result.success) {
+                playBuySound();
                 toast.success(`🎉 ${result.mineName} куплена! Теперь ты добываешь ${result.gemPerDay}💎 в день!`);
                 onPurchase?.();
             } else {

@@ -7,7 +7,7 @@ import { revalidatePath } from 'next/cache'
 import db from '@/db/drizzle'
 import { userProgress } from '@/db/schema'
 import { auth } from '@/lib/auth'
-import { grantItems } from '@/lib/wardrobeServer'
+import { awardWardrobe, grantItems } from '@/lib/wardrobeServer'
 import { isValidJanitorChoice, janitorUrl, type JanitorChoice } from '@/lib/janitor'
 
 export const saveJanitorLook = async (bg: number, choice: JanitorChoice): Promise<{ success: boolean }> => {
@@ -21,7 +21,10 @@ export const saveJanitorLook = async (bg: number, choice: JanitorChoice): Promis
         .set({ userImageSrc: janitorUrl(bg, choice), janitorHiredAt: new Date() })
         .where(and(eq(userProgress.userId, userId), isNull(userProgress.janitorHiredAt)))
         .returning({ userId: userProgress.userId })
-    if (hired.length) await grantItems(userId, Object.values(choice).filter(Boolean) as string[], 'janitor')
+    if (hired.length) {
+        await grantItems(userId, Object.values(choice).filter(Boolean) as string[], 'janitor')
+        await awardWardrobe(userId)
+    }
 
     revalidatePath('/', 'layout')
     return { success: true }

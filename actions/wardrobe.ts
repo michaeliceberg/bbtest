@@ -8,7 +8,8 @@ import db from '@/db/drizzle'
 import { userAvatarItems, userProgress } from '@/db/schema'
 import { auth } from '@/lib/auth'
 import { unlockAchievements } from '@/lib/achievements'
-import { getOwnedItems } from '@/lib/wardrobeServer'
+import { awardWardrobe, getOwnedItems } from '@/lib/wardrobeServer'
+import { BROKE_BELOW } from '@/lib/wardrobeAchievements'
 import { bgItemId, outfitUrl, wardrobeItem, type Outfit, type WornSlot } from '@/lib/wardrobe'
 import { backdropByKey } from '@/lib/avatar-backdrops'
 
@@ -39,6 +40,7 @@ export const buyAvatarItem = async (id: string): Promise<BuyResult> => {
             if (!paid.length) throw new Error(NO_MONEY) // откатит и добавление вещи
             return paid[0]
         })
+        if (res) await awardWardrobe(userId, coins && res.points < BROKE_BELOW ? ['shop_broke'] : [])
         revalidatePath('/wardrobe')
         return { success: true, points: res?.points, gems: res?.gems }
     } catch (e) {
@@ -63,5 +65,6 @@ export const saveOutfit = async (bg: string, outfit: Outfit): Promise<{ success:
     await db.update(userProgress).set({ userImageSrc: outfitUrl(backdrop.key, clean) }).where(eq(userProgress.userId, userId))
     revalidatePath('/', 'layout')
     await unlockAchievements(userId, ['avatar_change'], { seen: false }).catch(() => {})
+    await awardWardrobe(userId)
     return { success: true }
 }

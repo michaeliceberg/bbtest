@@ -1,5 +1,6 @@
 'use server'
 
+import { unlockAchievements } from '@/lib/achievements'
 import { sql } from 'drizzle-orm'
 import db from '@/db/drizzle'
 import { auth } from '@/lib/server-auth'
@@ -58,7 +59,10 @@ export async function buyCatFood(kind: CatFood): Promise<{ ok: boolean; count?: 
     const col = FOOD_COLUMN[kind]
     const r = (await db.execute(sql`UPDATE user_progress SET points = points - ${price}, ${col} = ${col} + 1
         WHERE user_id = ${userId} AND cat_fridge_fixed AND points >= ${price} RETURNING ${col} AS n`)) as unknown as { n: number }[]
-    if (r.length > 0) return { ok: true, count: Number(r[0].n) }
+    if (r.length > 0) {
+        await unlockAchievements(userId, ['shop_food'], { seen: false }).catch(() => {})
+        return { ok: true, count: Number(r[0].n) }
+    }
     return { ok: false, reason: 'coins' }
 }
 
@@ -95,7 +99,10 @@ export async function buyFatPotion(): Promise<{ ok: boolean; fat?: number; reaso
     const r = (await db.execute(sql`UPDATE user_progress SET points = points - ${FAT_POTION_PRICE}, cat_fat = cat_fat + 1
         WHERE user_id = ${userId} AND cat_stage >= 2 AND points >= ${FAT_POTION_PRICE} AND cat_fat < ${FAT_MAX} AND ${sat} >= ${CAT_FEED_BELOW}::float8
         RETURNING cat_fat AS n`)) as unknown as { n: number }[]
-    if (r.length > 0) return { ok: true, fat: Number(r[0].n) }
+    if (r.length > 0) {
+        await unlockAchievements(userId, ['shop_potion'], { seen: false }).catch(() => {})
+        return { ok: true, fat: Number(r[0].n) }
+    }
     const cur = (await db.execute(sql`SELECT points, cat_fat, ${sat} AS sat FROM user_progress WHERE user_id = ${userId}`)) as unknown as { points: number; cat_fat: number; sat: number }[]
     const c = cur[0]
     if (!c) return { ok: false }

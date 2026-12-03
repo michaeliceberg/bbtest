@@ -13,6 +13,7 @@ import { Loader2 } from 'lucide-react'
 import { saveJanitorLook } from '@/actions/janitor'
 import { JANITOR_BG_COUNT, JANITOR_STEPS, janitorUrl, type JanitorChoice } from '@/lib/janitor'
 import { cn } from '@/lib/utils'
+import { checkAchievements } from '@/lib/achievementsClient'
 
 const LATER_KEY = 'janitor-later'
 
@@ -63,6 +64,7 @@ export const JanitorHire = ({ preview = false }: Props) => {
                 if (!res.success) { setError(true); return }
                 setHidden(true)
                 router.refresh()
+                checkAchievements()
             } catch { setError(true) }
         })
     }

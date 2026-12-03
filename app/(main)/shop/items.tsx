@@ -1,6 +1,7 @@
 'use client'
 
 import { refillHearts } from "@/actions/user-progress"
+import { playBuySound } from "@/lib/sound"
 import { createStripeUrl } from "@/actions/user-subscription"
 import { Button } from "@/components/ui/button"
 import Image from "next/image"
@@ -40,6 +41,7 @@ export const Items = ({
 
         startTransition(()=>{
             refillHearts()
+            .then(()=>playBuySound())
             .catch(()=>toast.error('Что-то пошло не так'))
         })
     }

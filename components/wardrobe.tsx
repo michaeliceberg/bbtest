@@ -6,7 +6,7 @@
 
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { Check, Loader2, Lock } from 'lucide-react'
@@ -18,7 +18,11 @@ import Lottie from '@/components/lottie-player'
 import LottieCoins from '@/public/Lottie/LottieCoins.json'
 import LottieGems from '@/public/Lottie/LottieGems.json'
 import { cn } from '@/lib/utils'
-import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
+import { playBuySound, playSound, preloadBuySounds, WRONG_ANSWER_SOUND } from '@/lib/sound'
+import { checkAchievements, checkAchievementsAfterBuy } from '@/lib/achievementsClient'
+import { BROKE_BELOW, wardrobeAchievementKeys } from '@/lib/wardrobeAchievements'
+import { ACHIEVEMENT_BY_KEY, toDTO } from '@/lib/achievementsCatalog'
+import { useAchievementUnlockStore } from '@/store/use-achievement-unlock-store'
 
 type Props = {
     avatar: string
@@ -101,6 +105,9 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
     const speak = (text: string) => setSay((s) => ({ text, n: s.n + 1 }))
     const [pending, startTransition] = useTransition()
 
+    useEffect(() => { preloadBuySounds() }, [])
+    const previewSeen = useRef(new Set(['janitor_hired', 'janitor_shift']))
+
     const tried = trying ? wardrobeItem(trying) : undefined
     const shownBg = tried?.slot === 'bg' ? bgKey(tried.id) : bg
     const shownOutfit: Outfit = tried && tried.slot !== 'bg' ? { ...outfit, [tried.slot]: tried.id } : outfit
@@ -123,6 +130,7 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
                 const res = await saveOutfit(next.bg, next.outfit)
                 if (!res.success) throw new Error()
                 router.refresh()
+                checkAchievements()
             } catch { setBg(prev.bg); setOutfit(prev.outfit); setTouched(prev.touched); setError('Не сохранилось, нажми ещё раз') }
         })
     }
@@ -156,8 +164,18 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
             setTrying(null)
         }
         if (preview) {
-            done(points - ('coins' in price ? price.coins : 0), gems - ('gems' in price ? price.gems : 0))
-            wear(withItem(item, false))
+            const left = points - ('coins' in price ? price.coins : 0)
+            done(left, gems - ('gems' in price ? price.gems : 0))
+            const next = withItem(item, false)
+            wear(next)
+            playBuySound()
+            // в тестовом режиме показываем те же всплывашки, что выдал бы сервер
+            const all = [...Array.from(owned), item.id]
+            const keys = wardrobeAchievementKeys({ owned: all, bought: all.filter((id) => !ownedInit.includes(id)), outfit: next.outfit, hired: true })
+            if ('coins' in price && left < BROKE_BELOW) keys.push('shop_broke')
+            const fresh = keys.filter((k) => !previewSeen.current.has(k))
+            fresh.forEach((k) => previewSeen.current.add(k))
+            setTimeout(() => useAchievementUnlockStore.getState().push(fresh.map((k) => toDTO(ACHIEVEMENT_BY_KEY[k]))), 1800)
             return
         }
         startTransition(async () => {
@@ -165,11 +183,13 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
                 const res = await buyAvatarItem(item.id)
                 if (!res.success) { setError(res.error ?? 'Не получилось'); return }
                 done(res.points ?? points, res.gems ?? gems)
+                playBuySound()
                 // купил — сразу надел
                 const next = withItem(item, false)
                 await saveOutfit(next.bg, next.outfit)
                 setBg(next.bg); setOutfit(next.outfit); setTouched(true)
                 router.refresh()
+                checkAchievementsAfterBuy()
             } catch { setError('Не получилось, попробуй ещё раз') }
         })
     }

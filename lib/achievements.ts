@@ -12,6 +12,7 @@ import { ACHIEVEMENT_BY_KEY, ACHIEVEMENTS, toDTO, type AchievementDTO } from '@/
 import { HIDDEN_T_COURSE_IDS } from '@/lib/trainer-topic';
 import { STEP_BY_STEP_CHALLENGE_TYPES } from '@/lib/trainerStageFlags';
 import { ZN_DICT } from '@/lib/zaNauku';
+import { wardrobeStateKeys } from '@/lib/wardrobeStateKeys';
 
 type Row = Record<string, unknown>;
 const rows = async (q: ReturnType<typeof sql>) => (await db.execute(q)) as unknown as Row[];
@@ -47,13 +48,15 @@ export async function bumpCounter(userId: string, key: string, delta = 1): Promi
 export async function computeStateKeys(userId: string): Promise<string[]> {
 	const keys: string[] = [];
 
-	const up = await rows(sql`SELECT pizza_slices, dodo_promo_code, cat_stage, cat_feed_best FROM user_progress WHERE user_id = ${userId}`);
+	const up = await rows(sql`SELECT pizza_slices, dodo_promo_code, cat_stage, cat_feed_best, cat_fat FROM user_progress WHERE user_id = ${userId}`);
 	if (up.length) {
 		keys.push('hello_world');
 		if (num(up[0].pizza_slices) >= 8 || up[0].dodo_promo_code) keys.push('pizza_full');
 		if (num(up[0].cat_stage) >= 2) keys.push('cat_home');
 		for (const d of [10, 50, 100]) if (num(up[0].cat_feed_best) >= d) keys.push(`cat_feed_${d}`);
+		if (num(up[0].cat_fat) >= 1) keys.push('shop_potion');
 	}
+	keys.push(...(await wardrobeStateKeys(userId).catch(() => [])));
 
 	// Уроки тренажёра: каждая строка t_lesson_progress с training_pts>0 — завершённое прохождение.
 	const lp = await rows(sql`

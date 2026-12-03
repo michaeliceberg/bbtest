@@ -5,6 +5,7 @@ import { and, eq, gte, lt, sql } from 'drizzle-orm'
 import db from '@/db/drizzle'
 import { userProgress } from '@/db/schema'
 import { auth } from '@/lib/server-auth'
+import { unlockAchievements } from '@/lib/achievements'
 import { STREAK_FREEZE_MAX, STREAK_FREEZE_PRICE_GEMS } from '@/lib/streakFreeze'
 
 export type BuyFreezeResult = { ok: true; freezes: number; gems: number } | { ok: false; error: 'auth' | 'gems' | 'max' }
@@ -22,6 +23,7 @@ export async function buyStreakFreeze(): Promise<BuyFreezeResult> {
         const up = await db.query.userProgress.findFirst({ where: eq(userProgress.userId, userId) })
         return { ok: false, error: (up?.streakFreezes ?? 0) >= STREAK_FREEZE_MAX ? 'max' : 'gems' }
     }
+    await unlockAchievements(userId, ['shop_freeze'], { seen: false }).catch(() => {})
     revalidatePath('/account'); revalidatePath('/trainer'); revalidatePath('/learn')
     return { ok: true, ...rows[0] }
 }

@@ -4,7 +4,7 @@
 // через поле iconSrc), весёлое название и подпись. Без серверного кода — используется и на сервере
 // (выдача), и в браузере (тост, страница /achievements).
 
-export type AchievementGroup = 'start' | 'progress' | 'accuracy' | 'habit' | 'chests' | 'friends' | 'builds' | 'feedback' | 'medals' | 'storm' | 'krupitsy' | 'catdreams';
+export type AchievementGroup = 'start' | 'progress' | 'accuracy' | 'habit' | 'chests' | 'friends' | 'builds' | 'feedback' | 'medals' | 'storm' | 'krupitsy' | 'catdreams' | 'wardrobe';
 
 export type AchievementDef = {
 	key: string;
@@ -28,6 +28,7 @@ export const ACHIEVEMENT_GROUPS: { id: AchievementGroup; title: string; color: s
 	{ id: 'storm', title: 'Штурм', color: '#FF6A1F' },
 	{ id: 'krupitsy', title: 'Крупицы физтеха', color: '#F2C35B' },
 	{ id: 'catdreams', title: 'Сны котика', color: '#8C9BFF' },
+	{ id: 'wardrobe', title: 'Дворник и магазин', color: '#F2912B' },
 ];
 
 const RAW_ACHIEVEMENTS: AchievementDef[] = [
@@ -137,6 +138,22 @@ const RAW_ACHIEVEMENTS: AchievementDef[] = [
 	{ key: 'cat_feed_100', group: 'habit', emoji: '👑', title: 'Лучший друг котика', desc: 'Кормил котика 100 дней подряд — мыши обходят ангар стороной' },
 	{ key: 'cat_home', group: 'start', emoji: '🐱', iconSrc: '/hangar/life/cat-pet.webp', title: 'Кот в ангаре', desc: 'Приютил рыжего котика — теперь он живёт на картонке в ангаре' },
 	{ key: 'medal_gold_5', group: 'medals', emoji: '🥇', iconSrc: '/medals/medal-gold.webp', title: 'Нужен сейф', desc: '5 золотых медалей — пора прятать от грабителей' },
+	// Гардероб и покупки (lib/wardrobeAchievements.ts). Значки — картинки самих вещей.
+	{ key: 'janitor_hired', group: 'wardrobe', emoji: '🧹', iconSrc: '/avatar-icons/broom-3.webp', title: 'Принят без собеседования', desc: 'Устроился дворником. Опыт работы ноль, потенциальная энергия огромная' },
+	{ key: 'janitor_shift', group: 'wardrobe', emoji: '🧹', iconSrc: '/avatar-icons/apron-1.webp', title: 'Смена началась', desc: 'Фартук надет, метла рядом. Мусор нервничает' },
+	{ key: 'apron_all', group: 'wardrobe', emoji: '🦺', iconSrc: '/avatar-icons/apron-2.webp', title: 'Фартуковый магнат', desc: 'Собрал все три фартука. Карманов много, а денег всё так же нет' },
+	{ key: 'broom_all', group: 'wardrobe', emoji: '🧹', iconSrc: '/avatar-icons/broom-2.webp', title: 'Повелитель трения', desc: 'Все три метлы твои. Коэффициент чистоты стремится к единице' },
+	{ key: 'shop_first', group: 'wardrobe', emoji: '🛍️', iconSrc: '/wardrobe/coins.webp', title: 'Первая получка ушла', desc: 'Купил первую вещь. Копить было слишком скучно' },
+	{ key: 'shop_5', group: 'wardrobe', emoji: '🕶️', iconSrc: '/avatar-icons/sunglasses.webp', title: 'Шопоголизм первой степени', desc: 'Пять покупок. Закон сохранения денег опять не сработал' },
+	{ key: 'shop_15', group: 'wardrobe', emoji: '🤵', iconSrc: '/avatar-icons/vest-1.webp', title: 'Шкаф не закрывается', desc: 'Пятнадцать покупок. Давление в шкафу критическое' },
+	{ key: 'shop_top', group: 'wardrobe', emoji: '🦉', iconSrc: '/avatar-icons/owl-1.webp', title: 'Олигарх с совой', desc: 'Купил самое дорогое в гардеробе. Котик нервно пересчитывает еду' },
+	{ key: 'shop_backdrop', group: 'wardrobe', emoji: '🖼️', iconSrc: '/avatar-icons/paper-1.webp', title: 'Ремонт без перфоратора', desc: 'Купил первый фон. Соседи не жалуются' },
+	{ key: 'shop_deer', group: 'wardrobe', emoji: '🦌', iconSrc: '/avatar-icons/sweater-2.webp', title: 'Олень на связи', desc: 'Купил свитер с оленем. Теперь вас двое, и оба не выспались' },
+	{ key: 'shop_fullset', group: 'wardrobe', emoji: '🧙', iconSrc: '/avatar-icons/wizard-1.webp', title: 'Всё лучшее сразу', desc: 'Надел вещь в каждом месте. Гусь еле стоит, зато красиво' },
+	{ key: 'shop_broke', group: 'wardrobe', emoji: '💸', iconSrc: '/avatar-icons/apron-3.webp', title: 'КПД кошелька сто процентов', desc: 'Купил вещь и остался почти без монет. Ни копейки на тепловые потери' },
+	{ key: 'shop_food', group: 'wardrobe', emoji: '🥛', iconSrc: '/hangar/life/cat-pet.webp', title: 'Спонсор рыжего', desc: 'Купил котику еду. Котик сделал вид, что так и должно быть' },
+	{ key: 'shop_potion', group: 'wardrobe', emoji: '🧪', iconSrc: '/avatar-icons/potion-1.webp', title: 'Масса растёт', desc: 'Купил зелье толстости. Инертность котика заметно увеличилась' },
+	{ key: 'shop_freeze', group: 'wardrobe', emoji: '❄️', iconSrc: '/avatar-icons/nightcap-1.webp', title: 'Абсолютный ноль прогулов', desc: 'Купил заморозку серии. Время подождёт' },
 ];
 
 // Иконки — game-icons.net (CC BY 3.0, см. public/achievement-icons/LICENSE-game-icons.txt и подпись на странице «Ачивки»).
@@ -230,6 +247,21 @@ export const REWARDS: Record<string, AchievementReward> = {
 	cat_feed_10: { kind: 'gems', amount: 5 },
 	cat_feed_50: { kind: 'gems', amount: 20 },
 	cat_feed_100: { kind: 'pizza', amount: 1 },
+	janitor_hired: { kind: 'coins', amount: 30 },
+	janitor_shift: { kind: 'coins', amount: 20 },
+	apron_all: { kind: 'coins', amount: 100 },
+	broom_all: { kind: 'coins', amount: 100 },
+	shop_first: { kind: 'coins', amount: 30 },
+	shop_5: { kind: 'gems', amount: 5 },
+	shop_15: { kind: 'gems', amount: 10 },
+	shop_top: { kind: 'gems', amount: 20 },
+	shop_backdrop: { kind: 'coins', amount: 40 },
+	shop_deer: { kind: 'coins', amount: 50 },
+	shop_fullset: { kind: 'gems', amount: 3 },
+	shop_broke: { kind: 'coins', amount: 60 },
+	shop_food: { kind: 'coins', amount: 30 },
+	shop_potion: { kind: 'gems', amount: 2 },
+	shop_freeze: { kind: 'coins', amount: 40 },
 };
 
 export const rewardText = (r: AchievementReward) =>

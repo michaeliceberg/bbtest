@@ -17,7 +17,8 @@ import { reportAchievement } from '@/lib/achievementsClient'
 import { catNameGenitive } from '@/lib/catName'
 import { FeedDesignC, FEED_SCENE } from '@/components/cat-feed-designs'
 import { CAT_FOOD, CAT_FEED_BELOW, FAT_MAX, FAT_POTION_PRICE, catFatSizeM, catFatStage, fmtLengthM, type CatFood, type CatFoodStock } from '@/lib/catFood'
-import { playJustClick, playSound, preloadSound, CASE_PRIZE_SOUND, FRIDGE_SPARK_SOUND, FRIDGE_SPARK_VOLUME, WRONG_ANSWER_SOUND } from '@/lib/sound'
+import { playJustClick, playSound, preloadSound, CASE_PRIZE_SOUND, FRIDGE_SPARK_SOUND, FRIDGE_SPARK_VOLUME, WRONG_ANSWER_SOUND, playBuySound } from '@/lib/sound'
+import { checkAchievementsAfterBuy } from '@/lib/achievementsClient'
 
 
 /** Линейка роста как на фото для опознания: горизонтальные линии через всю сцену, слева подписи, красная линия точно по макушке
@@ -141,7 +142,8 @@ export function CatFridgeModal({ stock, onBought, onPotion, onClose, offline, ca
         const r = offline ? { ok: true, fat: fat + 1 } : await buyFatPotion()
         setPotionBusy(false)
         if (!r.ok || r.fat === undefined) { playSound(WRONG_ANSWER_SOUND); setPotionMsg(r.reason === 'coins' ? 'Не хватает монет' : r.reason === 'hungry' ? 'Сначала накорми котика' : 'Котик и так огромный'); return }
-        playSound(CASE_PRIZE_SOUND)
+        playBuySound()
+        if (!offline) checkAchievementsAfterBuy()
         onPotion?.(r.fat)
     }
     const feed = async (kind: CatFood) => {
@@ -202,7 +204,8 @@ export function CatFridgeModal({ stock, onBought, onPotion, onClose, offline, ca
         const r = offline ? { ok: true, count: stock[kind] + 1 } : await buyCatFood(kind)
         setBusy(null)
         if (!r.ok || r.count === undefined) { setNoCoins(kind); playSound(WRONG_ANSWER_SOUND); return }
-        playSound(CASE_PRIZE_SOUND)
+        playBuySound()
+        if (!offline) checkAchievementsAfterBuy()
         onBought(kind, r.count)
     }
 

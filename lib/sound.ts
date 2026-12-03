@@ -208,3 +208,14 @@ export const KNOCK_GLASS_SOUND = '/snd-knock-glass.mp3' // Мигель стуч
 export const GOOSE_HONK_SOUNDS = Array.from({ length: 12 }, (_, i) => `/snd-goose-honk-${i + 1}.m4a`)
 // Колокольчик сета звучит еле слышно — громкий звон раздражал
 export const SET_BELL_VOLUME = 0.12
+// Покупка за монеты или гемы: один из трёх «ударов» с ZapSplat, не тот же, что в прошлый раз
+// (оригиналы — public/sounds-originals/shop-buy-N.mp3)
+export const SHOP_BUY_SOUNDS = ['/snd-shop-buy-1.m4a', '/snd-shop-buy-2.m4a', '/snd-shop-buy-3.m4a']
+let lastBuySound = -1
+export function playBuySound() {
+    let i = Math.floor(Math.random() * (SHOP_BUY_SOUNDS.length - (lastBuySound < 0 ? 0 : 1)))
+    if (lastBuySound >= 0 && i >= lastBuySound) i += 1
+    lastBuySound = i
+    playSound(SHOP_BUY_SOUNDS[i], 0.45)
+}
+export function preloadBuySounds() { SHOP_BUY_SOUNDS.forEach(preloadSound) }
