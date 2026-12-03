@@ -53,6 +53,7 @@ import {
 import { hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
+import { TrialDifficulty } from '@/components/difficulty-badge'
 
 type Props = {
     question: QuestionType
@@ -663,6 +664,7 @@ export const TypeSinCosDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Pro
         return (
             <SceneWrapper key={`trial-${i}`} innerRef={sceneRef(`trial-${i}`)} active={isSceneActive(`trial-${i}`)}>
             <div key={`trial-${i}-${replayNonceFor(`trial-${i}`)}`} className="w-full flex flex-col gap-3">
+                <TrialDifficulty n={localIdx + 1} total={TRIALS_PER_BLOCK} />
                 <div className="flex items-center gap-3 w-full">
                     <div
                         className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"

@@ -25,6 +25,7 @@ import {
     P3, VB_W, VB_H, useAfterPerp, useLater, PLANES, projK, type Plane, PLANE_RX, PLANE_RY, CXW, CYW,
     type ConceptQuizItem, type SceneProps, type CubeArrow, type QCand, type QK,
 } from './type-ttpwalk'
+import { TrialDifficulty } from '@/components/difficulty-badge'
 
 const SLANT = GGEGE_PALETTE.purple.button
 const ANG = GGEGE_PALETTE.orange.button
@@ -220,7 +221,9 @@ export const LineFig = ({ deg, mirror = false, slant = true, perp = false, shado
     )
 }
 
-export const Counter = ({ i, n }: { i: number; n: number }) => <div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{i} из {n}</div>
+export const Counter = ({ i, n }: { i: number; n: number }) => (
+    <TrialDifficulty n={i} total={n}><div className="text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{i} из {n}</div></TrialDifficulty>
+)
 export const Wrong = ({ text }: { text: string }) => <div className="flex w-full items-center justify-center rounded-xl bg-[#DC605B22] px-4 py-2 font-bold text-[#DC605B]">{text}</div>
 export const Good = ({ children }: { children: React.ReactNode }) => (
     <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center font-extrabold" style={{ color: CORRECT_COLOR }}>{children}</motion.div>
@@ -493,7 +496,7 @@ const makeCubeScene = (rounds: CubeRound[], summary: React.ComponentProps<typeof
     }
     return (
         <SceneBox>
-            {!done && <div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{round + 1} из {rounds.length}{pl ? ` · ${pl.name}` : ''}</div>}
+            {!done && <TrialDifficulty n={round + 1} total={rounds.length}><div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{round + 1} из {rounds.length}{pl ? ` · ${pl.name}` : ''}</div></TrialDifficulty>}
             <CubeTtp key={round} plane={r.plane} letters={!!r.plane} hide={r.ar.foot === 'a' && !r.plane ? ['b'] : []} arrow={r.ar} cands={cands} onCand={tap} perp={found && !vertical} shadow={found && !vertical}
                 vArc={solved || (ask && !vertical) ? { foot: r.ar.foot, top: r.ar.top, to: vertical ? r.ar.foot : r.shadowTo, flat: r.flat, label: solved && !r.tg ? r.deg : solved ? 'φ' : '?' } : null} />
             <Blk dim={done}>

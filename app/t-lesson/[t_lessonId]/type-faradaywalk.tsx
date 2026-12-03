@@ -58,6 +58,7 @@ import { cn } from '@/lib/utils'
 import { declensionRu } from '@/usefulFunctions'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import Lottie from '@/components/lottie-player'
+import { TrialDifficulty } from '@/components/difficulty-badge'
 
 // lottie-react трогает document на импорте — без ssr:false падает на
 // сервере (та же SSR-ловушка, что уже чинили у TrainerMascot/question-
@@ -1022,6 +1023,7 @@ const FluxCompareScene = ({ onSettled }: { onSettled?: () => void }) => {
             {phase >= 1 && (
                 <DiagramBlock>
                     <div className="w-full flex flex-col items-center gap-3">
+                        <TrialDifficulty n={Math.min(round + 1, CMP_ROUNDS.length)} total={CMP_ROUNDS.length} />
                         <span className="text-xs font-black text-[#9AA7B0]">Раунд {Math.min(round + 1, CMP_ROUNDS.length)} / {CMP_ROUNDS.length}</span>
                         <motion.div key={`${round}-${shake}`} className="w-full grid grid-cols-2 gap-3"
                             initial={{ x: 0 }} animate={shake ? { x: [0, -8, 8, -5, 0] } : { x: 0 }} transition={{ duration: 0.35 }}>
@@ -1940,6 +1942,7 @@ const ConceptQuizPhase = ({ onDone }: { onDone: (hadMistake: boolean) => void })
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
+                                <TrialDifficulty n={i + 1} total={CONCEPT_QUIZ.length} />
                                 <div className="relative w-full flex items-center justify-center">
                                     <div
                                         className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"

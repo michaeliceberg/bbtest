@@ -27,6 +27,7 @@ import {
 } from '@/components/geometry/WalkthroughLog'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
+import { TrialDifficulty } from '@/components/difficulty-badge'
 
 // Тот же приём и то же значение, что у SINWALK/LOGWALK/LOGSUBWALK/
 // LOGPOWWALK.
@@ -603,6 +604,7 @@ export const TypeLogSwapWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
                                 текст "Выбери правильный ответ:" центрировался
                                 бы относительно ОСТАВШЕГОСЯ места (после
                                 бейджа), а не всей строки. */}
+                            <TrialDifficulty n={i + 1} total={trials.length} />
                             <div className="relative w-full flex items-center justify-center">
                                 <div
                                     className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"

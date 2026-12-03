@@ -42,6 +42,7 @@ import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import { VenetianMask } from 'lucide-react'
 import * as PY from '@/lib/pyramidSection'
+import { TrialDifficulty, type DifficultyLevel } from '@/components/difficulty-badge'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 
@@ -335,12 +336,15 @@ const RulePlate = ({ title, children }: { title: string; children: React.ReactNo
     useEffect(() => { setM(pickMoreMeme('wow')) }, [])
     return <RememberPlate title={title} sticker={m?.src ?? 'none'} flipSticker={m ? memeFlip(m, 'left') : false}>{children}</RememberPlate>
 }
-const GameHeader = ({ title }: { title: string }) => (
-    <div className="w-full flex items-center gap-3" aria-hidden>
-        <div className="flex-1 h-px bg-[#3A464E]" />
-        <span className="text-xs font-bold uppercase tracking-wide" style={{ color: SECT_COLOR }}>{title}</span>
-        <div className="flex-1 h-px bg-[#3A464E]" />
-    </div>
+const GameHeader = ({ title, level }: { title: string; level?: DifficultyLevel }) => (
+    <>
+        <div className="w-full flex items-center gap-3" aria-hidden>
+            <div className="flex-1 h-px bg-[#3A464E]" />
+            <span className="text-xs font-bold uppercase tracking-wide" style={{ color: SECT_COLOR }}>{title}</span>
+            <div className="flex-1 h-px bg-[#3A464E]" />
+        </div>
+        {level && <TrialDifficulty n={1} total={1} level={level} />}
+    </>
 )
 
 // Шаги по таймеру: каждая фаза ставит только свой таймер (cleanup эффекта отменил бы таймер «на две фазы вперёд»).
@@ -422,7 +426,7 @@ const WallTestScene = ({ onSettled, onMistake }: SceneProps) => {
     }
     return (
         <>
-            <GameHeader title="Тест: стены комнаты" />
+            <GameHeader title="Тест: стены комнаты" level={1} />
             <div className="relative w-full flex items-center justify-center min-h-9">
                 <motion.div key={`cnt-${qi}`} initial={qi === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}
                     className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
@@ -1072,7 +1076,7 @@ const CloseGameScene = ({ onSettled, onMistake }: SceneProps) => {
         <>
             {/* откат к правилу 1 уже показан в конце прошлой сцены — тут шпора сразу на правиле 1 */}
             <CheatStrip active={1} />
-            <GameHeader title="Замкни сечение 🔗" />
+            <GameHeader title="Замкни сечение 🔗" level={1} />
             <TypedBig small text="Соедини две точки, которые лежат в одной плоскости" onDone={() => setTyped(true)} />
             <CubeSvg faces={face ? [face] : []} points={['M', 'N', 'K', 'L']} segs={segs} selected={sel} fill={fill} onPoint={typed && !done ? tap : undefined} />
             {msg && <Msg ok={msg.ok} text={msg.text} meme={msg.meme} />}
@@ -1098,6 +1102,7 @@ const C2TaskScene = ({ onSettled }: SceneProps) => {
     }, [phase])
     return (
         <>
+            <TrialDifficulty n={1} total={1} level={2} />
             <TypedBig text="Новое сечение! 🔥" onDone={() => setPhase(1)} />
             {phase >= 1 && (
                 <DiagramBlock onSettled={() => setTimeout(() => setPhase(2), 1300)}>
@@ -1413,7 +1418,7 @@ const SB_RULES: { n: Tool; name: string; hint: string }[] = [
     { n: 4, name: 'Проекция', hint: 'Тапни две точки НЕ на полу' },
 ]
 // init — уже построенное до этого этапа (точки, линии сечения, вспомогательные пунктиры)
-type SandboxCfg = { start: V3[]; title: string; text: string; rules?: Tool[]; init?: { pts: V3[]; segs: { a: V3; b: V3; face: Face }[]; aux: { a: V3; b: V3 }[] } }
+type SandboxCfg = { level?: DifficultyLevel; start: V3[]; title: string; text: string; rules?: Tool[]; init?: { pts: V3[]; segs: { a: V3; b: V3; face: Face }[]; aux: { a: V3; b: V3 }[] } }
 // «Камера»: обычная рамка рисунка; если новая точка за краем — рамка расширяется (с тем же соотношением сторон),
 // куб уменьшается. Дальше SB_MIN_SCALE не отъезжаем — такую точку не строим, предлагаем другое ребро.
 const SB_VIEW = { x: -12, y: -14, w: 384, h: 306 }
@@ -1439,7 +1444,7 @@ const sbViewFor = (vs: V3[]) => {
     return { x: cx - w / 2, y: cy - h / 2, w, h, scale: SB_VIEW.w / w }
 }
 const vbStr = (v: { x: number; y: number; w: number; h: number }) => `${v.x.toFixed(1)} ${v.y.toFixed(1)} ${v.w.toFixed(1)} ${v.h.toFixed(1)}`
-const SandboxScene = ({ onSettled, onMistake, start, title, text, init, rules }: SceneProps & SandboxCfg) => {
+const SandboxScene = ({ onSettled, onMistake, start, title, text, init, rules, level }: SceneProps & SandboxCfg) => {
     const parens = useContext(ParenCtx)
     const [sbExpected] = useState(() => sbExpectedOf(start))
     const [sbPoly] = useState(() => sbPolyOf(sbExpected.verts))
@@ -1608,7 +1613,7 @@ const SandboxScene = ({ onSettled, onMistake, start, title, text, init, rules }:
         : selSeg === null ? 'Тапни линию сечения' : tool === 2 ? 'Теперь точку на параллельной стене' : 'Теперь ребро на той же стене'
     return (
         <>
-            <GameHeader title={title} />
+            <GameHeader title={title} level={level} />
             <TypedBig small text={text} onDone={() => setTyped(true)} readMs={0} />
             {typed && (
                 <div className={cn('w-full grid gap-2', shownRules.length === 2 ? 'grid-cols-2' : shownRules.length === 4 ? 'grid-cols-4' : 'grid-cols-3')}>
@@ -1716,12 +1721,12 @@ const SandboxScene = ({ onSettled, onMistake, start, title, text, init, rules }:
 // Сначала три четырёхугольника (правила 1 и 2), потом пятиугольник и шестиугольник (нужно и правило 3).
 const SANDBOXES: SandboxCfg[] = [
     // от простого к сложному: первые 2 куба — только правила 1 и 2 (кнопки «Продлить» нет), с куба 5 доступно правило 3
-    { start: [[0.4, 0, 1], [1, 0.5, 1], [0.3, 0, 0]], title: 'Строй сам ⚡', text: 'Выбирай правило и строй сечение', rules: [1, 2] },
-    { start: [[1, 0, 0.6], [1, 1, 0.3], [0.5, 1, 1]], title: 'Куб 4 ⚡', text: 'Новые точки — построй сечение', rules: [1, 2] },
-    { start: [[0, 0, 0.65], [0.7, 0, 0], [0, 1, 0.4]], title: 'Куб 5 ⚡', text: 'Построй сечение' },
-    { start: SB_START, title: 'Куб 6 🔥', text: 'Посложнее: появляется правило 3 — продлевать' },
-    { start: [[0.7, 0, 0], [1, 0, 0.3], [0, 0.7, 1]], title: 'Куб 7 🔥', text: 'Снова понадобится продлевать' },
-    { start: [[1, 1, 0.6], [0, 0, 0.6], [1, 0.4, 1]], title: 'Куб 8 💀', text: 'Босс: самое сложное сечение' },
+    { start: [[0.4, 0, 1], [1, 0.5, 1], [0.3, 0, 0]], level: 1, title: 'Строй сам ⚡', text: 'Выбирай правило и строй сечение', rules: [1, 2] },
+    { start: [[1, 0, 0.6], [1, 1, 0.3], [0.5, 1, 1]], level: 1, title: 'Куб 4 ⚡', text: 'Новые точки — построй сечение', rules: [1, 2] },
+    { start: [[0, 0, 0.65], [0.7, 0, 0], [0, 1, 0.4]], level: 2, title: 'Куб 5 ⚡', text: 'Построй сечение' },
+    { start: SB_START, level: 2, title: 'Куб 6 🔥', text: 'Посложнее: появляется правило 3 — продлевать' },
+    { start: [[0.7, 0, 0], [1, 0, 0.3], [0, 0.7, 1]], level: 3, title: 'Куб 7 🔥', text: 'Снова понадобится продлевать' },
+    { start: [[1, 1, 0.6], [0, 0, 0.6], [1, 0.4, 1]], level: 3, title: 'Куб 8 💀', text: 'Босс: самое сложное сечение' },
 ]
 // ===== Урок «Кубик: 4 правило» (тот же SECTWALK, режим по тексту задания) =====
 // Точки: на переднем нижнем ребре (65/35, ближе к правому углу), на дальнем правом вертикальном ребре чуть ниже середины,
@@ -1825,6 +1830,7 @@ const R4TaskScene = ({ onSettled, g = R4_GEO, title = 'Новое сечение
     const [cube, setCube] = useState(false)
     return (
         <>
+            <TrialDifficulty n={1} total={1} level={title === 'Новое сечение' ? 1 : 3} />
             <TypedBig text={title} memeFixed={JACKIE} onDone={() => setCube(true)} />
             {cube && (
                 <DiagramBlock onSettled={() => setTimeout(() => onSettled?.(), 600)}>
@@ -1970,7 +1976,7 @@ const R4FinishScene = ({ g = R4_GEO, ...props }: SceneProps & { g?: R4Geo }) => 
 )
 // Сечения 2–4: сразу «Строй сам» — на пульте все 4 правила, без повторного подробного рассказа
 const R4_MORE_SCENES = R4_MORE.map(({ geo, title }, k) => {
-    const Scene = (pr: SceneProps) => <SandboxScene {...pr} start={geo.start} rules={[1, 2, 3, 4]} title={`${title} ⚡`} text="Строй сам — на пульте 4 правила" />
+    const Scene = (pr: SceneProps) => <SandboxScene {...pr} level={k < R4_MORE.length - 1 ? 2 : 3} start={geo.start} rules={[1, 2, 3, 4]} title={`${title} ⚡`} text="Строй сам — на пульте 4 правила" />
     Scene.displayName = `R4More${k}`
     return Scene
 })
@@ -2226,7 +2232,7 @@ const PyrRulesScene = ({ onSettled }: SceneProps) => {
 
 const PyrTaskScene = ({ onSettled }: SceneProps) => (
     <>
-        <GameHeader title="Пирамида: разбор" />
+        <GameHeader title="Пирамида: разбор" level={2} />
         <PyrSvg solid={PD.s} view={pyrBaseView(PD.s)} points={PD_PTS} />
         <TaskLine onDone={() => onSettled?.()} />
     </>
@@ -2300,9 +2306,9 @@ const Hold = ({ ms, onDone }: { ms: number; onDone: () => void }) => {
 // --- «Строй сам» на пирамиде: пульт из правил 1 и 3 ---
 type PyrSbPt = { id: number; v: PY.V3 }
 type PyrSbSeg = { id: number; a: PY.V3; b: PY.V3; face: string }
-type PyrSandboxCfg = { solid: PY.Solid; start: PY.V3[]; title: string; text: string }
+type PyrSandboxCfg = { level?: DifficultyLevel; solid: PY.Solid; start: PY.V3[]; title: string; text: string }
 const PYR_RULES: { n: 1 | 3; name: string }[] = [{ n: 1, name: 'Соединить' }, { n: 3, name: 'Продлить' }]
-const PyrSandboxScene = ({ onSettled, onMistake, solid: s, start, title, text }: SceneProps & PyrSandboxCfg) => {
+const PyrSandboxScene = ({ onSettled, onMistake, solid: s, start, title, text, level }: SceneProps & PyrSandboxCfg) => {
     const [exp] = useState(() => PY.expectedOf(s, start))
     const [typed, setTyped] = useState(false)
     const [pts, setPts] = useState<PyrSbPt[]>(() => start.map((v, i) => ({ id: i, v })))
@@ -2386,7 +2392,7 @@ const PyrSandboxScene = ({ onSettled, onMistake, solid: s, start, title, text }:
         : selSeg === null ? 'Тапни линию сечения' : 'Теперь ребро на той же грани'
     return (
         <>
-            <GameHeader title={title} />
+            <GameHeader title={title} level={level} />
             <TypedBig small text={text} onDone={() => setTyped(true)} readMs={0} />
             {typed && (
                 <div className="w-full grid grid-cols-2 gap-2">
@@ -2473,16 +2479,16 @@ const PyrSandboxScene = ({ onSettled, onMistake, solid: s, start, title, text }:
 // Расстановки подобраны скриптом scripts/sect-tools/pyr_search.ts: в каждой паре сначала хватает правила 1, потом нужно и правило 3;
 // из подходящих брали те, где сечение на экране пошире (узкая «полоска» читается плохо).
 const PYR_SANDBOXES: PyrSandboxCfg[] = [
-    { solid: PY.TRI, title: 'Строй сам ⚡', text: 'Три точки на боковых рёбрах — построй сечение',
+    { solid: PY.TRI, level: 1, title: 'Строй сам ⚡', text: 'Три точки на боковых рёбрах — построй сечение',
         start: [PY.onEdge(PY.TRI, 'S', 'A', 0.7), PY.onEdge(PY.TRI, 'S', 'B', 0.6), PY.onEdge(PY.TRI, 'S', 'C', 0.3)] },
-    { solid: PY.TRI, title: 'Пирамида 2 🔥', text: 'Здесь понадобится и правило 3',
+    { solid: PY.TRI, level: 2, title: 'Пирамида 2 🔥', text: 'Здесь понадобится и правило 3',
         start: [PY.onEdge(PY.TRI, 'A', 'B', 0.35), PY.onEdge(PY.TRI, 'B', 'C', 0.5), PY.onEdge(PY.TRI, 'S', 'A', 0.4)] },
-    { solid: PY.QUAD, title: 'Четырёхугольная ⚡', text: 'В основании — четырёхугольник. Построй сечение',
+    { solid: PY.QUAD, level: 2, title: 'Четырёхугольная ⚡', text: 'В основании — четырёхугольник. Построй сечение',
         start: [PY.onEdge(PY.QUAD, 'A', 'B', 0.3), PY.onEdge(PY.QUAD, 'B', 'C', 0.6), PY.onEdge(PY.QUAD, 'S', 'B', 0.3)] },
-    { solid: PY.QUAD, title: 'Финал 💀', text: 'Четырёхугольная пирамида — с правилом 3',
+    { solid: PY.QUAD, level: 3, title: 'Финал 💀', text: 'Четырёхугольная пирамида — с правилом 3',
         start: [PY.onEdge(PY.QUAD, 'A', 'B', 0.3), PY.onEdge(PY.QUAD, 'S', 'B', 0.3), PY.onEdge(PY.QUAD, 'S', 'C', 0.6)] },
     // одна точка — прямо на передней грани (не на ребре): правило 3 нужно дважды (проверено перебором — одним не обойтись)
-    { solid: PY.QUAD, title: 'Босс 👹', text: 'Одна точка — прямо на передней грани. Правило 3 понадобится дважды',
+    { solid: PY.QUAD, level: 3, title: 'Босс 👹', text: 'Одна точка — прямо на передней грани. Правило 3 понадобится дважды',
         start: [PY.onEdge(PY.QUAD, 'B', 'C', 0.3), PY.onEdge(PY.QUAD, 'S', 'C', 0.6), PY.onFace(PY.QUAD, ['S', 'A', 'B'], 0.4, 0.2)] },
 ]
 const PYR_SANDBOX_SCENES = PYR_SANDBOXES.map((cfg) => {

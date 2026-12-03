@@ -143,3 +143,18 @@ export const DifficultyBadge = ({ level, variant = 'squares' }: { level: Difficu
         </Frame>
     )
 }
+
+// Уровень по месту задания в серии (серии идут от простого к сложному): начало — изи, середина — норм, конец — хард.
+export const trialLevel = (n: number, total: number): DifficultyLevel =>
+    Math.min(3, Math.max(1, 1 + Math.floor(((n - 1) * 3) / Math.max(1, total)))) as DifficultyLevel
+
+// «Сложность» у задания тренировки: отдельная строка, картинка справа, слева — что передали (счётчик).
+// n — номер задания с 1; level задаёт уровень вручную; dessert — «Кто теперь шарит?», всегда изи.
+export const TrialDifficulty = ({ n, total, level, dessert, children }: {
+    n: number; total: number; level?: DifficultyLevel; dessert?: boolean; children?: React.ReactNode
+}) => (
+    <div className="w-full flex items-end justify-between gap-2">
+        <div className="min-w-0 flex-1">{children}</div>
+        <DifficultyBadge level={level ?? (dessert ? 1 : trialLevel(n, total))} variant="bars" />
+    </div>
+)

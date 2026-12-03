@@ -52,6 +52,7 @@ import {
 import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
+import { TrialDifficulty } from '@/components/difficulty-badge'
 
 // Пауза ПОСЛЕ клика "Дальше", ДО начала новой сцены — тот же приём и то
 // же значение, что у SINWALK (см. там же комментарий).
@@ -966,6 +967,7 @@ export const TypeLogWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & {
                     return (
                         <SceneWrapper key={`trial-${i}`} innerRef={sceneRef(`trial-${i}`)} active={isSceneActive(`trial-${i}`)}>
                         <Fragment key={`trial-${i}-${nonceFor(`trial-${i}`)}`}>
+                            <TrialDifficulty n={i + 1} total={trials.length} />
                             <div className="flex items-start gap-3 w-full">
                                 <div
                                     className="shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"

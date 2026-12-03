@@ -22,6 +22,7 @@ import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import Lottie from '@/components/lottie-player'
 import crowEat from '@/public/Lottie/stepByStep/crowEat.json'
+import { TrialDifficulty } from '@/components/difficulty-badge'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 
@@ -688,6 +689,7 @@ export const TypeCircleWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                                 <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                                 <div className="flex-1 h-px bg-[#3A464E]" />
                             </div>
+                            <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} />
                             <div className="relative w-full flex items-center justify-center min-h-9">
                                 <motion.div key={`cnt-${trialIndex}`} initial={trialIndex === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }}
                                     transition={{ type: 'spring', stiffness: 380, damping: 10 }}

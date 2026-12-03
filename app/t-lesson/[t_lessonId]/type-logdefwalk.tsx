@@ -53,7 +53,7 @@ import {
     RememberPlate, FieryFeedbackBanner } from '@/components/geometry/WalkthroughLog'
 import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
-import { DifficultyBadge, type DifficultyLevel } from '@/components/difficulty-badge'
+import { TrialDifficulty, DifficultyBadge, type DifficultyLevel } from '@/components/difficulty-badge'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import Lottie from '@/components/lottie-player'
 
@@ -829,6 +829,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                     return (
                         <SceneWrapper key={`step-${i}`} innerRef={sceneRef(`step-${i}`)} active={isSceneActive(`step-${i}`)}>
                             <Fragment key={`step-${i}-${nonceFor(`step-${i}`)}`}>
+                                <TrialDifficulty n={i} total={4} />
                                 <QuizCounter n={i} total={4} />
                                 <DiagramBlock>
                                     <FormulaRow>

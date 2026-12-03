@@ -43,6 +43,7 @@ import { hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import Lottie from '@/components/lottie-player'
+import { TrialDifficulty } from '@/components/difficulty-badge'
 
 // lottie-react трогает document на импорте — только ssr:false.
 // Lottie грузится через общую обёртку (JSON — по URL, не в бандле)
@@ -478,6 +479,7 @@ export const TypeLegFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
         return (
             <SceneWrapper key={key} innerRef={sceneRef(key)} active={isSceneActive(key)}>
                 <div key={`${key}-${replayNonceFor(key)}`} className="w-full flex flex-col gap-3">
+                    <TrialDifficulty n={i + 1} total={CHECK_COUNT} level={1} />
                     <div className="flex items-center gap-3 w-full">
                         <div
                             className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
@@ -532,6 +534,7 @@ export const TypeLegFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
         return (
             <SceneWrapper key={key} innerRef={sceneRef(key)} active={isSceneActive(key)}>
                 <div key={`${key}-${replayNonceFor(key)}`} className="w-full flex flex-col gap-3">
+                    <TrialDifficulty n={i + 1} total={TRIAL_COUNT} />
                     <div className="flex items-center gap-3 w-full">
                         <div
                             className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"

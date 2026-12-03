@@ -24,6 +24,7 @@ import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { Typewriter } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
+import { TrialDifficulty } from '@/components/difficulty-badge'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 
@@ -402,6 +403,7 @@ const ChoiceRounds = ({ title, rounds, color, onSettled, cols = 2 }: { title: st
             {phase >= 1 && (
                 <DiagramBlock>
                     <div key={ri} className="w-full flex flex-col items-center gap-3">
+                        <TrialDifficulty n={ri + 1} total={rounds.length} />
                         <div className="flex items-center gap-2"><Counter i={ri} n={rounds.length} color={color} /></div>
                         <div className="w-full max-w-[280px] mx-auto"><Grid numbers={r.numbers} lines={r.lines} /></div>
                         <div className="text-lg md:text-xl font-black text-center text-[#F2F7FB]">{r.question}</div>
@@ -865,6 +867,7 @@ const EqScene = ({ onSettled }: SceneProps) => {
             {phase >= 1 && (
                 <DiagramBlock>
                     <div key={ri} className="w-full flex flex-col items-center gap-3">
+                        <TrialDifficulty n={ri + 1} total={EQ_ROUNDS.length} />
                         <Counter i={ri} n={EQ_ROUNDS.length} />
                         <div className="w-full max-w-[280px] mx-auto">
                             <Grid numbers lines={[{ k: r.k, b: r.b, color: state === 'ok' ? OK_COLOR : r.k > 0 ? UP : DOWN }]}
@@ -1013,6 +1016,7 @@ export const TypeLineWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & 
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
+                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} />
                         <div className="relative w-full flex items-center justify-center min-h-9">
                             <motion.div key={`cnt-${trialIndex}`} initial={trialIndex === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }}
                                 transition={{ type: 'spring', stiffness: 380, damping: 10 }}

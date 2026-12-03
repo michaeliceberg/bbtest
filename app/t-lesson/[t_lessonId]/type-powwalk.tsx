@@ -22,6 +22,7 @@ import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { Typewriter } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
+import { TrialDifficulty } from '@/components/difficulty-badge'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 
@@ -207,6 +208,7 @@ const CollectorScene = ({ onSettled }: SceneProps) => {
                 <span className="text-xs font-bold uppercase tracking-wide" style={{ color: EXP_COLOR }}>Собиралки 🧩</span>
                 <div className="flex-1 h-px bg-[#3A464E]" />
             </div>
+            <TrialDifficulty n={ri + 1} total={ROUNDS.length} />
             <div className="relative w-full flex items-center justify-center min-h-9">
                 <motion.div key={`cnt-${ri}`} initial={ri === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}
                     className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
@@ -544,6 +546,7 @@ const BlockGameScene = ({ onSettled }: SceneProps) => {
                 <span className="text-xs font-bold uppercase tracking-wide" style={{ color: B_COLOR }}>Блокостройка 🧱</span>
                 <div className="flex-1 h-px bg-[#3A464E]" />
             </div>
+            <TrialDifficulty n={ri + 1} total={BLOCK_ROUNDS.length} />
             <div className="relative w-full flex items-center justify-center min-h-9">
                 <motion.div key={`cnt-${ri}`} initial={ri === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}
                     className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
@@ -766,6 +769,7 @@ const makeQuizRounds = (title: string, color: string, rounds: QRound[], moreLabe
                     <span className="text-xs font-bold uppercase tracking-wide" style={{ color }}>{title}</span>
                     <div className="flex-1 h-px bg-[#3A464E]" />
                 </div>
+                <TrialDifficulty n={ri + 1} total={rounds.length} />
                 <div className="relative w-full flex items-center justify-center min-h-9">
                     <motion.div key={`cnt-${ri}`} initial={ri === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}
                         className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
@@ -954,6 +958,7 @@ export const TypePowWalk = ({ question, onAnswer, onComplete, isAdmin = false }:
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
+                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} />
                         <div className="relative w-full flex items-center justify-center min-h-9">
                             <motion.div key={`cnt-${trialIndex}`} initial={trialIndex === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }}
                                 transition={{ type: 'spring', stiffness: 380, damping: 10 }}

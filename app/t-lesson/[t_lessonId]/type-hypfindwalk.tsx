@@ -39,6 +39,7 @@ import {
 import { hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
+import { TrialDifficulty } from '@/components/difficulty-badge'
 
 type Props = {
     question: QuestionType
@@ -446,6 +447,7 @@ export const TypeHypFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
         return (
             <SceneWrapper key={key} innerRef={sceneRef(key)} active={isSceneActive(key)}>
                 <div key={`${key}-${replayNonceFor(key)}`} className="w-full flex flex-col gap-3">
+                    <TrialDifficulty n={i + 1} total={HYP_TRIAL_COUNT} />
                     <div className="flex items-center gap-3 w-full">
                         <div
                             className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"

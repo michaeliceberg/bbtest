@@ -28,6 +28,7 @@ import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
+import { TrialDifficulty } from '@/components/difficulty-badge'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 
@@ -1287,6 +1288,7 @@ export const TypeTrigAnsWalk = ({ onAnswer, onComplete }: Props) => {
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
+                                <TrialDifficulty n={num.n} total={num.total} />
                                 <div className="relative w-full flex items-center justify-center min-h-9">
                                     <div className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
                                         style={{ borderColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.55), backgroundColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.16), color: GGEGE_PALETTE.purple.button }}>

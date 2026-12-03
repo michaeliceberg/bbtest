@@ -24,6 +24,7 @@ import { Typewriter } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import Latex from 'react-latex-next'
+import { TrialDifficulty } from '@/components/difficulty-badge'
 import 'katex/dist/katex.min.css'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
@@ -325,6 +326,7 @@ const TapGame = ({ rounds, setOverride, onDone }: { rounds: TapRound[]; setOverr
     }, [r, flash, solved])
     return (
         <div className="w-full flex flex-col gap-2">
+            <TrialDifficulty n={r + 1} total={rounds.length} />
             <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
                 className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]">
                 {round.prompt} <span className="text-sm font-bold text-[#5C6B73]">{r + 1}/{rounds.length}</span>
@@ -357,6 +359,7 @@ const ChoiceGame = ({ rounds, setOverride, onDone }: { rounds: ChoiceRound[]; se
     }
     return (
         <div className="w-full flex flex-col gap-2">
+            <TrialDifficulty n={r + 1} total={rounds.length} />
             <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
                 className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]">
                 <Latex>{round.prompt}</Latex>
@@ -960,6 +963,7 @@ export const TypeArea6Walk = ({ question, onAnswer, onComplete, isAdmin = false 
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
+                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} />
                         <div className="w-full flex items-center justify-between">
                             <motion.div key={`cnt-${trialIndex}`} initial={trialIndex === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }}
                                 transition={{ type: 'spring', stiffness: 380, damping: 10 }}
