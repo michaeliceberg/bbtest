@@ -712,7 +712,7 @@ export const StagePath = ({
                                             <span className="relative" style={{ color: unlocked ? '#412402' : '#8A8466' }}>Урок</span>
                                         </div>
                                         <EgePartPill part={s.egePart} dim={!unlocked} />
-                                        <MapLessonShare lessonId={s.id} lessonTitle={s.title} />
+                                        <MapLessonShare lessonId={s.id} lessonTitle={s.title} paid={s.proLocked} />
                                     </div>
                                 )}
                                 <div
@@ -1479,7 +1479,7 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                                                     </span>
                                                                 )}
                                                                 {isStepByStep && (
-                                                                    <MapLessonShare lessonId={s.id} lessonTitle={s.title} className="absolute -top-2 -right-1 z-20 h-5 w-5" />
+                                                                    <MapLessonShare lessonId={s.id} lessonTitle={s.title} paid={s.proLocked} className="absolute -top-2 -right-1 z-20 h-5 w-5" />
                                                                 )}
                                                                 {isBossExam && (s.bossWins ?? 0) > 0 && (
                                                                     <span className={`absolute top-1/2 -translate-y-1/2 flex flex-col leading-tight whitespace-nowrap ${isReversed ? 'right-full mr-1.5 items-end' : 'left-full ml-1.5'}`}>

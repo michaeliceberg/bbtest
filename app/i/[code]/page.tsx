@@ -9,9 +9,9 @@ import type { Metadata } from 'next'
 import { InviteRedirect } from './invite-redirect'
 import { TRIAL_TRACKS, type TrialSubject } from '@/lib/trialTracks'
 import { getTLessonPublic } from '@/db/queries'
-import { isGuestOpenLesson } from '@/lib/guestLessons'
+import { canGuestOpen } from '@/lib/lessonShareKey'
 
-type Props = { params: { code: string }; searchParams: { l?: string; t?: string; s?: string; c?: string; u?: string } }
+type Props = { params: { code: string }; searchParams: { l?: string; t?: string; s?: string; c?: string; u?: string; k?: string } }
 
 const subjectOf = (sp: Props['searchParams']): TrialSubject => (sp.c === 'm' ? 'math' : 'physics')
 
@@ -35,16 +35,18 @@ export const generateMetadata = ({ params, searchParams }: Props): Metadata => {
 	}
 }
 
-// ?u=<урок> — конкретный урок без регистрации (любой пошаговый разбор, кнопка «поделиться» на карте
-// /trainer); иначе первый урок трека.
+// ?u=<урок> — конкретный урок без регистрации (кнопка «поделиться» на карте /trainer; платному
+// разбору нужна подпись ?k=); иначе первый урок трека.
 const lessonOf = async (sp: Props['searchParams']) => {
 	const u = Number(sp.u)
-	if (u > 0 && isGuestOpenLesson(await getTLessonPublic(u).catch(() => null))) return u
+	if (u > 0 && canGuestOpen(await getTLessonPublic(u).catch(() => null), sp.k)) return u
 	return TRIAL_TRACKS[subjectOf(sp)].trial
 }
 
-const InvitePage = async ({ params, searchParams }: Props) => (
-	<InviteRedirect href={`/t-lesson/${await lessonOf(searchParams)}?ref=${encodeURIComponent(params.code)}`} />
-)
+const InvitePage = async ({ params, searchParams }: Props) => {
+	const lesson = await lessonOf(searchParams)
+	const key = searchParams.k && lesson === Number(searchParams.u) ? `&k=${encodeURIComponent(searchParams.k)}` : ''
+	return <InviteRedirect href={`/t-lesson/${lesson}?ref=${encodeURIComponent(params.code)}${key}`} />
+}
 
 export default InvitePage

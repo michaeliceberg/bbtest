@@ -1,6 +1,6 @@
 import { getEgeMove } from '@/lib/egeMove'
 import { PUBLIC_TRIAL_T_LESSON_IDS, PUBLIC_TOPICS, EXTRA_PUBLIC_LESSONS, subjectByTCourse } from '@/lib/trialTracks';
-import { isGuestOpenLesson } from '@/lib/guestLessons';
+import { canGuestOpen } from '@/lib/lessonShareKey';
 import { ReferralCatcher } from '@/components/referral-catcher';
 import { getOrCreateInvite, resolveInviteCode } from '@/lib/invite';
 import { ReferralGate } from '@/components/referral-gate';
@@ -297,6 +297,7 @@ type Props = {
         stage?: string
         ref?: string
         move?: string
+        k?: string // подпись ссылки на платный разбор (lib/lessonShareKey.ts)
         back?: string // номер задания ЕГЭ: урок открыт из задачника, вернуться туда
     }
 }
@@ -327,10 +328,10 @@ const LessonIdPage = async ({ params, searchParams }: Props) => {
     // (жёсткий auth()-гейт) берём getTLessonPublic() — тот же запрос без
     // гейта. Залогиненный пользователь на этом же уроке идёт обычным путём
     // (isGuest=false), поведение для него не меняется вообще.
-    // С 2026-10-23 гостю открыт и любой пошаговый разбор видимых курсов (isGuestOpenLesson):
-    // на каждый есть ссылка-приглашение с карты /trainer.
+    // Гостю открыты бесплатные и пробные разборы, а платные — только по ссылке с подписью ?k=
+    // от ученика с PRO (lib/guestLessons.ts, lib/lessonShareKey.ts).
     const publicLesson = !userProgress ? await getTLessonPublic(t_lessonId) : null;
-    const isGuest = !userProgress && isGuestOpenLesson(publicLesson);
+    const isGuest = !userProgress && canGuestOpen(publicLesson, searchParams?.k);
     const t_lesson = !userProgress ? publicLesson : await getTLesson(t_lessonId);
     const guestNickname = isGuest ? pickGuestNickname() : null;
     // Код приглашения + позывной для «Позвать друга» на итогах урока.

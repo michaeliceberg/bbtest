@@ -59,5 +59,9 @@ export const getInviteLink = (code: string | null | undefined, extra?: { l?: num
 
 // Ссылка-приглашение на конкретный пошаговый урок (кнопка «поделиться» на карте /trainer, 2026-10-23).
 // Без кода (ученик ещё без кода приглашения) — прямая ссылка на урок, он тоже открыт гостю.
-export const getLessonInviteLink = (code: string | null | undefined, lesson: number, subject: TrialSubject): string =>
-	code ? getTopicInviteLink(code, lesson, subject) : `https://ggege.ru/t-lesson/${lesson}`
+// key — подпись платного разбора (lib/lessonShareKey.ts), есть только у ученика с PRO.
+export const getLessonInviteLink = (code: string | null | undefined, lesson: number, subject: TrialSubject, key?: string): string => {
+	const url = new URL(code ? getTopicInviteLink(code, lesson, subject) : `https://ggege.ru/t-lesson/${lesson}`)
+	if (key) url.searchParams.set('k', key)
+	return url.toString()
+}

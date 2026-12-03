@@ -6,6 +6,7 @@ import { BallometerHello, BallometerSide } from '@/components/ballometer';
 // app/(main)/trainer/page.tsx
 
 import { hasProFor } from '@/lib/pro'
+import { lessonShareKey } from '@/lib/lessonShareKey'
 import { FeedWrapper } from '@/components/feed-wrapper';
 import { StickyWrapper } from '@/components/sticky-wrapper';
 import { TrainerParallax } from '@/components/trainer-parallax';
@@ -213,6 +214,16 @@ const TLearnPage = async () => {
     const activeTCourse = resolveActiveTCourse(t_coursesRaw, resolvedActiveCourseId);
     // Код приглашения — для кнопки «поделиться» у пошаговых уроков на карте.
     const shareInvite = await getOrCreateInvite(userProgress.userId).catch(() => null);
+    // Подписи ссылок на платные разборы — только ученику с PRO (lib/lessonShareKey.ts).
+    const shareKeys: Record<number, string> = {};
+    if (hasProFor(userProgress)) {
+        for (const unit of t_units) {
+            for (const lesson of unit.t_lessons) {
+                const key = lessonShareKey(lesson.id);
+                if (key) shareKeys[lesson.id] = key;
+            }
+        }
+    }
     // Полоска «Сета» в шапке (lib/setBar.ts) — только для «ЕГЭ Математика»
     const setBar = userId ? await getSetBarData(userId, activeTCourse?.title) : null;
     // «Линейка ЕГЭ» у правого края — там же, где сет (только «ЕГЭ Математика»)
@@ -364,7 +375,7 @@ const TLearnPage = async () => {
                         theme={uiTheme}
                         simple={simple}
                         egeTasksByTUnit={egeTasksByTUnit}
-                        shareInfo={{ code: shareInvite?.code ?? null, nickname: shareInvite?.nickname ?? null, subject: subjectByTCourse(activeTCourse?.id) }}
+                        shareInfo={{ code: shareInvite?.code ?? null, nickname: shareInvite?.nickname ?? null, subject: subjectByTCourse(activeTCourse?.id), keys: shareKeys }}
                         coursePicker={{ courses: userCourses.map((c) => ({ id: c.id, title: c.title, imageSrc: c.imageSrc })), activeCourseId: resolvedActiveCourseId }}
                         petProps={simple ? { streak: currentStreakForRisk, hasExtendedToday: hasExtendedStreakToday, setDone: (setBar?.setNumber ?? 1) > 1 || setBar?.step === 'done', away: isAwayFromTrainer, dayKey: new Date().getDate(), poseKey: Math.floor(Date.now() / 1000) } : undefined}
                     />

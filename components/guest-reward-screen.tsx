@@ -35,6 +35,12 @@ type Props = {
 	subject?: TrialSubject;
 };
 
+// Ссылка на пройденный урок; если гость пришёл на платный разбор по подписи ?k=, пересылаем с ней.
+const lessonLink = (t_lessonId: number) => {
+	const key = new URLSearchParams(window.location.search).get('k')
+	return `https://ggege.ru/t-lesson/${t_lessonId}${key ? `?k=${encodeURIComponent(key)}` : ''}`
+}
+
 export const GuestRewardScreen = ({ t_lessonId, nickname: initialNickname, vibes, theme, subject: subjectProp }: Props) => {
 	const subject = subjectProp ?? subjectByLesson(t_lessonId);
 	const [nickname, setNickname] = useState(initialNickname);
@@ -114,7 +120,7 @@ export const GuestRewardScreen = ({ t_lessonId, nickname: initialNickname, vibes
 						type="button"
 						onClick={() => shareInviteLink(
 							buildBattleMessage({ nickname, subject: subject, extraLine: `⚡ Выбил ${rewardEmoji(wonReward)} ${rewardLabel(wonReward)} за урок ${TRIAL_TRACKS[subject].lessonGen}. Слабо круче? 😏` }),
-							`https://ggege.ru/t-lesson/${t_lessonId}`,
+							lessonLink(t_lessonId),
 						)}
 						className="w-full h-12 rounded-2xl bg-[#232F34] text-[#F2F7FB] font-bold border-2 border-b-4 border-[#3A464E] active:border-b-2"
 					>
