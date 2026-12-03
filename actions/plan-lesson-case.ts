@@ -8,7 +8,9 @@
 'use server';
 
 import db from '@/db/drizzle';
-import { t_lessons, t_lessonProgress } from '@/db/schema';
+import { t_hot_questions, t_lessonProgress } from '@/db/schema';
+import { getAccessibleTLesson } from '@/lib/trainerAccess';
+import { CASE_CLAIM_HOURS, MAX_HOT_KEYS_PER_DAY } from '@/lib/trainerLimits';
 import { auth } from '@/lib/auth';
 import { and, eq, sql } from 'drizzle-orm';
 import { getStageFlags } from '@/lib/trainerStageFlags';
@@ -39,11 +41,20 @@ export async function planLessonCase(t_lessonId: number): Promise<PlannedLessonC
 	if (!session?.user?.id) return EMPTY;
 	const userId = session.user.id;
 
-	const lesson = await db.query.t_lessons.findFirst({
-		where: eq(t_lessons.id, t_lessonId),
-		with: { t_unit: { with: { t_course: true, t_lessons: { orderBy: (l, { asc }) => [asc(l.order)] } } } },
-	});
+	const lesson = await getAccessibleTLesson(userId, t_lessonId);
 	if (!lesson) return EMPTY;
+	// Кейс и «Штурм» — только за сохранённое прохождение урока и только один раз за каждое.
+	const claimed = await db.execute(sql`
+		UPDATE t_lesson_progress SET case_planned = true
+		WHERE case_planned = false AND id = (
+			SELECT id FROM t_lesson_progress
+			WHERE user_id = ${userId} AND t_lesson_id = ${t_lessonId} AND training_pts > 0 AND case_planned = false
+				AND date_done > now() - make_interval(hours => ${CASE_CLAIM_HOURS})
+			ORDER BY id DESC LIMIT 1
+		)
+		RETURNING id
+	`);
+	if (!claimed.length) return EMPTY;
 	const siblings = lesson.t_unit.t_lessons;
 	const idx = Math.max(siblings.findIndex((l) => l.id === lesson.id), 0);
 	const flags = getStageFlags(idx, siblings.length, lesson.title);
@@ -117,5 +128,20 @@ async function setFinishHint(userId: string, courseTitle?: string | null): Promi
 export async function grantHotQuestionKey(t_lessonId: number): Promise<GrantedKey | null> {
 	const session = await auth();
 	if (!session?.user?.id) return null;
-	return grantCaseKey(session.user.id, 'rare', 'hot', `hot:${t_lessonId}:${today()}`);
+	const userId = session.user.id;
+	const lesson = await getAccessibleTLesson(userId, t_lessonId);
+	if (!lesson) return null;
+	// Горячий вопрос бывает только в темах, где он заведён, и только вместе с пройденным уроком.
+	const hot = await db.query.t_hot_questions.findFirst({ where: eq(t_hot_questions.t_unitId, lesson.t_unitId), columns: { id: true } });
+	if (!hot) return null;
+	const rows = await db.execute(sql`
+		SELECT
+			EXISTS (SELECT 1 FROM t_lesson_progress WHERE user_id = ${userId} AND t_lesson_id = ${t_lessonId}
+				AND training_pts > 0 AND date_done > now() - make_interval(hours => ${CASE_CLAIM_HOURS})) AS done,
+			(SELECT count(*)::int FROM case_keys WHERE user_id = ${userId} AND source = 'hot'
+				AND created_at >= date_trunc('day', now())) AS keys
+	`);
+	const check = rows[0] as unknown as { done: boolean; keys: number };
+	if (!check.done || check.keys >= MAX_HOT_KEYS_PER_DAY) return null;
+	return grantCaseKey(userId, 'rare', 'hot', `hot:${t_lessonId}:${today()}`);
 }

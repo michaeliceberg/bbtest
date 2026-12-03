@@ -25,6 +25,7 @@ import { useUiTheme } from "@/lib/uiTheme"
 import { LessonRatingScreen } from "@/components/lesson-rating-screen"
 import { isStepByStepLesson, STEP_BY_STEP_CHALLENGE_TYPES } from "@/lib/trainerStageFlags"
 import { upsertTrainerLessonProgress } from "@/actions/user-progress"
+import { TRAINER_LESSON_TRAINING_PTS } from "@/lib/trainerLimits"
 import { reportAchievement, checkAchievements } from "@/lib/achievementsClient"
 import { recordChallengeResult } from "@/actions/record-challenge-result"
 import { Separator } from "../../../components/ui/separator"
@@ -85,17 +86,6 @@ const scorableCount = (arr: QuestionType[]) => arr.filter((q) => q.questionType 
 // непрерывную серию.
 // 7 подряд убран по просьбе пользователя (2026-09-26) — поздравление только на 3.
 const STREAK_MILESTONES = [3] as const
-
-// Плоские очки/XP за завершение ОСНОВНОГО прохода урока тренажёра —
-// независимо от числа вопросов и точности (не наказывает за короткий
-// урок из малого числа вопросов, см. историю решения в CLAUDE.md).
-// Было 200 — при плоском пороге 100 XP (lib/xp.ts) это гарантированно 2
-// уровня за один урок, из-за чего повышение всегда "перепрыгивало"
-// через уровень (например 7→9, 8-й никогда не показывался) — заметно и
-// прямо об этом спросил пользователь. Снижено до 50 — соизмеримо с ~5
-// верными ответами курса (обычно 10 XP за ответ), больше не перепрыгивает
-// уровень при пороге уровня 100+ XP.
-const TRAINER_LESSON_TRAINING_PTS = 50
 
 // Мем-модалка (картинка+звук на верный/неверный ответ,
 // components/modals/trainer-meme-modal.tsx) — по прямой просьбе

@@ -3,7 +3,12 @@
 import { notifyUnveilReady } from '@/lib/hangar';
 import db from '@/db/drizzle';
 import { getCourseById, getUserProgress, getGangMembership } from '@/db/queries';
-import { challengeProgress, challenges, t_lessonProgress, t_lessons, userProgress, gangMembers } from '@/db/schema';
+import { challengeProgress, challenges, t_challenges, t_lessonProgress, userProgress, gangMembers } from '@/db/schema';
+import { getAccessibleTLesson } from '@/lib/trainerAccess';
+import {
+	BOSS_EXAM_QUESTIONS, EXTRA_QUESTIONS_MARGIN, MAX_LESSONS_PER_10_MIN, MAX_LESSONS_PER_DAY,
+	SAME_LESSON_MIN_GAP_SEC, TRAINER_LESSON_TRAINING_PTS,
+} from '@/lib/trainerLimits';
 import { auth } from '@/lib/auth';
 // import { auth, currentUser } from '@clerk/nextjs/server';
 import { and, eq, sql } from 'drizzle-orm';
@@ -309,12 +314,18 @@ export const refillHearts = async () => {
 
 
 
+// Целое число в пределах [0, max]; всё прочее (NaN, дроби, минусы) приводится к допустимому.
+const clampInt = (value: unknown, max: number) => {
+	const n = Math.floor(Number(value));
+	return Number.isFinite(n) ? Math.min(Math.max(n, 0), max) : 0;
+};
+
 export const upsertTrainerLessonProgress = async (
 	t_lessonId: number,
 	doneRightPercent: number,
-	trainingPts: number,
-	doneRight: number,
-	doneWrong: number,
+	clientTrainingPts: number,
+	clientDoneRight: number,
+	clientDoneWrong: number,
 	stage?: number | null,
 ) => {
 
@@ -325,16 +336,45 @@ export const upsertTrainerLessonProgress = async (
 	}
 	const userId = session.user.id;
 
+	// Присланное клиентом проверяем: урок должен существовать и быть открыт ученику,
+	// а числа — не больше того, что урок реально может дать (lib/trainerLimits.ts).
+	const lesson = await getAccessibleTLesson(userId, t_lessonId);
+	if (!lesson) {
+		throw new Error('Урок недоступен!');
+	}
+	const [{ n: challengeCount }] = await db.select({ n: sql<number>`count(*)::int` }).from(t_challenges)
+		.where(eq(t_challenges.t_lessonId, t_lessonId));
+	const maxQuestions = Math.max(challengeCount, BOSS_EXAM_QUESTIONS) + EXTRA_QUESTIONS_MARGIN;
+	const doneRight = clampInt(clientDoneRight, maxQuestions);
+	const doneWrong = clampInt(clientDoneWrong, maxQuestions - doneRight);
+	const requestedPts = clampInt(clientTrainingPts, TRAINER_LESSON_TRAINING_PTS);
 
-	await db.insert(t_lessonProgress).values({
-		userId: userId,
-		t_lessonId: t_lessonId,
-		doneRightPercent: doneRightPercent,
-		trainingPts: trainingPts,
-		doneRight: doneRight,
-		doneWrong: doneWrong,
-		stage: stage ?? null,
+	// Лимит частоты. Блокировка по ученику — чтобы пачка одновременных вызовов не проскочила проверку.
+	const saved = await db.transaction(async (tx) => {
+		await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${'t-lesson:' + userId}))`);
+		const rows = await tx.execute(sql`
+			SELECT count(*)::int AS day,
+				count(*) FILTER (WHERE date_done > now() - interval '10 minutes')::int AS recent,
+				count(*) FILTER (WHERE t_lesson_id = ${t_lessonId} AND training_pts > 0
+					AND date_done > now() - make_interval(secs => ${SAME_LESSON_MIN_GAP_SEC}))::int AS same
+			FROM t_lesson_progress
+			WHERE user_id = ${userId} AND date_done > now() - interval '24 hours'
+		`);
+		const used = rows[0] as unknown as { day: number; recent: number; same: number };
+		if (used.same > 0 || used.recent >= MAX_LESSONS_PER_10_MIN || used.day >= MAX_LESSONS_PER_DAY) return false;
+		await tx.insert(t_lessonProgress).values({
+			userId,
+			t_lessonId,
+			doneRightPercent: clampInt(doneRightPercent, 100),
+			trainingPts: requestedPts,
+			doneRight,
+			doneWrong,
+			stage: Number.isInteger(stage) ? clampInt(stage, 1000) : null,
+		});
+		return true;
 	});
+	// Слишком часто — ничего не записываем и не начисляем.
+	const trainingPts = saved ? requestedPts : 0;
 
 	// trainingPts>0 — только настоящее завершение основного прохода (см.
 	// вызовы в TQUIZ.tsx: сбросы/ранние выходы шлют 0, чтобы не давать
@@ -377,11 +417,7 @@ export const upsertTrainerLessonProgress = async (
 		// отдельный тренажёрный стрик. Привязанного курса может не быть
 		// (t_courses.courseId nullable, см. db/schema.ts) — тогда просто
 		// нечего продлевать, тихо пропускаем.
-		const lesson = await db.query.t_lessons.findFirst({
-			where: eq(t_lessons.id, t_lessonId),
-			with: { t_unit: { with: { t_course: true } } },
-		});
-		const linkedCourseId = lesson?.t_unit?.t_course?.courseId;
+		const linkedCourseId = lesson.t_unit.t_course?.courseId;
 		if (linkedCourseId) {
 			const today = new Date();
 			today.setHours(0, 0, 0, 0);
@@ -422,8 +458,7 @@ export const upsertTrainerLessonProgress = async (
 	// «+N к прогнозу ЕГЭ» — только за ПЕРВОЕ прохождение урока (повтор освоенность не меняет).
 	let egeGain: EgeGain | null = null;
 	if (trainingPts > 0 && bossWins === 1) {
-		const tl = await db.query.t_lessons.findFirst({ where: eq(t_lessons.id, t_lessonId), columns: { t_unitId: true } });
-		if (tl) egeGain = await getEgeGain(userId, 't_unit', tl.t_unitId).catch(() => null);
+		egeGain = await getEgeGain(userId, 't_unit', lesson.t_unitId).catch(() => null);
 		void notifyParentsEgeGain(userId, egeGain).catch(() => null);
 	}
 

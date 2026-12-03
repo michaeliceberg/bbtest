@@ -700,6 +700,8 @@ export const t_lessonProgress = pgTable('t_lesson_progress', {
 	// Какой этап темы тренировали в этой попытке. NULL у старых записей,
 	// сделанных до появления этапов внутри темы.
 	stage: integer('stage'),
+	// За это прохождение кейс и «Штурм» уже разыграны (actions/plan-lesson-case.ts).
+	casePlanned: boolean('case_planned').notNull().default(false),
 });
 
 // ===== CLASSES =====

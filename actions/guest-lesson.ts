@@ -136,6 +136,8 @@ export async function claimGuestLeadReward(): Promise<ClaimGuestRewardResult> {
 			trainingPts: 50,
 			doneRight: 0,
 			doneWrong: 0,
+			// Гостевой урок уже получил свой приз на экране гостя.
+			casePlanned: true,
 		}).catch(() => null);
 	}
 
