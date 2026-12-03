@@ -64,7 +64,8 @@ export const GuestRewardScreen = ({ t_lessonId, nickname: initialNickname, vibes
 	useEffect(() => {
 		if (createdRef.current) return
 		createdRef.current = true
-		createGuestLead(t_lessonId, nickname, vibes ?? []).then(({ leadId }) => setLeadId(leadId));
+		const shareKey = new URLSearchParams(window.location.search).get('k') ?? undefined
+		createGuestLead(t_lessonId, nickname, vibes ?? [], shareKey).then(({ leadId }) => setLeadId(leadId));
 	}, [t_lessonId, nickname, vibes]);
 
 	const onCaseDone = (reward: CaseReward) => {
