@@ -15,8 +15,11 @@ OPT = {
     'wand-1': 'w=120 h=205',
     'wand-2': 'w=130 h=205 erase=140,896;300,896;420,862;720,778;985,778;985,990;140,990',
     'wand-3': 'w=100 h=215',
+    'owl-1.rare': 'w=140 h=165',
+    'owl-2.rare': 'w=140 h=165 erase=265,718;397,718;397,775;265,775 erase=482,742;548,742;548,775;482,775 erase=634,718;750,718;750,775;634,775 erase=265,757;750,757;750,780;265,780',
+    'owl-3.rare': 'w=120 h=170',
 }
 shutil.rmtree('public/avatar-parts/extra', ignore_errors=True)
 for f in sorted(glob.glob('docs/avatars/raw/extra/*')):
-    name = os.path.splitext(os.path.basename(f))[0]
+    name = os.path.splitext(os.path.basename(f))[0]  # метка редкости (.rare) — часть имени
     subprocess.run(['python3', '-W', 'ignore', 'docs/avatars/tools/fit_part.py', 'extra', f, *OPT[name].split()], check=True)
