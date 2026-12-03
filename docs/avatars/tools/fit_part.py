@@ -93,13 +93,14 @@ if 'NECK' in globals():
     # одежда: ставим ворот под шею и вырезаем из вещи силуэт шеи, чтобы она «входила» в воротник; низ и рукава уходят за холст
     cx_, ny_, s_ = NECK
     im = im.resize((int(im.width * s_), int(im.height * s_)), Image.LANCZOS)
-    # холст одежды 640×640 (по 64 px шире аватарки с боков и на 128 px ниже): в lib/avatar-parts.ts гусь в одежде отъезжает назад
-    canvas = Image.new('RGBA', (640, 640), (0, 0, 0, 0))
-    canvas.paste(im, (int(64 + 280 - cx_ * s_), int(478 - ny_ * s_)), im)
+    # холст одежды 768×768 (по 128 px шире аватарки с боков и на 256 px ниже): в lib/avatar-parts.ts гусь в одежде отъезжает назад,
+    # и рисунок на груди (олень на свитере) должен помещаться целиком
+    canvas = Image.new('RGBA', (768, 768), (0, 0, 0, 0))
+    canvas.paste(im, (int(128 + 280 - cx_ * s_), int(478 - ny_ * s_)), im)
     NECK_POLY = [(263, 300), (263, 380), (255, 400), (243, 425), (232, 448), (230, 462), (243, 476), (262, 482), (285, 480), (307, 471), (325, 456), (331, 425), (335, 400), (340, 380), (340, 300)]
-    hole = Image.new('L', (2560, 2560), 0)
-    ImageDraw.Draw(hole).polygon([((x + 64) * 4, y * 4) for x, y in NECK_POLY], fill=255)
-    hole = np.array(hole.resize((640, 640), Image.LANCZOS)).astype(float) / 255.0
+    hole = Image.new('L', (3072, 3072), 0)
+    ImageDraw.Draw(hole).polygon([((x + 128) * 4, y * 4) for x, y in NECK_POLY], fill=255)
+    hole = np.array(hole.resize((768, 768), Image.LANCZOS)).astype(float) / 255.0
     al = np.array(canvas.getchannel('A')).astype(float) * (1 - hole)
     canvas.putalpha(Image.fromarray(al.astype('uint8')))
     name = os.path.splitext(os.path.basename(path))[0] + (f'.{rarity}' if rarity else '')

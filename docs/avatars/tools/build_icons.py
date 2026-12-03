@@ -17,9 +17,9 @@ for slot in ['clothes', 'hat', 'face', 'hair', 'beak', 'extra']:
         else:
             im = Image.open(f).convert('RGBA')
             if slot == 'clothes':
-                im = im.crop((170, 390, 520, 640))   # ворот и грудь, без разведённых рукавов
+                im = im.crop((120, 380, 648, 730))   # вся вещь до низа аватарки, без самых краёв рукавов
         im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
-        im.thumbnail((200, 200), Image.LANCZOS)
+        im.thumbnail((260, 260), Image.LANCZOS)
         im.save(f'public/avatar-icons/{n}.webp', quality=88)
         if n in JANITOR:
             shutil.copy(f'public/avatar-icons/{n}.webp', f'public/janitor/{n}.webp')

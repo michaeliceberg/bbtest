@@ -1,16 +1,21 @@
 // components/wardrobe.tsx
 //
-// Гардероб и магазин вещей гуся: сверху гусь и кошелёк, вкладки по местам, витрина. Свою вещь нажал — надел (ещё раз — снял),
-// чужую — примерил, снизу кнопка покупки. Эпические пока только показываются («из кейсов, скоро»).
+// Гардероб и магазин вещей гуся: кошелёк, большая «сцена» с гусём (и маленький кружок — так он виден в профиле), разделы
+// плитками без прокрутки вбок, витрина. Свою вещь нажал — надел (ещё раз — снял), чужую — примерил, появляется кнопка покупки
+// (на телефоне снизу экрана, на широком экране под гусём). Эпические пока только показываются («из кейсов, скоро»).
 
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { Check, Coins, Gem, Loader2, Lock } from 'lucide-react'
+import { Check, Loader2, Lock } from 'lucide-react'
 import { buyAvatarItem, saveOutfit } from '@/actions/wardrobe'
 import { SLOT_TABS, WARDROBE, outfitUrl, parseOutfitUrl, wardrobeItem, type Outfit, type Slot, type WardrobeItem } from '@/lib/wardrobe'
+import { DEFAULT_BACKDROP, backdropDataUri } from '@/lib/avatar-backdrops'
+import Lottie from '@/components/lottie-player'
+import LottieCoins from '@/public/Lottie/LottieCoins.json'
+import LottieGems from '@/public/Lottie/LottieGems.json'
 import { cn } from '@/lib/utils'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 
@@ -23,18 +28,64 @@ type Props = {
     preview?: boolean
 }
 
+type Money = 'coins' | 'gems'
 const fmt = (n: number) => n.toLocaleString('ru-RU')
+const bgKey = (id: string) => id.slice(3)
+
+// значки разделов: картинка вещи из этого раздела
+const TAB_ICON: Record<Slot, string> = {
+    clothes: '/avatar-icons/sweater-2.webp', hat: '/avatar-icons/wizard-1.webp', face: '/avatar-icons/round.webp',
+    hair: '/avatar-icons/curls-1.webp', beak: '/avatar-icons/pencil-1.webp', extra: '/avatar-icons/owl-1.webp', bg: backdropDataUri('atom'),
+}
+
+const MoneyIcon = ({ kind, className }: { kind: Money; className?: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={kind === 'coins' ? '/wardrobe/coins.webp' : '/wardrobe/gem.webp'} alt={kind === 'coins' ? 'монет' : 'гемов'} className={cn('inline-block object-contain', className)} />
+)
+
+const Purse = ({ kind, value }: { kind: Money; value: number }) => (
+    <div className={cn('flex h-12 items-center gap-1.5 rounded-2xl border-2 border-b-4 pl-1.5 pr-3',
+        kind === 'coins' ? 'border-[#8A6A22] bg-gradient-to-b from-[#3A2F14] to-[#241E10]' : 'border-[#8E2F57] bg-gradient-to-b from-[#3C1830] to-[#26121F]')}>
+        <span className="relative block h-9 w-9 shrink-0">
+            {/* монеты в анимации нарисованы мелко и внизу холста — увеличиваем и поднимаем */}
+            <Lottie animationData={kind === 'coins' ? LottieCoins : LottieGems} loop autoplay className="absolute inset-0 h-full w-full"
+                style={kind === 'coins' ? { transform: 'scale(1.85) translate(-2.5%, -15%)' } : { transform: 'scale(1.08)' }} />
+        </span>
+        <motion.span key={value} initial={{ scale: 1.35 }} animate={{ scale: 1 }} transition={{ type: 'spring', bounce: 0.6 }}
+            className={cn('text-lg font-black tabular-nums', kind === 'coins' ? 'text-[#FFD66B]' : 'text-[#FF82B4]')}>
+            {fmt(value)}
+        </motion.span>
+    </div>
+)
 
 const PriceTag = ({ item }: { item: WardrobeItem }) => {
-    if (item.price === 'case') return <span className="inline-flex items-center gap-1 text-[#C385F7]"><Lock className="h-3.5 w-3.5" />кейс</span>
-    if ('coins' in item.price) return <span className="inline-flex items-center gap-1 text-[#F2C35B]"><Coins className="h-3.5 w-3.5" />{fmt(item.price.coins)}</span>
-    return <span className="inline-flex items-center gap-1 text-[#53ADEF]"><Gem className="h-3.5 w-3.5" />{fmt(item.price.gems)}</span>
+    if (item.price === 'free') return null
+    if (item.price === 'case') return <span className="inline-flex items-center gap-1 text-[#D6A8FF]"><Lock className="h-3.5 w-3.5" />кейс</span>
+    const kind: Money = 'coins' in item.price ? 'coins' : 'gems'
+    return (
+        <span className={cn('inline-flex items-center gap-1 tabular-nums', kind === 'coins' ? 'text-[#FFD66B]' : 'text-[#FF82B4]')}>
+            <MoneyIcon kind={kind} className="h-4 w-4" />{fmt('coins' in item.price ? item.price.coins : item.price.gems)}
+        </span>
+    )
+}
+
+// новая картинка гуся подменяет старую только когда загрузилась — без мигания пустым квадратом
+const useLoadedSrc = (src: string) => {
+    const [shown, setShown] = useState(src)
+    useEffect(() => {
+        let alive = true
+        const img = new Image()
+        img.onload = img.onerror = () => { if (alive) setShown(src) }
+        img.src = src
+        return () => { alive = false }
+    }, [src])
+    return { shown, loading: shown !== src }
 }
 
 export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: gemsInit, preview = false }: Props) => {
     const router = useRouter()
     const start = parseOutfitUrl(avatar)
-    const [bg] = useState(start?.bg ?? 3)
+    const [bg, setBg] = useState(start?.bg ?? DEFAULT_BACKDROP)
     const [outfit, setOutfit] = useState<Outfit>(start?.outfit ?? {})
     // пока гусь «случайный» и ничего не меняли — показываем его как есть
     const [touched, setTouched] = useState(!!start)
@@ -47,32 +98,43 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
     const [pending, startTransition] = useTransition()
 
     const tried = trying ? wardrobeItem(trying) : undefined
-    const shownOutfit: Outfit = tried ? { ...outfit, [tried.slot]: tried.id } : outfit
-    const shown = touched || tried ? outfitUrl(bg, shownOutfit) : avatar
+    const shownBg = tried?.slot === 'bg' ? bgKey(tried.id) : bg
+    const shownOutfit: Outfit = tried && tried.slot !== 'bg' ? { ...outfit, [tried.slot]: tried.id } : outfit
+    const target = touched || tried ? outfitUrl(shownBg, shownOutfit) : avatar
+    const { shown, loading } = useLoadedSrc(target)
 
-    const wear = (next: Outfit) => {
-        const prev = outfit, prevTouched = touched
-        setOutfit(next); setTouched(true); setError(null)
+    const isMine = (x: WardrobeItem) => x.price === 'free' || owned.has(x.id)
+    const isWorn = (x: WardrobeItem) => x.slot === 'bg' ? touched && bg === bgKey(x.id) : outfit[x.slot] === x.id
+    // что получится, если эту вещь надеть (или снять) поверх нынешнего образа
+    const withItem = (x: WardrobeItem, off: boolean) => x.slot === 'bg'
+        ? { bg: bgKey(x.id), outfit }
+        : { bg, outfit: { ...outfit, [x.slot]: off ? undefined : x.id } }
+
+    const wear = (next: { bg: string; outfit: Outfit }) => {
+        const prev = { bg, outfit, touched }
+        setBg(next.bg); setOutfit(next.outfit); setTouched(true); setError(null)
         if (preview) return
         startTransition(async () => {
             try {
-                const res = await saveOutfit(bg, next)
+                const res = await saveOutfit(next.bg, next.outfit)
                 if (!res.success) throw new Error()
                 router.refresh()
-            } catch { setOutfit(prev); setTouched(prevTouched); setError('Не сохранилось, нажми ещё раз') }
+            } catch { setBg(prev.bg); setOutfit(prev.outfit); setTouched(prev.touched); setError('Не сохранилось, нажми ещё раз') }
         })
     }
 
     const tap = (item: WardrobeItem) => {
         if (pending) return
         setError(null)
-        if (!owned.has(item.id)) { setTrying((t) => (t === item.id ? null : item.id)); return }
+        if (!isMine(item)) { setTrying((t) => (t === item.id ? null : item.id)); return }
         setTrying(null)
-        wear({ ...outfit, [item.slot]: outfit[item.slot] === item.id ? undefined : item.id })
+        wear(withItem(item, isWorn(item)))
     }
 
-    const price = tried && tried.price !== 'case' ? tried.price : null
-    const lack = price ? ('coins' in price ? price.coins - points : price.gems - gems) : 0
+    const price = tried && tried.price !== 'case' && tried.price !== 'free' ? tried.price : null
+    const money: Money = price && 'gems' in price ? 'gems' : 'coins'
+    const cost = price ? ('coins' in price ? price.coins : price.gems) : 0
+    const lack = price ? cost - (money === 'coins' ? points : gems) : 0
 
     const buy = () => {
         if (!tried || !price || pending) return
@@ -85,7 +147,7 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
         }
         if (preview) {
             done(points - ('coins' in price ? price.coins : 0), gems - ('gems' in price ? price.gems : 0))
-            wear({ ...outfit, [item.slot]: item.id })
+            wear(withItem(item, false))
             return
         }
         startTransition(async () => {
@@ -94,78 +156,117 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
                 if (!res.success) { setError(res.error ?? 'Не получилось'); return }
                 done(res.points ?? points, res.gems ?? gems)
                 // купил — сразу надел
-                const next = { ...outfit, [item.slot]: item.id }
-                await saveOutfit(bg, next)
-                setOutfit(next); setTouched(true)
+                const next = withItem(item, false)
+                await saveOutfit(next.bg, next.outfit)
+                setBg(next.bg); setOutfit(next.outfit); setTouched(true)
                 router.refresh()
             } catch { setError('Не получилось, попробуй ещё раз') }
         })
     }
 
     // свои вещи — вперёд, эпические — в конец
-    const rank = (x: WardrobeItem) => (owned.has(x.id) ? 0 : x.price === 'case' ? 2 : 1)
-    const items = WARDROBE.filter((x) => x.slot === tab).sort((a, b) => rank(a) - rank(b))
+    const rank = (x: WardrobeItem) => (isMine(x) ? 0 : x.price === 'case' ? 2 : 1)
+    // в фонах сначала узоры, а бесплатные цветные лучи — после них, иначе новое прячется за прокруткой
+    const bgRank = (x: WardrobeItem) => (x.price === 'free' ? 2 : isMine(x) ? 0 : 1)
+    const items = WARDROBE.filter((x) => x.slot === tab).sort(tab === 'bg' ? (a, b) => bgRank(a) - bgRank(b) : (a, b) => rank(a) - rank(b))
+
+    const buyPanel = (tried || error) && (
+        <div className="flex flex-col gap-2">
+            {error && <div className="rounded-xl bg-[#DC605B22] px-3 py-1.5 text-center text-sm font-bold text-[#FF8A84]">{error}</div>}
+            {tried && (tried.price === 'case' ? (
+                <div className="rounded-2xl border-2 border-[#6F4C96] bg-[#2A1D3A] py-3 text-center font-black text-[#D6A8FF]">Выпадает только из кейсов. Скоро</div>
+            ) : (
+                <button type="button" onClick={buy} disabled={pending}
+                    className={cn('flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-b-4 px-4 text-lg font-black active:translate-y-[4px] active:border-b-0',
+                        lack > 0 ? 'border-[#2A353B] bg-[#232F34] text-[#9AA7B0]' : 'border-[#6E9A2E] bg-[#A1D151] text-[#10181C]')}>
+                    {pending ? <Loader2 className="h-6 w-6 animate-spin" /> : (
+                        <>
+                            <span>{lack > 0 ? `Не хватает ${fmt(lack)}` : `Купить за ${fmt(cost)}`}</span>
+                            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#151F23]"><MoneyIcon kind={money} className="h-6 w-6" /></span>
+                        </>
+                    )}
+                </button>
+            ))}
+        </div>
+    )
+
+    const tabs = (
+        <div className="grid w-full grid-cols-7 gap-1 lg:gap-2">
+            {SLOT_TABS.map((t) => (
+                <button key={t.slot} type="button" onClick={() => { setTab(t.slot); setTrying(null); setError(null) }}
+                    className={cn('flex min-w-0 flex-col items-center gap-0.5 rounded-2xl border-2 border-b-4 px-0 py-1.5 active:border-b-2',
+                        tab === t.slot ? 'border-[#F2C35B] bg-gradient-to-b from-[#3A3117] to-[#231F12] text-[#FFD66B]' : 'border-[#34424A] bg-[#1B252B] text-[#9AA7B0]')}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={TAB_ICON[t.slot]} alt="" className={cn('h-8 w-8 lg:h-10 lg:w-10', t.slot === 'bg' ? 'rounded-full object-cover' : 'object-contain')} />
+                    <span className="w-full truncate text-center text-[9px] font-black tracking-tight lg:text-xs">{t.title}</span>
+                </button>
+            ))}
+        </div>
+    )
 
     return (
-        <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-3 pb-32 text-[#F2F7FB]">
-            <div className="sticky top-[50px] z-20 flex flex-col items-center gap-3 bg-[#151F23] pb-2 pt-2 lg:top-0">
-                <div className="flex w-full items-center justify-between">
+        <div className="mx-auto w-full max-w-md px-3 pb-32 text-[#F2F7FB] lg:grid lg:max-w-4xl lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-7 lg:pb-12">
+            <div className="sticky top-[50px] z-20 flex flex-col items-center gap-3 bg-[#151F23] pb-3 pt-2 lg:top-4 lg:bg-transparent lg:pt-0">
+                <div className="flex w-full items-center justify-between gap-2">
                     <h1 className="text-xl font-black">Гардероб</h1>
-                    <div className="flex items-center gap-3 text-sm font-black tabular-nums">
-                        <motion.span key={`p${points}`} initial={{ scale: 1.3 }} animate={{ scale: 1 }} className="inline-flex items-center gap-1 text-[#F2C35B]"><Coins className="h-4 w-4" />{fmt(points)}</motion.span>
-                        <motion.span key={`g${gems}`} initial={{ scale: 1.3 }} animate={{ scale: 1 }} className="inline-flex items-center gap-1 text-[#53ADEF]"><Gem className="h-4 w-4" />{fmt(gems)}</motion.span>
+                    <div className="flex items-center gap-2">
+                        <Purse kind="coins" value={points} />
+                        <Purse kind="gems" value={gems} />
                     </div>
                 </div>
-                <motion.div key={shown} initial={{ scale: 0.94 }} animate={{ scale: 1 }} transition={{ type: 'spring', bounce: 0.5 }}
-                    className="h-36 w-36 overflow-hidden rounded-full border-4 border-[#3A464E] bg-[#1B252B]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={shown} alt="" className="h-full w-full" />
-                </motion.div>
-                <div className="flex w-full gap-2 overflow-x-auto pb-1">
-                    {SLOT_TABS.map((t) => (
-                        <button key={t.slot} type="button" onClick={() => { setTab(t.slot); setTrying(null); setError(null) }}
-                            className={cn('shrink-0 rounded-full border-2 px-3 py-1.5 text-sm font-black', tab === t.slot ? 'border-[#53ADEF] bg-[#53ADEF22] text-[#53ADEF]' : 'border-[#3A464E] text-[#9AA7B0]')}>
-                            {t.title}
-                        </button>
-                    ))}
-                </div>
-            </div>
 
-            <div key={tab} className="grid grid-cols-3 gap-2.5">
-                {items.map((x) => {
-                    const mine = owned.has(x.id), worn = outfit[x.slot] === x.id, locked = !mine && x.price === 'case'
-                    return (
-                        <button key={x.id} type="button" onClick={() => tap(x)}
-                            className={cn('flex flex-col items-center gap-1 rounded-2xl border-2 border-b-4 px-1 py-2 active:border-b-2',
-                                worn ? 'border-[#A1D151] bg-[#A1D15122]' : trying === x.id ? 'border-[#F2C35B] bg-[#F2C35B1A]' : 'border-[#3A464E] bg-[#1B252B]')}>
+                <div className="relative w-[min(64vw,248px)] lg:w-full">
+                    <div className="rounded-[32px] bg-gradient-to-br from-[#FFE08A] via-[#C385F7] to-[#53ADEF] p-[3px] shadow-[0_8px_0_rgba(0,0,0,0.35)]">
+                        <div className="relative aspect-square overflow-hidden rounded-[29px] bg-[#1B252B]">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={`/avatar-icons/${x.id}.webp`} alt="" loading="lazy" className={cn('h-16 w-full object-contain', locked && 'opacity-60 [filter:brightness(0.35)]')} />
-                            <span className="line-clamp-2 min-h-[30px] text-center text-[11px] font-bold leading-tight">{x.name}</span>
-                            <span className="text-xs font-black">
-                                {worn ? <span className="inline-flex items-center gap-1 text-[#A1D151]"><Check className="h-3.5 w-3.5" />надето</span>
-                                    : mine ? <span className="text-[#9AA7B0]">твоё</span> : <PriceTag item={x} />}
-                            </span>
-                        </button>
-                    )
-                })}
+                            <img src={shown} alt="Твой гусь" className="h-full w-full" />
+                            {loading && <span className="absolute right-3 top-3 rounded-full bg-black/45 p-1.5"><Loader2 className="h-4 w-4 animate-spin text-white" /></span>}
+                            {tried && <span className="absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#10181CD9] px-3 py-1 text-xs font-black text-[#FFD66B]">Примерка</span>}
+                        </div>
+                    </div>
+                    <div className="absolute -bottom-2 -left-9 h-[68px] w-[68px] overflow-hidden rounded-full border-4 border-[#151F23] bg-[#1B252B] shadow-lg ring-2 ring-[#53ADEF] lg:-left-4 lg:h-20 lg:w-20" title="Так гусь виден в профиле">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={shown} alt="" className="h-full w-full" />
+                    </div>
+                </div>
+
+                <div className="w-full lg:hidden">{tabs}</div>
+                <div className="hidden w-full pt-2 lg:block">{buyPanel}</div>
             </div>
 
-            {(tried || error) && (
-                <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#3A464E] bg-[#151F23] px-3 py-3 lg:left-[280px]">
-                    <div className="mx-auto flex max-w-md flex-col gap-2">
-                        {error && <div className="rounded-xl bg-[#DC605B22] px-3 py-1.5 text-center text-sm font-bold text-[#DC605B]">{error}</div>}
-                        {tried && (tried.price === 'case' ? (
-                            <div className="py-2 text-center font-black text-[#C385F7]">Выпадает только из кейсов. Скоро</div>
-                        ) : (
-                            <button type="button" onClick={buy} disabled={pending}
-                                className={cn('flex items-center justify-center gap-2 rounded-2xl border-b-4 px-4 py-3.5 font-black active:translate-y-[4px] active:border-b-0',
-                                    lack > 0 ? 'border-[#2A353B] bg-[#232F34] text-[#9AA7B0]' : 'border-[#6E9A2E] bg-[#A1D151] text-[#10181C]')}>
-                                {pending ? <Loader2 className="h-5 w-5 animate-spin" />
-                                    : lack > 0 ? <>Не хватает {fmt(lack)} {price && 'coins' in price ? <Coins className="h-4 w-4" /> : <Gem className="h-4 w-4" />}</>
-                                        : <>Купить за {price && fmt('coins' in price ? price.coins : price.gems)} {price && 'coins' in price ? <Coins className="h-4 w-4" /> : <Gem className="h-4 w-4" />}</>}
+            <div className="flex min-w-0 flex-col gap-3">
+                <div className="hidden lg:block">{tabs}</div>
+                <div key={tab} className="grid grid-cols-3 gap-2.5">
+                    {items.map((x) => {
+                        const mine = isMine(x), worn = isWorn(x), locked = !mine && x.price === 'case'
+                        const rare = typeof x.price === 'object' && 'gems' in x.price
+                        return (
+                            <button key={x.id} type="button" onClick={() => tap(x)}
+                                className={cn('relative flex min-w-0 flex-col items-center gap-1.5 rounded-[22px] border-2 border-b-4 p-1.5 pb-2 active:border-b-2',
+                                    worn ? 'border-[#A1D151] bg-[#22301A]' : trying === x.id ? 'border-[#F2C35B] bg-[#2E2714]'
+                                        : x.price === 'case' ? 'border-[#6F4C96] bg-[#221A30]' : rare ? 'border-[#8E3D66] bg-[#2A1824]' : 'border-[#34424A] bg-[#1B252B]')}>
+                                <span className={cn('flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl',
+                                    x.slot !== 'bg' && 'p-1.5 ' + (x.price === 'case' ? 'bg-[radial-gradient(circle_at_50%_40%,#8D6BB8,#3A2A55)]'
+                                        : rare ? 'bg-[radial-gradient(circle_at_50%_40%,#C98AAE,#553049)]' : 'bg-[radial-gradient(circle_at_50%_40%,#8FA7B5,#34454F)]'))}>
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={x.slot === 'bg' ? backdropDataUri(bgKey(x.id)) : `/avatar-icons/${x.id}.webp`} alt="" loading="lazy"
+                                        className={cn('h-full w-full', x.slot === 'bg' ? 'object-cover' : 'object-contain', locked && 'opacity-60 [filter:brightness(0.3)]')} />
+                                </span>
+                                <span className="line-clamp-2 flex min-h-[28px] items-center text-center text-[11px] font-bold leading-tight">{x.name}</span>
+                                <span className="flex h-6 items-center rounded-full bg-black/30 px-2.5 text-xs font-black">
+                                    {worn ? <span className="inline-flex items-center gap-1 text-[#A1D151]"><Check className="h-3.5 w-3.5" />надето</span>
+                                        : mine ? <span className="text-[#C6D1D8]">{x.price === 'free' ? 'бесплатно' : 'твоё'}</span> : <PriceTag item={x} />}
+                                </span>
+                                {locked && <Lock className="absolute right-3 top-3 h-4 w-4 text-[#D6A8FF]" />}
                             </button>
-                        ))}
-                    </div>
+                        )
+                    })}
+                </div>
+            </div>
+
+            {buyPanel && (
+                <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#34424A] bg-[#151F23] px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 lg:hidden">
+                    <div className="mx-auto max-w-md">{buyPanel}</div>
                 </div>
             )}
         </div>

@@ -6,23 +6,27 @@
 // Эпические (корона, нимб) не продаются — только из кейсов (этап 3).
 
 import { avatarUrl } from '@/lib/avatar'
+import { BACKDROPS, DEFAULT_BACKDROP, backdropByKey } from '@/lib/avatar-backdrops'
 
-export type Slot = 'clothes' | 'hat' | 'face' | 'hair' | 'beak' | 'extra'
+export type Slot = 'clothes' | 'hat' | 'face' | 'hair' | 'beak' | 'extra' | 'bg'
+// фон есть всегда и хранится отдельно, остальные места могут быть пустыми
+export type WornSlot = Exclude<Slot, 'bg'>
 export const SLOT_TABS: { slot: Slot; title: string; code: string }[] = [
     { slot: 'clothes', title: 'Одежда', code: 'c' },
     { slot: 'hat', title: 'Шапки', code: 'h' },
     { slot: 'face', title: 'Очки', code: 'f' },
-    { slot: 'hair', title: 'Причёски', code: 'r' },
+    { slot: 'hair', title: 'Волосы', code: 'r' },
     { slot: 'beak', title: 'В клюв', code: 'b' },
     { slot: 'extra', title: 'Рядом', code: 'e' },
+    { slot: 'bg', title: 'Фон', code: 'g' },
 ]
 
-export type Price = { coins: number } | { gems: number } | 'case'
+export type Price = { coins: number } | { gems: number } | 'case' | 'free'
 export type WardrobeItem = { id: string; slot: Slot; name: string; price: Price }
 
 // [группа, название, сколько вариантов (0 — один файл без номера), цена]
 type Group = [string, string, number, Price]
-const GROUPS: Record<Slot, Group[]> = {
+const GROUPS: Record<WornSlot, Group[]> = {
     clothes: [
         ['apron', 'Фартук', 3, { coins: 150 }],
         ['sailor', 'Тельняшка', 2, { coins: 450 }],
@@ -79,31 +83,35 @@ const GROUPS: Record<Slot, Group[]> = {
     ],
 }
 
-export const WARDROBE: WardrobeItem[] = SLOT_TABS.flatMap(({ slot }) =>
-    GROUPS[slot].flatMap(([group, name, n, price]) =>
-        n === 0 ? [{ id: group, slot, name, price }]
-            : Array.from({ length: n }, (_, i) => ({ id: `${group}-${i + 1}`, slot, name: n > 1 ? `${name} ${i + 1}` : name, price })),
+export const bgItemId = (key: string) => `bg-${key}`
+
+export const WARDROBE: WardrobeItem[] = [
+    ...SLOT_TABS.flatMap(({ slot }) => slot === 'bg' ? [] :
+        GROUPS[slot].flatMap(([group, name, n, price]) =>
+            n === 0 ? [{ id: group, slot: slot as Slot, name, price }]
+                : Array.from({ length: n }, (_, i) => ({ id: `${group}-${i + 1}`, slot: slot as Slot, name: n > 1 ? `${name} ${i + 1}` : name, price })),
+        ),
     ),
-)
+    ...BACKDROPS.map((b): WardrobeItem => ({ id: bgItemId(b.key), slot: 'bg', name: b.name, price: b.price })),
+]
 export const wardrobeItem = (id: string): WardrobeItem | undefined => WARDROBE.find((x) => x.id === id)
 
-export type Outfit = Partial<Record<Slot, string>>
-export const BG_COUNT = 8
+export type Outfit = Partial<Record<WornSlot, string>>
 
-// Адрес аватарки: /api/avatar/w_g-3_c-apron-1_e-broom-3 (рисует lib/avatar-parts.ts)
-export const outfitUrl = (bg: number, outfit: Outfit): string =>
-    avatarUrl(['w', `g-${bg}`, ...SLOT_TABS.flatMap((t) => (outfit[t.slot] ? [`${t.code}-${outfit[t.slot]}`] : []))].join('_'))
+// Адрес аватарки: /api/avatar/w_g-atom_c-apron-1_e-broom-3 (рисует lib/avatar-parts.ts)
+export const outfitUrl = (bg: string, outfit: Outfit): string =>
+    avatarUrl(['w', `g-${bg}`, ...SLOT_TABS.flatMap((t) => (t.slot !== 'bg' && outfit[t.slot] ? [`${t.code}-${outfit[t.slot]}`] : []))].join('_'))
 
-export const parseOutfitUrl = (url: string): { bg: number; outfit: Outfit } | null => {
+export const parseOutfitUrl = (url: string): { bg: string; outfit: Outfit } | null => {
     const seed = url.split('/').pop() ?? ''
     if (!seed.startsWith('w_')) return null
     const outfit: Outfit = {}
-    let bg = 3
+    let bg = DEFAULT_BACKDROP
     for (const token of seed.slice(2).split('_')) {
         const code = token[0], id = token.slice(2)
-        if (code === 'g') bg = Math.abs(Math.trunc(Number(id)) || 0) % BG_COUNT
+        if (code === 'g') { if (backdropByKey(id)) bg = id; continue }
         const item = wardrobeItem(id)
-        if (item && SLOT_TABS.some((t) => t.code === code && t.slot === item.slot)) outfit[item.slot] = id
+        if (item && item.slot !== 'bg' && SLOT_TABS.some((t) => t.code === code && t.slot === item.slot)) outfit[item.slot] = id
     }
     return { bg, outfit }
 }

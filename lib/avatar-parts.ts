@@ -10,6 +10,7 @@
 
 import fs from 'fs'
 import path from 'path'
+import { BACKDROPS, DEFAULT_BACKDROP, backdropByKey } from '@/lib/avatar-backdrops'
 
 type Slot = { id: string; chance: number }
 // Порядок = порядок отрисовки (нижний слой первым). У hair и hat — без «спорных» наложений: шапка закрывает причёску.
@@ -66,21 +67,6 @@ const pickWeighted = (parts: Part[], r: number): Part => {
 	return parts[parts.length - 1]
 }
 
-// Фоны: [основной, лучи]; лучи расходятся из-за головы
-const BACKGROUNDS: [string, string][] = [
-	['#78C4FA', '#96D6FF'], ['#FFAA28', '#FFC450'], ['#E0323A', '#E84A50'], ['#4A9A32', '#5BB43C'],
-	['#8E5BD6', '#A478E6'], ['#1FA9A0', '#3CC2B8'], ['#1B262C', '#24323A'], ['#E0558F', '#EA73A6'],
-]
-const rays = (c1: string, c2: string) => {
-	const n = 14, cx = 256, cy = 200
-	let d = `<rect width="512" height="512" fill="${c1}"/>`
-	for (let i = 0; i < n; i++) {
-		const a0 = (2 * Math.PI * i) / n, a1 = a0 + Math.PI / n
-		d += `<polygon points="${cx},${cy} ${(cx + 900 * Math.cos(a0)).toFixed(1)},${(cy + 900 * Math.sin(a0)).toFixed(1)} ${(cx + 900 * Math.cos(a1)).toFixed(1)},${(cy + 900 * Math.sin(a1)).toFixed(1)}" fill="${c2}"/>`
-	}
-	return d
-}
-
 const uri = new Map<string, string>()
 const dataUri = (slot: string, file: string) => {
 	const k = `${slot}/${file}`
@@ -102,12 +88,12 @@ export const layeredAvatarReady = (): boolean => {
 type Chosen = { slot: string; file: string; group: string }
 // Ключ с выбранным образом (lib/janitor.ts): w_g-3_c-apron-1_e-broom-3_b-wheat-2 — детали не случайные, а ровно названные.
 const LOADOUT_SLOT: Record<string, string> = { c: 'clothes', r: 'hair', f: 'face', b: 'beak', h: 'hat', e: 'extra' }
-const parseLoadout = (seed: string, l: Record<string, Part[]>): { bg: number; chosen: Chosen[] } => {
-	let bg = 3
+const parseLoadout = (seed: string, l: Record<string, Part[]>): { bg: string; chosen: Chosen[] } => {
+	let bg = DEFAULT_BACKDROP
 	const want = new Map<string, string>()
 	for (const token of seed.slice(2).split('_')) {
 		const code = token[0], id = token.slice(2)
-		if (code === 'g') bg = Math.abs(Math.trunc(Number(id)) || 0) % BACKGROUNDS.length
+		if (code === 'g') { if (backdropByKey(id)) bg = id }
 		else if (LOADOUT_SLOT[code]) want.set(LOADOUT_SLOT[code], id)
 	}
 	const chosen: Chosen[] = []
@@ -126,8 +112,10 @@ export const renderLayeredAvatar = (seed: string): string | null => {
 	if (!layeredAvatarReady()) return null
 	const l = list(), r = rng(seed)
 	const loadout = seed.startsWith('w_') ? parseLoadout(seed, l) : null
-	const [c1, c2] = BACKGROUNDS[loadout ? loadout.bg : Math.floor(r() * BACKGROUNDS.length)]
-	let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${rays(c1, c2)}`
+	// случайному гусю достаются только бесплатные фоны (цветные лучи); бросок кости один и тот же, ключи не «переезжают»
+	const free = BACKDROPS.filter((b) => b.price === 'free')
+	const backdrop = (loadout ? backdropByKey(loadout.bg) : free[Math.floor(r() * free.length)]) ?? free[0]
+	let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${backdrop.svg()}`
 	// Сначала выбираем детали всех слотов (порядок бросков фиксирован), потом рисуем: с шапкой хохолок тела не торчит (body-bald)
 	const chosen: Chosen[] = loadout ? loadout.chosen : []
 	for (const s of loadout ? [] : SLOTS) {
@@ -138,18 +126,18 @@ export const renderLayeredAvatar = (seed: string): string | null => {
 		chosen.push({ slot: s.id, file: p.files[Math.floor(variant * p.files.length)], group: p.group })
 	}
 	const hat = chosen.find((c) => c.slot === 'hat')
-	// В одежде гусь «отъезжает» назад (×0.8), иначе от неё видна только узкая полоска. Слой одежды 640×640 (см. fit_part.py neck=).
+	// В одежде гусь «отъезжает» назад (×0.72), иначе от неё видна только узкая полоска. Слой одежды 768×768 (см. fit_part.py neck=).
 	// От тела под одеждой остаются голова и шея: родные косынка и куртка спрятаны.
 	const dressed = chosen.some((c) => c.slot === 'clothes')
 	let aside = ''
-	if (dressed) svg += `<clipPath id="neck"><path d="M0 0H512V395H335L331 425L325 456L307 471L285 480L262 482L243 476L230 462L232 448L243 425L255 400L257 395H0Z"/></clipPath><g transform="translate(51.2 8) scale(0.8)">`
+	if (dressed) svg += `<clipPath id="neck"><path d="M0 0H512V395H335L331 425L325 456L307 471L285 480L262 482L243 476L230 462L232 448L243 425L255 400L257 395H0Z"/></clipPath><g transform="translate(71.7 0) scale(0.72)">`
 	for (const c of chosen) {
 		let folder = c.slot, file = c.file
 		// под шапкой (кроме нимба) и под причёской родной хохолок тела не торчит
 		if (c.slot === 'body' && ((hat && hat.group !== 'halo') || chosen.some((x) => x.slot === 'hair')) && fs.existsSync(path.join(DIR, 'body-bald', file))) folder = 'body-bald'
 		const href = dataUri(folder, file)
-		if (c.slot === 'clothes') svg += `<image href="${href}" x="-64" width="640" height="640"/>`
-		else if (c.slot === 'extra') aside += `<image href="${href}" width="512" height="512"/>` // стоит рядом: не отъезжает вместе с гусём
+		if (c.slot === 'clothes') svg += `<image href="${href}" x="-128" width="768" height="768"/>`
+		else if (c.slot === 'extra') aside += `<image href="${href}" width="512" height="512" transform="translate(392 450) scale(1.2) translate(-408 -470)"/>` // стоит рядом: не отъезжает вместе с гусём; крупнее и ближе к центру, чтобы круг не обрезал
 		else svg += `<image href="${href}" width="512" height="512"${c.slot === 'body' && dressed ? ' clip-path="url(#neck)"' : ''}/>`
 	}
 	svg += (dressed ? '</g>' : '') + aside

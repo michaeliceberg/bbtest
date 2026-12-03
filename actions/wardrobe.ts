@@ -9,7 +9,8 @@ import { userAvatarItems, userProgress } from '@/db/schema'
 import { auth } from '@/lib/auth'
 import { unlockAchievements } from '@/lib/achievements'
 import { getOwnedItems } from '@/lib/wardrobeServer'
-import { BG_COUNT, outfitUrl, wardrobeItem, type Outfit, type Slot } from '@/lib/wardrobe'
+import { bgItemId, outfitUrl, wardrobeItem, type Outfit, type WornSlot } from '@/lib/wardrobe'
+import { backdropByKey } from '@/lib/avatar-backdrops'
 
 const requireUser = async () => {
     const session = await auth()
@@ -22,7 +23,7 @@ export type BuyResult = { success: boolean; error?: string; points?: number; gem
 export const buyAvatarItem = async (id: string): Promise<BuyResult> => {
     const userId = await requireUser()
     const item = wardrobeItem(id)
-    if (!item || item.price === 'case') return { success: false, error: 'Эту вещь не купить' }
+    if (!item || item.price === 'case' || item.price === 'free') return { success: false, error: 'Эту вещь не купить' }
     const coins = 'coins' in item.price ? item.price.coins : 0
     const gems = 'gems' in item.price ? item.price.gems : 0
     const NO_MONEY = 'NO_MONEY'
@@ -47,17 +48,19 @@ export const buyAvatarItem = async (id: string): Promise<BuyResult> => {
 }
 
 // Надеть можно только своё; пустой слот — вещь снята.
-export const saveOutfit = async (bg: number, outfit: Outfit): Promise<{ success: boolean }> => {
+export const saveOutfit = async (bg: string, outfit: Outfit): Promise<{ success: boolean }> => {
     const userId = await requireUser()
-    if (!Number.isInteger(bg) || bg < 0 || bg >= BG_COUNT) return { success: false }
+    const backdrop = backdropByKey(String(bg))
+    if (!backdrop) return { success: false }
     const owned = new Set(await getOwnedItems(userId))
+    if (backdrop.price !== 'free' && !owned.has(bgItemId(backdrop.key))) return { success: false }
     const clean: Outfit = {}
-    for (const [slot, id] of Object.entries(outfit) as [Slot, string][]) {
+    for (const [slot, id] of Object.entries(outfit) as [WornSlot, string][]) {
         if (!id) continue
         if (!owned.has(id) || wardrobeItem(id)?.slot !== slot) return { success: false }
         clean[slot] = id
     }
-    await db.update(userProgress).set({ userImageSrc: outfitUrl(bg, clean) }).where(eq(userProgress.userId, userId))
+    await db.update(userProgress).set({ userImageSrc: outfitUrl(backdrop.key, clean) }).where(eq(userProgress.userId, userId))
     revalidatePath('/', 'layout')
     await unlockAchievements(userId, ['avatar_change'], { seen: false }).catch(() => {})
     return { success: true }

@@ -9,6 +9,7 @@ import { Crown } from 'lucide-react'
 import { LogoutButton } from '@/components/logout-button'
 import { AccountLinking } from '@/components/account-linking'
 import { AvatarDress } from '@/components/avatar-dress'
+import { WardrobeLink } from '@/components/wardrobe-link'
 import { NameEditor } from '@/components/name-editor'
 import { ParentBindCode } from '@/components/parent-bind-code'
 import { StreakFreezeCard } from '@/components/streak-freeze-card'
@@ -90,6 +91,8 @@ const AccountPage = async () => {
                     </div>
                 </div>
             </div>
+
+            <WardrobeLink />
 
             {/* Переключатель «Игровой / Тёплый» временно убран (2026-10-10): у всех игровой стиль,
                 см. parseUiTheme в lib/uiTheme.ts. Вернуть — <ThemeSwitch hideLabel /> здесь. */}
