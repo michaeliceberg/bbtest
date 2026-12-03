@@ -99,14 +99,38 @@ export const layeredAvatarReady = (): boolean => {
 	return (l.body?.length ?? 0) > 0 && SLOTS.filter((s) => s.id !== 'body').reduce((n, s) => n + (l[s.id]?.length ?? 0), 0) >= 2
 }
 
+type Chosen = { slot: string; file: string; group: string }
+// Ключ с выбранным образом (lib/janitor.ts): w_g-3_c-apron-1_e-broom-3_b-wheat-2 — детали не случайные, а ровно названные.
+const LOADOUT_SLOT: Record<string, string> = { c: 'clothes', r: 'hair', f: 'face', b: 'beak', h: 'hat', e: 'extra' }
+const parseLoadout = (seed: string, l: Record<string, Part[]>): { bg: number; chosen: Chosen[] } => {
+	let bg = 3
+	const want = new Map<string, string>()
+	for (const token of seed.slice(2).split('_')) {
+		const code = token[0], id = token.slice(2)
+		if (code === 'g') bg = Math.abs(Math.trunc(Number(id)) || 0) % BACKGROUNDS.length
+		else if (LOADOUT_SLOT[code]) want.set(LOADOUT_SLOT[code], id)
+	}
+	const chosen: Chosen[] = []
+	for (const s of SLOTS) {
+		const id = s.id === 'body' ? 'student' : want.get(s.id)
+		if (!id) continue
+		for (const p of l[s.id] ?? []) {
+			const file = p.files.find((f) => f.split('.')[0] === id)
+			if (file) { chosen.push({ slot: s.id, file, group: p.group }); break }
+		}
+	}
+	return { bg, chosen }
+}
+
 export const renderLayeredAvatar = (seed: string): string | null => {
 	if (!layeredAvatarReady()) return null
 	const l = list(), r = rng(seed)
-	const [c1, c2] = BACKGROUNDS[Math.floor(r() * BACKGROUNDS.length)]
+	const loadout = seed.startsWith('w_') ? parseLoadout(seed, l) : null
+	const [c1, c2] = BACKGROUNDS[loadout ? loadout.bg : Math.floor(r() * BACKGROUNDS.length)]
 	let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${rays(c1, c2)}`
 	// Сначала выбираем детали всех слотов (порядок бросков фиксирован), потом рисуем: с шапкой хохолок тела не торчит (body-bald)
-	const chosen: { slot: string; file: string; group: string }[] = []
-	for (const s of SLOTS) {
+	const chosen: Chosen[] = loadout ? loadout.chosen : []
+	for (const s of loadout ? [] : SLOTS) {
 		const parts = l[s.id] ?? []
 		const roll = r(), pick = r(), variant = r() // броски делаем всегда, чтобы набор деталей не «плыл» при добавлении новых файлов в другие слоты
 		if (!parts.length || roll >= s.chance) continue

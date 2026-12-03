@@ -13,6 +13,7 @@ import { LearnUnlockCelebration } from '@/components/learn-unlock-celebration'
 import { PwaInstallBanner } from '@/components/pwa-install-banner'
 import { AchievementClaimInit } from '@/components/achievement-claim-init'
 import { countUnclaimedAchievements } from '@/lib/achievements'
+import { JanitorHire } from '@/components/janitor-hire'
 
 import 'katex/dist/katex.min.css'
 
@@ -150,6 +151,8 @@ const MainLayout = async ({ children }: Props) => {
                 <div className='max-w-[1056px] mx-auto pt-6 h-full'><PwaInstallBanner />{children}</div>
             </main>
             <AchievementClaimInit count={achievementsToClaim} />
+            {/* первый вход: гусь устраивается дворником и выбирает стартовый образ */}
+            {userProgressRow && !userProgressRow.janitorHiredAt && <JanitorHire currentAvatar={userProgressRow.userImageSrc} />}
             {learnDone && <LearnUnlockCelebration subject={learnSubject} />}
         </>
     )

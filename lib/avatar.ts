@@ -5,13 +5,10 @@
 // user_image_src) лежит обычный путь `/api/avatar/<ключ>` — поэтому все
 // места, где показывается `<img src={userImageSrc}>`, работают без правок, а
 // сам SVG рисует route app/api/avatar/[seed]/route.ts (с коротким кэшем).
-// Перегенерация = новый случайный ключ.
-
-// Стоимость перегенерации в /account (в монетах = userProgress.points).
-export const AVATAR_REROLL_COST = 5000
+// Случайный ключ — стартовый гусь; выбранный образ записывается в ключ целиком (lib/janitor.ts).
 
 const SEED_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
-const SEED_RE = /^[A-Za-z0-9_-]{1,64}$/
+const SEED_RE = /^[A-Za-z0-9_-]{1,120}$/ // длинные ключи — это образ из деталей (lib/janitor.ts)
 
 export const isValidAvatarSeed = (seed: string): boolean => SEED_RE.test(seed)
 

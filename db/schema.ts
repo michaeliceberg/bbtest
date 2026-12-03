@@ -92,6 +92,8 @@ export const userProgress = pgTable('user_progress', {
 	// Зелья толстости, выпитые котиком (actions/cat.ts buyFatPotion): размер котика и место в рейтинге (lib/catFood.ts)
 	catFat: integer('cat_fat').notNull().default(0),
 	userImageSrc: text('user_image_src').notNull().default('/mascot.svg'),
+	// «Приём на должность дворника» пройден (components/janitor-hire.tsx); null — покажем при входе
+	janitorHiredAt: timestamp('janitor_hired_at'),
 	activeCourseId: integer('active_course_id').references(() => courses.id, { onDelete: 'cascade' }),
 	hearts: integer('hearts').notNull().default(500),
 	points: integer('points').notNull().default(0),

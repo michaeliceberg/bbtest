@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { Crown } from 'lucide-react'
 import { LogoutButton } from '@/components/logout-button'
 import { AccountLinking } from '@/components/account-linking'
-import { AvatarReroll } from '@/components/avatar-reroll'
+import { AvatarDress } from '@/components/avatar-dress'
 import { NameEditor } from '@/components/name-editor'
 import { ParentBindCode } from '@/components/parent-bind-code'
 import { StreakFreezeCard } from '@/components/streak-freeze-card'
@@ -43,7 +43,7 @@ const AccountPage = async () => {
             <div className="relative overflow-hidden rounded-3xl border-2 border-[#3A464E] bg-[#151F23] shadow-xl">
                 <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#C385F7]/25 via-[#53ADEF]/10 to-transparent pointer-events-none" />
                 <div className="relative px-5 pt-8 pb-5 flex flex-col items-center gap-5">
-                    <AvatarReroll currentAvatar={userProgress.userImageSrc} points={userProgress.points}>
+                    <AvatarDress currentAvatar={userProgress.userImageSrc}>
                         <div className="flex flex-col items-center gap-2.5 text-center">
                             <NameEditor currentName={userProgress.userName} />
                             {invite?.nickname && (
@@ -67,7 +67,7 @@ const AccountPage = async () => {
                                 <div className="h-full rounded-full bg-gradient-to-r from-[#53ADEF] to-[#5CC99F]" style={{ width: `${levelInfo.progressPercent}%` }} />
                             </div>
                         </div>
-                    </AvatarReroll>
+                    </AvatarDress>
 
                     <div className="w-full border-t border-[#3A464E] pt-4 flex items-center gap-3">
                         {gangMembership ? (
