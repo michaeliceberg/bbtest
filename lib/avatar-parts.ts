@@ -145,7 +145,8 @@ export const renderLayeredAvatar = (seed: string): string | null => {
 	if (dressed) svg += `<clipPath id="neck"><path d="M0 0H512V395H335L331 425L325 456L307 471L285 480L262 482L243 476L230 462L232 448L243 425L255 400L257 395H0Z"/></clipPath><g transform="translate(51.2 8) scale(0.8)">`
 	for (const c of chosen) {
 		let folder = c.slot, file = c.file
-		if (c.slot === 'body' && hat && hat.group !== 'halo' && fs.existsSync(path.join(DIR, 'body-bald', file))) folder = 'body-bald'
+		// под шапкой (кроме нимба) и под причёской родной хохолок тела не торчит
+		if (c.slot === 'body' && ((hat && hat.group !== 'halo') || chosen.some((x) => x.slot === 'hair')) && fs.existsSync(path.join(DIR, 'body-bald', file))) folder = 'body-bald'
 		const href = dataUri(folder, file)
 		if (c.slot === 'clothes') svg += `<image href="${href}" x="-64" width="640" height="640"/>`
 		else if (c.slot === 'extra') aside += `<image href="${href}" width="512" height="512"/>` // стоит рядом: не отъезжает вместе с гусём

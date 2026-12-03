@@ -15,7 +15,7 @@
 
 Пакетная сборка (исходники в `raw/<папка>/`, настройки посадки внутри скриптов): `tools/build_hats.py`, `tools/build_clothes.py`
 (одежда + `raw/apron`, `raw/scarf`; холст 640×640, гусь в одежде отъезжает назад), `tools/build_beak.py` (предмет вставляется в клюв
-по двум точкам), `tools/build_extra.py` (предметы рядом).
+по двум точкам), `tools/build_extra.py` (предметы рядом), `tools/build_hair.py` (причёски).
 
 Редкость — метка перед расширением: без метки обычная (1), `.rare` (шанс 0,25), `.epic` (0,08).
 Тело головы — `docs/avatars/tools/make_body.py` (из `docs/miguel/miguel-base-leonardo.jpg`).

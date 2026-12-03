@@ -108,6 +108,23 @@ if 'NECK' in globals():
     print('saved', slot, name)
     sys.exit(0)
 for a_ in sys.argv[3:]:
+    if a_.startswith('put='):
+        # причёска: точка исходника sx,sy → точка холста tx,ty, масштаб s; с флагом face из парика вырезаются глаза и клюв
+        sx_, sy_, tx_, ty_, s_ = [float(v) for v in a_[4:].split(',')]
+        im = im.resize((int(im.width * s_), int(im.height * s_)), Image.LANCZOS)
+        canvas = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
+        canvas.paste(im, (int(tx_ - sx_ * s_), int(ty_ - sy_ * s_)), im)
+        if 'face' in sys.argv[3:]:
+            FACE = [(90, 222), (150, 238), (180, 240), (188, 182), (206, 164), (318, 164), (336, 200), (338, 262), (330, 300), (300, 336), (90, 336)]
+            hole = Image.new('L', (2048, 2048), 0)
+            ImageDraw.Draw(hole).polygon([(x * 4, y * 4) for x, y in FACE], fill=255)
+            al = np.array(canvas.getchannel('A')).astype(float) * (1 - np.array(hole.resize((512, 512), Image.LANCZOS)) / 255.0)
+            canvas.putalpha(Image.fromarray(al.astype('uint8')))
+        name = os.path.splitext(os.path.basename(path))[0]
+        os.makedirs(f'public/avatar-parts/{slot}', exist_ok=True)
+        canvas.save(f'public/avatar-parts/{slot}/{name}.webp', quality=92)
+        print('saved', slot, name)
+        sys.exit(0)
     if a_.startswith('hold='):
         # предмет в клюве: точка A (этот конец берём в рот) и точка B (свободный конец) на исходнике, длина на холсте
         import math
