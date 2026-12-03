@@ -7,6 +7,12 @@ import path from 'path'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    // Деплой (scripts/deploy.sh) собирает в .next-build, пока сайт работает на .next, а потом
+    // подменяет папки. Без переменной (next start, dev, ручная сборка) — обычная .next.
+    distDir: process.env.NEXT_DIST_DIR || '.next',
+    // Отдельный tsconfig: иначе Next допишет .next-build в tsconfig.json на сервере (помешает pull)
+    // и проверит типы от прошлой сборки из .next.
+    typescript: { tsconfigPath: process.env.NEXT_DIST_DIR ? 'tsconfig.deploy.json' : 'tsconfig.json' },
     // Все .json из public/ (Lottie-анимации) импортируются как URL статического файла
     // (/_next/static/lottie/<имя>.<hash>.json), а не вшиваются в JS-бандл: раньше они весили
     // ~14 МБ в общем бандле. Читает их components/lottie-player.tsx (fetch по требованию).

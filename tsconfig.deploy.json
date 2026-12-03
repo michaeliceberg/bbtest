@@ -1,0 +1,12 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"plugins": [
+			{
+				"name": "next"
+			}
+		]
+	},
+	"include": ["next-env.d.ts", ".next-build/types/**/*.ts", "**/*.ts", "**/*.tsx", "app/(main)/motiontest/anime.js"],
+	"exclude": ["node_modules"]
+}
