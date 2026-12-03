@@ -1049,10 +1049,10 @@ const ArenaFig = ({ arrows, shown = arrows.length, shadows = 0, marks = [], stat
                 return (
                     <g key={`sh-${i}`}>
                         <motion.line x1={B.x} y1={B.y} stroke={SHADOW_BAND} strokeOpacity={SHADOW_OP} strokeWidth={SHADOW_W} strokeLinecap="round"
-                            initial={still ? false : { x2: B.x, y2: B.y }} animate={{ x2: F.x, y2: F.y }} transition={{ type: 'spring', bounce: 0.55, duration: 1 }} />
+                            initial={still ? false : { x2: B.x, y2: B.y }} animate={{ x2: F.x, y2: F.y }} transition={{ type: 'spring', bounce: 0.55, duration: 1, delay: still ? 0 : 0.7 }} />
                         <motion.line x1={T.x} y1={T.y} x2={F.x} y2={F.y} stroke={PERP_WHITE} strokeWidth={2} strokeDasharray="5 5"
-                            initial={still ? false : { opacity: 0 }} animate={{ opacity: 0.7 }} transition={{ duration: 0.4, delay: 0.5 }} />
-                        <ShadowAngleMark a={a} delay={0.7} still={still} />
+                            initial={still ? false : { opacity: 0 }} animate={{ opacity: 0.7 }} transition={{ duration: 0.5 }} />
+                        <ShadowAngleMark a={a} delay={1.7} still={still} />
                     </g>
                 )
             })}
@@ -1742,6 +1742,31 @@ const QFloorMark = ({ m, still = false, dim = false }: { m: FloorMark; still?: b
     )
 }
 
+// Правило «анимации по очереди»: сначала дорисовывается наклонная, потом пунктир (перпендикуляр), и только потом тень.
+// mountedWithPerp — перпендикуляр появился вместе с чертежом, значит ему надо дождаться наклонной.
+export const useAfterPerp = (perp: boolean, shadow: boolean, still: boolean) => {
+    const [lead] = useState(() => (perp && !still ? 850 : 0))
+    const readyAt = useRef(0)
+    const [on, setOn] = useState(false)
+    useEffect(() => { if (perp) readyAt.current = Date.now() + lead + 900 }, [perp, lead])
+    useEffect(() => {
+        if (!shadow) { setOn(false); return }
+        const t = setTimeout(() => setOn(true), Math.max(0, readyAt.current - Date.now()))
+        return () => clearTimeout(t)
+    }, [shadow])
+    return { lead: lead / 1000, shadowOn: shadow && (still || on) }
+}
+// true через ms после того, как cond стал true (still — сразу)
+export const useLater = (cond: boolean, ms: number, still = false) => {
+    const [v, setV] = useState(false)
+    useEffect(() => {
+        if (!cond) { setV(false); return }
+        const t = setTimeout(() => setV(true), ms)
+        return () => clearTimeout(t)
+    }, [cond, ms])
+    return cond && (still || v)
+}
+
 export const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = false, perp = false, shadow = false, line = null, cands = [], onCand, corners = [], onCorner, floorMark = null, arrowMark = null, still = false, vArc = null, letters = false, face = null, dot = null, solid = null }: {
     drawIn?: boolean; floor?: boolean; arrow?: CubeArrow | null; topGlow?: boolean; perp?: boolean; shadow?: boolean
     line?: { a: QK; b: QK } | null; cands?: QCand[]; onCand?: (id: string) => void
@@ -1756,6 +1781,7 @@ export const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = 
     const H = arrow ? QV[under(arrow.top)] : null
     const F = arrow ? QV[arrow.foot] : null
     const Hs = H && QP(H), Fs = F && QP(F), Ts = T && QP(T)
+    const { lead, shadowOn } = useAfterPerp(perp, shadow, still)
     return (
         <div className="w-full flex justify-center">
             <svg viewBox="0 0 330 292" className="w-full max-w-[360px] overflow-visible">
@@ -1778,7 +1804,7 @@ export const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = 
                     )
                 })}
                 {/* тень: от угла под верхним концом к нижнему */}
-                {shadow && Hs && Fs && (
+                {shadowOn && Hs && Fs && (
                     <motion.line x1={Hs.x} y1={Hs.y} stroke={SHADOW_BAND} strokeOpacity={0.9} strokeWidth={SHADOW_W} strokeLinecap="round"
                         initial={still ? false : { x2: Hs.x, y2: Hs.y }} animate={{ x2: Fs.x, y2: Fs.y }} transition={{ type: 'spring', bounce: 0.5, duration: 1 }} />
                 )}
@@ -1809,7 +1835,7 @@ export const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = 
                 {/* луч солнца: пунктир от верхнего конца вниз (идёт по ребру куба) */}
                 {perp && Ts && Hs && (
                     <motion.line x1={Ts.x} y1={Ts.y} stroke={PERP_WHITE} strokeWidth={3.5} strokeDasharray="7 6" strokeLinecap="round"
-                        initial={still ? false : { x2: Ts.x, y2: Ts.y }} animate={{ x2: Hs.x, y2: Hs.y }} transition={{ duration: 0.8, ease: 'easeOut' }} />
+                        initial={still ? false : { x2: Ts.x, y2: Ts.y }} animate={{ x2: Hs.x, y2: Hs.y }} transition={{ duration: 0.8, delay: lead, ease: 'easeOut' }} />
                 )}
                 {/* угол тени с линией (белый, на полу) — ПОД наклонной: она выше пола; когда появляется угол наклонной, он бледнеет */}
                 {floorMark && <QFloorMark m={floorMark} still={still} dim={!!arrowMark} />}
@@ -1847,7 +1873,9 @@ export const CubeTtp = ({ drawIn = false, floor = true, arrow = null, topGlow = 
 const Q_LETTER: Record<QK, string> = { a: 'A', d: 'B', c: 'C', b: 'D', a1: 'A₁', d1: 'B₁', c1: 'C₁', b1: 'D₁' }
 // Дуга угла между наклонной и её тенью: лежит в вертикальной плоскости, в нижнем конце наклонной.
 const QVArc = ({ foot, top, label }: { foot: QK; top: QK; label: string }) => {
-    const o = QV[foot], u = fdir(foot, under(top)), w = fdir(foot, top)
+    const o = QV[foot], w = fdir(foot, top)
+    if (under(top) === foot) return <QRight o={o} u={[o[0] === 0 ? 1 : -1, 0, 0]} w={w} size={0.22} color={GGEGE_PALETTE.orange.button} />
+    const u = fdir(foot, under(top))
     const dot = u[0] * w[0] + u[1] * w[1] + u[2] * w[2]
     const e = v3norm(v3sub(w, [u[0] * dot, u[1] * dot, u[2] * dot]))
     const full = Math.acos(dot)
@@ -2006,7 +2034,7 @@ const CubeRoundsScene = ({ onSettled }: SceneProps) => {
         if (!typed) return
         setPhase(0)
         later(() => setPhase(1), 1400)
-        later(() => setPhase(2), 2700)
+        later(() => setPhase(2), 3500)
         later(() => {
             const correctIdx = isPerp ? 0 : 1
             if (round === 0) { if (Math.random() < 0.5) setOrder([1, 0]) }
@@ -2018,7 +2046,7 @@ const CubeRoundsScene = ({ onSettled }: SceneProps) => {
                 })
             }
             setPhase(3)
-        }, 4300)
+        }, 5100)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [round, typed])
     const pick = (id: string) => {
@@ -2086,7 +2114,7 @@ const CubePickScene = ({ onSettled }: SceneProps) => {
     const timers = useRef<ReturnType<typeof setTimeout>[]>([])
     const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)) }
     const go = (n: number, ms = 0) => later(() => setSt((s) => Math.max(s, n)), ms)
-    useEffect(() => { go(1, 1300); go(2, 2600); return () => timers.current.forEach(clearTimeout) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => { go(1, 1300); go(2, 3600); return () => timers.current.forEach(clearTimeout) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     const tap = (id: string) => {
         if (st !== 3) return
         const c = PICK_CANDS.find((x) => x.id === id)!

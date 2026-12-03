@@ -17,7 +17,7 @@ import { MathText } from '@/components/geometry/plain-math'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
-import { Sticker, TypedLineWithParts, SceneBox, AckBtn, Blk, CubeTtp, SHD, P3, VB_W, VB_H, type ConceptQuizItem, type SceneProps, type QCand, type QK } from './type-ttpwalk'
+import { Sticker, TypedLineWithParts, SceneBox, AckBtn, Blk, CubeTtp, SHD, P3, VB_W, VB_H, useAfterPerp, useLater, type ConceptQuizItem, type SceneProps, type QCand, type QK } from './type-ttpwalk'
 import { StereoLesson, useTimers, Counter, Wrong, Good, Options, Txt, RightAt, OVAL } from './type-lineangle'
 
 const DIST = GGEGE_PALETTE.purple.button
@@ -51,6 +51,10 @@ const DistFig = ({ segs, onSeg, dist = false, slant = null, shadow = false, stil
     const A = P3(HW.x, HW.y, h)
     const ref = useRef<SVGSVGElement>(null)
     const live = mine
+    // по очереди: наклонная → перпендикуляр → тень → числа
+    const { lead, shadowOn } = useAfterPerp(dist, shadow, still)
+    const after = useLater(shadowOn, 800, still)
+    const numbersOn = !shadow || after
     const S = slant === null ? null : floorPt(slant)
     const unit = floorPt(1).x - H.x
     const drag = (e: React.PointerEvent) => {
@@ -68,7 +72,7 @@ const DistFig = ({ segs, onSeg, dist = false, slant = null, shadow = false, stil
         <svg ref={ref} viewBox={`0 0 ${VB_W} ${VB_H}`} className="w-full max-w-[448px] mx-auto" style={{ overflow: 'visible', touchAction: onDrag ? 'none' : undefined }}>
             <motion.polygon points={OVAL} fill={hexToRgba(PLANE, 0.16)} stroke={hexToRgba(PLANE, 0.8)} strokeWidth={2} strokeLinejoin="round"
                 initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.7 }} />
-            {shadow && S && Math.abs(slant!) > 0.15 && (
+            {shadowOn && S && Math.abs(slant!) > 0.15 && (
                 <motion.line x1={H.x} y1={H.y} stroke="#000" strokeOpacity={0.85} strokeWidth={10} strokeLinecap="round"
                     initial={still || live ? false : { x2: H.x, y2: H.y }} animate={{ x2: S.x, y2: S.y }} transition={live ? { duration: 0 } : { type: 'spring', bounce: 0.5, duration: 1 }} />
             )}
@@ -102,18 +106,18 @@ const DistFig = ({ segs, onSeg, dist = false, slant = null, shadow = false, stil
             {mine && slant === 0 && <RightAt o={H} p={A} q={floorPt(2)} />}
             {dist && (
                 <>
-                    <motion.line x1={A.x} y1={A.y} stroke={DIST} strokeWidth={6} strokeLinecap="round" {...grow(H)} />
-                    <RightAt o={H} p={A} q={floorPt(slant !== null && slant > 0 ? 2 : -2)} />
-                    <circle cx={H.x} cy={H.y} r={5} fill={INK} />
-                    <Txt p={{ x: H.x, y: H.y + 19 }} text="H" size={17} still={still || live} />
+                    <motion.line x1={A.x} y1={A.y} stroke={DIST} strokeWidth={6} strokeLinecap="round" {...grow(H, lead)} />
+                    <RightAt o={H} p={A} q={floorPt(slant !== null && slant > 0 ? 2 : -2)} delay={still ? 0 : lead + 0.7} />
+                    <motion.circle cx={H.x} cy={H.y} r={5} fill={INK} initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: still ? 0 : lead + 0.7 }} />
+                    <Txt p={{ x: H.x, y: H.y + 19 }} text="H" size={17} still={still} delay={lead + 0.7} />
                 </>
             )}
             <circle cx={A.x} cy={A.y} r={7.5} fill={INK} stroke={HALO} strokeWidth={2} />
             <Txt p={{ x: A.x, y: A.y - 20 }} text="A" size={20} still={still} />
-            {sides?.dist && <Txt p={{ x: H.x + (slant !== null && slant > 0 ? -22 : 22), y: (A.y + H.y) / 2 + 8 }} text={sides.dist} color={DIST} size={20} still={still} />}
-            {sides?.slant && S && <Txt p={{ x: (A.x + S.x) / 2 + (slant! < 0 ? -22 : 22), y: (A.y + S.y) / 2 - 12 }} text={sides.slant} color={SLANT} size={20} still={still} />}
-            {sides?.shadow && S && <Txt p={{ x: (H.x + S.x) / 2, y: H.y + 21 }} text={sides.shadow} size={20} still={still} />}
-            {sides?.angle && S && <Txt p={{ x: S.x + (slant! < 0 ? 40 : -40), y: S.y - 14 }} text={sides.angle} color={GGEGE_PALETTE.orange.button} size={18} still={still} />}
+            {numbersOn && sides?.dist && <Txt p={{ x: H.x + (slant !== null && slant > 0 ? -22 : 22), y: (A.y + H.y) / 2 + 8 }} text={sides.dist} color={DIST} size={20} still={still} />}
+            {numbersOn && sides?.slant && S && <Txt p={{ x: (A.x + S.x) / 2 + (slant! < 0 ? -22 : 22), y: (A.y + S.y) / 2 - 12 }} text={sides.slant} color={SLANT} size={20} still={still} />}
+            {numbersOn && sides?.shadow && S && <Txt p={{ x: (H.x + S.x) / 2, y: H.y + 21 }} text={sides.shadow} size={20} still={still} />}
+            {numbersOn && sides?.angle && S && <Txt p={{ x: S.x + (slant! < 0 ? 40 : -40), y: S.y - 14 }} text={sides.angle} color={GGEGE_PALETTE.orange.button} size={18} still={still} />}
             {onDrag && S && (
                 <g onPointerDown={(e) => { try { (e.currentTarget as Element).setPointerCapture(e.pointerId) } catch { /* ведём по move */ } }}
                     onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch') drag(e) }} style={{ cursor: 'grab', touchAction: 'none' }}>
@@ -191,7 +195,7 @@ const DragScene = ({ onSettled }: SceneProps) => {
         later(() => {
             if (goal === 1) { setDone(true); return }
             setGoal(1); setHit(false)
-        }, 2800)
+        }, 4000)
     }, [u, goal]) // eslint-disable-line react-hooks/exhaustive-deps
     const perp = u === 0
     return (
@@ -203,7 +207,7 @@ const DragScene = ({ onSettled }: SceneProps) => {
                 </motion.div>
             )}
             <motion.div key={lenText(u)} initial={{ scale: 1.25 }} animate={{ scale: 1 }} className="text-3xl font-black tabular-nums" style={{ color: hit ? CORRECT_COLOR : INK }}>{lenText(u)}</motion.div>
-            <DistFig mine={!(hit && goal === 1)} slant={u} dist={hit && goal === 1} shadow={hit && goal === 1} onDrag={hit || done ? undefined : setU} still
+            <DistFig mine={!(hit && goal === 1)} slant={u} dist={hit && goal === 1} shadow={hit && goal === 1} onDrag={hit || done ? undefined : setU} still={!(hit && goal === 1)}
                 sides={hit && goal === 1 ? { dist: '4', shadow: '3' } : undefined} />
             {perp && <div className="text-sm font-bold text-[#9AA7B0]">Тут угол ровно 90°</div>}
             {!hit && !done && !perp && <div className="text-sm font-bold text-[#9AA7B0]">Тяни фиолетовую точку</div>}
@@ -359,6 +363,7 @@ const PythScene = ({ onSettled }: SceneProps) => {
     const later = useTimers()
     const registerCombo = useWalkthroughCombo()
     const f = FORMULAS[round]
+    const drawn = useLater(true, 3300)
     useEffect(() => { setOrder((o) => [...o].sort(() => Math.random() - 0.5)) }, [round, got.length])
     const pick = (s: Side) => {
         // в сумме порядок не важен, в разности — сначала уменьшаемое
@@ -375,7 +380,7 @@ const PythScene = ({ onSettled }: SceneProps) => {
             {ready && !done && <Counter i={round + 1} n={FORMULAS.length} />}
             <DistFig dist slant={3} shadow />
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ text: 'Тут прямоугольный треугольник' }]} onSettled={() => later(() => setReady(true), 500)} />
+                {drawn && <TypedLineWithParts parts={[{ text: 'Тут прямоугольный треугольник' }]} onSettled={() => later(() => setReady(true), 500)} />}
             </Blk>
             {ready && !done && (
                 <>
@@ -426,7 +431,8 @@ const NumbersScene = ({ onSettled }: SceneProps) => {
     const [done, setDone] = useState(false)
     const later = useTimers()
     const r = NUM_ROUNDS[round]
-    useEffect(() => { later(() => setAsk(true), 1500) }, [round]) // eslint-disable-line react-hooks/exhaustive-deps
+    const drawn = useLater(true, 3300)
+    useEffect(() => { later(() => setAsk(true), round === 0 ? 4600 : 3600) }, [round]) // eslint-disable-line react-hooks/exhaustive-deps
     const right = () => {
         setSolved(true)
         later(() => {
@@ -439,7 +445,7 @@ const NumbersScene = ({ onSettled }: SceneProps) => {
             {!done && <Counter i={round + 1} n={NUM_ROUNDS.length} />}
             <DistFig key={round} dist slant={r.slant} h={r.h} shadow sides={{ ...r.sides, dist: solved || done ? r.correct : '?' }} />
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ text: 'Найди ' }, { sticker: 'расстояние', color: DIST }]} />
+                {drawn && <TypedLineWithParts parts={[{ text: 'Найди ' }, { sticker: 'расстояние', color: DIST }]} />}
             </Blk>
             {ask && !done && <Options key={`o-${round}`} options={r.options} correct={r.correct} onRight={right} />}
             {solved && !done && <Good>{r.why}</Good>}

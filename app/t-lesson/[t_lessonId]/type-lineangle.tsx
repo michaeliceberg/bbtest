@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import {
     Sticker, TypedLineWithParts, SceneBox, AckBtn, Blk, ConceptPhase, ConceptQuizPhase, QuizAnswerButton, CubeTtp, SHD,
-    P3, VB_W, VB_H, PLANE_RX, PLANE_RY, CXW, CYW,
+    P3, VB_W, VB_H, useAfterPerp, useLater, PLANE_RX, PLANE_RY, CXW, CYW,
     type ConceptQuizItem, type SceneProps, type CubeArrow, type QCand, type QK,
 } from './type-ttpwalk'
 
@@ -94,13 +94,13 @@ export const Txt = ({ p, text, color = INK, size = 20, delay = 0, still = false 
         </motion.g>
     </g>
 )
-export const RightAt = ({ o, p, q, color = INK, size = 13 }: { o: Pt; p: Pt; q: Pt; color?: string; size?: number }) => {
+export const RightAt = ({ o, p, q, color = INK, size = 13, delay = 0 }: { o: Pt; p: Pt; q: Pt; color?: string; size?: number; delay?: number }) => {
     const u = (t: Pt) => { const l = Math.hypot(t.x - o.x, t.y - o.y) || 1; return { x: ((t.x - o.x) / l) * size, y: ((t.y - o.y) / l) * size } }
     const a = u(p), b = u(q)
     return (
         <motion.path d={`M${o.x + a.x},${o.y + a.y} L${o.x + a.x + b.x},${o.y + a.y + b.y} L${o.x + b.x},${o.y + b.y}`}
             fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} />
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay }} />
     )
 }
 
@@ -140,7 +140,13 @@ export const LineFig = ({ deg, mirror = false, slant = true, perp = false, shado
     }
     // при перетаскивании линии двигаются без анимаций появления
     const live = !!onDrag
+    // по очереди: наклонная → пунктир → тень → угол
+    const quick = still || live
+    const { lead, shadowOn } = useAfterPerp(perp, shadow, quick)
+    const after = useLater(shadowOn, 800, quick)
+    const angleOn = !shadow || after
     const draw = (from: Pt, to: Pt) => ({ initial: still || live ? false as const : { x2: from.x, y2: from.y }, animate: { x2: to.x, y2: to.y }, transition: { duration: live ? 0 : 0.8, ease: 'easeInOut' as const } })
+    const drawPerp = { ...draw(T, H), transition: { duration: live ? 0 : 0.8, delay: quick ? 0 : lead, ease: 'easeInOut' as const } }
     return (
         <svg ref={ref} viewBox={`0 0 ${VB_W} ${VB_H}`} className="w-full max-w-[448px] mx-auto" style={{ overflow: 'visible', touchAction: onDrag ? 'none' : undefined }}>
             <motion.polygon points={OVAL} fill={hexToRgba(PLANE, 0.16)} stroke={hexToRgba(PLANE, 0.8)} strokeWidth={2} strokeLinejoin="round"
@@ -158,36 +164,39 @@ export const LineFig = ({ deg, mirror = false, slant = true, perp = false, shado
                     </g>
                 )
             })}
-            {shadow && g.s > 0.15 && (
+            {shadowOn && g.s > 0.15 && (
                 <motion.line x1={O.x} y1={O.y} stroke="#000" strokeOpacity={0.85} strokeWidth={10} strokeLinecap="round"
                     initial={still || live ? false : { x2: O.x, y2: O.y }} animate={{ x2: H.x, y2: H.y }} transition={live ? { duration: 0 } : { type: 'spring', bounce: 0.55, duration: 1 }} />
             )}
-            {shadow && g.s <= 0.15 && <circle cx={O.x} cy={O.y} r={10} fill="#000" />}
+            {shadowOn && g.s <= 0.15 && <circle cx={O.x} cy={O.y} r={10} fill="#000" />}
             {arcs && <line x1={O.x} y1={O.y} x2={other.x} y2={other.y} stroke={NEU} strokeWidth={4} strokeLinecap="round" />}
             {perp && deg > 3 && (
                 <>
-                    <motion.line x1={T.x} y1={T.y} stroke={INK} strokeOpacity={0.8} strokeWidth={3} strokeDasharray="7 6" strokeLinecap="round" {...draw(T, H)} />
-                    {g.s > 0.8 && <RightAt o={H} p={T} q={O} />}
+                    <motion.line x1={T.x} y1={T.y} stroke={INK} strokeOpacity={0.8} strokeWidth={3} strokeDasharray="7 6" strokeLinecap="round" {...drawPerp} />
+                    {g.s > 0.8 && <RightAt o={H} p={T} q={O} delay={quick ? 0 : lead + 0.8} />}
                 </>
             )}
             {slant && <motion.line x1={T.x} y1={T.y} stroke={SLANT} strokeWidth={6} strokeLinecap="round" {...draw(T, O)} />}
             {slant && <circle cx={O.x} cy={O.y} r={5} fill={INK} />}
             {slant && <Txt p={{ x: O.x + (mirror ? 17 : -17), y: O.y + 13 }} text="O" size={17} still={still} />}
-            {perp && g.s > 0.8 && deg > 3 && <Txt p={{ x: H.x + (mirror ? -16 : 16), y: H.y + 12 }} text="H" size={17} still={still || live} />}
-            {arc && deg === 90 && <RightAt o={O} p={T} q={g.floor(0, 2)} color={ANG} size={24} />}
-            {arc && deg > 0 && deg < 90 && (() => {
-                const a = arcGeo(O, H, T, 44)
+            {perp && g.s > 0.8 && deg > 3 && <Txt p={{ x: H.x + (mirror ? -16 : 16), y: H.y + 12 }} text="H" size={17} still={quick} delay={lead + 0.8} />}
+            {arc && angleOn && deg === 90 && <RightAt o={O} p={T} q={g.floor(0, 2)} color={ANG} size={24} />}
+            {arc && angleOn && deg > 0 && deg < 90 && (() => {
+                const a = arcGeo(O, H, T, 46)
+                // подпись снаружи дуги, а если там она налезает на пунктир — внутри угла
+                const out = a.lab(68)
+                const fits = !perp || Math.abs(out.x - O.x) + arc.length * 7 + 6 < Math.abs(H.x - O.x)
                 return (
                     <>
                         <motion.path d={a.d} fill="none" stroke={ANG} strokeWidth={5} strokeLinecap="round" initial={still || live ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />
-                        <Txt p={a.lab(68)} text={arc} color={ANG} size={22} delay={0.4} still={still || live} />
+                        <Txt p={fits ? out : { x: a.lab(27).x + (arc.length > 1 ? (mirror ? -5 : 5) : 0), y: a.lab(27).y + (arc.length > 1 ? 2 : 0) }} text={arc} color={ANG} size={fits ? 22 : arc.length > 1 ? 17 : 20} delay={0.4} still={quick} />
                     </>
                 )
             })()}
-            {sides?.slant && <Txt p={{ x: (O.x + T.x) / 2 + (mirror ? 18 : -18), y: (O.y + T.y) / 2 - 14 }} text={sides.slant} color={SLANT} size={18} still={still} />}
-            {sides?.perp && <Txt p={{ x: H.x + (mirror ? -24 : 24), y: (H.y + T.y) / 2 }} text={sides.perp} size={18} still={still} />}
-            {sides?.shadow && <Txt p={{ x: (O.x + H.x) / 2, y: (O.y + H.y) / 2 + 20 }} text={sides.shadow} size={18} still={still} />}
-            {arcs?.map((c) => {
+            {angleOn && sides?.slant && <Txt p={{ x: (O.x + T.x) / 2 + (mirror ? 18 : -18), y: (O.y + T.y) / 2 - 14 }} text={sides.slant} color={SLANT} size={18} still={still} />}
+            {angleOn && sides?.perp && <Txt p={{ x: H.x + (mirror ? -24 : 24), y: (H.y + T.y) / 2 }} text={sides.perp} size={18} still={still} />}
+            {angleOn && sides?.shadow && <Txt p={{ x: (O.x + H.x) / 2, y: (O.y + H.y) / 2 + 20 }} text={sides.shadow} size={18} still={still} />}
+            {angleOn && arcs?.map((c) => {
                 const a = c.kind === 'shadow' ? arcGeo(O, H, T, 46) : c.kind === 'line' ? arcGeo(O, other, T, 82) : arcGeo(T, O, H, 40)
                 const col = stateColor(c.state, '#F2C35B')
                 return (
@@ -263,7 +272,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
             <LineFig deg={50} perp={st >= 4} shadow={st >= 5} arc={st >= 6 ? 'φ' : st >= 2 && st < 4 ? '?' : null} />
             {st >= 1 && (
                 <Blk dim={st >= 4}>
-                    <TypedLineWithParts parts={[{ text: 'Это ' }, { sticker: 'прямая', color: SLANT }, { text: ' воткнулась в плоскость' }]} onSettled={() => go(2, 600)} />
+                    <TypedLineWithParts parts={[{ text: 'Это ' }, { sticker: 'наклонная', color: SLANT }, { text: ' воткнулась в плоскость' }]} onSettled={() => go(2, 600)} />
                 </Blk>
             )}
             {st >= 2 && (
@@ -290,8 +299,8 @@ const MainScene = ({ onSettled }: SceneProps) => {
             {st >= 7 && (
                 <>
                     <RememberPlate>
-                        <span>Угол прямой и плоскости —</span>
-                        <span>это угол между <span style={{ color: SLANT }}>прямой</span></span>
+                        <span>Угол наклонной и плоскости —</span>
+                        <span>это угол между <span style={{ color: SLANT }}>наклонной</span></span>
                         <span>и её <span className="rounded-[3px] px-[3px]" style={{ background: '#0A1013' }}>тенью</span></span>
                     </RememberPlate>
                     <LocalAnswerConfetti />
@@ -305,9 +314,9 @@ const MainScene = ({ onSettled }: SceneProps) => {
 // 2. НАКЛОНИ САМ: тянем верх прямой, три цели
 // ===================================================================
 const GOALS = [
-    { deg: 30, done: 'Пологая прямая — маленький угол' },
+    { deg: 30, done: 'Пологая наклонная — маленький угол' },
     { deg: 90, done: 'Тень стала точкой: это 90°' },
-    { deg: 0, done: 'Прямая легла на плоскость: 0°' },
+    { deg: 0, done: 'Наклонная легла на плоскость: 0°' },
 ]
 const TiltScene = ({ onSettled }: SceneProps) => {
     const [deg, setDeg] = useState(60)
@@ -373,7 +382,7 @@ const WhereShadowScene = ({ onSettled }: SceneProps) => {
             later(() => {
                 if (round + 1 >= SHADOW_ROUNDS.length) { setDone(true); return }
                 setRound((x) => x + 1); setBad([]); setSolved(false)
-            }, 3000)
+            }, 4400)
         } else {
             registerCombo(false); playSound(WRONG_ANSWER_SOUND); setBad((b) => [...b, id]); setWrong(pickWrongTryPhrase())
         }
@@ -383,11 +392,11 @@ const WhereShadowScene = ({ onSettled }: SceneProps) => {
             {typed && !done && <Counter i={round + 1} n={SHADOW_ROUNDS.length} />}
             <LineFig key={round} deg={r.deg} mirror={r.mirror} lines={lines} onLine={tap} perp={solved || done} shadow={solved || done} arc={solved || done ? '' + r.deg + '°' : null} />
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ text: 'Где ' }, { sticker: 'тень', ...SHD }, { text: ' этой ' }, { sticker: 'прямой', color: SLANT }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
+                <TypedLineWithParts parts={[{ text: 'Где ' }, { sticker: 'тень', ...SHD }, { text: ' этой ' }, { sticker: 'наклонной', color: SLANT }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
             </Blk>
             {wrong && !solved && !done && <Wrong text={wrong} />}
             {solved && !done && <Good>Прямо под ней</Good>}
-            {done && <TypedLineWithParts parts={[{ sticker: 'Тень', ...SHD }, { text: ' — ровно под прямой' }]} onSettled={() => onSettled?.('Тень не спрячется')} />}
+            {done && <TypedLineWithParts parts={[{ sticker: 'Тень', ...SHD }, { text: ' — ровно под наклонной' }]} onSettled={() => onSettled?.('Тень не спрячется')} />}
         </SceneBox>
     )
 }
@@ -399,7 +408,7 @@ const ARC_ROUNDS = [
     { deg: 52, mirror: false, otherRel: -50, order: ['line', 'shadow', 'perp'] as const },
     { deg: 40, mirror: true, otherRel: 85, order: ['perp', 'line', 'shadow'] as const },
 ]
-const ARC_WHY = { line: 'Это угол с чужой прямой', perp: 'Это угол с перпендикуляром', shadow: '' }
+const ARC_WHY = { line: 'Это угол с чужой линией', perp: 'Это угол с перпендикуляром', shadow: '' }
 const WhereAngleScene = ({ onSettled }: SceneProps) => {
     const [round, setRound] = useState(0)
     const [typed, setTyped] = useState(false)
@@ -410,6 +419,7 @@ const WhereAngleScene = ({ onSettled }: SceneProps) => {
     const later = useTimers()
     const registerCombo = useWalkthroughCombo()
     const r = ARC_ROUNDS[round]
+    const drawn = useLater(true, 3300)
     const arcs = typed && !solved && !done
         ? r.order.map((kind, i) => ({ id: kind, kind, n: i + 1, state: (bad.includes(kind) ? 'bad' : 'idle') as Cand['state'] }))
         : undefined
@@ -430,7 +440,7 @@ const WhereAngleScene = ({ onSettled }: SceneProps) => {
             {typed && !done && <Counter i={round + 1} n={ARC_ROUNDS.length} />}
             <LineFig key={round} deg={r.deg} mirror={r.mirror} otherRel={r.otherRel} perp shadow arcs={arcs} onArc={tap} arc={solved || done ? 'φ' : null} />
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ text: 'Где ' }, { sticker: 'угол', color: ANG }, { text: ' с плоскостью?' }]} onSettled={() => later(() => setTyped(true), 300)} />
+                {drawn && <TypedLineWithParts parts={[{ text: 'Где ' }, { sticker: 'угол', color: ANG }, { text: ' с плоскостью?' }]} onSettled={() => later(() => setTyped(true), 300)} />}
             </Blk>
             {wrong && !solved && !done && <Wrong text={wrong} />}
             {solved && !done && <Good>Между прямой и тенью</Good>}
@@ -467,7 +477,7 @@ const CubeScene = ({ onSettled }: SceneProps) => {
         : []
     const tap = (id: string) => {
         if (id === 'ok') {
-            registerCombo(bad.length === 0); setFound(true); setWrong(null); later(() => setAsk(true), 1600)
+            registerCombo(bad.length === 0); setFound(true); setWrong(null); later(() => setAsk(true), 2800)
         } else {
             registerCombo(false); playSound(WRONG_ANSWER_SOUND); setBad((b) => [...b, id]); setWrong(pickWrongTryPhrase())
         }
@@ -503,11 +513,11 @@ const CubeScene = ({ onSettled }: SceneProps) => {
 }
 
 // ===================================================================
-// 6. СОБЕРИ ФОРМУЛУ: треугольник «прямая — тень — перпендикуляр»
+// 6. СОБЕРИ ФОРМУЛУ: треугольник «наклонная — тень — перпендикуляр»
 // ===================================================================
 type Side = 'slant' | 'shadow' | 'perp'
 const SIDE: Record<Side, { word: string; bg: string; ink: string }> = {
-    slant: { word: 'прямая', bg: SLANT, ink: HALO },
+    slant: { word: 'наклонная', bg: SLANT, ink: HALO },
     shadow: { word: 'тень', bg: '#0A1013', ink: INK },
     perp: { word: 'перпендикуляр', bg: INK, ink: HALO },
 }
@@ -538,6 +548,7 @@ const FormulaScene = ({ onSettled }: SceneProps) => {
     const later = useTimers()
     const registerCombo = useWalkthroughCombo()
     const f = FORMULAS[round]
+    const drawn = useLater(true, 3300)
     useEffect(() => { setOrder((o) => [...o].sort(() => Math.random() - 0.5)) }, [round, got])
     const pick = (s: Side) => {
         const need = got === 0 ? f.top : f.bottom
@@ -553,7 +564,7 @@ const FormulaScene = ({ onSettled }: SceneProps) => {
             {ready && !done && <Counter i={round + 1} n={FORMULAS.length} />}
             <LineFig deg={42} perp shadow arc="φ" />
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ text: 'Угол живёт в прямоугольном треугольнике' }]} onSettled={() => later(() => setReady(true), 500)} />
+                {drawn && <TypedLineWithParts parts={[{ text: 'Угол живёт в прямоугольном треугольнике' }]} onSettled={() => later(() => setReady(true), 500)} />}
             </Blk>
             {ready && !done && (
                 <>
@@ -604,7 +615,8 @@ const NumbersScene = ({ onSettled }: SceneProps) => {
     const [done, setDone] = useState(false)
     const later = useTimers()
     const r = NUM_ROUNDS[round]
-    useEffect(() => { later(() => setAsk(true), 1500) }, [round]) // eslint-disable-line react-hooks/exhaustive-deps
+    const drawn = useLater(true, 3300)
+    useEffect(() => { later(() => setAsk(true), round === 0 ? 4600 : 3600) }, [round]) // eslint-disable-line react-hooks/exhaustive-deps
     const right = () => {
         setSolved(true)
         later(() => {
@@ -617,7 +629,7 @@ const NumbersScene = ({ onSettled }: SceneProps) => {
             {!done && <Counter i={round + 1} n={NUM_ROUNDS.length} />}
             <LineFig key={round} deg={r.deg} mirror={r.mirror} perp shadow sides={r.sides} arc={solved || done ? r.correct : '?'} />
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ text: 'Чему равен ' }, { sticker: 'угол', color: ANG }, { text: '?' }]} />
+                {drawn && <TypedLineWithParts parts={[{ text: 'Чему равен ' }, { sticker: 'угол', color: ANG }, { text: '?' }]} />}
             </Blk>
             {ask && !done && <Options key={`o-${round}`} options={r.options} correct={r.correct} onRight={right} />}
             {solved && !done && <Good>{r.why}</Good>}
@@ -652,7 +664,7 @@ const EgeScene = ({ onSettled }: SceneProps) => {
         ? ([['ok', 'c'], ['n1', 'd'], ['n2', 'b']] as [string, QK][]).map(([id, to]) => ({ id, a: 'a', b: to, seg: true, state: bad.includes(id) ? 'bad' : 'idle' }))
         : []
     const tap = (id: string) => {
-        if (id === 'ok') { registerCombo(bad.length === 0); setFound(true); setWrong(null); later(() => step(3, 'cube'), 2200) }
+        if (id === 'ok') { registerCombo(bad.length === 0); setFound(true); setWrong(null); later(() => step(3, 'cube'), 3000) }
         else { registerCombo(false); playSound(WRONG_ANSWER_SOUND); setBad((b) => [...b, id]); setWrong(pickWrongTryPhrase()) }
     }
     return (
@@ -691,8 +703,8 @@ const EgeScene = ({ onSettled }: SceneProps) => {
 // ===================================================================
 const QUIZ: ConceptQuizItem[] = [
     {
-        renderPrompt: () => <><Sticker value="Угол" color={ANG} /> меряем между прямой и…</>,
-        renderOptions: () => ['Её тенью', 'Любой прямой', 'Перпендикуляром'],
+        renderPrompt: () => <><Sticker value="Угол" color={ANG} /> меряем между наклонной и…</>,
+        renderOptions: () => ['Её тенью', 'Любой линией', 'Перпендикуляром'],
         correct: 0,
         feedback: 'Только тень. Она же проекция.',
     },
@@ -704,11 +716,11 @@ const QUIZ: ConceptQuizItem[] = [
         feedback: 'Стоит прямо, тень — точка. Это 90°.',
     },
     {
-        renderPrompt: () => <>Прямая лежит в плоскости. <Sticker value="Угол" color={ANG} />?</>,
+        renderPrompt: () => <>Наклонная легла на плоскость. <Sticker value="Угол" color={ANG} />?</>,
         renderFigure: () => <LineFig deg={0} shadow still />,
         renderOptions: () => ['0°', '90°', '180°'],
         correct: 0,
-        feedback: 'Прямая совпала со своей тенью: 0°.',
+        feedback: 'Наклонная совпала со своей тенью: 0°.',
     },
     {
         renderPrompt: () => <><Sticker value="Угол" color={ANG} /> с полом?</>,
@@ -735,7 +747,7 @@ const QUIZ: ConceptQuizItem[] = [
         renderOptions: () => ['Я', 'Конечно, я', 'Несомненно, я', 'Кто же ещё, как не я'],
         correct: 0,
         allCorrect: true,
-        feedback: 'Прямая, тень, угол — всё твоё.',
+        feedback: 'Наклонная, тень, угол — всё твоё.',
     },
 ]
 
