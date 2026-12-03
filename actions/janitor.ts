@@ -1,31 +1,28 @@
-// actions/janitor.ts — стартовый образ гуся («приём на должность дворника») и бесплатное переодевание в /account.
+// actions/janitor.ts — «приём на должность дворника»: стартовый образ гуся, один раз. Дальше — гардероб (/wardrobe).
 
 'use server'
 
-import { eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import db from '@/db/drizzle'
 import { userProgress } from '@/db/schema'
 import { auth } from '@/lib/auth'
-import { unlockAchievements } from '@/lib/achievements'
+import { grantItems } from '@/lib/wardrobeServer'
 import { isValidJanitorChoice, janitorUrl, type JanitorChoice } from '@/lib/janitor'
 
-export const saveJanitorLook = async (bg: number, choice: JanitorChoice): Promise<{ success: boolean; imageSrc?: string }> => {
+export const saveJanitorLook = async (bg: number, choice: JanitorChoice): Promise<{ success: boolean }> => {
     const session = await auth()
     const userId = session?.user?.id
     if (!userId) throw new Error('Вы не авторизованы!')
     if (!isValidJanitorChoice(bg, choice)) return { success: false }
 
-    const row = await db.query.userProgress.findFirst({ where: eq(userProgress.userId, userId), columns: { janitorHiredAt: true } })
-    if (!row) return { success: false }
-
-    const imageSrc = janitorUrl(bg, choice)
-    await db.update(userProgress)
-        .set({ userImageSrc: imageSrc, janitorHiredAt: row.janitorHiredAt ?? new Date() })
-        .where(eq(userProgress.userId, userId))
+    // только первый приём: повторный вызов не раздаёт вещи бесплатно
+    const hired = await db.update(userProgress)
+        .set({ userImageSrc: janitorUrl(bg, choice), janitorHiredAt: new Date() })
+        .where(and(eq(userProgress.userId, userId), isNull(userProgress.janitorHiredAt)))
+        .returning({ userId: userProgress.userId })
+    if (hired.length) await grantItems(userId, Object.values(choice).filter(Boolean) as string[], 'janitor')
 
     revalidatePath('/', 'layout')
-    // достижение «Ребрендинг» — за переодевание уже нанятого дворника
-    if (row.janitorHiredAt) await unlockAchievements(userId, ['avatar_change'], { seen: false }).catch(() => {})
-    return { success: true, imageSrc }
+    return { success: true }
 }

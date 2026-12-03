@@ -235,6 +235,19 @@ export const caseKeys = pgTable('case_keys', {
 	usedAt: timestamp('used_at'),
 });
 
+// Вещи гуся, которые принадлежат ученику (каталог и цены — lib/wardrobe.ts)
+export const userAvatarItems = pgTable('user_avatar_items', {
+	id: serial('id').primaryKey(),
+	userId: text('user_id').notNull(),
+	item: text('item').notNull(),
+	source: text('source').notNull(), // janitor | shop | case
+	paidCoins: integer('paid_coins').notNull().default(0),
+	paidGems: integer('paid_gems').notNull().default(0),
+	createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (table) => ({
+	uniqueUserItem: unique('unique_user_avatar_item').on(table.userId, table.item),
+}));
+
 export const dodoPromoCodes = pgTable('dodo_promo_codes', {
 	id: serial('id').primaryKey(),
 	code: text('code').notNull().unique(),

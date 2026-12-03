@@ -1,0 +1,109 @@
+// lib/wardrobe.ts
+//
+// Гардероб гуся (этап 2 кастомизации): каталог вещей, цены и сборка адреса аватарки из надетого.
+// Имя вещи = имя файла слоя в public/avatar-parts/<слот>/ без метки редкости; картинка для витрины — public/avatar-icons/<имя>.webp.
+// Цены прикинуты по заработку активного ученика (2026-12): ~100–300 монет и ~10–30 гемов в день; еда котика 129–375 монет.
+// Эпические (корона, нимб) не продаются — только из кейсов (этап 3).
+
+import { avatarUrl } from '@/lib/avatar'
+
+export type Slot = 'clothes' | 'hat' | 'face' | 'hair' | 'beak' | 'extra'
+export const SLOT_TABS: { slot: Slot; title: string; code: string }[] = [
+    { slot: 'clothes', title: 'Одежда', code: 'c' },
+    { slot: 'hat', title: 'Шапки', code: 'h' },
+    { slot: 'face', title: 'Очки', code: 'f' },
+    { slot: 'hair', title: 'Причёски', code: 'r' },
+    { slot: 'beak', title: 'В клюв', code: 'b' },
+    { slot: 'extra', title: 'Рядом', code: 'e' },
+]
+
+export type Price = { coins: number } | { gems: number } | 'case'
+export type WardrobeItem = { id: string; slot: Slot; name: string; price: Price }
+
+// [группа, название, сколько вариантов (0 — один файл без номера), цена]
+type Group = [string, string, number, Price]
+const GROUPS: Record<Slot, Group[]> = {
+    clothes: [
+        ['apron', 'Фартук', 3, { coins: 150 }],
+        ['sailor', 'Тельняшка', 2, { coins: 450 }],
+        ['sweater', 'Свитер с оленем', 4, { coins: 550 }],
+        ['labcoat', 'Халат учёного', 4, { coins: 600 }],
+        ['kitchel', 'Китель', 4, { coins: 700 }],
+        ['vest', 'Жилетка с бабочкой', 3, { coins: 800 }],
+        ['robe', 'Мантия', 2, { gems: 60 }],
+        ['scarf', 'Факультетский шарф', 1, { gems: 90 }],
+    ],
+    hat: [
+        ['paper', 'Треуголка из бумаги', 3, { coins: 300 }],
+        ['hardhat', 'Каска', 3, { coins: 500 }],
+        ['nightcap', 'Колпак с помпоном', 2, { coins: 600 }],
+        ['beret', 'Берет', 3, { coins: 600 }],
+        ['ushanka', 'Ушанка', 1, { coins: 800 }],
+        ['graduate', 'Шапка выпускника', 3, { gems: 70 }],
+        ['pilot', 'Шлем лётчика', 1, { gems: 80 }],
+        ['wizard', 'Колпак волшебника', 3, { gems: 100 }],
+        ['crown', 'Корона', 3, 'case'],
+        ['halo', 'Нимб', 3, 'case'],
+    ],
+    face: [
+        ['round', 'Круглые очки', 0, { coins: 300 }],
+        ['sunglasses', 'Тёмные очки', 0, { coins: 400 }],
+        ['glasses-3d', '3D-очки', 0, { coins: 500 }],
+        ['welder', 'Очки сварщика', 0, { coins: 600 }],
+        ['aviators', 'Авиаторы', 0, { gems: 40 }],
+        ['monocle', 'Монокль', 0, { gems: 70 }],
+    ],
+    hair: [
+        ['ginger', 'Рыжий чуб', 2, { coins: 300 }],
+        ['bun', 'Пучок', 1, { coins: 350 }],
+        ['slick', 'Блонд-кок', 1, { coins: 500 }],
+        ['curls', 'Кудри', 2, { gems: 50 }],
+    ],
+    beak: [
+        ['feather', 'Перо', 2, { coins: 150 }],
+        ['twig', 'Веточка', 2, { coins: 150 }],
+        ['wheat', 'Колосок', 2, { coins: 150 }],
+        ['pencil', 'Карандаш', 1, { coins: 200 }],
+        ['lollipop', 'Леденец', 2, { coins: 250 }],
+        ['thermometer', 'Градусник', 1, { coins: 300 }],
+        ['whistle', 'Свисток', 1, { coins: 350 }],
+        ['pipe', 'Мыльная трубка', 1, { gems: 40 }],
+    ],
+    extra: [
+        ['broom', 'Метла', 3, { coins: 150 }],
+        ['tea', 'Чай', 3, { coins: 150 }],
+        ['books', 'Книжки', 1, { coins: 150 }],
+        ['potion', 'Колба', 2, { coins: 450 }],
+        ['wand', 'Палочка', 3, { gems: 60 }],
+        ['owl', 'Сова', 3, { gems: 150 }],
+    ],
+}
+
+export const WARDROBE: WardrobeItem[] = SLOT_TABS.flatMap(({ slot }) =>
+    GROUPS[slot].flatMap(([group, name, n, price]) =>
+        n === 0 ? [{ id: group, slot, name, price }]
+            : Array.from({ length: n }, (_, i) => ({ id: `${group}-${i + 1}`, slot, name: n > 1 ? `${name} ${i + 1}` : name, price })),
+    ),
+)
+export const wardrobeItem = (id: string): WardrobeItem | undefined => WARDROBE.find((x) => x.id === id)
+
+export type Outfit = Partial<Record<Slot, string>>
+export const BG_COUNT = 8
+
+// Адрес аватарки: /api/avatar/w_g-3_c-apron-1_e-broom-3 (рисует lib/avatar-parts.ts)
+export const outfitUrl = (bg: number, outfit: Outfit): string =>
+    avatarUrl(['w', `g-${bg}`, ...SLOT_TABS.flatMap((t) => (outfit[t.slot] ? [`${t.code}-${outfit[t.slot]}`] : []))].join('_'))
+
+export const parseOutfitUrl = (url: string): { bg: number; outfit: Outfit } | null => {
+    const seed = url.split('/').pop() ?? ''
+    if (!seed.startsWith('w_')) return null
+    const outfit: Outfit = {}
+    let bg = 3
+    for (const token of seed.slice(2).split('_')) {
+        const code = token[0], id = token.slice(2)
+        if (code === 'g') bg = Math.abs(Math.trunc(Number(id)) || 0) % BG_COUNT
+        const item = wardrobeItem(id)
+        if (item && SLOT_TABS.some((t) => t.code === code && t.slot === item.slot)) outfit[item.slot] = id
+    }
+    return { bg, outfit }
+}

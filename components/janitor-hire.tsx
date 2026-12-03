@@ -1,7 +1,7 @@
 // components/janitor-hire.tsx
 //
 // Экран «Приём на должность дворника»: три шага (фартук, инвентарь, в клюв), гусь меняется на глазах.
-// Один раз при первом входе (app/(main)/layout.tsx), потом то же самое открывается кнопкой «Переодеть» в /account.
+// Один раз при первом входе (app/(main)/layout.tsx); дальше вещи покупаются и надеваются в гардеробе (/wardrobe).
 
 'use client'
 
@@ -11,21 +11,15 @@ import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { Loader2 } from 'lucide-react'
 import { saveJanitorLook } from '@/actions/janitor'
-import { JANITOR_BG_COUNT, JANITOR_STEPS, janitorUrl, parseJanitorUrl, type JanitorChoice } from '@/lib/janitor'
+import { JANITOR_BG_COUNT, JANITOR_STEPS, janitorUrl, type JanitorChoice } from '@/lib/janitor'
 import { cn } from '@/lib/utils'
 
 const LATER_KEY = 'janitor-later'
 
-type Props = {
-    // edit — переодевание из /account; без него это первый приём на работу
-    edit?: boolean
-    currentAvatar?: string
-    onClose?: () => void
-    // превью без аккаунта (/test-janitor): ничего не сохраняем
-    preview?: boolean
-}
+// preview — без аккаунта (/test-janitor): ничего не сохраняем
+type Props = { preview?: boolean }
 
-export const JanitorHire = ({ edit = false, currentAvatar, onClose, preview = false }: Props) => {
+export const JanitorHire = ({ preview = false }: Props) => {
     const router = useRouter()
     const [mounted, setMounted] = useState(false)
     const [hidden, setHidden] = useState(false)
@@ -36,14 +30,12 @@ export const JanitorHire = ({ edit = false, currentAvatar, onClose, preview = fa
     const [pending, startTransition] = useTransition()
 
     useEffect(() => {
-        const cur = parseJanitorUrl(currentAvatar ?? '')
-        setChoice(cur.choice)
-        setBg(cur.bg ?? Math.floor(Math.random() * JANITOR_BG_COUNT))
-        if (!edit && !preview) {
+        setBg(Math.floor(Math.random() * JANITOR_BG_COUNT))
+        if (!preview) {
             try { if (sessionStorage.getItem(LATER_KEY)) setHidden(true) } catch { /* приватное окно */ }
         }
         setMounted(true)
-    }, [currentAvatar, edit, preview])
+    }, [preview])
 
     const s = JANITOR_STEPS[step]
     const picked = s.options.find((o) => o.id === choice[s.key])
@@ -57,9 +49,8 @@ export const JanitorHire = ({ edit = false, currentAvatar, onClose, preview = fa
     if (!mounted || hidden) return null
 
     const close = () => {
-        if (!edit) { try { sessionStorage.setItem(LATER_KEY, '1') } catch { /* не страшно: спросим ещё раз */ } }
+        try { sessionStorage.setItem(LATER_KEY, '1') } catch { /* не страшно: спросим ещё раз */ }
         setHidden(true)
-        onClose?.()
     }
     const next = () => {
         if (!picked || pending) return
@@ -71,7 +62,6 @@ export const JanitorHire = ({ edit = false, currentAvatar, onClose, preview = fa
                 const res = await saveJanitorLook(bg, choice)
                 if (!res.success) { setError(true); return }
                 setHidden(true)
-                onClose?.()
                 router.refresh()
             } catch { setError(true) }
         })
@@ -82,10 +72,10 @@ export const JanitorHire = ({ edit = false, currentAvatar, onClose, preview = fa
             <div className="mx-auto flex min-h-full w-full max-w-md flex-col items-center gap-4 px-4 py-5">
                 <div className="flex w-full items-center justify-between text-sm font-bold text-[#9AA7B0]">
                     <span className="tabular-nums">{step + 1} из {JANITOR_STEPS.length}</span>
-                    <button type="button" onClick={close} className="px-2 py-1">{edit ? 'Отмена' : 'Потом'}</button>
+                    <button type="button" onClick={close} className="px-2 py-1">Потом</button>
                 </div>
                 <div className="text-center">
-                    <div className="text-xs font-black uppercase tracking-wide text-[#F2C35B]">{edit ? 'Гардероб дворника' : 'Приём на должность дворника'}</div>
+                    <div className="text-xs font-black uppercase tracking-wide text-[#F2C35B]">Приём на должность дворника</div>
                     <motion.h1 key={step} initial={{ opacity: 0, scale: 1.3 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', bounce: 0.5 }} className="mt-1 text-2xl font-black">{s.title}</motion.h1>
                 </div>
                 <motion.div key={`${step}-${picked?.id ?? ''}`} initial={{ scale: 0.9 }} animate={{ scale: 1 }} transition={{ type: 'spring', bounce: 0.6 }}

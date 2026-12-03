@@ -44,22 +44,6 @@ const CODE: Record<JanitorKey, string> = { clothes: 'c', extra: 'e', beak: 'b' }
 export const janitorUrl = (bg: number, choice: JanitorChoice): string =>
     avatarUrl(['w', `g-${bg}`, ...JANITOR_STEPS.flatMap((s) => (choice[s.key] ? [`${CODE[s.key]}-${choice[s.key]}`] : []))].join('_'))
 
-// Текущий образ из адреса аватарки (для «Переодеть»)
-export const parseJanitorUrl = (url: string): { bg: number | null; choice: JanitorChoice } => {
-    const seed = url.split('/').pop() ?? ''
-    const choice: JanitorChoice = {}
-    let bg: number | null = null
-    if (seed.startsWith('w_')) {
-        for (const token of seed.slice(2).split('_')) {
-            const code = token[0], id = token.slice(2)
-            if (code === 'g') bg = Number(id)
-            const step = JANITOR_STEPS.find((s) => CODE[s.key] === code && s.options.some((o) => o.id === id))
-            if (step) choice[step.key] = id
-        }
-    }
-    return { bg, choice }
-}
-
 // Сервер принимает только полный набор из списка выше
 export const isValidJanitorChoice = (bg: number, choice: JanitorChoice): boolean =>
     Number.isInteger(bg) && bg >= 0 && bg < JANITOR_BG_COUNT && JANITOR_STEPS.every((s) => s.options.some((o) => o.id === choice[s.key]))

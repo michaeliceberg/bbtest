@@ -152,7 +152,7 @@ const MainLayout = async ({ children }: Props) => {
             </main>
             <AchievementClaimInit count={achievementsToClaim} />
             {/* первый вход: гусь устраивается дворником и выбирает стартовый образ */}
-            {userProgressRow && !userProgressRow.janitorHiredAt && <JanitorHire currentAvatar={userProgressRow.userImageSrc} />}
+            {userProgressRow && !userProgressRow.janitorHiredAt && <JanitorHire />}
             {learnDone && <LearnUnlockCelebration subject={learnSubject} />}
         </>
     )
