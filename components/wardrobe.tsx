@@ -13,6 +13,7 @@ import { Check, Loader2, Lock } from 'lucide-react'
 import { buyAvatarItem, saveOutfit } from '@/actions/wardrobe'
 import { SLOT_TABS, WARDROBE, outfitUrl, parseOutfitUrl, wardrobeItem, type Outfit, type Slot, type WardrobeItem } from '@/lib/wardrobe'
 import { DEFAULT_BACKDROP, backdropDataUri } from '@/lib/avatar-backdrops'
+import { WARDROBE_HELLO, takeOffJoke, wardrobeJoke } from '@/lib/wardrobeJokes'
 import Lottie from '@/components/lottie-player'
 import LottieCoins from '@/public/Lottie/LottieCoins.json'
 import LottieGems from '@/public/Lottie/LottieGems.json'
@@ -95,6 +96,9 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
     const [tab, setTab] = useState<Slot>('clothes')
     const [trying, setTrying] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
+    // реплика гуся о последней вещи; n меняется на каждое нажатие, чтобы облачко подпрыгивало заново
+    const [say, setSay] = useState({ text: WARDROBE_HELLO, n: 0 })
+    const speak = (text: string) => setSay((s) => ({ text, n: s.n + 1 }))
     const [pending, startTransition] = useTransition()
 
     const tried = trying ? wardrobeItem(trying) : undefined
@@ -126,9 +130,15 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
     const tap = (item: WardrobeItem) => {
         if (pending) return
         setError(null)
-        if (!isMine(item)) { setTrying((t) => (t === item.id ? null : item.id)); return }
+        if (!isMine(item)) {
+            if (trying !== item.id) speak(wardrobeJoke(item.id))
+            setTrying(trying === item.id ? null : item.id)
+            return
+        }
         setTrying(null)
-        wear(withItem(item, isWorn(item)))
+        const off = item.slot !== 'bg' && isWorn(item)
+        speak(off ? takeOffJoke(say.n) : wardrobeJoke(item.id))
+        wear(withItem(item, off))
     }
 
     const price = tried && tried.price !== 'case' && tried.price !== 'free' ? tried.price : null
@@ -215,7 +225,7 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
                     </div>
                 </div>
 
-                <div className="relative w-[min(64vw,248px)] lg:w-full">
+                <div className="relative w-[min(58vw,224px)] lg:w-full">
                     <div className="rounded-[32px] bg-gradient-to-br from-[#FFE08A] via-[#C385F7] to-[#53ADEF] p-[3px] shadow-[0_8px_0_rgba(0,0,0,0.35)]">
                         <div className="relative aspect-square overflow-hidden rounded-[29px] bg-[#1B252B]">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -228,6 +238,15 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={shown} alt="" className="h-full w-full" />
                     </div>
+                </div>
+
+                {/* облачко с шуткой: высота постоянная (две строки), чтобы витрина не прыгала */}
+                <div className="flex h-[60px] w-full items-center justify-center pt-1" aria-live="polite">
+                    <motion.p key={say.n} initial={{ opacity: 0, y: -8, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', bounce: 0.5 }}
+                        className="relative rounded-2xl border-2 border-[#34424A] bg-[#1B252B] px-3.5 py-1.5 text-center text-[13px] font-bold leading-snug text-[#F2F7FB]">
+                        <span className="absolute -top-[7px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-l-2 border-t-2 border-[#34424A] bg-[#1B252B]" />
+                        {say.text}
+                    </motion.p>
                 </div>
 
                 <div className="w-full lg:hidden">{tabs}</div>
