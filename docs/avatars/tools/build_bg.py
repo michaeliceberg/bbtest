@@ -3,7 +3,7 @@
 import glob, os
 from PIL import Image, ImageDraw
 
-CROP = {'spacesuit': (38, 30, 986, 978), 'jeweler': (10, 10, 1014, 1014), 'zoo': (0, 0, 985, 985), 'ballet': (10, 10, 1014, 1014), 'sumo': (90, 45, 934, 889), 'rock': (8, 8, 1016, 1016), 'director': (0, 0, 975, 975), 'taxi': (0, 0, 1024, 1024), 'florist': (8, 8, 1016, 1016), 'pizza': (46, 46, 979, 979), 'windows': (36, 30, 989, 983), 'gardener': (42, 42, 986, 986)}
+CROP = {'barber': (6, 6, 1018, 1018), 'spacesuit': (38, 30, 986, 978), 'jeweler': (10, 10, 1014, 1014), 'zoo': (0, 0, 985, 985), 'ballet': (10, 10, 1014, 1014), 'sumo': (90, 45, 934, 889), 'rock': (8, 8, 1016, 1016), 'director': (0, 0, 975, 975), 'taxi': (0, 0, 1024, 1024), 'florist': (8, 8, 1016, 1016), 'pizza': (46, 46, 979, 979), 'windows': (36, 30, 989, 983), 'gardener': (42, 42, 986, 986)}
 
 def pizza_signs(im):
     d = ImageDraw.Draw(im)
