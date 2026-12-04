@@ -1,11 +1,21 @@
 // lib/avatar-backdrops.ts
 //
-// Фоны аватарки-гуся (холст 512×512, голова гуся около точки 256,200). Чистые SVG-строки без внешних файлов:
+// Фоны аватарки-гуся (холст 512×512, голова гуся около точки 256,200). Покупные — чистые SVG-строки без внешних файлов,
+// фоны профессий (lib/careerGear.ts) — картинки из public/avatar-bg:
 // ими пользуются и сервер (lib/avatar-parts.ts), и витрина гардероба (картинка плитки — тот же SVG в data-URI).
 // Ключ попадает в адрес аватарки как g-<ключ>, поэтому в нём только буквы, цифры и дефис. «0»…«7» — старые цветные лучи.
 
-export type BackdropPrice = 'free' | { coins: number } | { gems: number }
-export type Backdrop = { key: string; name: string; price: BackdropPrice; svg: () => string }
+import { CAREER_GEAR } from '@/lib/careerGear'
+
+export type BackdropPrice = 'free' | { coins: number } | { gems: number } | { level: number }
+// image — путь картинки в public; сервер вшивает её в аватарку как data-URI (lib/avatar-parts.ts)
+export type Backdrop = { key: string; name: string; price: BackdropPrice; svg: () => string; image?: string }
+
+const careerBackdrops: Backdrop[] = CAREER_GEAR.flatMap((g) => {
+    if (!g.bg) return []
+    const key = g.bg[0].slice(3), image = `/avatar-bg/${key.slice(4)}.webp`
+    return [{ key, name: g.bg[1], price: { level: g.level }, image, svg: () => `<image href="${image}" width="512" height="512"/>` }]
+})
 
 const CX = 256, CY = 200
 const n1 = (v: number) => v.toFixed(1)
@@ -165,6 +175,7 @@ const RAY_COLORS: [string, string, string][] = [
 ]
 
 export const BACKDROPS: Backdrop[] = [
+    ...careerBackdrops,
     ...RAY_COLORS.map(([name, a, b], i): Backdrop => ({ key: String(i), name, price: 'free', svg: rays(a, b) })),
     { key: 'dots', name: 'Горошек', price: { coins: 200 }, svg: dots },
     { key: 'waves', name: 'Волны', price: { coins: 250 }, svg: waves },
@@ -183,5 +194,6 @@ export const BACKDROPS: Backdrop[] = [
 
 export const DEFAULT_BACKDROP = '3'
 export const backdropByKey = (key: string): Backdrop | undefined => BACKDROPS.find((b) => b.key === key)
+// картинка фона для <img>: у фонов-картинок это сам файл (внутри SVG-data-URI внешние картинки не грузятся)
 export const backdropDataUri = (key: string): string =>
-    `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${backdropByKey(key)?.svg() ?? ''}</svg>`)}`
+    backdropByKey(key)?.image ?? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${backdropByKey(key)?.svg() ?? ''}</svg>`)}`

@@ -69,16 +69,15 @@ const pickWeighted = (parts: Part[], r: number): Part => {
 }
 
 const uri = new Map<string, string>()
-const dataUri = (slot: string, file: string) => {
-	const k = `${slot}/${file}`
-	let v = uri.get(k)
+const fileUri = (file: string) => {
+	let v = uri.get(file)
 	if (!v) {
-		const buf = fs.readFileSync(path.join(DIR, slot, file))
-		v = `data:image/${file.toLowerCase().endsWith('.png') ? 'png' : 'webp'};base64,${buf.toString('base64')}`
-		uri.set(k, v)
+		v = `data:image/${file.toLowerCase().endsWith('.png') ? 'png' : 'webp'};base64,${fs.readFileSync(file).toString('base64')}`
+		uri.set(file, v)
 	}
 	return v
 }
+const dataUri = (slot: string, file: string) => fileUri(path.join(DIR, slot, file))
 
 // Есть ли смысл включать конструктор: тело и хотя бы две детали других слоёв
 export const layeredAvatarReady = (): boolean => {
@@ -116,7 +115,9 @@ export const renderLayeredAvatar = (seed: string): string | null => {
 	// случайному гусю достаются только бесплатные фоны (цветные лучи); бросок кости один и тот же, ключи не «переезжают»
 	const free = BACKDROPS.filter((b) => b.price === 'free')
 	const backdrop = (loadout ? backdropByKey(loadout.bg) : free[Math.floor(r() * free.length)]) ?? free[0]
-	let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${backdrop.svg()}`
+	// фон-картинку вшиваем в сам SVG: из <img> внешние файлы не подгружаются
+	const back = backdrop.image ? `<image href="${fileUri(path.join(process.cwd(), 'public', backdrop.image))}" width="512" height="512"/>` : backdrop.svg()
+	let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${back}`
 	// Сначала выбираем детали всех слотов (порядок бросков фиксирован), потом рисуем: с шапкой хохолок тела не торчит (body-bald)
 	const chosen: Chosen[] = loadout ? loadout.chosen : []
 	for (const s of loadout ? [] : SLOTS) {

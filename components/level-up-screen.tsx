@@ -17,7 +17,7 @@ import { playSound, preloadSound, LEVEL_UP_SOUND } from '@/lib/sound'
 import Lottie from '@/components/lottie-player'
 import { levelCasesBetween } from '@/lib/xp'
 import { newProfession } from '@/lib/professions'
-import { careerGearAt, gearList } from '@/lib/careerGear'
+import { careerGearAt, gearIcon, gearList } from '@/lib/careerGear'
 import { showGaga } from '@/components/gaga-buddy'
 
 // Lottie грузится через общую обёртку (JSON — по URL, не в бандле)
@@ -173,7 +173,7 @@ export const LevelUpScreen = ({ event, onClose, theme = 'metal', overlay = true 
                                         className="flex h-[68px] w-[68px] items-center justify-center rounded-2xl border-2 border-b-4 border-[#8A6A22] bg-[radial-gradient(circle_at_50%_40%,#E8CF8A,#5F4B1E)] p-1.5"
                                     >
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img src={`/avatar-icons/${id}.webp`} alt={name} className="h-full w-full object-contain" />
+                                        <img src={gearIcon(id)} alt={name} className={`h-full w-full ${id.startsWith('bg-') ? 'rounded-xl object-cover' : 'object-contain'}`} />
                                     </motion.span>
                                 ))}
                             </div>

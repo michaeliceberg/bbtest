@@ -18,12 +18,13 @@ export default function AdminCareerPage() {
                 {PROFESSIONS.map((job, i) => {
                     const level = i + 1
                     const gear = careerGearAt(level)
-                    const outfit: Outfit = gear ? { clothes: gear.clothes?.[0], extra: gear.extra?.[0] } : level === 1 ? JANITOR : {}
+                    const outfit: Outfit = level === 1 ? JANITOR : { clothes: gear?.clothes?.[0], extra: gear?.extra?.[0] }
+                    const bg = gear?.bg ? gear.bg[0].slice(3) : DEFAULT_BACKDROP
                     return (
                         <div key={level} className="flex flex-col gap-2 rounded-2xl border-2 border-[#3A464E] bg-[#151F23] p-3">
                             <div className="flex items-center gap-3">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={outfitUrl(DEFAULT_BACKDROP, outfit)} alt={job.title} loading="lazy" className="h-28 w-28 shrink-0 rounded-full border-2 border-[#3A464E]" />
+                                <img src={outfitUrl(bg, outfit)} alt={job.title} loading="lazy" className="h-28 w-28 shrink-0 rounded-full border-2 border-[#3A464E]" />
                                 <div className="min-w-0">
                                     <div className="text-xs font-black text-[#72838D]">Уровень {level}</div>
                                     <div className="text-lg font-black leading-tight text-[#FFD66B]">{job.title}</div>
@@ -31,6 +32,7 @@ export default function AdminCareerPage() {
                                 </div>
                             </div>
                             <div className="text-xs font-bold text-[#A98BD0]">Загадка: {job.riddle}</div>
+                            {!gear?.bg && <div className="text-xs font-bold text-[#FF8A84]">Фона пока нет</div>}
                             {gear && <div className="text-xs font-bold text-[#9AA7B0]">{gearList(gear).map((g) => g[1]).join(', ')}</div>}
                         </div>
                     )
