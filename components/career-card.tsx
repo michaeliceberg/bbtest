@@ -11,6 +11,7 @@ export const CareerCard = ({ level }: { level: number }) => {
     const { current, step, total, next } = getCareer(level)
     const Icon = current.icon
     const gear = careerGearAt(step)
+    const trophy = gear?.extra ?? gear?.clothes
     return (
         <div className="flex flex-col gap-3 rounded-3xl border-2 border-[#3A464E] bg-[#151F23] p-4 text-[#F2F7FB]">
             <div className="flex items-baseline justify-between gap-2">
@@ -21,7 +22,7 @@ export const CareerCard = ({ level }: { level: number }) => {
             <div className="flex items-center gap-3 rounded-2xl border-2 border-b-4 border-[#8A6A22] bg-gradient-to-b from-[#3A3117] to-[#231F12] p-3">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#FFD66B] text-[#231F12]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {gear ? <img src={`/avatar-icons/${gear.extra[0]}.webp`} alt="" className="h-12 w-12 object-contain" /> : <Icon className="h-8 w-8" />}
+                    {trophy ? <img src={`/avatar-icons/${trophy[0]}.webp`} alt="" className="h-12 w-12 object-contain" /> : <Icon className="h-8 w-8" />}
                 </span>
                 <div className="min-w-0">
                     <div className="text-lg font-black leading-tight text-[#FFD66B]">{current.title}</div>

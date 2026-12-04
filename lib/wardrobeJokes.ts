@@ -5,11 +5,11 @@
 // Новую вещь в каталоге не забыть дописать сюда, иначе гусь отшутится общей фразой.
 
 import { JANITOR_STEPS } from '@/lib/janitor'
-import { CAREER_GEAR } from '@/lib/careerGear'
+import { CAREER_GEAR, gearList } from '@/lib/careerGear'
 
 const JOKES: Record<string, string> = {
     // вещи профессий — шутки рядом с самими вещами
-    ...Object.fromEntries(CAREER_GEAR.flatMap((g) => [[g.clothes[0], g.clothes[2]], [g.extra[0], g.extra[2]]])),
+    ...Object.fromEntries(CAREER_GEAR.flatMap((g) => gearList(g).map(([id, , joke]) => [id, joke]))),
     // одежда
     'sailor-1': 'Полоски чередуются. Интерференция на минималках',
     'sailor-2': 'Выталкивающая сила одобряет. Можно плыть',

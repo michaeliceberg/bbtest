@@ -17,7 +17,7 @@ import { playSound, preloadSound, LEVEL_UP_SOUND } from '@/lib/sound'
 import Lottie from '@/components/lottie-player'
 import { levelCasesBetween } from '@/lib/xp'
 import { newProfession } from '@/lib/professions'
-import { careerGearAt } from '@/lib/careerGear'
+import { careerGearAt, gearList } from '@/lib/careerGear'
 import { showGaga } from '@/components/gaga-buddy'
 
 // Lottie грузится через общую обёртку (JSON — по URL, не в бандле)
@@ -164,7 +164,7 @@ export const LevelUpScreen = ({ event, onClose, theme = 'metal', overlay = true 
                     {gear && (
                         <div className="flex flex-col items-center gap-1">
                             <div className="flex gap-3">
-                                {[gear.clothes, gear.extra].map(([id, name], i) => (
+                                {gearList(gear).map(([id, name], i) => (
                                     <motion.span
                                         key={id}
                                         initial={{ opacity: 0, y: -30, scale: 0.5 }}

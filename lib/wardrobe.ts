@@ -94,10 +94,10 @@ export const WARDROBE: WardrobeItem[] = [
                 : Array.from({ length: n }, (_, i) => ({ id: `${group}-${i + 1}`, slot: slot as Slot, name: n > 1 ? `${name} ${i + 1}` : name, price })),
         ),
     ),
-    ...CAREER_GEAR.flatMap((g): WardrobeItem[] => [
-        { id: g.clothes[0], slot: 'clothes', name: g.clothes[1], price: { level: g.level } },
-        { id: g.extra[0], slot: 'extra', name: g.extra[1], price: { level: g.level } },
-    ]),
+    ...CAREER_GEAR.flatMap((g): WardrobeItem[] => (['clothes', 'extra'] as const).flatMap((slot) => {
+        const gear = g[slot]
+        return gear ? [{ id: gear[0], slot, name: gear[1], price: { level: g.level } }] : []
+    })),
     ...BACKDROPS.map((b): WardrobeItem => ({ id: bgItemId(b.key), slot: 'bg', name: b.name, price: b.price })),
 ]
 export const wardrobeItem = (id: string): WardrobeItem | undefined => WARDROBE.find((x) => x.id === id)

@@ -1,11 +1,12 @@
 // lib/careerGear.ts
 //
 // Вещи профессий (lib/professions.ts): на уровне открываются одежда и трофей, бесплатно и насовсем. Их не купить, и
-// случайным гусям они не достаются. Имя вещи = имя файла в public/avatar-parts. Пока картинки есть для уровней 2–14;
+// случайным гусям они не достаются. Имя вещи = имя файла в public/avatar-parts. Картинки есть для уровней 2–23 (у 18 пока только пульт);
 // новый уровень: raw-картинки в docs/avatars/raw, запись в build_clothes.py и build_extra.py и строка здесь.
 
 type Gear = [id: string, name: string, joke: string]
-export type CareerGear = { level: number; clothes: Gear; extra: Gear }
+// пока картинка есть только на одну вещь уровня, вторая не указана
+export type CareerGear = { level: number; clothes?: Gear; extra?: Gear }
 
 export const CAREER_GEAR: CareerGear[] = [
     { level: 2, clothes: ['pizza', 'Куртка доставщика', 'Куртка греет, пицца тоже. Теплообмен идёт'], extra: ['pizza-tower', 'Башня из пицц', 'Центр масс пока над опорой. Пока'] },
@@ -21,8 +22,18 @@ export const CAREER_GEAR: CareerGear[] = [
     { level: 12, clothes: ['fireman', 'Куртка пожарного', 'Полоски отражают свет прямо обратно'], extra: ['rescued-kitten', 'Спасённый котик', 'Котик в каске. Операция прошла успешно'] },
     { level: 13, clothes: ['cheese', 'Фартук сыровара', 'Фартук пахнет сыром. Диффузия не врёт'], extra: ['cheese-wheel', 'Головка сыра', 'Объём цилиндра минус дырки. Задача со звёздочкой'] },
     { level: 14, clothes: ['choco', 'Китель шоколатье', 'Золотые пуговицы, шоколадная ответственность'], extra: ['choco-rabbit', 'Шоколадный кролик', 'Стоит и не тает. Пока в комнате прохладно'] },
+    { level: 15, clothes: ['florist', 'Фартук флориста', 'Лепестков по Фибоначчи: пять, восемь, тринадцать'], extra: ['sunflower', 'Подсолнух', 'Семечки закручены в спирали. Попробуй досчитать'] },
+    { level: 16, clothes: ['diver', 'Водолазный костюм', 'Латунный воротник держит давление и характер'], extra: ['octopus', 'Осьминог с жемчужиной', 'Три сердца и ни одной паники'] },
+    { level: 17, clothes: ['magician', 'Фрак фокусника', 'В рукавах пусто. Закон сохранения кролика'], extra: ['rabbit-hat', 'Кролик в цилиндре', 'Вероятность кролика в этой шляпе равна единице'] },
+    { level: 18, extra: ['turntable', 'Диджейский пульт', 'Плюс десять децибел, а энергия звука в десять раз больше'] },
+    { level: 19, clothes: ['ballet', 'Балетная пачка', 'Пачка почти идеальный круг. Радиус впечатляет'], extra: ['music-box', 'Шкатулка с пуантами', 'На пуантах площадь меньше, а давление больше'] },
+    { level: 20, clothes: ['football', 'Футболка форварда', 'Скорость, угол, закрутка. Вратарь в расчётах'], extra: ['golden-boot', 'Золотая бутса', 'Сто голов по параболе. Бутса заслужена'] },
+    { level: 21, clothes: ['sumo', 'Кимоно сумоиста', 'Волны на ткани. Длину волны можно измерить'], extra: ['ramen', 'Таз рамена', 'Пар поднимается: конвекция зовёт к столу'] },
+    { level: 22, clothes: ['stunt', 'Куртка каскадёра', 'Звёзды на груди, расчёт траектории в голове'], extra: ['cannon', 'Цирковая пушка', 'Траектория парабола. Мягкий мат обязателен'] },
+    { level: 23, clothes: ['rock', 'Косуха с шипами', 'Молнии, шипы и ни одной забытой формулы'], extra: ['guitar', 'Гитара-молния', 'Короче струна, выше нота. Соседи в курсе'] },
 ]
 
-export const CAREER_ITEM_IDS: Set<string> = new Set(CAREER_GEAR.flatMap((g) => [g.clothes[0], g.extra[0]]))
+export const gearList = (g: CareerGear): Gear[] => [g.clothes, g.extra].filter((x): x is Gear => !!x)
+export const CAREER_ITEM_IDS: Set<string> = new Set(CAREER_GEAR.flatMap((g) => gearList(g).map((x) => x[0])))
 export const careerGearAt = (level: number): CareerGear | undefined => CAREER_GEAR.find((g) => g.level === level)
-export const careerItemsUpTo = (level: number): string[] => CAREER_GEAR.filter((g) => g.level <= level).flatMap((g) => [g.clothes[0], g.extra[0]])
+export const careerItemsUpTo = (level: number): string[] => CAREER_GEAR.filter((g) => g.level <= level).flatMap((g) => gearList(g).map((x) => x[0]))

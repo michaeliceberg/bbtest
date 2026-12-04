@@ -2,7 +2,7 @@
 #   python3 docs/avatars/tools/build_icons.py   (после build_hats/clothes/beak/extra/hair и draw_glasses)
 import os, glob, shutil, subprocess
 from PIL import Image
-APRON_SEED = {'apron-1': '500,215', 'apron-2': '505,235', 'apron-3': '505,225'}
+APRON_SEED = {'florist': '512,165', 'apron-1': '500,215', 'apron-2': '505,235', 'apron-3': '505,225'}
 JANITOR = ['apron-1', 'apron-2', 'apron-3', 'books-1', 'broom-3', 'feather-2', 'tea-3', 'twig-1', 'wheat-2']
 os.makedirs('public/avatar-icons', exist_ok=True)
 os.makedirs('public/janitor', exist_ok=True)
