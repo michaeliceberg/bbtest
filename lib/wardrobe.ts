@@ -104,9 +104,9 @@ export const wardrobeItem = (id: string): WardrobeItem | undefined => WARDROBE.f
 
 export type Outfit = Partial<Record<WornSlot, string>>
 
-// Адрес аватарки: /api/avatar/w_g-atom_c-apron-1_e-broom-3 (рисует lib/avatar-parts.ts)
-export const outfitUrl = (bg: string, outfit: Outfit): string =>
-    avatarUrl(['w', `g-${bg}`, ...SLOT_TABS.flatMap((t) => (t.slot !== 'bg' && outfit[t.slot] ? [`${t.code}-${outfit[t.slot]}`] : []))].join('_'))
+// Адрес аватарки: /api/avatar/w_g-atom_c-apron-1_e-broom-3 (рисует lib/avatar-parts.ts). s-1, s-2 — ступень роста трофея.
+export const outfitUrl = (bg: string, outfit: Outfit, stage = 0): string =>
+    avatarUrl(['w', `g-${bg}`, ...SLOT_TABS.flatMap((t) => (t.slot !== 'bg' && outfit[t.slot] ? [`${t.code}-${outfit[t.slot]}`] : [])), ...(stage > 0 && outfit.extra ? [`s-${stage}`] : [])].join('_'))
 
 export const parseOutfitUrl = (url: string): { bg: string; outfit: Outfit } | null => {
     const seed = url.split('/').pop() ?? ''

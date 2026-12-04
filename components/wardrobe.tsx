@@ -15,6 +15,7 @@ import { SLOT_TABS, WARDROBE, outfitUrl, parseOutfitUrl, wardrobeItem, type Outf
 import { DEFAULT_BACKDROP, backdropDataUri } from '@/lib/avatar-backdrops'
 import { WARDROBE_HELLO, takeOffJoke, wardrobeJoke } from '@/lib/wardrobeJokes'
 import { professionByLevel } from '@/lib/professions'
+import { TrophyLink } from '@/components/trophy-link'
 import Lottie from '@/components/lottie-player'
 import LottieCoins from '@/public/Lottie/LottieCoins.json'
 import LottieGems from '@/public/Lottie/LottieGems.json'
@@ -32,6 +33,8 @@ type Props = {
     gems: number
     // превью без аккаунта (/test-wardrobe): всё локально, сервер не трогаем
     preview?: boolean
+    // ступени роста своих трофеев (lib/trophies.ts): выросший трофей виден и в примерочной
+    stages?: Record<string, number>
 }
 
 type Money = 'coins' | 'gems'
@@ -91,7 +94,7 @@ const useLoadedSrc = (src: string) => {
     return { shown, loading: shown !== src }
 }
 
-export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: gemsInit, preview = false }: Props) => {
+export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: gemsInit, preview = false, stages = {} }: Props) => {
     const router = useRouter()
     const start = parseOutfitUrl(avatar)
     const [bg, setBg] = useState(start?.bg ?? DEFAULT_BACKDROP)
@@ -115,7 +118,7 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
     const tried = trying ? wardrobeItem(trying) : undefined
     const shownBg = tried?.slot === 'bg' ? bgKey(tried.id) : bg
     const shownOutfit: Outfit = tried && tried.slot !== 'bg' ? { ...outfit, [tried.slot]: tried.id } : outfit
-    const target = touched || tried ? outfitUrl(shownBg, shownOutfit) : avatar
+    const target = touched || tried ? outfitUrl(shownBg, shownOutfit, stages[shownOutfit.extra ?? ''] ?? 0) : avatar
     const { shown, loading } = useLoadedSrc(target)
 
     const isMine = (x: WardrobeItem) => x.price === 'free' || owned.has(x.id)
@@ -288,6 +291,7 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
 
             <div className="flex min-w-0 flex-col gap-3">
                 <div className="hidden lg:block">{tabs}</div>
+                {tab === 'extra' && <TrophyLink />}
                 <div key={tab} className="grid grid-cols-3 gap-2.5">
                     {items.map((x) => {
                         const mine = isMine(x), worn = isWorn(x), secret = !mine && !!levelOf(x), locked = secret || (!mine && x.price === 'case')

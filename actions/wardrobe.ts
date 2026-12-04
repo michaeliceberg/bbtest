@@ -12,6 +12,7 @@ import { awardWardrobe, getOwnedItems } from '@/lib/wardrobeServer'
 import { BROKE_BELOW } from '@/lib/wardrobeAchievements'
 import { bgItemId, outfitUrl, wardrobeItem, type Outfit, type WornSlot } from '@/lib/wardrobe'
 import { backdropByKey } from '@/lib/avatar-backdrops'
+import { stageOf, trophyById } from '@/lib/trophies'
 
 const requireUser = async () => {
     const session = await auth()
@@ -62,7 +63,10 @@ export const saveOutfit = async (bg: string, outfit: Outfit): Promise<{ success:
         if (!owned.has(id) || wardrobeItem(id)?.slot !== slot) return { success: false }
         clean[slot] = id
     }
-    await db.update(userProgress).set({ userImageSrc: outfitUrl(backdrop.key, clean) }).where(eq(userProgress.userId, userId))
+    // рост трофея виден на аватарке
+    const [worn] = clean.extra ? await db.select({ growth: userAvatarItems.growth }).from(userAvatarItems)
+        .where(and(eq(userAvatarItems.userId, userId), eq(userAvatarItems.item, clean.extra))) : []
+    await db.update(userProgress).set({ userImageSrc: outfitUrl(backdrop.key, clean, trophyById(clean.extra) ? stageOf(worn?.growth ?? 0) : 0) }).where(eq(userProgress.userId, userId))
     revalidatePath('/', 'layout')
     await unlockAchievements(userId, ['avatar_change'], { seen: false }).catch(() => {})
     await awardWardrobe(userId)

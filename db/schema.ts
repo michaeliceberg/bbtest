@@ -92,6 +92,8 @@ export const userProgress = pgTable('user_progress', {
 	// Зелья толстости, выпитые котиком (actions/cat.ts buyFatPotion): размер котика и место в рейтинге (lib/catFood.ts)
 	catFat: integer('cat_fat').notNull().default(0),
 	userImageSrc: text('user_image_src').notNull().default('/mascot.svg'),
+	// день (по Москве), когда в последний раз собран урожай с трофея (actions/trophies.ts)
+	trophyHarvestDate: date('trophy_harvest_date'),
 	// «Приём на должность дворника» пройден (components/janitor-hire.tsx); null — покажем при входе
 	janitorHiredAt: timestamp('janitor_hired_at'),
 	activeCourseId: integer('active_course_id').references(() => courses.id, { onDelete: 'cascade' }),
@@ -240,9 +242,11 @@ export const userAvatarItems = pgTable('user_avatar_items', {
 	id: serial('id').primaryKey(),
 	userId: text('user_id').notNull(),
 	item: text('item').notNull(),
-	source: text('source').notNull(), // janitor | shop | case
+	source: text('source').notNull(), // janitor | shop | case | career
 	paidCoins: integer('paid_coins').notNull().default(0),
 	paidGems: integer('paid_gems').notNull().default(0),
+	// рост трофея профессии: сколько уроков тренажёра пройдено, пока он стоял рядом (lib/trophies.ts)
+	growth: integer('growth').notNull().default(0),
 	createdAt: timestamp('created_at').notNull().defaultNow(),
 }, (table) => ({
 	uniqueUserItem: unique('unique_user_avatar_item').on(table.userId, table.item),

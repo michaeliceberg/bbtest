@@ -3,6 +3,8 @@
 import { redirect } from 'next/navigation'
 import { Wardrobe } from '@/components/wardrobe'
 import { getUserProgress } from '@/db/queries'
+import { stageOf } from '@/lib/trophies'
+import { getTrophyState } from '@/lib/trophyServer'
 import { parseOutfitUrl } from '@/lib/wardrobe'
 import { getOwnedItems, grantCareerItems, grantItems } from '@/lib/wardrobeServer'
 import { getLevelInfo } from '@/lib/xp'
@@ -18,7 +20,9 @@ const WardrobePage = async () => {
         owned = worn
     }
     owned = await grantCareerItems(me.userId, getLevelInfo(me.xp).level, owned)
-    return <Wardrobe avatar={me.userImageSrc} owned={owned} points={me.points} gems={me.gems} />
+    const { growth } = await getTrophyState(me.userId)
+    const stages = Object.fromEntries(Object.entries(growth).map(([id, n]) => [id, stageOf(n)]))
+    return <Wardrobe avatar={me.userImageSrc} owned={owned} points={me.points} gems={me.gems} stages={stages} />
 }
 
 export default WardrobePage

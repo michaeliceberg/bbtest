@@ -86,14 +86,29 @@ export const layeredAvatarReady = (): boolean => {
 }
 
 type Chosen = { slot: string; file: string; group: string }
+
+// Выросший трофей: крупнее, со свечением и звёздами. Если нарисована своя картинка ступени
+// (public/avatar-parts/extra-grown/<имя>-s1.webp, -s2.webp), берём её.
+const star = (x: number, y: number, r: number, fill: string) =>
+	`<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${fill}" stroke="#3A2A10" stroke-width="2"/>`
+const renderTrophy = (file: string, stage: number): string => {
+	const grown = path.join(DIR, 'extra-grown', `${file.split('.')[0]}-s${stage}.webp`)
+	const href = stage > 0 && fs.existsSync(grown) ? fileUri(grown) : dataUri('extra', file)
+	const x = [392, 384, 376][stage] ?? 392, k = [1.2, 1.3, 1.4][stage] ?? 1.2
+	const color = stage > 1 ? '#FFD66B' : '#E6F4FF'
+	const glow = stage ? `<radialGradient id="tg"><stop offset="0" stop-color="${color}" stop-opacity="0.85"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient><circle cx="${x}" cy="360" r="${stage > 1 ? 170 : 130}" fill="url(#tg)"/>` : ''
+	const stars = stage ? star(x - 92, 300, 18, color) + star(x + 62, 236, 24, color) + (stage > 1 ? star(x - 40, 214, 14, color) + star(x + 88, 372, 16, color) : '') : ''
+	return `${glow}<image href="${href}" width="512" height="512" transform="translate(${x} 450) scale(${k}) translate(-408 -470)"/>${stars}`
+}
 // Ключ с выбранным образом (lib/janitor.ts): w_g-3_c-apron-1_e-broom-3_b-wheat-2 — детали не случайные, а ровно названные.
 const LOADOUT_SLOT: Record<string, string> = { c: 'clothes', r: 'hair', f: 'face', b: 'beak', h: 'hat', e: 'extra' }
-const parseLoadout = (seed: string, l: Record<string, Part[]>): { bg: string; chosen: Chosen[] } => {
-	let bg = DEFAULT_BACKDROP
+const parseLoadout = (seed: string, l: Record<string, Part[]>): { bg: string; stage: number; chosen: Chosen[] } => {
+	let bg = DEFAULT_BACKDROP, stage = 0
 	const want = new Map<string, string>()
 	for (const token of seed.slice(2).split('_')) {
 		const code = token[0], id = token.slice(2)
 		if (code === 'g') { if (backdropByKey(id)) bg = id }
+		else if (code === 's') stage = id === '2' ? 2 : id === '1' ? 1 : 0
 		else if (LOADOUT_SLOT[code]) want.set(LOADOUT_SLOT[code], id)
 	}
 	const chosen: Chosen[] = []
@@ -105,7 +120,7 @@ const parseLoadout = (seed: string, l: Record<string, Part[]>): { bg: string; ch
 			if (file) { chosen.push({ slot: s.id, file, group: p.group }); break }
 		}
 	}
-	return { bg, chosen }
+	return { bg, stage, chosen }
 }
 
 export const renderLayeredAvatar = (seed: string): string | null => {
@@ -139,7 +154,7 @@ export const renderLayeredAvatar = (seed: string): string | null => {
 		if (c.slot === 'body' && ((hat && hat.group !== 'halo') || chosen.some((x) => x.slot === 'hair')) && fs.existsSync(path.join(DIR, 'body-bald', file))) folder = 'body-bald'
 		const href = dataUri(folder, file)
 		if (c.slot === 'clothes') svg += `<image href="${href}" x="-128" width="768" height="768"/>`
-		else if (c.slot === 'extra') aside += `<image href="${href}" width="512" height="512" transform="translate(392 450) scale(1.2) translate(-408 -470)"/>` // стоит рядом: не отъезжает вместе с гусём; крупнее и ближе к центру, чтобы круг не обрезал
+		else if (c.slot === 'extra') aside += renderTrophy(c.file, loadout?.stage ?? 0) // стоит рядом: не отъезжает вместе с гусём; крупнее и ближе к центру, чтобы круг не обрезал
 		else svg += `<image href="${href}" width="512" height="512"${c.slot === 'body' && dressed ? ' clip-path="url(#neck)"' : ''}/>`
 	}
 	svg += (dressed ? '</g>' : '') + aside

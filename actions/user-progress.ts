@@ -18,6 +18,7 @@ import { cookies } from 'next/headers';
 import { linkVisitorToUser, logVisitorEvent, readAttribution } from '@/lib/attribution';
 import { xpForAmount, getLevelUpInfo } from '@/lib/xp';
 import { grantLevelCaseKeys } from '@/lib/levelCase';
+import { growWornTrophy } from '@/lib/trophyServer';
 import { recalculateAchievements } from './check-achievements';
 import { syncAchievements, syncInviterOf, unlockAchievements } from '@/lib/achievements';
 import { bumpCourseStreak } from '@/lib/streak';
@@ -410,6 +411,9 @@ export const upsertTrainerLessonProgress = async (
 				gems: sql`${userProgress.gems} + ${levelUpGems}`,
 			})
 			.where(eq(userProgress.userId, userId));
+
+		// трофей, стоящий рядом с гусём, растёт от пройденных уроков
+		await growWornTrophy(userId).catch((e) => console.error('[trophies] growth failed', e));
 
 		// "Ударный режим" — по решению пользователя урок тренажёра
 		// продлевает ТОТ ЖЕ курсовый стрик, что и задачи в задачнике
