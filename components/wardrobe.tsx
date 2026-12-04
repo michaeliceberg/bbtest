@@ -9,12 +9,11 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { Check, HelpCircle, Loader2, Lock } from 'lucide-react'
+import { Check, Loader2, Lock } from 'lucide-react'
 import { buyAvatarItem, saveOutfit } from '@/actions/wardrobe'
 import { SLOT_TABS, WARDROBE, outfitUrl, parseOutfitUrl, wardrobeItem, type Outfit, type Slot, type WardrobeItem } from '@/lib/wardrobe'
 import { DEFAULT_BACKDROP, backdropDataUri } from '@/lib/avatar-backdrops'
 import { WARDROBE_HELLO, takeOffJoke, wardrobeJoke } from '@/lib/wardrobeJokes'
-import { professionByLevel } from '@/lib/professions'
 import Lottie from '@/components/lottie-player'
 import LottieCoins from '@/public/Lottie/LottieCoins.json'
 import LottieGems from '@/public/Lottie/LottieGems.json'
@@ -142,13 +141,6 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
     const tap = (item: WardrobeItem) => {
         if (pending) return
         setError(null)
-        const need = levelOf(item)
-        if (!isMine(item) && need) {
-            // ещё не заслужено: не примеряем, только загадка
-            setTrying(null)
-            speak(`Уровень ${need}. ${professionByLevel(need).riddle}`)
-            return
-        }
         if (!isMine(item)) {
             if (trying !== item.id) speak(wardrobeJoke(item.id))
             setTrying(trying === item.id ? null : item.id)
@@ -207,11 +199,10 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
 
     // свои вещи — вперёд, эпические — в конец
     const rank = (x: WardrobeItem) => (isMine(x) ? 0 : x.price === 'case' ? 3 : levelOf(x) ? 1 : 2)
-    // из вещей профессий показываем свои и загадку про ближайшую; дальние не выдаём
-    const nextCareer = Math.min(...WARDROBE.flatMap((x) => (levelOf(x) && !isMine(x) ? [levelOf(x) as number] : [])))
+    // вещи будущих профессий не показываем совсем: каждая новая профессия должна быть сюрпризом
     // в фонах сначала узоры, а бесплатные цветные лучи — после них, иначе новое прячется за прокруткой
     const bgRank = (x: WardrobeItem) => (x.price === 'free' ? 2 : isMine(x) ? 0 : 1)
-    const items = WARDROBE.filter((x) => x.slot === tab && (!levelOf(x) || isMine(x) || levelOf(x) === nextCareer)).sort(tab === 'bg' ? (a, b) => bgRank(a) - bgRank(b) : (a, b) => rank(a) - rank(b))
+    const items = WARDROBE.filter((x) => x.slot === tab && (!levelOf(x) || isMine(x))).sort(tab === 'bg' ? (a, b) => bgRank(a) - bgRank(b) : (a, b) => rank(a) - rank(b))
 
     const buyPanel = (tried || error) && (
         <div className="flex flex-col gap-2">
@@ -290,7 +281,7 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
                 <div className="hidden lg:block">{tabs}</div>
                 <div key={tab} className="grid grid-cols-3 gap-2.5">
                     {items.map((x) => {
-                        const mine = isMine(x), worn = isWorn(x), secret = !mine && !!levelOf(x), locked = secret || (!mine && x.price === 'case')
+                        const mine = isMine(x), worn = isWorn(x), locked = !mine && x.price === 'case'
                         const rare = typeof x.price === 'object' && 'gems' in x.price, career = !!levelOf(x)
                         return (
                             <button key={x.id} type="button" onClick={() => tap(x)}
@@ -302,15 +293,14 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
                                         : career ? 'bg-[radial-gradient(circle_at_50%_40%,#E8CF8A,#5F4B1E)]' : rare ? 'bg-[radial-gradient(circle_at_50%_40%,#C98AAE,#553049)]' : 'bg-[radial-gradient(circle_at_50%_40%,#8FA7B5,#34454F)]'))}>
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img src={x.slot === 'bg' ? backdropDataUri(bgKey(x.id)) : `/avatar-icons/${x.id}.webp`} alt="" loading="lazy"
-                                        className={cn('h-full w-full', x.slot === 'bg' ? 'object-cover' : 'object-contain', locked && 'opacity-60 [filter:brightness(0.3)]', secret && '[filter:brightness(0)]')} />
+                                        className={cn('h-full w-full', x.slot === 'bg' ? 'object-cover' : 'object-contain', locked && 'opacity-60 [filter:brightness(0.3)]')} />
                                 </span>
-                                <span className="line-clamp-2 flex min-h-[28px] items-center text-center text-[11px] font-bold leading-tight">{secret ? 'Что это?' : x.name}</span>
+                                <span className="line-clamp-2 flex min-h-[28px] items-center text-center text-[11px] font-bold leading-tight">{x.name}</span>
                                 <span className="flex h-6 items-center rounded-full bg-black/30 px-2.5 text-xs font-black">
                                     {worn ? <span className="inline-flex items-center gap-1 text-[#A1D151]"><Check className="h-3.5 w-3.5" />надето</span>
                                         : mine ? <span className="text-[#C6D1D8]">{x.price === 'free' ? 'бесплатно' : 'твоё'}</span> : <PriceTag item={x} />}
                                 </span>
-                                {secret ? <HelpCircle className="absolute right-3 top-3 h-4 w-4 text-[#FFD66B]" />
-                                    : locked && <Lock className="absolute right-3 top-3 h-4 w-4 text-[#D6A8FF]" />}
+                                {locked && <Lock className="absolute right-3 top-3 h-4 w-4 text-[#D6A8FF]" />}
                             </button>
                         )
                     })}
