@@ -2,7 +2,7 @@
 //
 // Карьера гуся (2026-12-04, вместо армейских званий): на каждом уровне новая профессия, с 32-го — «Золотой дворник».
 // Следующую профессию ученику не называем, только загадка: интрига тянет дальше. Одежда и трофеи профессий —
-// промпты в docs/avatars/ready-prompts.md («Лестница профессий»), картинок пока нет, поэтому значки lucide.
+// в lib/careerGear.ts, промпты в docs/avatars/ready-prompts.md («Лестница профессий»). Где картинок ещё нет, значки lucide.
 
 import {
     Anchor, Atom, Brush, Car, Clapperboard, Coffee, Cookie, Croissant, Crown, Disc3, Droplets, Egg, Fish, Flame, Flower2,

@@ -54,6 +54,7 @@ for pt in [(2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3), *SEEDS]:
     if w2.getpixel(pt) != MARK2:
         ImageDraw.floodfill(w2, pt, MARK2, thresh=45)
 rim = np.all(np.array(w2) == MARK2, axis=-1) | (bg_wide & ~bg & (np.array(src).sum(axis=-1) > 250))
+if 'norim' in sys.argv[3:]: rim &= False   # белая вещь без белой обводки-наклейки (пекарский китель): белое не срезаем
 corner = np.median(np.array([src.getpixel(p) for p in [(2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3)]]), axis=0)
 near_bg = np.abs(np.array(src).astype(int) - corner).sum(axis=-1) < 70      # островки фона внутри детали (между кисточкой и шапкой)
 if 'solid' in sys.argv[3:]: near_bg &= False   # вещь похожего на фон цвета (красный галстук на розовом) — островки не ищем
@@ -78,6 +79,12 @@ for _ in range(25):
     if (np.array(new) == np.array(trans)).all(): break
     trans = new
 alpha = np.where(np.array(trans) > 0, 0, 255).astype('uint8')
+# keep=x,y — оставить только связный кусок вокруг этой точки (убрать брызги муки и прочий мусор на фоне)
+for a_ in sys.argv[3:]:
+    if a_.startswith('keep='):
+        one = Image.fromarray(alpha).copy()
+        ImageDraw.floodfill(one, tuple(int(v) for v in a_[5:].split(',')), 128)
+        alpha = np.where(np.array(one) == 128, 255, 0).astype('uint8')
 alpha_img = Image.fromarray(alpha).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
 im = src.convert('RGBA'); im.putalpha(alpha_img)
 if 'CUT' in globals():

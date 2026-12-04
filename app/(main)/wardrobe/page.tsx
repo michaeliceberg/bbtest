@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation'
 import { Wardrobe } from '@/components/wardrobe'
 import { getUserProgress } from '@/db/queries'
 import { parseOutfitUrl } from '@/lib/wardrobe'
-import { getOwnedItems, grantItems } from '@/lib/wardrobeServer'
+import { getOwnedItems, grantCareerItems, grantItems } from '@/lib/wardrobeServer'
+import { getLevelInfo } from '@/lib/xp'
 
 const WardrobePage = async () => {
     const me = await getUserProgress()
@@ -16,6 +17,7 @@ const WardrobePage = async () => {
         await grantItems(me.userId, worn, 'janitor')
         owned = worn
     }
+    owned = await grantCareerItems(me.userId, getLevelInfo(me.xp).level, owned)
     return <Wardrobe avatar={me.userImageSrc} owned={owned} points={me.points} gems={me.gems} />
 }
 

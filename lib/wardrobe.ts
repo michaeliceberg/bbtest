@@ -7,6 +7,7 @@
 
 import { avatarUrl } from '@/lib/avatar'
 import { BACKDROPS, DEFAULT_BACKDROP, backdropByKey } from '@/lib/avatar-backdrops'
+import { CAREER_GEAR } from '@/lib/careerGear'
 
 export type Slot = 'clothes' | 'hat' | 'face' | 'hair' | 'beak' | 'extra' | 'bg'
 // фон есть всегда и хранится отдельно, остальные места могут быть пустыми
@@ -21,7 +22,8 @@ export const SLOT_TABS: { slot: Slot; title: string; code: string }[] = [
     { slot: 'bg', title: 'Фон', code: 'g' },
 ]
 
-export type Price = { coins: number } | { gems: number } | 'case' | 'free'
+// level — вещь профессии: не продаётся, открывается с уровнем (lib/careerGear.ts)
+export type Price = { coins: number } | { gems: number } | { level: number } | 'case' | 'free'
 export type WardrobeItem = { id: string; slot: Slot; name: string; price: Price }
 
 // [группа, название, сколько вариантов (0 — один файл без номера), цена]
@@ -92,6 +94,10 @@ export const WARDROBE: WardrobeItem[] = [
                 : Array.from({ length: n }, (_, i) => ({ id: `${group}-${i + 1}`, slot: slot as Slot, name: n > 1 ? `${name} ${i + 1}` : name, price })),
         ),
     ),
+    ...CAREER_GEAR.flatMap((g): WardrobeItem[] => [
+        { id: g.clothes[0], slot: 'clothes', name: g.clothes[1], price: { level: g.level } },
+        { id: g.extra[0], slot: 'extra', name: g.extra[1], price: { level: g.level } },
+    ]),
     ...BACKDROPS.map((b): WardrobeItem => ({ id: bgItemId(b.key), slot: 'bg', name: b.name, price: b.price })),
 ]
 export const wardrobeItem = (id: string): WardrobeItem | undefined => WARDROBE.find((x) => x.id === id)

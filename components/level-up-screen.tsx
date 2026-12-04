@@ -17,6 +17,7 @@ import { playSound, preloadSound, LEVEL_UP_SOUND } from '@/lib/sound'
 import Lottie from '@/components/lottie-player'
 import { levelCasesBetween } from '@/lib/xp'
 import { newProfession } from '@/lib/professions'
+import { careerGearAt } from '@/lib/careerGear'
 import { showGaga } from '@/components/gaga-buddy'
 
 // Lottie грузится через общую обёртку (JSON — по URL, не в бандле)
@@ -61,14 +62,16 @@ export const LevelUpScreen = ({ event, onClose, theme = 'metal', overlay = true 
         preloadSound(LEVEL_UP_SOUND)
     }, [])
     useEffect(() => {
-        if (event) { playSound(LEVEL_UP_SOUND); showGaga('levelup', { delayMs: 1300 }) }
+        // с вещами профессии гусь выходит позже: его облачко не должно закрывать награды, пока они прилетают
+        if (event) { playSound(LEVEL_UP_SOUND); showGaga('levelup', { delayMs: careerGearAt(event.newLevel) ? 4600 : 1300 }) }
     }, [event?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
     if (!event) return null
 
     const job = newProfession(event.oldLevel, event.newLevel)
-    // с новой профессией награды прилетают после неё и после шутки
-    const rewardDelay = job ? 1.9 : 0.85
+    const gear = job ? careerGearAt(event.newLevel) : undefined
+    // с новой профессией награды прилетают после неё, шутки и вещей
+    const rewardDelay = gear ? 2.5 : job ? 1.9 : 0.85
 
     const titleStyle = cozy
         ? { color: COZY.headline, textShadow: `0 3px 0 ${COZY.headlineShadow}, 0 6px 0 rgba(0,0,0,0.35)` }
@@ -104,7 +107,7 @@ export const LevelUpScreen = ({ event, onClose, theme = 'metal', overlay = true 
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', bounce: 0.5, duration: 0.7, delay: 0.1 }}
-                className={`relative mt-3 ${job ? 'h-32 w-32' : 'h-44 w-44'}`}
+                className={`relative mt-3 ${gear ? 'h-24 w-24' : job ? 'h-32 w-32' : 'h-44 w-44'}`}
             >
                 {/* Тёплый стиль — Lottie прямо на фоне, без подложки. */}
                 {!cozy && <div className="absolute inset-0 rounded-full" style={{ background: `radial-gradient(closest-side, ${ACCENT}55, transparent)` }} />}
@@ -158,6 +161,27 @@ export const LevelUpScreen = ({ event, onClose, theme = 'metal', overlay = true 
                     >
                         {job.joke}
                     </motion.p>
+                    {gear && (
+                        <div className="flex flex-col items-center gap-1">
+                            <div className="flex gap-3">
+                                {[gear.clothes, gear.extra].map(([id, name], i) => (
+                                    <motion.span
+                                        key={id}
+                                        initial={{ opacity: 0, y: -30, scale: 0.5 }}
+                                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                                        transition={{ delay: 1.9 + i * 0.25, type: 'spring', bounce: 0.55 }}
+                                        className="flex h-[68px] w-[68px] items-center justify-center rounded-2xl border-2 border-b-4 border-[#8A6A22] bg-[radial-gradient(circle_at_50%_40%,#E8CF8A,#5F4B1E)] p-1.5"
+                                    >
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src={`/avatar-icons/${id}.webp`} alt={name} className="h-full w-full object-contain" />
+                                    </motion.span>
+                                ))}
+                            </div>
+                            <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.3 }} className="text-[11px] font-black uppercase tracking-wide text-[#C9B27A]">
+                                Уже в гардеробе
+                            </motion.span>
+                        </div>
+                    )}
                 </div>
             ) : (
                 <motion.p

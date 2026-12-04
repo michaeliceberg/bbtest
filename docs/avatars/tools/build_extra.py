@@ -3,6 +3,20 @@
 # w/h — размер на холсте; erase — закрасить фоном нарисованную тень на полу; seed — точка фона внутри ручки кружки.
 import subprocess, glob, os, shutil
 OPT = {
+    # трофеи профессий (lib/careerGear.ts)
+    'pizza-tower': 'w=135 h=235 erase=255,862;332,862;332,930;255,930 erase=603,862;720,862;720,930;603,930',
+    'giant-bubble': 'w=135 h=215 solid',
+    'pickles': 'w=115 h=170 solid',
+    'icecream-tower': 'w=120 h=235 solid',
+    'pretzel': 'w=150 h=140 seed=365,430 seed=660,420 seed=515,615',
+    'big-fish': 'w=155 h=180 erase=235,745;326,745;348,835;235,835 erase=694,745;790,745;790,835;668,835',
+    'cactus': 'w=105 h=205 solid',
+    'latte': 'w=150 h=140 seed=830,580',
+    'honey': 'w=150 h=180 erase=255,762;322,762;372,840;255,840 erase=705,762;775,762;775,840;655,840',
+    'taxi-car': 'w=185 h=140',
+    'rescued-kitten': 'w=150 h=185 solid',
+    'cheese-wheel': 'w=170 h=130 solid',
+    'choco-rabbit': 'w=115 h=210',
     'tea-1': 'w=125 h=140 seed=715,580 erase=250,730;327,730;336,800;420,862;250,875',
     'tea-2': 'w=120 h=140 seed=690,560 erase=668,712;875,712;875,840;560,840;600,815;655,782',
     'tea-3': 'w=125 h=140 seed=690,560',

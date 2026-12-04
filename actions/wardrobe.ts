@@ -24,7 +24,7 @@ export type BuyResult = { success: boolean; error?: string; points?: number; gem
 export const buyAvatarItem = async (id: string): Promise<BuyResult> => {
     const userId = await requireUser()
     const item = wardrobeItem(id)
-    if (!item || item.price === 'case' || item.price === 'free') return { success: false, error: 'Эту вещь не купить' }
+    if (!item || item.price === 'case' || item.price === 'free' || 'level' in item.price) return { success: false, error: 'Эту вещь не купить' }
     const coins = 'coins' in item.price ? item.price.coins : 0
     const gems = 'gems' in item.price ? item.price.gems : 0
     const NO_MONEY = 'NO_MONEY'

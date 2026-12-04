@@ -11,6 +11,7 @@
 import fs from 'fs'
 import path from 'path'
 import { BACKDROPS, DEFAULT_BACKDROP, backdropByKey } from '@/lib/avatar-backdrops'
+import { CAREER_ITEM_IDS } from '@/lib/careerGear'
 
 type Slot = { id: string; chance: number }
 // Порядок = порядок отрисовки (нижний слой первым). У hair и hat — без «спорных» наложений: шапка закрывает причёску.
@@ -119,7 +120,7 @@ export const renderLayeredAvatar = (seed: string): string | null => {
 	// Сначала выбираем детали всех слотов (порядок бросков фиксирован), потом рисуем: с шапкой хохолок тела не торчит (body-bald)
 	const chosen: Chosen[] = loadout ? loadout.chosen : []
 	for (const s of loadout ? [] : SLOTS) {
-		const parts = l[s.id] ?? []
+		const parts = (l[s.id] ?? []).filter((p) => !CAREER_ITEM_IDS.has(p.group)) // вещи профессий надо заслужить
 		const roll = r(), pick = r(), variant = r() // броски делаем всегда, чтобы набор деталей не «плыл» при добавлении новых файлов в другие слоты
 		if (!parts.length || roll >= s.chance) continue
 		const p = pickWeighted(parts, pick)
