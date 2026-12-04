@@ -47,9 +47,9 @@ export const TROPHIES: Trophy[] = CAREER_GEAR.flatMap((g) =>
 )
 export const trophyById = (id: string | undefined): Trophy | undefined => TROPHIES.find((t) => t.id === id)
 
-// Рост: сколько уроков тренажёра нужно пройти с трофеем рядом, чтобы он дорос до ступени
+// Уровни трофея: сколько уроков тренажёра нужно пройти с трофеем рядом. Вид предмета не меняется, растёт только урожай
 export const GROWTH_STEPS = [0, 5, 15] as const
-export const STAGE_NAMES = ['Новичок', 'Подрос', 'Легенда'] as const
+export const STAGE_NAMES = ['Уровень 1', 'Уровень 2', 'Уровень 3'] as const
 export type Stage = 0 | 1 | 2
 export const stageOf = (growth: number): Stage => (growth >= GROWTH_STEPS[2] ? 2 : growth >= GROWTH_STEPS[1] ? 1 : 0)
 export const nextStep = (growth: number): number | null => GROWTH_STEPS.find((s) => s > growth) ?? null

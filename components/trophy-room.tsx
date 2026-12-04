@@ -1,6 +1,6 @@
 // components/trophy-room.tsx
 //
-// «Полка трофеев» (/trophies): урожай с трофея, стоящего рядом с гусём, его рост и все трофеи на полке.
+// «Полка трофеев» (/trophies): урожай с трофея, стоящего рядом с гусём, его уровень и все трофеи на полке.
 // За каждые пять трофеев редкий кейс. Правила — lib/trophies.ts.
 
 'use client'
@@ -125,7 +125,7 @@ export const TrophyRoom = ({ avatar, state, preview = false }: Props) => {
                                 <div className="h-full rounded-full bg-[#A1D151]" style={{ width: `${next ? Math.min(100, (growth / next) * 100) : 100}%` }} />
                             </div>
                             <div className="mt-1 text-center text-xs font-bold text-[#9AA7B0]">
-                                {next ? `Растёт от уроков: ещё ${lessons(next - growth)}` : 'Вырос полностью'}
+                                {next ? `До уровня ${stage + 2} ещё ${lessons(next - growth)}` : 'Высший уровень'}
                             </div>
                         </div>
                         {got ? (

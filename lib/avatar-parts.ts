@@ -87,11 +87,14 @@ export const layeredAvatarReady = (): boolean => {
 
 type Chosen = { slot: string; file: string; group: string }
 
+// Вид трофея с уровнем пока не меняется (уровни дают только монеты урожая). Когда вернёмся к картинкам уровней — включить.
+const TROPHY_LOOK_BY_STAGE = false
 // Выросший трофей: крупнее, со свечением и звёздами. Если нарисована своя картинка ступени
 // (public/avatar-parts/extra-grown/<имя>-s1.webp, -s2.webp), берём её.
 const star = (x: number, y: number, r: number, fill: string) =>
 	`<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${fill}" stroke="#3A2A10" stroke-width="2"/>`
-const renderTrophy = (file: string, stage: number): string => {
+const renderTrophy = (file: string, level: number): string => {
+	const stage = TROPHY_LOOK_BY_STAGE ? level : 0
 	const grown = path.join(DIR, 'extra-grown', `${file.split('.')[0]}-s${stage}.webp`)
 	const href = stage > 0 && fs.existsSync(grown) ? fileUri(grown) : dataUri('extra', file)
 	const x = [392, 384, 376][stage] ?? 392, k = [1.2, 1.3, 1.4][stage] ?? 1.2
