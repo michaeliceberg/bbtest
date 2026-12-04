@@ -16,7 +16,8 @@ import { StreakFreezeCard } from '@/components/streak-freeze-card'
 import { GagaVoiceToggle } from '@/components/gaga-voice-toggle'
 import { getOrCreateInvite } from '@/lib/invite'
 import { getDdxState } from '@/lib/ddx'
-import { getRank } from '@/lib/rank'
+import { CareerCard } from '@/components/career-card'
+import { GANG_ROLE_TITLES, professionByLevel } from '@/lib/professions'
 import { GangEmblem } from '@/components/gang-emblem'
 import { getLevelInfo } from '@/lib/xp'
 import { Button } from '@/components/ui/button'
@@ -35,7 +36,8 @@ const AccountPage = async () => {
     const ddx = await getDdxState(userProgress.userId)
     const levelInfo = getLevelInfo(userProgress.xp)
     const pizzaCount = Math.min(MAX_PIZZA_SLICES, userProgress.pizzaSlices)
-    const rank = getRank(levelInfo.level, gangMembership?.role)
+    const profession = professionByLevel(levelInfo.level)
+    const gangRole = gangMembership ? GANG_ROLE_TITLES[gangMembership.role] : undefined
 
     return (
         <div className="max-w-[600px] mx-auto px-4 pb-10 flex flex-col gap-8">
@@ -54,11 +56,10 @@ const AccountPage = async () => {
                             )}
                             <div className="flex items-center gap-2 flex-wrap justify-center">
                                 <span
-                                    title={rank.next ? `Следующее звание — «${rank.next.title}» с ${rank.next.minLevel} уровня` : undefined}
                                     className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#C385F7] bg-[#C385F7]/15 px-3.5 py-1 font-black text-base text-[#C385F7]"
                                 >
-                                    <Crown className="h-4 w-4" />
-                                    {rank.title}
+                                    <profession.icon className="h-4 w-4" />
+                                    {profession.title}
                                 </span>
                                 <span className="inline-flex items-center rounded-full border-2 border-[#53ADEF] bg-[#53ADEF]/15 px-3 py-1 font-black text-sm text-[#53ADEF]">
                                     Ур. {levelInfo.level}
@@ -80,7 +81,7 @@ const AccountPage = async () => {
                         <div className="min-w-0 flex-1">
                             <div className="font-bold text-[#F2F7FB] truncate">{gangMembership ? gangMembership.gang.name : 'Моя банда'}</div>
                             <div className="text-xs text-[#9AA7B0]">
-                                {gangMembership ? 'Приглашай друзей, назначай капитанов, следи за рейтингом.' : 'Ты ещё не в банде — создай свою или вступи по ссылке друга.'}
+                                {gangMembership ? `${gangRole ? `Твоя роль: ${gangRole}. ` : ''}Приглашай друзей, следи за рейтингом.` : 'Ты ещё не в банде — создай свою или вступи по ссылке друга.'}
                             </div>
                         </div>
                         <Link href="/gang">
@@ -91,6 +92,8 @@ const AccountPage = async () => {
                     </div>
                 </div>
             </div>
+
+            <CareerCard level={levelInfo.level} />
 
             <WardrobeLink />
 

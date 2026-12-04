@@ -16,6 +16,7 @@ import { COZY, type UiTheme } from '@/lib/cozyTheme'
 import { playSound, preloadSound, LEVEL_UP_SOUND } from '@/lib/sound'
 import Lottie from '@/components/lottie-player'
 import { levelCasesBetween } from '@/lib/xp'
+import { newProfession } from '@/lib/professions'
 import { showGaga } from '@/components/gaga-buddy'
 
 // Lottie грузится через общую обёртку (JSON — по URL, не в бандле)
@@ -65,6 +66,10 @@ export const LevelUpScreen = ({ event, onClose, theme = 'metal', overlay = true 
 
     if (!event) return null
 
+    const job = newProfession(event.oldLevel, event.newLevel)
+    // с новой профессией награды прилетают после неё и после шутки
+    const rewardDelay = job ? 1.9 : 0.85
+
     const titleStyle = cozy
         ? { color: COZY.headline, textShadow: `0 3px 0 ${COZY.headlineShadow}, 0 6px 0 rgba(0,0,0,0.35)` }
         : { color: '#EDE4FF', textShadow: `0 0 18px ${ACCENT}AA` }
@@ -99,7 +104,7 @@ export const LevelUpScreen = ({ event, onClose, theme = 'metal', overlay = true 
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', bounce: 0.5, duration: 0.7, delay: 0.1 }}
-                className="relative mt-4 h-44 w-44"
+                className={`relative mt-3 ${job ? 'h-32 w-32' : 'h-44 w-44'}`}
             >
                 {/* Тёплый стиль — Lottie прямо на фоне, без подложки. */}
                 {!cozy && <div className="absolute inset-0 rounded-full" style={{ background: `radial-gradient(closest-side, ${ACCENT}55, transparent)` }} />}
@@ -107,7 +112,7 @@ export const LevelUpScreen = ({ event, onClose, theme = 'metal', overlay = true 
             </motion.div>
 
             {/* Было → стало */}
-            <div className="mt-5 flex items-center justify-center gap-4">
+            <div className={`flex items-center justify-center gap-4 ${job ? 'mt-3' : 'mt-5'}`}>
                 <motion.span
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -122,28 +127,55 @@ export const LevelUpScreen = ({ event, onClose, theme = 'metal', overlay = true 
                     initial={{ scale: 3, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ type: 'spring', bounce: 0.6, duration: 0.8, delay: 0.45 }}
-                    className="inline-block text-8xl font-black leading-none"
+                    className={`inline-block font-black leading-none ${job ? 'text-7xl' : 'text-8xl'}`}
                     style={numberStyle}
                 >
                     {event.newLevel}
                 </motion.span>
             </div>
 
-            <motion.p
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.7 }}
-                className="mt-4 text-lg font-bold"
-                style={{ color: cozy ? '#D9C4A3' : '#9AA7B0' }}
-            >
-                Теперь ты на уровне {event.newLevel}
-            </motion.p>
+            {job ? (
+                <div className="mt-3 flex w-full max-w-xs flex-col items-center gap-2 px-3">
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.5 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: 0.9, type: 'spring', bounce: 0.55 }}
+                        className="flex items-center gap-3 rounded-2xl border-2 border-b-4 border-[#8A6A22] bg-[#2E2714] py-2 pl-2 pr-4 text-left"
+                    >
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFD66B] text-[#231F12]">
+                            <job.icon className="h-6 w-6" />
+                        </span>
+                        <span>
+                            <span className="block text-[11px] font-black uppercase tracking-wide text-[#C9B27A]">Новая профессия</span>
+                            <span className="block text-lg font-black leading-tight text-[#FFD66B]">{job.title}</span>
+                        </span>
+                    </motion.div>
+                    <motion.p
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 1.4 }}
+                        className="text-center text-sm font-bold leading-snug text-[#F2F7FB]"
+                    >
+                        {job.joke}
+                    </motion.p>
+                </div>
+            ) : (
+                <motion.p
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.7 }}
+                    className="mt-4 text-lg font-bold"
+                    style={{ color: cozy ? '#D9C4A3' : '#9AA7B0' }}
+                >
+                    Теперь ты на уровне {event.newLevel}
+                </motion.p>
+            )}
 
             {event.gemsAwarded > 0 && (
                 <motion.div
                     initial={{ opacity: 0, scale: 0.6 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.85, type: 'spring', bounce: 0.55 }}
+                    transition={{ delay: rewardDelay, type: 'spring', bounce: 0.55 }}
                     className="mt-4 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-lg font-black"
                     style={
                         cozy
@@ -159,7 +191,7 @@ export const LevelUpScreen = ({ event, onClose, theme = 'metal', overlay = true 
                 <motion.div
                     initial={{ opacity: 0, scale: 0.6 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 1.05, type: 'spring', bounce: 0.55 }}
+                    transition={{ delay: rewardDelay + 0.3, type: 'spring', bounce: 0.55 }}
                     className="mt-3 inline-flex items-center gap-3 rounded-xl px-4 py-2 text-base font-black"
                     style={
                         cozy

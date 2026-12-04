@@ -18,6 +18,7 @@ import { openKeyCase } from '@/actions/open-key-case';
 import { CaseReel } from '@/components/CaseReel';
 import { type UiTheme } from '@/lib/cozyTheme';
 import Lottie from '@/components/lottie-player';
+import { professionByLevel } from '@/lib/professions';
 
 type Props = {
     xp: number;
@@ -48,6 +49,7 @@ export const LevelCard = ({ xp, lvlLottieCount, variant = 'compact', levelCase =
     const caseLevel = nextLevelCaseLevel(level);
     const mascotSrc = getMascotSrc(level, lvlLottieCount);
     const isFull = variant === 'full';
+    const profession = professionByLevel(level);
 
     const [mascotData, setMascotData] = useState<object | null>(null);
     useEffect(() => {
@@ -116,6 +118,7 @@ export const LevelCard = ({ xp, lvlLottieCount, variant = 'compact', levelCase =
                         </span>
                     </div>
                 </div>
+                <p className="truncate text-center text-[12px] font-black leading-none text-[#FFD66B]">{profession.title}</p>
                 <div className="rounded-md bg-[#0F171B] p-[2px]" style={{ boxShadow: 'inset 0 2px 0 rgba(0,0,0,0.35)' }}>
                     <div className="relative h-3 overflow-hidden rounded-[4px] bg-[#26333B]">
                         {progressPercent > 0 && (
@@ -180,6 +183,8 @@ export const LevelCard = ({ xp, lvlLottieCount, variant = 'compact', levelCase =
                         </span>
                         <span className="shrink-0 text-[11px] font-black text-[#72838D]">{xpIntoLevel}/{xpForNextLevel} XP</span>
                     </div>
+
+                    <p className="truncate text-[12px] font-black text-[#FFD66B]">{profession.title}</p>
 
                     {/* Полоска опыта: жёлоб + заливка, светлая полоса сверху, тёмная снизу */}
                     <div className="mt-1.5 rounded-lg bg-[#0F171B] p-[3px]" style={{ boxShadow: 'inset 0 2px 0 rgba(0,0,0,0.35)' }}>
