@@ -1,0 +1,147 @@
+<meta charset="utf-8">
+<title>Фоны профессий гуся</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* одна колонка: настройки, переход по уровням, карточки с кнопкой копирования */
+:root{--bg:#eef2f4;--card:#fff;--fg:#16222a;--dim:#5d6e78;--line:#d3dde2;--accent:#f2b933;--edge:#b8871a;--ink:#231a05;--ok:#4f9a2c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131d22;--card:#1b262c;--fg:#f2f7fb;--dim:#9aadb8;--line:#32424b;--accent:#ffd66b;--edge:#8a6a22;--ink:#231a05;--ok:#a1d151;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#131d22;--card:#1b262c;--fg:#f2f7fb;--dim:#9aadb8;--line:#32424b;--accent:#ffd66b;--edge:#8a6a22;--ink:#231a05;--ok:#a1d151;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding-block:24px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font-size:26px} p{margin:0} .dim{color:var(--dim)}
+.box,.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav a{width:36px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);text-decoration:none;font-weight:700}
+section{display:flex;flex-direction:column;gap:10px;scroll-margin-top:12px}
+h2{margin:8px 0 0;font-size:20px;display:flex;gap:10px;align-items:center}
+h2 span{background:var(--accent);color:var(--ink);border-radius:8px;min-width:32px;text-align:center;font-size:16px;padding:2px 6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center} .bar code{color:var(--dim);font-size:13px} .bar label{margin-left:auto;color:var(--dim);display:flex;gap:6px;align-items:center}
+.prompt{font:13px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all}
+button{font:inherit;font-weight:800;cursor:pointer;background:var(--accent);color:var(--ink);border:0;border-bottom:4px solid var(--edge);border-radius:12px;padding:11px 14px}
+button:active{border-bottom-width:0;transform:translateY(4px)} button:focus-visible,a:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.mini{font-size:12px;padding:5px 10px;border-bottom-width:3px}
+.warn{font-size:13px;color:var(--dim)}
+.item.done{border-color:var(--ok)} .item.done .prompt{opacity:.4}
+</style>
+<main>
+<h1>Фоны профессий гуся</h1>
+<p class="dim">32 картинки, по одной на уровень. Формат 1:1, 4 варианта, Prompt Enhance выключить, референс не нужен.</p>
+<div class="box"><b>Negative Prompt для фонов</b><p class="dim">Он другой, чем у одежды. Вставляется один раз в отдельное поле.</p>
+<p class="prompt" id="neg">text, letters, numbers, watermark, logo, signature, people, person, character, animals, creature, mascot, photo, photorealistic, 3d render, blurry, frame, border, sticker, comic panels, big object in the center</p><button type="button" class="copy" data-copy="neg">Копировать негатив</button></div>
+<div class="box"><b>Что выбирать из четырёх</b><p>Середина спокойная, без крупных предметов: там будет гусь. Интересное по бокам. Без людей, зверей и надписей. Углы на круглой аватарке обрезаются.</p></div>
+<nav aria-label="Уровни"><a href="#l1">1</a><a href="#l2">2</a><a href="#l3">3</a><a href="#l4">4</a><a href="#l5">5</a><a href="#l6">6</a><a href="#l7">7</a><a href="#l8">8</a><a href="#l9">9</a><a href="#l10">10</a><a href="#l11">11</a><a href="#l12">12</a><a href="#l13">13</a><a href="#l14">14</a><a href="#l15">15</a><a href="#l16">16</a><a href="#l17">17</a><a href="#l18">18</a><a href="#l19">19</a><a href="#l20">20</a><a href="#l21">21</a><a href="#l22">22</a><a href="#l23">23</a><a href="#l24">24</a><a href="#l25">25</a><a href="#l26">26</a><a href="#l27">27</a><a href="#l28">28</a><a href="#l29">29</a><a href="#l30">30</a><a href="#l31">31</a><a href="#l32">32</a></nav>
+<section id="l1"><h2><span>1</span>Дворник</h2><div class="item" data-key="janitor">
+<div class="bar"><b>Фон</b><code>janitor.jpg</code><label><input type="checkbox" id="done-janitor"> готово</label></div>
+<p class="prompt" id="p-janitor">quiet city courtyard at early morning, brick walls, a street lamp, piles of yellow autumn leaves, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-janitor">Копировать промт</button></div></section><section id="l2"><h2><span>2</span>Разносчик пиццы</h2><div class="item" data-key="pizza">
+<div class="bar"><b>Фон</b><code>pizza.jpg</code><label><input type="checkbox" id="done-pizza"> готово</label></div>
+<p class="prompt" id="p-pizza">cozy evening city street with a glowing pizzeria window, a parked delivery scooter, blue dusk sky, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-pizza">Копировать промт</button></div></section><section id="l3"><h2><span>3</span>Мойщик окон</h2><div class="item" data-key="windows">
+<div class="bar"><b>Фон</b><code>windows.jpg</code><label><input type="checkbox" id="done-windows"> готово</label></div>
+<p class="prompt" id="p-windows">side of a tall glass skyscraper high above the city, a hanging cleaning platform, orange sunset sky with clouds, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-windows">Копировать промт</button></div></section><section id="l4"><h2><span>4</span>Садовод</h2><div class="item" data-key="gardener">
+<div class="bar"><b>Фон</b><code>gardener.jpg</code><label><input type="checkbox" id="done-gardener"> готово</label></div>
+<p class="prompt" id="p-gardener">sunny vegetable garden with a wooden greenhouse, tomato bushes, watering cans, a picket fence, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-gardener">Копировать промт</button></div></section><section id="l5"><h2><span>5</span>Мороженщик</h2><div class="item" data-key="icecream">
+<div class="bar"><b>Фон</b><code>icecream.jpg</code><label><input type="checkbox" id="done-icecream"> готово</label></div>
+<p class="prompt" id="p-icecream">seaside boardwalk with a striped ice cream cart, beach umbrellas, turquoise sea and summer sky, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-icecream">Копировать промт</button></div></section><section id="l6"><h2><span>6</span>Пекарь</h2><div class="item" data-key="baker">
+<div class="bar"><b>Фон</b><code>baker.jpg</code><label><input type="checkbox" id="done-baker"> готово</label></div>
+<p class="prompt" id="p-baker">warm old bakery interior with a brick oven glowing orange, wooden shelves full of bread loaves, flour sacks, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-baker">Копировать промт</button></div></section><section id="l7"><h2><span>7</span>Рыбак</h2><div class="item" data-key="fisher">
+<div class="bar"><b>Фон</b><code>fisher.jpg</code><label><input type="checkbox" id="done-fisher"> готово</label></div>
+<p class="prompt" id="p-fisher">wooden pier on a misty lake at dawn, a small rowing boat, reeds, fishing nets, pale blue water, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-fisher">Копировать промт</button></div></section><section id="l8"><h2><span>8</span>Парикмахер</h2><div class="item" data-key="barber">
+<div class="bar"><b>Фон</b><code>barber.jpg</code><label><input type="checkbox" id="done-barber"> готово</label></div>
+<p class="prompt" id="p-barber">retro barbershop interior with a red leather chair, round mirrors, a spinning striped barber pole, teal tiled wall, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-barber">Копировать промт</button></div></section><section id="l9"><h2><span>9</span>Бариста</h2><div class="item" data-key="barista">
+<div class="bar"><b>Фон</b><code>barista.jpg</code><label><input type="checkbox" id="done-barista"> готово</label></div>
+<p class="prompt" id="p-barista">cozy coffee shop counter with a shiny espresso machine, hanging warm lamps, shelves with cups, dark green wall, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-barista">Копировать промт</button></div></section><section id="l10"><h2><span>10</span>Пчеловод</h2><div class="item" data-key="beekeeper">
+<div class="bar"><b>Фон</b><code>beekeeper.jpg</code><label><input type="checkbox" id="done-beekeeper"> готово</label></div>
+<p class="prompt" id="p-beekeeper">blooming meadow with colorful wooden beehives, tall wildflowers, rolling green hills, bright blue sky, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-beekeeper">Копировать промт</button></div></section><section id="l11"><h2><span>11</span>Таксист</h2><div class="item" data-key="taxi">
+<div class="bar"><b>Фон</b><code>taxi.jpg</code><label><input type="checkbox" id="done-taxi"> готово</label></div>
+<p class="prompt" id="p-taxi">night city boulevard with glowing traffic lights, tall buildings with lit windows, wet asphalt reflections, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-taxi">Копировать промт</button></div></section><section id="l12"><h2><span>12</span>Пожарный</h2><div class="item" data-key="fireman">
+<div class="bar"><b>Фон</b><code>fireman.jpg</code><label><input type="checkbox" id="done-fireman"> готово</label></div>
+<p class="prompt" id="p-fireman">fire station garage with a fire truck at the side, coiled hoses, a brass sliding pole, cool blue evening light, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-fireman">Копировать промт</button></div></section><section id="l13"><h2><span>13</span>Сыровар</h2><div class="item" data-key="cheese">
+<div class="bar"><b>Фон</b><code>cheese.jpg</code><label><input type="checkbox" id="done-cheese"> готово</label></div>
+<p class="prompt" id="p-cheese">stone cheese cellar with wooden shelves full of round cheese wheels, a hanging lantern, deep blue shadows, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-cheese">Копировать промт</button></div></section><section id="l14"><h2><span>14</span>Шоколатье</h2><div class="item" data-key="choco">
+<div class="bar"><b>Фон</b><code>choco.jpg</code><label><input type="checkbox" id="done-choco"> готово</label></div>
+<p class="prompt" id="p-choco">chocolate workshop with copper pots, a flowing chocolate fountain at the side, shelves of candy boxes, teal wall, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-choco">Копировать промт</button></div></section><section id="l15"><h2><span>15</span>Флорист</h2><div class="item" data-key="florist">
+<div class="bar"><b>Фон</b><code>florist.jpg</code><label><input type="checkbox" id="done-florist"> готово</label></div>
+<p class="prompt" id="p-florist">flower shop full of bouquets in buckets, hanging plants, a big window with soft daylight, dusty blue wall, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-florist">Копировать промт</button></div></section><section id="l16"><h2><span>16</span>Водолаз</h2><div class="item" data-key="diver">
+<div class="bar"><b>Фон</b><code>diver.jpg</code><label><input type="checkbox" id="done-diver"> готово</label></div>
+<p class="prompt" id="p-diver">deep underwater scene with a sunken shipwreck, coral reefs, rising bubbles, light rays in dark blue water, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-diver">Копировать промт</button></div></section><section id="l17"><h2><span>17</span>Фокусник</h2><div class="item" data-key="magician">
+<div class="bar"><b>Фон</b><code>magician.jpg</code><label><input type="checkbox" id="done-magician"> готово</label></div>
+<p class="prompt" id="p-magician">theater stage with deep red velvet curtains, golden spotlights, floating playing cards without symbols, sparkles, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-magician">Копировать промт</button></div></section><section id="l18"><h2><span>18</span>Диджей</h2><div class="item" data-key="dj">
+<div class="bar"><b>Фон</b><code>dj.jpg</code><label><input type="checkbox" id="done-dj"> готово</label></div>
+<p class="prompt" id="p-dj">night club stage with big speaker towers, neon purple and cyan light beams, a glittering disco ball, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-dj">Копировать промт</button></div></section><section id="l19"><h2><span>19</span>Балерина</h2><div class="item" data-key="ballet">
+<div class="bar"><b>Фон</b><code>ballet.jpg</code><label><input type="checkbox" id="done-ballet"> готово</label></div>
+<p class="prompt" id="p-ballet">elegant ballet theater stage with soft lilac curtains, a golden balcony, a warm spotlight circle on a wooden floor, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-ballet">Копировать промт</button></div></section><section id="l20"><h2><span>20</span>Футболист</h2><div class="item" data-key="football">
+<div class="bar"><b>Фон</b><code>football.jpg</code><label><input type="checkbox" id="done-football"> готово</label></div>
+<p class="prompt" id="p-football">huge football stadium at night with bright floodlights, crowded stands as colorful dots, green pitch, goal net, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-football">Копировать промт</button></div></section><section id="l21"><h2><span>21</span>Сумоист</h2><div class="item" data-key="sumo">
+<div class="bar"><b>Фон</b><code>sumo.jpg</code><label><input type="checkbox" id="done-sumo"> готово</label></div>
+<p class="prompt" id="p-sumo">japanese sumo arena with a wooden roof canopy, paper lanterns, hanging banners with plain patterns, warm beige light, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-sumo">Копировать промт</button></div></section><section id="l22"><h2><span>22</span>Каскадёр</h2><div class="item" data-key="stunt">
+<div class="bar"><b>Фон</b><code>stunt.jpg</code><label><input type="checkbox" id="done-stunt"> готово</label></div>
+<p class="prompt" id="p-stunt">circus tent interior with red and cream stripes, a flaming hoop at the side, ramps, spotlights, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-stunt">Копировать промт</button></div></section><section id="l23"><h2><span>23</span>Рок-звезда</h2><div class="item" data-key="rock">
+<div class="bar"><b>Фон</b><code>rock.jpg</code><label><input type="checkbox" id="done-rock"> готово</label></div>
+<p class="prompt" id="p-rock">rock concert stage with huge amplifiers, red and orange stage lights, smoke, lighting rigs, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-rock">Копировать промт</button></div></section><section id="l24"><h2><span>24</span>Кинорежиссёр</h2><div class="item" data-key="director">
+<div class="bar"><b>Фон</b><code>director.jpg</code><label><input type="checkbox" id="done-director"> готово</label></div>
+<p class="prompt" id="p-director">film studio set with a movie camera on a crane, big studio lamps, film reels, a folding director chair, dark teal walls, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-director">Копировать промт</button></div></section><section id="l25"><h2><span>25</span>Банкир</h2><div class="item" data-key="banker">
+<div class="bar"><b>Фон</b><code>banker.jpg</code><label><input type="checkbox" id="done-banker"> готово</label></div>
+<p class="prompt" id="p-banker">grand bank vault with a giant round steel door, stacks of gold bars, marble columns, green carpet, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-banker">Копировать промт</button></div></section><section id="l26"><h2><span>26</span>Ювелир</h2><div class="item" data-key="jeweler">
+<div class="bar"><b>Фон</b><code>jeweler.jpg</code><label><input type="checkbox" id="done-jeweler"> готово</label></div>
+<p class="prompt" id="p-jeweler">jewelry workshop with glass display cases of sparkling gems, a magnifying lamp, dark navy velvet curtains, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-jeweler">Копировать промт</button></div></section><section id="l27"><h2><span>27</span>Сотрудник коллайдера</h2><div class="item" data-key="collider">
+<div class="bar"><b>Фон</b><code>collider.jpg</code><label><input type="checkbox" id="done-collider"> готово</label></div>
+<p class="prompt" id="p-collider">giant particle accelerator tunnel with a huge blue metal ring, thick cables, glowing control lights, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-collider">Копировать промт</button></div></section><section id="l28"><h2><span>28</span>Директор зоопарка</h2><div class="item" data-key="zoo">
+<div class="bar"><b>Фон</b><code>zoo.jpg</code><label><input type="checkbox" id="done-zoo"> готово</label></div>
+<p class="prompt" id="p-zoo">lush zoo park with tall tropical trees, a wooden entrance arch, bamboo fences, a pond, warm afternoon sky, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-zoo">Копировать промт</button></div></section><section id="l29"><h2><span>29</span>Капитан пиратов</h2><div class="item" data-key="pirate">
+<div class="bar"><b>Фон</b><code>pirate.jpg</code><label><input type="checkbox" id="done-pirate"> готово</label></div>
+<p class="prompt" id="p-pirate">deck of a wooden pirate ship with masts and sails, ropes, barrels, a tropical island on the horizon, stormy blue sea, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-pirate">Копировать промт</button></div></section><section id="l30"><h2><span>30</span>Космонавт</h2><div class="item" data-key="spacesuit">
+<div class="bar"><b>Фон</b><code>spacesuit.jpg</code><label><input type="checkbox" id="done-spacesuit"> готово</label></div>
+<p class="prompt" id="p-spacesuit">surface of the moon with craters, a small lander at the side, the blue Earth in a starry black sky, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-spacesuit">Копировать промт</button></div></section><section id="l31"><h2><span>31</span>Укротитель драконов</h2><div class="item" data-key="dragon">
+<div class="bar"><b>Фон</b><code>dragon.jpg</code><label><input type="checkbox" id="done-dragon"> готово</label></div>
+<p class="prompt" id="p-dragon">dragon lair cave with glowing lava cracks, huge cracked eggs, piles of gold coins, purple crystal rocks, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-dragon">Копировать промт</button></div></section><section id="l32"><h2><span>32</span>Золотой дворник</h2><div class="item" data-key="gold">
+<div class="bar"><b>Фон</b><code>gold.jpg</code><label><input type="checkbox" id="done-gold"> готово</label></div>
+<p class="prompt" id="p-gold">magnificent golden palace courtyard at sunset, marble columns, floating golden leaves, deep royal purple sky, sparkles, scenery backdrop with interesting details on the left and right sides, calm simple open space in the middle, soft muted colors, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, empty scene, full bleed square illustration</p>
+<button type="button" class="copy" data-copy="p-gold">Копировать промт</button></div></section>
+</main>
+<script>
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-copy]'); if (!b) return
+  var el = document.getElementById(b.dataset.copy), label = b.dataset.label || (b.dataset.label = b.textContent)
+  function say(t) { b.textContent = t; clearTimeout(b.timer); b.timer = setTimeout(function () { b.textContent = label }, 1600) }
+  function manual() { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); say('Выделено, нажми Cmd+C') }
+  try { navigator.clipboard.writeText(el.textContent).then(function () { say('Скопировано') }, manual) } catch (e) { manual() }
+})
+var KEY = 'bg-done'
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { return {} } }
+var done = load()
+document.querySelectorAll('.item').forEach(function (item) {
+  var box = item.querySelector('input'), key = item.dataset.key
+  box.checked = !!done[key]; item.classList.toggle('done', box.checked)
+  box.addEventListener('change', function () { done[key] = box.checked; item.classList.toggle('done', box.checked); try { localStorage.setItem(KEY, JSON.stringify(done)) } catch (e) {} })
+})
+</script>
