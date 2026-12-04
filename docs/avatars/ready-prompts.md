@@ -227,3 +227,233 @@ yellow construction hard hat, an empty hat floating, three-quarter view angled t
 ```
 folded paper tricorn hat, an empty hat floating, three-quarter view angled to the left, level flat bottom edge, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
+
+
+## Карьера и экспедиции (2026-12-04)
+Те же настройки, что выше. Для `penguin` негатив тот же, что у совы. Для `robot` взять негатив совы и убрать из него `face`, если он там есть.
+
+### Дворник: добавка к инвентарю
+
+**shovel** (папка `extra`)
+```
+wide red snow shovel with a wooden handle, tilted, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**mop-bucket** (папка `extra`)
+```
+yellow cleaning bucket with soapy foam and a wooden mop standing in it, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**broom-gold** (папка `extra`)
+```
+magnificent golden broom with a red ribbon tied on the handle, tilted, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Вахтёр
+
+**guard** (папка `clothes`)
+```
+cozy brown knitted button vest over a checkered shirt, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**keys** (папка `extra`)
+```
+huge iron ring crowded with many old keys, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**kettle** (папка `extra`)
+```
+old shiny metal kettle with steam, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Лаборант
+
+**labsmock** (папка `clothes`)
+```
+light blue laboratory smock with a black rubber apron and a pen in the pocket, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**microscope** (папка `extra`)
+```
+black and brass school microscope, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**tubes** (папка `extra`)
+```
+wooden rack with three test tubes of orange, blue and purple liquid, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Инженер
+
+**overalls** (папка `clothes`)
+```
+dark blue denim work overalls over a yellow shirt with tools in the chest pocket, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**blueprints** (папка `extra`)
+```
+bundle of rolled blue engineering drawings tied with a cord, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**robot** (папка `extra`)
+```
+small friendly tin toy robot with an antenna, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**wrench** (папка `beak`)
+```
+steel wrench, side view, lying horizontally, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Учитель
+
+**tweed** (папка `clothes`)
+```
+brown tweed jacket with a white shirt and a mustard knitted tie, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**globe** (папка `extra`)
+```
+school globe on a wooden stand, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
+```
+
+**abacus** (папка `extra`)
+```
+wooden abacus with red and yellow beads, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**chalk** (папка `beak`)
+```
+thick stick of white chalk, side view, lying horizontally, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Профессор
+
+**velvet** (папка `clothes`)
+```
+burgundy velvet jacket with a golden pocket watch chain and a dark bow tie, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**telescope** (папка `extra`)
+```
+brass telescope on a wooden tripod, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**fountain-pen** (папка `beak`)
+```
+black fountain pen with a golden nib, side view, lying horizontally, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Конструктор ракет
+
+**leathercoat** (папка `clothes`)
+```
+dark brown leather coat with a wide collar over a grey sweater, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**rocket** (папка `extra`)
+```
+shiny model rocket with red fins on a small stand, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Космонавт
+
+**spacesuit-orange** (папка `clothes`)
+```
+bright orange space suit with a wide metal neck ring, hoses and round patches, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**spacesuit-white** (папка `clothes`)
+```
+white space suit with a wide metal neck ring, a chest control panel and blue stripes, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**comm-cap** (папка `hat`)
+```
+white and brown soft cosmonaut communication cap with a small microphone, an empty hat floating, three-quarter view angled to the left, level flat bottom edge, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**satellite** (папка `extra`)
+```
+small silver sphere satellite with four long thin antennas, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Академик
+
+**tailcoat** (папка `clothes`)
+```
+elegant black tailcoat with a white shirt, a red sash and golden medals, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**laurel.epic** (папка `hat`)
+```
+golden green laurel wreath, an empty hat floating, three-quarter view angled to the left, level flat bottom edge, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
+```
+
+**medal.epic** (папка `extra`)
+```
+large golden award medal with a laurel relief on a velvet stand, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Экспедиция: Антарктида
+
+**parka** (папка `clothes`)
+```
+puffy red polar expedition parka with a thick fur collar, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**penguin** (папка `extra`)
+```
+small cheerful penguin standing, front view, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Экспедиция: океан
+
+**captain** (папка `hat`)
+```
+white sea captain cap with a black visor and a golden anchor badge, an empty hat floating, three-quarter view angled to the left, level flat bottom edge, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**anchor** (папка `extra`)
+```
+old iron anchor wrapped with thick rope, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**aquarium** (папка `extra`)
+```
+round glass fish bowl with blue water and one orange fish, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
+```
+
+### Экспедиция: раскопки
+
+**explorer** (папка `clothes`)
+```
+sandy khaki explorer shirt with many pockets and a leather strap, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**pith** (папка `hat`)
+```
+beige pith explorer helmet with a leather band, an empty hat floating, three-quarter view angled to the left, level flat bottom edge, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**amphora** (папка `extra`)
+```
+ancient orange clay amphora with black geometric ornament, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**dino-egg** (папка `extra`)
+```
+large speckled dinosaur egg with a small crack in a straw nest, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Экспедиция: горы
+
+**backpack** (папка `extra`)
+```
+big stuffed hiking backpack with a rolled sleeping mat and an ice axe, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**compass** (папка `beak`)
+```
+round brass pocket compass on a short cord, side view, lying horizontally, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
