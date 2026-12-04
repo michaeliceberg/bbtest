@@ -1,0 +1,299 @@
+<meta charset="utf-8">
+<title>Промты профессий гуся</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* одна колонка: настройки, переход по уровням, карточки с кнопкой копирования */
+:root{--bg:#eef2f4;--card:#fff;--fg:#16222a;--dim:#5d6e78;--line:#d3dde2;--accent:#f2b933;--edge:#b8871a;--ink:#231a05;--ok:#4f9a2c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131d22;--card:#1b262c;--fg:#f2f7fb;--dim:#9aadb8;--line:#32424b;--accent:#ffd66b;--edge:#8a6a22;--ink:#231a05;--ok:#a1d151;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#131d22;--card:#1b262c;--fg:#f2f7fb;--dim:#9aadb8;--line:#32424b;--accent:#ffd66b;--edge:#8a6a22;--ink:#231a05;--ok:#a1d151;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding-block:24px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font-size:26px} p{margin:0} .dim{color:var(--dim)}
+.box,.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav a{width:36px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);text-decoration:none;font-weight:700}
+section{display:flex;flex-direction:column;gap:10px;scroll-margin-top:12px}
+h2{margin:8px 0 0;font-size:20px;display:flex;gap:10px;align-items:center}
+h2 span{background:var(--accent);color:var(--ink);border-radius:8px;min-width:32px;text-align:center;font-size:16px;padding:2px 6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center} .bar code{color:var(--dim);font-size:13px} .bar label{margin-left:auto;color:var(--dim);display:flex;gap:6px;align-items:center}
+.prompt{font:13px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all}
+button{font:inherit;font-weight:800;cursor:pointer;background:var(--accent);color:var(--ink);border:0;border-bottom:4px solid var(--edge);border-radius:12px;padding:11px 14px}
+button:active{border-bottom-width:0;transform:translateY(4px)} button:focus-visible,a:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.mini{font-size:12px;padding:5px 10px;border-bottom-width:3px}
+.warn{font-size:13px;color:var(--dim)}
+.item.done{border-color:var(--ok)} .item.done .prompt{opacity:.4}
+</style>
+<main>
+<h1>Промты профессий гуся</h1>
+<p class="dim">62 картинки. Нажми «Копировать» и вставь в Leonardo. Формат 1:1, 4 варианта, Prompt Enhance выключить, референс не нужен.</p>
+<div class="box"><b>Negative Prompt</b><p class="dim">Вставляется один раз в отдельное поле.</p>
+<p class="prompt" id="neg">sticker, die-cut, white border, white outline, frame, drop shadow, cast shadow, floor shadow, face, head, eyes, bird, duck, goose, character, person, mannequin, hands, body, beak, neck, skin, text, letters, watermark, realistic, photo, 3d render</p><button type="button" class="copy" data-copy="neg">Копировать негатив</button>
+<p class="prompt" id="neg-live" hidden>sticker, die-cut, white border, white outline, frame, drop shadow, cast shadow, floor shadow, duck, goose, person, hands, text, letters, watermark, realistic, photo, 3d render</p></div>
+<nav aria-label="Уровни"><a href="#l2">2</a><a href="#l3">3</a><a href="#l4">4</a><a href="#l5">5</a><a href="#l6">6</a><a href="#l7">7</a><a href="#l8">8</a><a href="#l9">9</a><a href="#l10">10</a><a href="#l11">11</a><a href="#l12">12</a><a href="#l13">13</a><a href="#l14">14</a><a href="#l15">15</a><a href="#l16">16</a><a href="#l17">17</a><a href="#l18">18</a><a href="#l19">19</a><a href="#l20">20</a><a href="#l21">21</a><a href="#l22">22</a><a href="#l23">23</a><a href="#l24">24</a><a href="#l25">25</a><a href="#l26">26</a><a href="#l27">27</a><a href="#l28">28</a><a href="#l29">29</a><a href="#l30">30</a><a href="#l31">31</a><a href="#l32">32</a></nav>
+<section id="l2"><h2><span>2</span>Разносчик пиццы</h2><div class="item" data-key="clothes/pizza">
+<div class="bar"><b>Одежда</b><code>pizza.png</code><label><input type="checkbox" id="done-clothes-pizza"> готово</label></div>
+<p class="prompt" id="p-clothes-pizza">red delivery jacket with a pizza slice patch, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-pizza">Копировать промт</button>
+</div><div class="item" data-key="extra/pizza-tower">
+<div class="bar"><b>Трофей</b><code>pizza-tower.png</code><label><input type="checkbox" id="done-extra-pizza-tower"> готово</label></div>
+<p class="prompt" id="p-extra-pizza-tower">tall leaning tower of pizza delivery boxes, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-pizza-tower">Копировать промт</button>
+</div></section><section id="l3"><h2><span>3</span>Мойщик окон</h2><div class="item" data-key="clothes/windows">
+<div class="bar"><b>Одежда</b><code>windows.png</code><label><input type="checkbox" id="done-clothes-windows"> готово</label></div>
+<p class="prompt" id="p-clothes-windows">blue waterproof work jumpsuit with a belt holding a squeegee and sponges, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-windows">Копировать промт</button>
+</div><div class="item" data-key="extra/giant-bubble">
+<div class="bar"><b>Трофей</b><code>giant-bubble.png</code><label><input type="checkbox" id="done-extra-giant-bubble"> готово</label></div>
+<p class="prompt" id="p-extra-giant-bubble">huge shiny rainbow soap bubble above a small yellow bucket, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-giant-bubble">Копировать промт</button>
+</div></section><section id="l4"><h2><span>4</span>Садовод</h2><div class="item" data-key="clothes/gardener">
+<div class="bar"><b>Одежда</b><code>gardener.png</code><label><input type="checkbox" id="done-clothes-gardener"> готово</label></div>
+<p class="prompt" id="p-clothes-gardener">green garden overalls with a seed packet in the pocket over a checkered shirt, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background</p>
+<button type="button" class="copy" data-copy="p-clothes-gardener">Копировать промт</button>
+</div><div class="item" data-key="extra/pickles">
+<div class="bar"><b>Трофей</b><code>pickles.png</code><label><input type="checkbox" id="done-extra-pickles"> готово</label></div>
+<p class="prompt" id="p-extra-pickles">big glass jar full of pickled cucumbers with dill, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background</p>
+<button type="button" class="copy" data-copy="p-extra-pickles">Копировать промт</button>
+</div></section><section id="l5"><h2><span>5</span>Мороженщик</h2><div class="item" data-key="clothes/icecream">
+<div class="bar"><b>Одежда</b><code>icecream.png</code><label><input type="checkbox" id="done-clothes-icecream"> готово</label></div>
+<p class="prompt" id="p-clothes-icecream">pink and white striped vendor jacket with a bow tie, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-icecream">Копировать промт</button>
+</div><div class="item" data-key="extra/icecream-tower">
+<div class="bar"><b>Трофей</b><code>icecream-tower.png</code><label><input type="checkbox" id="done-extra-icecream-tower"> готово</label></div>
+<p class="prompt" id="p-extra-icecream-tower">impossibly tall wobbly waffle cone with seven colorful ice cream scoops, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-icecream-tower">Копировать промт</button>
+</div></section><section id="l6"><h2><span>6</span>Пекарь</h2><div class="item" data-key="clothes/baker">
+<div class="bar"><b>Одежда</b><code>baker.png</code><label><input type="checkbox" id="done-clothes-baker"> готово</label></div>
+<p class="prompt" id="p-clothes-baker">white double-breasted baker jacket dusted with flour, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-baker">Копировать промт</button>
+</div><div class="item" data-key="extra/pretzel">
+<div class="bar"><b>Трофей</b><code>pretzel.png</code><label><input type="checkbox" id="done-extra-pretzel"> готово</label></div>
+<p class="prompt" id="p-extra-pretzel">gigantic golden pretzel sprinkled with salt, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-pretzel">Копировать промт</button>
+</div></section><section id="l7"><h2><span>7</span>Рыбак</h2><div class="item" data-key="clothes/fisher">
+<div class="bar"><b>Одежда</b><code>fisher.png</code><label><input type="checkbox" id="done-clothes-fisher"> готово</label></div>
+<p class="prompt" id="p-clothes-fisher">yellow rubber fishing raincoat, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-fisher">Копировать промт</button>
+</div><div class="item" data-key="extra/big-fish">
+<div class="bar"><b>Трофей</b><code>big-fish.png</code><label><input type="checkbox" id="done-extra-big-fish"> готово</label></div>
+<p class="prompt" id="p-extra-big-fish">enormous surprised silver fish sitting in a small wooden tub, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background</p><p class="warn">Для этой картинки другой негатив: <button type="button" class="mini" data-copy="neg-live">копировать негатив для живого</button></p>
+<button type="button" class="copy" data-copy="p-extra-big-fish">Копировать промт</button>
+</div></section><section id="l8"><h2><span>8</span>Парикмахер</h2><div class="item" data-key="clothes/barber">
+<div class="bar"><b>Одежда</b><code>barber.png</code><label><input type="checkbox" id="done-clothes-barber"> готово</label></div>
+<p class="prompt" id="p-clothes-barber">black barber vest over a white shirt with scissors and a comb in the pocket, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-barber">Копировать промт</button>
+</div><div class="item" data-key="extra/cactus">
+<div class="bar"><b>Трофей</b><code>cactus.png</code><label><input type="checkbox" id="done-extra-cactus"> готово</label></div>
+<p class="prompt" id="p-extra-cactus">potted cactus with a fancy curly hairstyle, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background</p><p class="warn">Для этой картинки другой негатив: <button type="button" class="mini" data-copy="neg-live">копировать негатив для живого</button></p>
+<button type="button" class="copy" data-copy="p-extra-cactus">Копировать промт</button>
+</div></section><section id="l9"><h2><span>9</span>Бариста</h2><div class="item" data-key="clothes/barista">
+<div class="bar"><b>Одежда</b><code>barista.png</code><label><input type="checkbox" id="done-clothes-barista"> готово</label></div>
+<p class="prompt" id="p-clothes-barista">brown leather barista apron over a black shirt, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-barista">Копировать промт</button>
+</div><div class="item" data-key="extra/latte">
+<div class="bar"><b>Трофей</b><code>latte.png</code><label><input type="checkbox" id="done-extra-latte"> готово</label></div>
+<p class="prompt" id="p-extra-latte">giant cup of coffee with a heart pattern in the milk foam, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-latte">Копировать промт</button>
+</div></section><section id="l10"><h2><span>10</span>Пчеловод</h2><div class="item" data-key="clothes/beekeeper">
+<div class="bar"><b>Одежда</b><code>beekeeper.png</code><label><input type="checkbox" id="done-clothes-beekeeper"> готово</label></div>
+<p class="prompt" id="p-clothes-beekeeper">white padded beekeeper suit with a zipper, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-beekeeper">Копировать промт</button>
+</div><div class="item" data-key="extra/honey">
+<div class="bar"><b>Трофей</b><code>honey.png</code><label><input type="checkbox" id="done-extra-honey"> готово</label></div>
+<p class="prompt" id="p-extra-honey">big jar of golden honey with a wooden dipper and one happy bee, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p><p class="warn">Для этой картинки другой негатив: <button type="button" class="mini" data-copy="neg-live">копировать негатив для живого</button></p>
+<button type="button" class="copy" data-copy="p-extra-honey">Копировать промт</button>
+</div></section><section id="l11"><h2><span>11</span>Таксист</h2><div class="item" data-key="clothes/taxi">
+<div class="bar"><b>Одежда</b><code>taxi.png</code><label><input type="checkbox" id="done-clothes-taxi"> готово</label></div>
+<p class="prompt" id="p-clothes-taxi">brown leather driver jacket with a checkered stripe, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-taxi">Копировать промт</button>
+</div><div class="item" data-key="extra/taxi-car">
+<div class="bar"><b>Трофей</b><code>taxi-car.png</code><label><input type="checkbox" id="done-extra-taxi-car"> готово</label></div>
+<p class="prompt" id="p-extra-taxi-car">tiny chubby yellow taxi car, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-taxi-car">Копировать промт</button>
+</div></section><section id="l12"><h2><span>12</span>Пожарный</h2><div class="item" data-key="clothes/fireman">
+<div class="bar"><b>Одежда</b><code>fireman.png</code><label><input type="checkbox" id="done-clothes-fireman"> готово</label></div>
+<p class="prompt" id="p-clothes-fireman">dark red firefighter coat with yellow reflective stripes, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-fireman">Копировать промт</button>
+</div><div class="item" data-key="extra/rescued-kitten">
+<div class="bar"><b>Трофей</b><code>rescued-kitten.png</code><label><input type="checkbox" id="done-extra-rescued-kitten"> готово</label></div>
+<p class="prompt" id="p-extra-rescued-kitten">small ginger kitten sitting inside a red firefighter helmet, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p><p class="warn">Для этой картинки другой негатив: <button type="button" class="mini" data-copy="neg-live">копировать негатив для живого</button></p>
+<button type="button" class="copy" data-copy="p-extra-rescued-kitten">Копировать промт</button>
+</div></section><section id="l13"><h2><span>13</span>Сыровар</h2><div class="item" data-key="clothes/cheese">
+<div class="bar"><b>Одежда</b><code>cheese.png</code><label><input type="checkbox" id="done-clothes-cheese"> готово</label></div>
+<p class="prompt" id="p-clothes-cheese">cream linen work shirt with a brown leather apron, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-cheese">Копировать промт</button>
+</div><div class="item" data-key="extra/cheese-wheel">
+<div class="bar"><b>Трофей</b><code>cheese-wheel.png</code><label><input type="checkbox" id="done-extra-cheese-wheel"> готово</label></div>
+<p class="prompt" id="p-extra-cheese-wheel">huge wheel of yellow cheese with big round holes, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-cheese-wheel">Копировать промт</button>
+</div></section><section id="l14"><h2><span>14</span>Шоколатье</h2><div class="item" data-key="clothes/choco">
+<div class="bar"><b>Одежда</b><code>choco.png</code><label><input type="checkbox" id="done-clothes-choco"> готово</label></div>
+<p class="prompt" id="p-clothes-choco">chocolate brown chef jacket with golden buttons, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-choco">Копировать промт</button>
+</div><div class="item" data-key="extra/choco-rabbit">
+<div class="bar"><b>Трофей</b><code>choco-rabbit.png</code><label><input type="checkbox" id="done-extra-choco-rabbit"> готово</label></div>
+<p class="prompt" id="p-extra-choco-rabbit">large glossy chocolate rabbit statue with a golden ribbon, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-choco-rabbit">Копировать промт</button>
+</div></section><section id="l15"><h2><span>15</span>Флорист</h2><div class="item" data-key="clothes/florist">
+<div class="bar"><b>Одежда</b><code>florist.png</code><label><input type="checkbox" id="done-clothes-florist"> готово</label></div>
+<p class="prompt" id="p-clothes-florist">sage green florist apron with flowers in the pocket, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background</p>
+<button type="button" class="copy" data-copy="p-clothes-florist">Копировать промт</button>
+</div><div class="item" data-key="extra/sunflower">
+<div class="bar"><b>Трофей</b><code>sunflower.png</code><label><input type="checkbox" id="done-extra-sunflower"> готово</label></div>
+<p class="prompt" id="p-extra-sunflower">giant sunflower in a clay pot, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background</p>
+<button type="button" class="copy" data-copy="p-extra-sunflower">Копировать промт</button>
+</div></section><section id="l16"><h2><span>16</span>Водолаз</h2><div class="item" data-key="clothes/diver">
+<div class="bar"><b>Одежда</b><code>diver.png</code><label><input type="checkbox" id="done-clothes-diver"> готово</label></div>
+<p class="prompt" id="p-clothes-diver">vintage canvas diving suit with a heavy brass collar plate, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-diver">Копировать промт</button>
+</div><div class="item" data-key="extra/octopus">
+<div class="bar"><b>Трофей</b><code>octopus.png</code><label><input type="checkbox" id="done-extra-octopus"> готово</label></div>
+<p class="prompt" id="p-extra-octopus">cute purple octopus holding a pearl, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p><p class="warn">Для этой картинки другой негатив: <button type="button" class="mini" data-copy="neg-live">копировать негатив для живого</button></p>
+<button type="button" class="copy" data-copy="p-extra-octopus">Копировать промт</button>
+</div></section><section id="l17"><h2><span>17</span>Фокусник</h2><div class="item" data-key="clothes/magician">
+<div class="bar"><b>Одежда</b><code>magician.png</code><label><input type="checkbox" id="done-clothes-magician"> готово</label></div>
+<p class="prompt" id="p-clothes-magician">black magician tailcoat with a purple satin cape, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-magician">Копировать промт</button>
+</div><div class="item" data-key="extra/rabbit-hat">
+<div class="bar"><b>Трофей</b><code>rabbit-hat.png</code><label><input type="checkbox" id="done-extra-rabbit-hat"> готово</label></div>
+<p class="prompt" id="p-extra-rabbit-hat">black top hat with a white rabbit peeking out, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p><p class="warn">Для этой картинки другой негатив: <button type="button" class="mini" data-copy="neg-live">копировать негатив для живого</button></p>
+<button type="button" class="copy" data-copy="p-extra-rabbit-hat">Копировать промт</button>
+</div></section><section id="l18"><h2><span>18</span>Диджей</h2><div class="item" data-key="clothes/dj">
+<div class="bar"><b>Одежда</b><code>dj.png</code><label><input type="checkbox" id="done-clothes-dj"> готово</label></div>
+<p class="prompt" id="p-clothes-dj">shiny silver bomber jacket with neon stripes, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-dj">Копировать промт</button>
+</div><div class="item" data-key="extra/turntable">
+<div class="bar"><b>Трофей</b><code>turntable.png</code><label><input type="checkbox" id="done-extra-turntable"> готово</label></div>
+<p class="prompt" id="p-extra-turntable">dj turntable console with glowing colorful buttons, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-turntable">Копировать промт</button>
+</div></section><section id="l19"><h2><span>19</span>Балерина</h2><div class="item" data-key="clothes/ballet">
+<div class="bar"><b>Одежда</b><code>ballet.png</code><label><input type="checkbox" id="done-clothes-ballet"> готово</label></div>
+<p class="prompt" id="p-clothes-ballet">pale pink ballet bodice with a fluffy tulle tutu, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-ballet">Копировать промт</button>
+</div><div class="item" data-key="extra/music-box">
+<div class="bar"><b>Трофей</b><code>music-box.png</code><label><input type="checkbox" id="done-extra-music-box"> готово</label></div>
+<p class="prompt" id="p-extra-music-box">open golden music box with a pair of pink ballet shoes, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-music-box">Копировать промт</button>
+</div></section><section id="l20"><h2><span>20</span>Футболист</h2><div class="item" data-key="clothes/football">
+<div class="bar"><b>Одежда</b><code>football.png</code><label><input type="checkbox" id="done-clothes-football"> готово</label></div>
+<p class="prompt" id="p-clothes-football">red and white football jersey, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-football">Копировать промт</button>
+</div><div class="item" data-key="extra/golden-boot">
+<div class="bar"><b>Трофей</b><code>golden-boot.png</code><label><input type="checkbox" id="done-extra-golden-boot"> готово</label></div>
+<p class="prompt" id="p-extra-golden-boot">golden football boot trophy on a stand with a ball, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-golden-boot">Копировать промт</button>
+</div></section><section id="l21"><h2><span>21</span>Сумоист</h2><div class="item" data-key="clothes/sumo">
+<div class="bar"><b>Одежда</b><code>sumo.png</code><label><input type="checkbox" id="done-clothes-sumo"> готово</label></div>
+<p class="prompt" id="p-clothes-sumo">wide dark blue japanese kimono robe with white wave pattern, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-sumo">Копировать промт</button>
+</div><div class="item" data-key="extra/ramen">
+<div class="bar"><b>Трофей</b><code>ramen.png</code><label><input type="checkbox" id="done-extra-ramen"> готово</label></div>
+<p class="prompt" id="p-extra-ramen">enormous bowl of ramen noodles with an egg and chopsticks, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-ramen">Копировать промт</button>
+</div></section><section id="l22"><h2><span>22</span>Каскадёр</h2><div class="item" data-key="clothes/stunt">
+<div class="bar"><b>Одежда</b><code>stunt.png</code><label><input type="checkbox" id="done-clothes-stunt"> готово</label></div>
+<p class="prompt" id="p-clothes-stunt">black and orange stunt rider leather suit with stars, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-stunt">Копировать промт</button>
+</div><div class="item" data-key="extra/cannon">
+<div class="bar"><b>Трофей</b><code>cannon.png</code><label><input type="checkbox" id="done-extra-cannon"> готово</label></div>
+<p class="prompt" id="p-extra-cannon">red circus cannon with golden wheels, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-cannon">Копировать промт</button>
+</div></section><section id="l23"><h2><span>23</span>Рок-звезда</h2><div class="item" data-key="clothes/rock">
+<div class="bar"><b>Одежда</b><code>rock.png</code><label><input type="checkbox" id="done-clothes-rock"> готово</label></div>
+<p class="prompt" id="p-clothes-rock">black leather jacket with metal studs and pins, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-rock">Копировать промт</button>
+</div><div class="item" data-key="extra/guitar">
+<div class="bar"><b>Трофей</b><code>guitar.png</code><label><input type="checkbox" id="done-extra-guitar"> готово</label></div>
+<p class="prompt" id="p-extra-guitar">red lightning shaped electric guitar, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-guitar">Копировать промт</button>
+</div></section><section id="l24"><h2><span>24</span>Кинорежиссёр</h2><div class="item" data-key="clothes/director">
+<div class="bar"><b>Одежда</b><code>director.png</code><label><input type="checkbox" id="done-clothes-director"> готово</label></div>
+<p class="prompt" id="p-clothes-director">dark turtleneck sweater with a mustard silk scarf, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-director">Копировать промт</button>
+</div><div class="item" data-key="extra/film-award">
+<div class="bar"><b>Трофей</b><code>film-award.png</code><label><input type="checkbox" id="done-extra-film-award"> готово</label></div>
+<p class="prompt" id="p-extra-film-award">golden film award statuette in the shape of a movie camera, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-film-award">Копировать промт</button>
+</div></section><section id="l25"><h2><span>25</span>Банкир</h2><div class="item" data-key="clothes/banker">
+<div class="bar"><b>Одежда</b><code>banker.png</code><label><input type="checkbox" id="done-clothes-banker"> готово</label></div>
+<p class="prompt" id="p-clothes-banker">navy pinstripe three-piece suit with a golden watch chain, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-banker">Копировать промт</button>
+</div><div class="item" data-key="extra/piggy">
+<div class="bar"><b>Трофей</b><code>piggy.png</code><label><input type="checkbox" id="done-extra-piggy"> готово</label></div>
+<p class="prompt" id="p-extra-piggy">giant golden piggy bank overflowing with coins, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-piggy">Копировать промт</button>
+</div></section><section id="l26"><h2><span>26</span>Ювелир</h2><div class="item" data-key="clothes/jeweler">
+<div class="bar"><b>Одежда</b><code>jeweler.png</code><label><input type="checkbox" id="done-clothes-jeweler"> готово</label></div>
+<p class="prompt" id="p-clothes-jeweler">deep purple velvet waistcoat with a magnifying lens on a chain, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-jeweler">Копировать промт</button>
+</div><div class="item" data-key="extra/diamond">
+<div class="bar"><b>Трофей</b><code>diamond.png</code><label><input type="checkbox" id="done-extra-diamond"> готово</label></div>
+<p class="prompt" id="p-extra-diamond">huge sparkling blue diamond on a red cushion, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background</p>
+<button type="button" class="copy" data-copy="p-extra-diamond">Копировать промт</button>
+</div></section><section id="l27"><h2><span>27</span>Сотрудник коллайдера</h2><div class="item" data-key="clothes/collider">
+<div class="bar"><b>Одежда</b><code>collider.png</code><label><input type="checkbox" id="done-clothes-collider"> готово</label></div>
+<p class="prompt" id="p-clothes-collider">white engineer jumpsuit with an orange reflective vest and a badge, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-collider">Копировать промт</button>
+</div><div class="item" data-key="extra/jar-blackhole">
+<div class="bar"><b>Трофей</b><code>jar-blackhole.png</code><label><input type="checkbox" id="done-extra-jar-blackhole"> готово</label></div>
+<p class="prompt" id="p-extra-jar-blackhole">tiny swirling black hole trapped inside a glass jar, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-jar-blackhole">Копировать промт</button>
+</div></section><section id="l28"><h2><span>28</span>Директор зоопарка</h2><div class="item" data-key="clothes/zoo">
+<div class="bar"><b>Одежда</b><code>zoo.png</code><label><input type="checkbox" id="done-clothes-zoo"> готово</label></div>
+<p class="prompt" id="p-clothes-zoo">sandy safari jacket with many pockets and animal badges, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-zoo">Копировать промт</button>
+</div><div class="item" data-key="extra/baby-giraffe">
+<div class="bar"><b>Трофей</b><code>baby-giraffe.png</code><label><input type="checkbox" id="done-extra-baby-giraffe"> готово</label></div>
+<p class="prompt" id="p-extra-baby-giraffe">tiny cute baby giraffe, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background</p><p class="warn">Для этой картинки другой негатив: <button type="button" class="mini" data-copy="neg-live">копировать негатив для живого</button></p>
+<button type="button" class="copy" data-copy="p-extra-baby-giraffe">Копировать промт</button>
+</div></section><section id="l29"><h2><span>29</span>Капитан пиратов</h2><div class="item" data-key="clothes/pirate">
+<div class="bar"><b>Одежда</b><code>pirate.png</code><label><input type="checkbox" id="done-clothes-pirate"> готово</label></div>
+<p class="prompt" id="p-clothes-pirate">long dark red pirate captain coat with golden trim, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-pirate">Копировать промт</button>
+</div><div class="item" data-key="extra/parrot-chest">
+<div class="bar"><b>Трофей</b><code>parrot-chest.png</code><label><input type="checkbox" id="done-extra-parrot-chest"> готово</label></div>
+<p class="prompt" id="p-extra-parrot-chest">colorful parrot sitting on an open treasure chest full of gold, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p><p class="warn">Для этой картинки другой негатив: <button type="button" class="mini" data-copy="neg-live">копировать негатив для живого</button></p>
+<button type="button" class="copy" data-copy="p-extra-parrot-chest">Копировать промт</button>
+</div></section><section id="l30"><h2><span>30</span>Космонавт</h2><div class="item" data-key="clothes/spacesuit">
+<div class="bar"><b>Одежда</b><code>spacesuit.png</code><label><input type="checkbox" id="done-clothes-spacesuit"> готово</label></div>
+<p class="prompt" id="p-clothes-spacesuit">bright orange space suit with a wide metal neck ring and round patches, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-spacesuit">Копировать промт</button>
+</div><div class="item" data-key="extra/space-potato">
+<div class="bar"><b>Трофей</b><code>space-potato.png</code><label><input type="checkbox" id="done-extra-space-potato"> готово</label></div>
+<p class="prompt" id="p-extra-space-potato">potato plant growing in a silver space pod, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-space-potato">Копировать промт</button>
+</div></section><section id="l31"><h2><span>31</span>Укротитель драконов</h2><div class="item" data-key="clothes/dragon">
+<div class="bar"><b>Одежда</b><code>dragon.png</code><label><input type="checkbox" id="done-clothes-dragon"> готово</label></div>
+<p class="prompt" id="p-clothes-dragon">green dragon scale leather armor with brass buckles, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background</p>
+<button type="button" class="copy" data-copy="p-clothes-dragon">Копировать промт</button>
+</div><div class="item" data-key="extra/baby-dragon">
+<div class="bar"><b>Трофей</b><code>baby-dragon.png</code><label><input type="checkbox" id="done-extra-baby-dragon"> готово</label></div>
+<p class="prompt" id="p-extra-baby-dragon">small red baby dragon hatching from a cracked egg, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p><p class="warn">Для этой картинки другой негатив: <button type="button" class="mini" data-copy="neg-live">копировать негатив для живого</button></p>
+<button type="button" class="copy" data-copy="p-extra-baby-dragon">Копировать промт</button>
+</div></section><section id="l32"><h2><span>32</span>Золотой дворник</h2><div class="item" data-key="clothes/gold-apron">
+<div class="bar"><b>Одежда</b><code>gold-apron.png</code><label><input type="checkbox" id="done-clothes-gold-apron"> готово</label></div>
+<p class="prompt" id="p-clothes-gold-apron">luxurious golden work apron with diamonds on the pocket, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-clothes-gold-apron">Копировать промт</button>
+</div><div class="item" data-key="extra/diamond-broom">
+<div class="bar"><b>Трофей</b><code>diamond-broom.png</code><label><input type="checkbox" id="done-extra-diamond-broom"> готово</label></div>
+<p class="prompt" id="p-extra-diamond-broom">magnificent golden broom with a handle covered in diamonds, tilted, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background</p>
+<button type="button" class="copy" data-copy="p-extra-diamond-broom">Копировать промт</button>
+</div></section>
+</main>
+<script>
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-copy]'); if (!b) return
+  var el = document.getElementById(b.dataset.copy), label = b.dataset.label || (b.dataset.label = b.textContent)
+  function say(t) { b.textContent = t; clearTimeout(b.timer); b.timer = setTimeout(function () { b.textContent = label }, 1600) }
+  function manual() { el.hidden = false; var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); say('Выделено, нажми Cmd+C') }
+  try { navigator.clipboard.writeText(el.textContent).then(function () { say('Скопировано') }, manual) } catch (e) { manual() }
+})
+var KEY = 'ladder-done'
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { return {} } }
+var done = load()
+document.querySelectorAll('.item').forEach(function (item) {
+  var box = item.querySelector('input'), key = item.dataset.key
+  box.checked = !!done[key]; item.classList.toggle('done', box.checked)
+  box.addEventListener('change', function () { done[key] = box.checked; item.classList.toggle('done', box.checked); try { localStorage.setItem(KEY, JSON.stringify(done)) } catch (e) {} })
+})
+</script>
