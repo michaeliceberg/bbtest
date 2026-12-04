@@ -229,231 +229,413 @@ folded paper tricorn hat, an empty hat floating, three-quarter view angled to th
 ```
 
 
-## Карьера и экспедиции (2026-12-04)
-Те же настройки, что выше. Для `penguin` негатив тот же, что у совы. Для `robot` взять негатив совы и убрать из него `face`, если он там есть.
+## Лестница профессий (2026-12-04)
 
-### Дворник: добавка к инвентарю
+Настройки те же, что выше. Профессия открывается с уровнем. Для трофеев с пометкой «живое» брать негатив совы.
+В промптах одежды ничего не менять: форма та же, что у уже посаженных вещей.
 
-**shovel** (папка `extra`)
-```
-wide red snow shovel with a wooden handle, tilted, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
+### Уровень 1. Дворник
+Шутка: Фартук и метла уже в игре
 
-**mop-bucket** (папка `extra`)
-```
-yellow cleaning bucket with soapy foam and a wooden mop standing in it, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
+### Уровень 2. Разносчик пиццы
+Шутка: Одна пицца 40 см больше двух по 28. Проверь площадь
 
-**broom-gold** (папка `extra`)
+**pizza** (папка `clothes`)
 ```
-magnificent golden broom with a red ribbon tied on the handle, tilted, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+red delivery jacket with a pizza slice patch, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-### Вахтёр
-
-**guard** (папка `clothes`)
+**pizza-tower** (папка `extra`)
 ```
-cozy brown knitted button vest over a checkered shirt, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+tall leaning tower of pizza delivery boxes, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**keys** (папка `extra`)
+### Уровень 3. Мойщик окон
+Шутка: Окно чистое: угол падения равен углу отражения
+
+**windows** (папка `clothes`)
 ```
-huge iron ring crowded with many old keys, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+blue waterproof work jumpsuit with a belt holding a squeegee and sponges, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**kettle** (папка `extra`)
+**giant-bubble** (папка `extra`)
 ```
-old shiny metal kettle with steam, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
-
-### Лаборант
-
-**labsmock** (папка `clothes`)
-```
-light blue laboratory smock with a black rubber apron and a pen in the pocket, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+huge shiny rainbow soap bubble above a small yellow bucket, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**microscope** (папка `extra`)
+### Уровень 4. Садовод
+Шутка: Огурец стал солёным. Осмос не дремлет
+
+**gardener** (папка `clothes`)
 ```
-black and brass school microscope, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+green garden overalls with a seed packet in the pocket over a checkered shirt, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
 ```
 
-**tubes** (папка `extra`)
+**pickles** (папка `extra`)
 ```
-wooden rack with three test tubes of orange, blue and purple liquid, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
-
-### Инженер
-
-**overalls** (папка `clothes`)
-```
-dark blue denim work overalls over a yellow shirt with tools in the chest pocket, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+big glass jar full of pickled cucumbers with dill, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
 ```
 
-**blueprints** (папка `extra`)
+### Уровень 5. Мороженщик
+Шутка: Седьмой шарик держится на центре масс и честном слове
+
+**icecream** (папка `clothes`)
 ```
-bundle of rolled blue engineering drawings tied with a cord, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+pink and white striped vendor jacket with a bow tie, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**robot** (папка `extra`)
+**icecream-tower** (папка `extra`)
 ```
-small friendly tin toy robot with an antenna, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
-
-**wrench** (папка `beak`)
-```
-steel wrench, side view, lying horizontally, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+impossibly tall wobbly waffle cone with seven colorful ice cream scoops, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-### Учитель
+### Уровень 6. Пекарь
+Шутка: У кренделя три дырки. Топологи плачут от счастья
 
-**tweed** (папка `clothes`)
+**baker** (папка `clothes`)
 ```
-brown tweed jacket with a white shirt and a mustard knitted tie, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
-
-**globe** (папка `extra`)
-```
-school globe on a wooden stand, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
+white double-breasted baker jacket dusted with flour, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**abacus** (папка `extra`)
+**pretzel** (папка `extra`)
 ```
-wooden abacus with red and yellow beads, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
-
-**chalk** (папка `beak`)
-```
-thick stick of white chalk, side view, lying horizontally, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+gigantic golden pretzel sprinkled with salt, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-### Профессор
+### Уровень 7. Рыбак
+Шутка: Рыба кажется ближе, чем есть. Преломление, целься ниже
 
-**velvet** (папка `clothes`)
+**fisher** (папка `clothes`)
 ```
-burgundy velvet jacket with a golden pocket watch chain and a dark bow tie, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
-
-**telescope** (папка `extra`)
-```
-brass telescope on a wooden tripod, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+yellow rubber fishing raincoat, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**fountain-pen** (папка `beak`)
+**big-fish** (папка `extra`, живое)
 ```
-black fountain pen with a golden nib, side view, lying horizontally, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
-
-### Конструктор ракет
-
-**leathercoat** (папка `clothes`)
-```
-dark brown leather coat with a wide collar over a grey sweater, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+enormous surprised silver fish sitting in a small wooden tub, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
 ```
 
-**rocket** (папка `extra`)
+### Уровень 8. Парикмахер
+Шутка: Ножницы это два рычага. Кактус доволен
+
+**barber** (папка `clothes`)
 ```
-shiny model rocket with red fins on a small stand, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+black barber vest over a white shirt with scissors and a comb in the pocket, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-### Космонавт
-
-**spacesuit-orange** (папка `clothes`)
+**cactus** (папка `extra`, живое)
 ```
-bright orange space suit with a wide metal neck ring, hoses and round patches, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+potted cactus with a fancy curly hairstyle, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
 ```
 
-**spacesuit-white** (папка `clothes`)
+### Уровень 9. Бариста
+Шутка: Горячий кофе остывает быстрее тёплого. Торопись
+
+**barista** (папка `clothes`)
 ```
-white space suit with a wide metal neck ring, a chest control panel and blue stripes, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+brown leather barista apron over a black shirt, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**comm-cap** (папка `hat`)
+**latte** (папка `extra`)
 ```
-white and brown soft cosmonaut communication cap with a small microphone, an empty hat floating, three-quarter view angled to the left, level flat bottom edge, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
-
-**satellite** (папка `extra`)
-```
-small silver sphere satellite with four long thin antennas, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+giant cup of coffee with a heart pattern in the milk foam, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-### Академик
+### Уровень 10. Пчеловод
+Шутка: Соты шестиугольные: пчёлы экономят воск лучше тебя
 
-**tailcoat** (папка `clothes`)
+**beekeeper** (папка `clothes`)
 ```
-elegant black tailcoat with a white shirt, a red sash and golden medals, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
-
-**laurel.epic** (папка `hat`)
-```
-golden green laurel wreath, an empty hat floating, three-quarter view angled to the left, level flat bottom edge, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
+white padded beekeeper suit with a zipper, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**medal.epic** (папка `extra`)
+**honey** (папка `extra`, живое)
 ```
-large golden award medal with a laurel relief on a velvet stand, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
-
-### Экспедиция: Антарктида
-
-**parka** (папка `clothes`)
-```
-puffy red polar expedition parka with a thick fur collar, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+big jar of golden honey with a wooden dipper and one happy bee, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**penguin** (папка `extra`)
+### Уровень 11. Таксист
+Шутка: Резко тормознул. Пассажир продолжил по инерции
+
+**taxi** (папка `clothes`)
 ```
-small cheerful penguin standing, front view, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+brown leather driver jacket with a checkered stripe, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-### Экспедиция: океан
-
-**captain** (папка `hat`)
+**taxi-car** (папка `extra`)
 ```
-white sea captain cap with a black visor and a golden anchor badge, an empty hat floating, three-quarter view angled to the left, level flat bottom edge, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+tiny chubby yellow taxi car, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**anchor** (папка `extra`)
+### Уровень 12. Пожарный
+Шутка: Струя летит по параболе. Котик спасён по науке
+
+**fireman** (папка `clothes`)
 ```
-old iron anchor wrapped with thick rope, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+dark red firefighter coat with yellow reflective stripes, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**aquarium** (папка `extra`)
+**rescued-kitten** (папка `extra`, живое)
 ```
-round glass fish bowl with blue water and one orange fish, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
-```
-
-### Экспедиция: раскопки
-
-**explorer** (папка `clothes`)
-```
-sandy khaki explorer shirt with many pockets and a leather strap, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+small ginger kitten sitting inside a red firefighter helmet, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**pith** (папка `hat`)
+### Уровень 13. Сыровар
+Шутка: Дырки надул углекислый газ. Сыр с воздушными замками
+
+**cheese** (папка `clothes`)
 ```
-beige pith explorer helmet with a leather band, an empty hat floating, three-quarter view angled to the left, level flat bottom edge, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+cream linen work shirt with a brown leather apron, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**amphora** (папка `extra`)
+**cheese-wheel** (папка `extra`)
 ```
-ancient orange clay amphora with black geometric ornament, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
-```
-
-**dino-egg** (папка `extra`)
-```
-large speckled dinosaur egg with a small crack in a straw nest, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+huge wheel of yellow cheese with big round holes, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-### Экспедиция: горы
+### Уровень 14. Шоколатье
+Шутка: Тает около тридцати четырёх градусов. Во рту, а не в кармане
 
-**backpack** (папка `extra`)
+**choco** (папка `clothes`)
 ```
-big stuffed hiking backpack with a rolled sleeping mat and an ice axe, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+chocolate brown chef jacket with golden buttons, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
-**compass** (папка `beak`)
+**choco-rabbit** (папка `extra`)
 ```
-round brass pocket compass on a short cord, side view, lying horizontally, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+large glossy chocolate rabbit statue with a golden ribbon, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 15. Флорист
+Шутка: Семечки закручены по числам Фибоначчи. Пересчитай
+
+**florist** (папка `clothes`)
+```
+sage green florist apron with flowers in the pocket, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
+```
+
+**sunflower** (папка `extra`)
+```
+giant sunflower in a clay pot, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
+```
+
+### Уровень 16. Водолаз
+Шутка: Десять метров вниз, и плюс одна атмосфера
+
+**diver** (папка `clothes`)
+```
+vintage canvas diving suit with a heavy brass collar plate, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**octopus** (папка `extra`, живое)
+```
+cute purple octopus holding a pearl, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 17. Фокусник
+Шутка: Угадать карту из 36: шанс один к тридцати шести. Или фокус
+
+**magician** (папка `clothes`)
+```
+black magician tailcoat with a purple satin cape, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**rabbit-hat** (папка `extra`, живое)
+```
+black top hat with a white rabbit peeking out, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 18. Диджей
+Шутка: Нота ля: 440 колебаний в секунду. Соседи считают
+
+**dj** (папка `clothes`)
+```
+shiny silver bomber jacket with neon stripes, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**turntable** (папка `extra`)
+```
+dj turntable console with glowing colorful buttons, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 19. Балерина
+Шутка: Прижала крылья и крутится быстрее. Момент импульса
+
+**ballet** (папка `clothes`)
+```
+pale pink ballet bodice with a fluffy tulle tutu, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**music-box** (папка `extra`)
+```
+open golden music box with a pair of pink ballet shoes, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 20. Футболист
+Шутка: Крученый гол. Спасибо эффекту Магнуса
+
+**football** (папка `clothes`)
+```
+red and white football jersey, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**golden-boot** (папка `extra`)
+```
+golden football boot trophy on a stand with a ball, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 21. Сумоист
+Шутка: Низкий центр тяжести. Сдвинуть невозможно
+
+**sumo** (папка `clothes`)
+```
+wide dark blue japanese kimono robe with white wave pattern, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**ramen** (папка `extra`)
+```
+enormous bowl of ramen noodles with an egg and chopsticks, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 22. Каскадёр
+Шутка: Дальше всего летят под сорок пять градусов. Без ветра
+
+**stunt** (папка `clothes`)
+```
+black and orange stunt rider leather suit with stars, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**cannon** (папка `extra`)
+```
+red circus cannon with golden wheels, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 23. Рок-звезда
+Шутка: Зажал струну посередине: нота на октаву выше
+
+**rock** (папка `clothes`)
+```
+black leather jacket with metal studs and pins, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**guitar** (папка `extra`)
+```
+red lightning shaped electric guitar, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 24. Кинорежиссёр
+Шутка: 24 кадра в секунду, и физика выглядит красиво
+
+**director** (папка `clothes`)
+```
+dark turtleneck sweater with a mustard silk scarf, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**film-award** (папка `extra`)
+```
+golden film award statuette in the shape of a movie camera, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 25. Банкир
+Шутка: Под десять процентов вклад удвоится лет за семь. Сложный процент
+
+**banker** (папка `clothes`)
+```
+navy pinstripe three-piece suit with a golden watch chain, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**piggy** (папка `extra`)
+```
+giant golden piggy bank overflowing with coins, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 26. Ювелир
+Шутка: Блестит из-за полного внутреннего отражения
+
+**jeweler** (папка `clothes`)
+```
+deep purple velvet waistcoat with a magnifying lens on a chain, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**diamond** (папка `extra`)
+```
+huge sparkling blue diamond on a red cushion, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
+```
+
+### Уровень 27. Сотрудник коллайдера
+Шутка: Разгоняю протоны почти до скорости света. Крышку не открывать
+
+**collider** (папка `clothes`)
+```
+white engineer jumpsuit with an orange reflective vest and a badge, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**jar-blackhole** (папка `extra`)
+```
+tiny swirling black hole trapped inside a glass jar, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 28. Директор зоопарка
+Шутка: Вырастет вдвое: вес в восемь раз, а кости крепче лишь в четыре
+
+**zoo** (папка `clothes`)
+```
+sandy safari jacket with many pockets and animal badges, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**baby-giraffe** (папка `extra`, живое)
+```
+tiny cute baby giraffe, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
+```
+
+### Уровень 29. Капитан пиратов
+Шутка: Корабль плывёт, пока Архимед не против
+
+**pirate** (папка `clothes`)
+```
+long dark red pirate captain coat with golden trim, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**parrot-chest** (папка `extra`, живое)
+```
+colorful parrot sitting on an open treasure chest full of gold, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 30. Космонавт
+Шутка: Невесомость это вечное падение мимо Земли
+
+**spacesuit** (папка `clothes`)
+```
+bright orange space suit with a wide metal neck ring and round patches, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**space-potato** (папка `extra`)
+```
+potato plant growing in a silver space pod, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 31. Укротитель драконов
+Шутка: Огонь это теплопередача. Стой с наветренной стороны
+
+**dragon** (папка `clothes`)
+```
+green dragon scale leather armor with brass buckles, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright magenta #FF00FF background
+```
+
+**baby-dragon** (папка `extra`, живое)
+```
+small red baby dragon hatching from a cracked egg, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+### Уровень 32. Золотой дворник
+Шутка: Прошёл всю лестницу и вернулся к метле. Теперь по любви
+
+**gold-apron** (папка `clothes`)
+```
+luxurious golden work apron with diamonds on the pocket, empty clothing laid flat, symmetrical front view, round collar opening at the top, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+```
+
+**diamond-broom** (папка `extra`)
+```
+magnificent golden broom with a handle covered in diamonds, tilted, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
