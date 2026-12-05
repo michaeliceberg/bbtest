@@ -11,7 +11,7 @@ import Lottie from '@/components/lottie-player'
 import LottieGems from '@/public/Lottie/LottieGems.json'
 import { getHintState, openHint, type HintState } from '@/actions/hints'
 import { HandbookBlocks } from '@/components/handbook-blocks'
-import { HINT_PRICE_GEMS, type HintKind } from '@/lib/hintsConst'
+import { HINT_PRICE_GEMS, type HintCat, type HintKind } from '@/lib/hintsConst'
 import { catHintJoke } from '@/lib/catHintJokes'
 import { playBuySound, playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { cn } from '@/lib/utils'
@@ -42,6 +42,12 @@ export const HintButton = ({ kind, lessonId, className }: { kind: HintKind; less
             {open && createPortal(<HintModal kind={kind} lessonId={lessonId} state={state} onState={setState} onClose={() => setOpen(false)} />, document.body)}
         </>
     )
+}
+
+// свои картинки котика по состояниям (docs/hangar/cat-hint-prompts.md); для остальных — мордочка
+const CAT_PICS: Partial<Record<HintCat, string>> = {
+    hungry: '/hangar/life/cat-hint-hungry.webp',
+    used: '/hangar/life/cat-hint-used.webp',
 }
 
 const HintModal = ({ kind, lessonId, state, onState, onClose }: {
@@ -92,7 +98,8 @@ const HintModal = ({ kind, lessonId, state, onState, onClose }: {
                     ) : (
                         <div className="flex flex-col items-center gap-3 text-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src="/hangar/life/cat-head.webp" alt="" draggable={false} className={cn('h-24 w-24 select-none object-contain', state.cat !== 'ready' && 'opacity-50 grayscale')} />
+                            <img src={CAT_PICS[state.cat] ?? '/hangar/life/cat-head.webp'} alt="" draggable={false}
+                                className={cn('select-none object-contain', CAT_PICS[state.cat] ? 'h-36 w-full' : 'h-24 w-24', state.cat === 'nocat' && 'opacity-50 grayscale')} />
                             <div className="text-sm font-bold text-[#9AA7B0]">{catLine}</div>
                             {state.cat === 'ready' && (
                                 <button type="button" disabled={busy} onClick={() => void pay('cat')}

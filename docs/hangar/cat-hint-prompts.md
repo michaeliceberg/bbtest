@@ -12,6 +12,82 @@ text, letters, numbers, watermark, speech bubble, human, multiple cats, realisti
 
 Если котик вышел другим (цвет, уши) — поднять силу. Если поза не меняется и реквизит не появляется — опустить до 0.6.
 
+## Версия 2: боевой и харизматичный котик (2026-12-05)
+
+Принято из первой партии: `cat-hint-hungry` (миска и вилка) и `cat-hint-used` (ночная шапочка на учебнике), подключены в окне.
+Остальное вышло «милым и скучным»: сидит ровно и смотрит. Что меняем:
+- **силу Image Guidance опустить до 0.45–0.55**, иначе поза копируется с сидячего котика;
+- в каждом промпте — действие в разгаре, сильная эмоция и ракурс.
+
+Negative Prompt: `sitting calmly, neutral face, static pose, text, letters, numbers, watermark, speech bubble, human, multiple cats, realistic photo, 3D render, background scenery, white border, blood, real weapons`
+
+| Файл | Кто | Куда | Реплика |
+|---|---|---|---|
+| `cat-hero-radio` | радист | сыт, готов подсказать | «Приём, приём! Передаю правильные ответы» |
+| `cat-hero-burglar` | грабитель | подсказку открыли | «Вынес прямо из сейфа составителей» |
+| `cat-hero-rope` | агент на тросе | сыт, второй вариант | «Миссия выполнима. Только тихо» |
+| `cat-hero-smuggler` | контрабандист | не хватает гемов | «Товар есть. Гемы есть?» |
+| `cat-hero-commander` | командир с рупором | про запас | «В атаку на дискриминант!» |
+| `cat-hero-scientist` | безумный учёный | про запас | «Оно решилось! ОНО РЕШИЛОСЬ!» |
+| `cat-hero-hacker` | хакер | про запас | «Взломал логарифм за три мяу» |
+| `cat-hero-pilot` | лётчик | про запас | «Доставляю формулу с воздуха» |
+| `cat-hero-rocker` | рок-звезда | про запас | «Это хит: синус, косинус, тангенс» |
+| `cat-hero-pirate` | пират | про запас | «Карта сокровищ. Крестиком отмечен икс» |
+
+**cat-hero-radio**
+```
+wild ginger tabby cat with one bent ear, white paws and fierce green eyes, war movie radio operator crouching over a battered field radio, huge headphones sliding off, one paw pressing them to the ear, the other paw hammering a morse key at furious speed, mouth wide open shouting urgently, fur standing on end, sparks and zigzag signal waves bursting from a bent antenna, dented army helmet, dramatic low angle, dynamic action pose, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, single character, full view, flat solid pure magenta #FF00FF background
+```
+
+**cat-hero-burglar**
+```
+wild ginger tabby cat with one bent ear, white paws and sly green eyes, cartoon cat burglar sneaking on tiptoes in mid step, black eye mask, black and white striped shirt, black beanie, a bulging sack over the shoulder overflowing with paper scrolls, wicked toothy grin, glancing back over the shoulder, tail curled like a hook, exaggerated sneaky pose, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, single character, full view, flat solid pure magenta #FF00FF background
+```
+
+**cat-hero-rope**
+```
+wild ginger tabby cat with one bent ear, white paws and intense green eyes, secret agent hanging upside down from a rope tied around the belly, limbs spread flat in the air, black turtleneck, night vision goggles pushed up on the forehead, a stolen paper scroll clenched in the teeth, wide eyed tense expression, a single flying sweat drop, dramatic foreshortening, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, single character, full view, flat solid pure magenta #FF00FF background
+```
+
+**cat-hero-smuggler**
+```
+wild ginger tabby cat with one bent ear, white paws and narrowed green eyes, shady street dealer leaning toward the viewer, long dark coat held wide open with rolled cheat sheets strapped inside, fedora pulled low over one eye, one gold tooth in a crooked smirk, one eyebrow raised high, paw rubbing fingers together asking for payment, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, single character, full view, flat solid pure magenta #FF00FF background
+```
+
+**cat-hero-commander**
+```
+wild ginger tabby cat with one bent ear, white paws and blazing green eyes, battle commander leaping forward off a pile of textbooks, roaring into a red megaphone, other paw thrusting a giant pencil forward like a sabre, red bandana tails flying, war paint stripes on the cheeks, heroic dynamic diagonal pose, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, single character, full view, flat solid pure magenta #FF00FF background
+```
+
+**cat-hero-scientist**
+```
+wild ginger tabby cat with one bent ear, white paws and huge manic green eyes, mad scientist with both paws raised in triumph, fur frizzed and singed, soot on the face, cracked goggles on the forehead, torn white lab coat, a bubbling flask exploding with green smoke, enormous open mouth laugh, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, single character, full view, flat solid pure magenta #FF00FF background
+```
+
+**cat-hero-hacker**
+```
+wild ginger tabby cat with one bent ear, white paws and glowing green eyes, hacker hunched over a battered laptop, black hoodie, paws blurred from furious typing, devilish grin lit by green screen light, tangled cables, an energy drink can tipping over, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, single character, full view, flat solid pure magenta #FF00FF background
+```
+
+**cat-hero-pilot**
+```
+wild ginger tabby cat with one bent ear, white paws and daring green eyes, ace pilot bursting forward in a tiny patched cardboard airplane, leather flight cap and goggles, long scarf whipping in the wind, whiskers blown back, fearless wide grin, thumb up, strong perspective toward the viewer, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, single character, full view, flat solid pure magenta #FF00FF background
+```
+
+**cat-hero-rocker**
+```
+wild ginger tabby cat with one bent ear, white paws and wild green eyes, rock star sliding on the knees, shredding an electric guitar made from a wooden school ruler, studded leather jacket, spiky mohawk fur, tongue out, eyes squeezed with passion, small lightning bolts around, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, single character, full view, flat solid pure magenta #FF00FF background
+```
+
+**cat-hero-pirate**
+```
+wild ginger tabby cat with one bent ear, white paws and one fierce green eye, pirate captain with an eye patch and a battered tricorn hat, one foot stomping on a treasure chest full of paper scrolls, brandishing a giant drawing compass like a cutlass, roaring laugh showing fangs, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, single character, full view, flat solid pure magenta #FF00FF background
+```
+
+---
+
+Ниже — первая, спокойная партия.
+
 ## Окно «Вспомнить подсказку»: по состояниям
 
 | Файл | Когда показывается | Реплика под картинкой |
