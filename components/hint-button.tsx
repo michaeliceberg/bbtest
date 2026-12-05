@@ -1,4 +1,4 @@
-// Кнопка «Подсказка» во время урока и окно «Вспомнить подсказку» (actions/hints.ts).
+// Кнопка «Подсказка» во время урока и окно «Получить подсказку» (actions/hints.ts).
 // Сытый котик раз в день подсказывает бесплатно, иначе — за гемы. Весь справочник при этом бесплатен на /reference.
 
 'use client'
@@ -14,6 +14,7 @@ import { HandbookBlocks } from '@/components/handbook-blocks'
 import { HINT_PRICE_GEMS, type HintCat, type HintKind } from '@/lib/hintsConst'
 import { catHintJoke } from '@/lib/catHintJokes'
 import { catHintPic } from '@/lib/catHintPics'
+import { CatHintStage } from '@/components/cat-hint-stage'
 import { playBuySound, playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 import { declensionRu } from '@/usefulFunctions'
@@ -36,7 +37,7 @@ export const HintButton = ({ kind, lessonId, className }: { kind: HintKind; less
     }
     return (
         <>
-            <button type="button" onClick={show} aria-label="Вспомнить подсказку"
+            <button type="button" onClick={show} aria-label="Получить подсказку"
                 className={cn('flex shrink-0 items-center gap-1 rounded-xl border-2 border-b-4 border-[#C99A2E] bg-[#2E2712] px-2 py-1 text-xs font-black text-[#FFD66B] active:border-b-2 active:translate-y-0.5', className)}>
                 <Lightbulb className="h-4 w-4" />Hint
             </button>
@@ -73,48 +74,54 @@ const HintModal = ({ kind, lessonId, state, onState, onClose }: {
     const pic = scene ? catHintPic(scene, state.fat, catName, seed) : null
     const catLine = pic?.line ?? catHintJoke(state.cat, catName, seed)
     const told = hasCat ? catHintPic('told', state.fat, catName, seed) : null
+    const open = !!state.blocks
+    const title = open ? 'Подсказка' : 'Получить подсказку'
+    const shown = open ? told : pic
+    const line = open ? told?.line ?? catHintJoke('told', catName, seed) : catLine
     return (
-        <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-black/65 sm:items-center sm:p-4" onClick={onClose}>
+        <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-black/70 sm:items-center sm:p-4" onClick={onClose}>
             <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-                role="dialog" aria-label="Вспомнить подсказку" onClick={(e) => e.stopPropagation()}
-                className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-2xl border-2 border-[#3A464E] bg-[#151F24] text-[#F2F7FB] sm:rounded-2xl">
-                <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
-                    <div className="text-lg font-black">Вспомнить подсказку</div>
-                    <div className="flex items-center gap-3">
-                        <span className="flex items-center gap-1 text-sm font-black text-[#FF8A8A]"><Lottie animationData={LottieGems} className="h-6 w-6" />{state.gems}</span>
-                        <button type="button" onClick={onClose} aria-label="Закрыть" className="text-[#9AA7B0] hover:text-[#F2F7FB]"><X className="h-5 w-5" /></button>
-                    </div>
-                </div>
-                <div className="overflow-y-auto px-4 pb-4">
-                    {state.blocks ? (
-                        <div className="flex flex-col gap-3">
-                            <div className="flex flex-col items-center gap-1 text-center text-sm font-bold text-[#9AA7B0]">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={told?.src ?? '/hangar/life/cat-head.webp'} alt="" draggable={false} className={cn('select-none object-contain', told ? 'h-28 w-full' : 'h-9 w-9')} />
-                                {told?.line ?? catHintJoke('told', catName, seed)}
-                            </div>
-                            <HandbookBlocks blocks={state.blocks} />
-                        </div>
-                    ) : (
-                        <div className="flex flex-col items-center gap-3 text-center">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={pic?.src ?? '/hangar/life/cat-head.webp'} alt="" draggable={false}
-                                className={cn('select-none object-contain', pic ? 'h-40 w-full' : 'h-24 w-24 opacity-50 grayscale')} />
-                            <div className="text-sm font-bold text-[#9AA7B0]">{catLine}</div>
-                            {state.cat === 'ready' && (
-                                <button type="button" disabled={busy} onClick={() => void pay('cat')}
-                                    className="w-full rounded-xl border-2 border-b-4 border-[#7BA838] bg-[#A1D151] py-3 text-base font-black text-[#151F24] active:border-b-2 active:translate-y-0.5 disabled:opacity-60">
-                                    Спросить котика бесплатно
+                role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}
+                className="flex max-h-[92dvh] w-full max-w-sm flex-col overflow-hidden rounded-t-3xl border-2 border-[#3A464E] bg-[#151F24] text-[#F2F7FB] sm:rounded-3xl">
+                <div className="flex min-h-0 flex-col overflow-y-auto">
+                    <CatHintStage fx={shown?.fx ?? 'sit'} src={shown?.src ?? '/hangar/life/cat-head.webp'} compact={open} dimmed={!hasCat}
+                        header={
+                            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-3">
+                                <span className="flex items-center gap-0.5 justify-self-start rounded-full bg-black/35 py-0.5 pl-1 pr-2.5 text-sm font-black text-[#FF9C9C]">
+                                    <Lottie animationData={LottieGems} className="h-6 w-6" />{state.gems}
+                                </span>
+                                <div className="text-center text-base font-black">{title}</div>
+                                <button type="button" onClick={onClose} aria-label="Закрыть" className="flex h-8 w-8 items-center justify-center justify-self-end rounded-full bg-black/35 text-[#E4ECF1] hover:bg-black/55">
+                                    <X className="h-5 w-5" />
                                 </button>
-                            )}
-                            <button type="button" disabled={busy || poor} onClick={() => void pay('gems')}
-                                className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-b-4 border-[#C99A2E] bg-[#2E2712] py-3 text-base font-black text-[#FFD66B] active:border-b-2 active:translate-y-0.5 disabled:opacity-50">
-                                Открыть за {HINT_PRICE_GEMS} {declensionRu(HINT_PRICE_GEMS, 'гем', 'гема', 'гемов')}
-                                <Lottie animationData={LottieGems} className="h-6 w-6" />
-                            </button>
-                            {(error || poor) && <div className="text-sm font-bold text-[#FF8A8A]">{error ?? 'Не хватает гемов'}</div>}
-                        </div>
-                    )}
+                            </div>
+                        } />
+                    <div className="flex shrink-0 flex-col gap-3 px-4 pb-4 pt-2">
+                        {/* реплика котика — облачко с хвостиком вверх */}
+                        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 18, delay: 0.55 }}
+                            className="relative mb-1 rounded-2xl bg-[#F2F7FB] px-4 py-2.5 text-center text-sm font-black leading-snug text-[#1B262C]">
+                            <span aria-hidden className="absolute -top-1.5 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rotate-45 rounded-[2px] bg-[#F2F7FB]" />
+                            <span className="relative">{line}</span>
+                        </motion.div>
+                        {state.blocks ? (
+                            <HandbookBlocks blocks={state.blocks} />
+                        ) : (
+                            <>
+                                {state.cat === 'ready' && (
+                                    <button type="button" disabled={busy} onClick={() => void pay('cat')}
+                                        className="w-full rounded-2xl border-b-4 border-[#6F9A2F] bg-[#A1D151] py-3 text-base font-black text-[#151F24] active:translate-y-0.5 active:border-b-2 disabled:opacity-60">
+                                        Спросить котика бесплатно
+                                    </button>
+                                )}
+                                <button type="button" disabled={busy || poor} onClick={() => void pay('gems')}
+                                    className="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 border-[#C99A2E] bg-[#2E2712] py-2.5 text-base font-black text-[#FFD66B] active:translate-y-0.5 active:border-b-2 disabled:opacity-50">
+                                    Открыть за {HINT_PRICE_GEMS} {declensionRu(HINT_PRICE_GEMS, 'гем', 'гема', 'гемов')}
+                                    <Lottie animationData={LottieGems} className="h-6 w-6" />
+                                </button>
+                                {(error || poor) && <div className="text-center text-sm font-bold text-[#FF8A8A]">{error ?? 'Не хватает гемов'}</div>}
+                            </>
+                        )}
+                    </div>
                 </div>
             </motion.div>
         </div>

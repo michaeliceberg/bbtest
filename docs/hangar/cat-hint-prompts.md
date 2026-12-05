@@ -12,6 +12,15 @@ text, letters, numbers, watermark, speech bubble, human, multiple cats, realisti
 
 Если котик вышел другим (цвет, уши) — поднять силу. Если поза не меняется и реквизит не появляется — опустить до 0.6.
 
+## Переделать: обычный торговец (2026-12-06)
+
+На прежней картинке у котика две передние лапы на полу и ещё две руки в пальто. Add Image = `cat-sit.webp`, сила 0.7,
+в Negative Prompt добавить `extra limbs, five legs, extra paws`. Файл `cat-hint-dealer`.
+
+```
+the same small scruffy ginger tabby kitten with big round green eyes, white paws, white chest and one bent ear, same face and same proportions as in the reference image, standing upright on two hind legs like a person, exactly two arms and two legs, wearing an oversized brown trench coat and a small hat, one paw in the pocket, the other paw holding one side of the coat open to show neat rolled paper scrolls inside, one eyebrow raised, charming sly half smile, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
 ## Костюмы для толстого котика (2026-12-05)
 
 Настройки как в версии 3, но **Add Image = толстый котик**, сила 0.7:

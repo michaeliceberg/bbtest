@@ -1404,3 +1404,26 @@ body {
     html .min-h-screen { min-height: 100dvh; }
     html .h-screen { height: 100dvh; }
 }
+
+/* окно подсказки: эффекты за котиком (components/cat-hint-stage.tsx) */
+@keyframes hint-ring { 0% { transform: scale(0.25); opacity: 0.85 } 100% { transform: scale(1.35); opacity: 0 } }
+@keyframes hint-rays { to { transform: rotate(360deg) } }
+@keyframes hint-twinkle { 0%, 100% { transform: scale(0.45); opacity: 0.25 } 50% { transform: scale(1.1); opacity: 1 } }
+@keyframes hint-bubble { 0% { transform: translateY(20px) scale(0.6); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(-230px) scale(1.1); opacity: 0 } }
+@keyframes hint-sea { to { transform: translateX(-50%) } }
+@keyframes hint-cloud { 0% { transform: translateX(400px) } 100% { transform: translateX(-80px) } }
+@keyframes hint-beam { 0%, 100% { transform: rotate(-17deg) } 50% { transform: rotate(17deg) } }
+@keyframes hint-zzz { 0% { transform: translate(0, 0) scale(0.6); opacity: 0 } 30% { opacity: 1 } 100% { transform: translate(34px, -70px) scale(1.2); opacity: 0 } }
+@keyframes hint-float { 0%, 100% { transform: translateY(0) rotate(-8deg) } 50% { transform: translateY(-12px) rotate(8deg) } }
+@keyframes hint-bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg) } 50% { transform: translateY(-7px) rotate(1.5deg) } }
+.hint-fx-ring { animation: hint-ring 3.2s ease-out infinite both }
+.hint-fx-rays { animation: hint-rays 24s linear infinite }
+.hint-fx-twinkle { animation: hint-twinkle 2.1s ease-in-out infinite both }
+.hint-fx-bubble { animation: hint-bubble 3.4s ease-in infinite both }
+.hint-fx-sea { animation: hint-sea 6s linear infinite }
+.hint-fx-cloud { animation: hint-cloud 9s linear infinite both }
+.hint-fx-beam { transform-origin: 50% 0; animation: hint-beam 4.5s ease-in-out infinite }
+.hint-fx-zzz { animation: hint-zzz 2.7s ease-out infinite both }
+.hint-fx-float { animation: hint-float 3s ease-in-out infinite both }
+.hint-fx-bob { animation: hint-bob 2.8s ease-in-out infinite }
+@media (prefers-reduced-motion: reduce) { [class*='hint-fx-'] { animation: none !important } }

@@ -25,9 +25,11 @@ const FAT_PICS = new Set<string>(['radio-fat1', 'wizard-fat1', 'scientist-fat1',
     'radio-fat2', 'wizard-fat2', 'scientist-fat2', 'captain-fat2', 'pilot-fat2', 'burglar-fat2', 'dealer-fat2', 'hungry-fat2', 'used-fat2'])
 
 /** Толстому котику, у которого костюма ещё нет, показываем его обычную сидячую картинку, а не худого в костюме. */
-export function catHintPic(scene: CatHintScene, fat: CatFatStage, name: string, seed: number): { src: string; line: string | null } {
-    const list = SCENES[scene].map((p) => ({ ...p, id: fat ? `${p.id}-fat${fat}` : p.id })).filter((p) => !fat || FAT_PICS.has(p.id))
-    if (!list.length) return { src: `/hangar/life/cat-sit-fat${fat}.webp`, line: null }
+export function catHintPic(wanted: CatHintScene, fat: CatFatStage, name: string, seed: number): { src: string; fx: string; line: string | null } {
+    // обычный торговец нарисован с лишней парой лап — до новой картинки (docs/hangar/cat-hint-prompts.md) его не показываем
+    const scene = wanted === 'poor' && !fat ? 'used' : wanted
+    const list = SCENES[scene].map((p) => ({ ...p, fx: p.id, id: fat ? `${p.id}-fat${fat}` : p.id })).filter((p) => !fat || FAT_PICS.has(p.id))
+    if (!list.length) return { src: `/hangar/life/cat-sit-fat${fat}.webp`, fx: 'sit', line: null }
     const p = list[Math.floor(seed * list.length) % list.length]
-    return { src: `/hangar/life/cat-hint-${p.id}.webp`, line: p.line?.replaceAll('{name}', name) ?? null }
+    return { src: `/hangar/life/cat-hint-${p.id}.webp`, fx: p.fx, line: p.line?.replaceAll('{name}', name) ?? null }
 }
