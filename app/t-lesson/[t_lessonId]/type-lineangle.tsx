@@ -26,7 +26,7 @@ import {
     P3, VB_W, VB_H, useAfterPerp, useLater, PLANES, projK, type Plane, PLANE_RX, PLANE_RY, CXW, CYW,
     type ConceptQuizItem, type SceneProps, type CubeArrow, type QCand, type QK,
 } from './type-ttpwalk'
-import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialDifficulty, type DifficultyLayout } from '@/components/difficulty-badge'
 import { TrialCounter } from '@/components/trial-counter'
 
 const SLANT = GGEGE_PALETTE.purple.button
@@ -223,8 +223,8 @@ export const LineFig = ({ deg, mirror = false, slant = true, perp = false, shado
     )
 }
 
-export const Counter = ({ i, n, figure, show }: { i: number; n: number; figure?: React.ReactNode; show?: boolean }) => (
-    <TrialDifficulty n={i} total={n} figure={figure} show={show}><TrialCounter n={i} total={n} /></TrialDifficulty>
+export const Counter = ({ i, n, figure, show, layout }: { i: number; n: number; figure?: React.ReactNode; show?: boolean; layout?: DifficultyLayout }) => (
+    <TrialDifficulty n={i} total={n} figure={figure} show={show} layout={layout}><TrialCounter n={i} total={n} /></TrialDifficulty>
 )
 export const Wrong = ({ text }: { text: string }) => <div className="flex w-full items-center justify-center rounded-xl bg-[#DC605B22] px-4 py-2 font-bold text-[#DC605B]">{text}</div>
 export const Good = ({ children }: { children: React.ReactNode }) => (
@@ -496,7 +496,7 @@ const makeCubeScene = (rounds: CubeRound[], summary: React.ComponentProps<typeof
     }
     return (
         <SceneBox>
-            <TrialDifficulty n={round + 1} total={rounds.length} show={!!(!done)} figure={<CubeTtp key={round} plane={r.plane} letters={!!r.plane} hide={r.ar.foot === 'a' && !r.plane ? ['b'] : []} arrow={r.ar} cands={cands} onCand={tap} perp={found && !vertical} shadow={found && !vertical}
+            <TrialDifficulty n={round + 1} total={rounds.length} show={!!(!done)} layout="overlay" figure={<CubeTtp key={round} plane={r.plane} letters={!!r.plane} hide={r.ar.foot === 'a' && !r.plane ? ['b'] : []} arrow={r.ar} cands={cands} onCand={tap} perp={found && !vertical} shadow={found && !vertical}
                 vArc={solved || (ask && !vertical) ? { foot: r.ar.foot, top: r.ar.top, to: vertical ? r.ar.foot : r.shadowTo, flat: r.flat, label: solved && !r.tg ? r.deg : solved ? 'φ' : '?' } : null} />}><TrialCounter n={round + 1} total={rounds.length} note={pl?.name} /></TrialDifficulty>
             <Blk dim={done}>
                 {!ask
@@ -553,7 +553,7 @@ const GuessScene = ({ onSettled }: SceneProps) => {
     }
     return (
         <SceneBox>
-            <Counter i={round + 1} n={GUESS_ROUNDS.length} figure={<CubeTtp key={round} plane={r.plane} showFace={solved || done} letters arrow={r.ar} perp shadow />} />
+            <Counter i={round + 1} n={GUESS_ROUNDS.length} layout="overlay" figure={<CubeTtp key={round} plane={r.plane} showFace={solved || done} letters arrow={r.ar} perp shadow />} />
             <Blk dim={done}>
                 {drawn && <TypedLineWithParts parts={[{ text: 'На какую грань легла ' }, { sticker: 'тень', ...SHD }, { text: '?' }]} />}
             </Blk>

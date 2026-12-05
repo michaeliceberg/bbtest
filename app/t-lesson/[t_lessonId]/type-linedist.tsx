@@ -306,7 +306,7 @@ const makeDistCube = (rounds: CubeRound[], summary: React.ComponentProps<typeof 
     }
     return (
         <SceneBox>
-            <Counter i={round + 1} n={rounds.length} figure={<CubeTtp key={round} letters edge={ask ? { a: 'a', b: 'a1', text: String(r.edge), side: 'left' } : null} face={r.face} dot={r.point} cands={cands} onCand={tap} solid={found ? { to: Q[r.ok], color: DIST } : null} />} />
+            <Counter i={round + 1} n={rounds.length} layout="overlay" figure={<CubeTtp key={round} letters edge={ask ? { a: 'a', b: 'a1', text: String(r.edge), side: 'left' } : null} face={r.face} dot={r.point} cands={cands} onCand={tap} solid={found ? { to: Q[r.ok], color: DIST } : null} />} />
             <Blk dim={done}>
                 {!ask
                     ? <TypedLineWithParts key={`q-${round}`} parts={[{ text: r.ask + '. Где ' }, { sticker: 'перпендикуляр', color: DIST }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
@@ -362,7 +362,7 @@ const GuessScene = ({ onSettled }: SceneProps) => {
     }
     return (
         <SceneBox>
-            <Counter i={round + 1} n={GUESS_ROUNDS.length} figure={<CubeTtp key={round} letters face={solved || done ? PLANES[r.plane].face : []} dot={r.point} solid={{ to: Q[r.to], color: DIST }} />} />
+            <Counter i={round + 1} n={GUESS_ROUNDS.length} layout="overlay" figure={<CubeTtp key={round} letters face={solved || done ? PLANES[r.plane].face : []} dot={r.point} solid={{ to: Q[r.to], color: DIST }} />} />
             <Blk dim={done}>
                 <TypedLineWithParts parts={[{ text: 'До какой грани это ' }, { sticker: 'расстояние', color: DIST }, { text: '?' }]} />
             </Blk>

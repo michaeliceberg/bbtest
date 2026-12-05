@@ -2020,7 +2020,7 @@ const makeShadowScene = (rounds: ShadowRound[], summary: LinePart[], nextLabel: 
     const corners: QCorner[] = face.filter((k) => k !== ar.foot).map((k) => ({ k, state: solved && k === target ? 'ok' : bad.includes(k) ? 'bad' : 'idle' }))
     return (
         <SceneBox>
-            <TrialDifficulty n={round + 1} total={rounds.length} show={!!(typed && !done)} figure={<CubeTtp key={`s-${round}`} plane={ar.plane} arrow={ar} topGlow={typed && !solved && !done} perp={solved} shadow={shadowOn} corners={typed && !done ? corners : []} onCorner={tap} />}><TrialCounter n={round + 1} total={rounds.length} note={ar.plane ? PLANES[ar.plane].name : null} /></TrialDifficulty>
+            <TrialDifficulty n={round + 1} total={rounds.length} show={!!(typed && !done)} layout="overlay" figure={<CubeTtp key={`s-${round}`} plane={ar.plane} arrow={ar} topGlow={typed && !solved && !done} perp={solved} shadow={shadowOn} corners={typed && !done ? corners : []} onCorner={tap} />}><TrialCounter n={round + 1} total={rounds.length} note={ar.plane ? PLANES[ar.plane].name : null} /></TrialDifficulty>
             <Blk dim={done}>
                 <TypedLineWithParts parts={[{ text: 'Куда падает ' }, { sticker: 'тень', ...SHD }, { text: ' от ' }, { sticker: 'верхнего конца', color: A_COLOR }, { text: ' наклонной?' }]} onSettled={() => later(() => setTyped(true), 400)} />
             </Blk>
@@ -2113,7 +2113,7 @@ const makeRoundsScene = (rounds: CubeRound[], summary: LinePart[], nextLabel: st
     }
     return (
         <SceneBox>
-            <TrialDifficulty n={round + 1} total={rounds.length} show={!!(typed && !done)} figure={<CubeTtp key={`r-${round}`} arrow={typed ? r.ar : null} plane={r.plane} line={typed ? { a: r.from ?? r.ar.foot, b: r.lineTo } : null} perp={phase >= 1} shadow={phase >= 1}
+            <TrialDifficulty n={round + 1} total={rounds.length} show={!!(typed && !done)} layout="overlay" figure={<CubeTtp key={`r-${round}`} arrow={typed ? r.ar : null} plane={r.plane} line={typed ? { a: r.from ?? r.ar.foot, b: r.lineTo } : null} perp={phase >= 1} shadow={phase >= 1}
                 floorMark={phase >= 2 ? roundMark(r) : null} arrowMark={solved && isPerp && !r.at ? arrowMarkAt(r.ar, r.lineTo) : null} />}><TrialCounter n={round + 1} total={rounds.length} note={r.plane ? PLANES[r.plane].name : null} /></TrialDifficulty>
             <Blk dim={done}>
                 <TypedLineWithParts parts={[{ sticker: 'Наклонная', color: A_COLOR }, { text: ' и ' }, { sticker: 'линия', color: LINE_BRIGHT }, { text: ' перпендикулярны?' }]} onSettled={() => later(() => setTyped(true), 300)} />

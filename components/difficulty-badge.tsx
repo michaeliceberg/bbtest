@@ -214,7 +214,9 @@ export const FlyingDifficulty = ({ level }: { level: DifficultyLevel }) => {
 // top — вверху справа; center — по середине высоты рисунка; overlay — счётчик поверх пустого верха рисунка,
 // сложность по середине; header — одной строкой со счётчиком, рисунок во всю ширину под ней.
 export type DifficultyLayout = 'top' | 'center' | 'overlay' | 'header'
-const DEFAULT_LAYOUT: DifficultyLayout = 'top'
+// Выбран третий вариант: на кубах — overlay (сверху в рисунке есть пустое место), у остальных чертежей — center,
+// чтобы счётчик не наехал на линии.
+const DEFAULT_LAYOUT: DifficultyLayout = 'center'
 
 // «Сложность» у задания тренировки. children — счётчик (и всё, что должно стоять в одной строке со сложностью);
 // figure — рисунок задания: тогда счётчик над рисунком слева, а сложность столбиком справа от него.

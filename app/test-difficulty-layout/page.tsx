@@ -10,16 +10,16 @@ import { CubeTtp } from '@/app/t-lesson/[t_lessonId]/type-ttpwalk'
 import { cn } from '@/lib/utils'
 
 const LAYOUTS: { id: DifficultyLayout; name: string; hint: string }[] = [
-    { id: 'top', name: '1. Вверху справа', hint: 'Стоит в уроках сейчас' },
+    { id: 'top', name: '1. Вверху справа', hint: 'Так было раньше' },
     { id: 'center', name: '2. По центру рисунка', hint: 'Счётчик над рисунком, сложность опущена к его середине' },
-    { id: 'overlay', name: '3. По центру, счётчик на рисунке', hint: 'Счётчик занимает пустой верх рисунка: пустоты нет' },
+    { id: 'overlay', name: '3. По центру, счётчик на рисунке', hint: 'Стоит в уроках на кубах: счётчик занимает пустой верх рисунка' },
     { id: 'header', name: '4. Одной строкой сверху', hint: 'Счётчик и сложность в ряд, рисунок крупнее и во всю ширину' },
 ]
 const ARROW = { foot: 'c', top: 'a1' } as const
 const btn = 'h-12 rounded-2xl border-b-4 font-black active:translate-y-[4px] active:border-b-0'
 
 export default function TestDifficultyLayoutPage() {
-    const [layout, setLayout] = useState<DifficultyLayout>('center')
+    const [layout, setLayout] = useState<DifficultyLayout>('overlay')
     const [n, setN] = useState(1)
     const [run, setRun] = useState(0)
     const current = LAYOUTS.find((l) => l.id === layout)!
