@@ -1344,6 +1344,7 @@ export default function TQuiz({
             roundKey={roundNumber}
             isAdmin={isAdmin}
             passedBefore={wasPassed}
+            coinLessonId={isGuest || wasPassed ? null : t_lessonId}
           />
         </div>
       )}

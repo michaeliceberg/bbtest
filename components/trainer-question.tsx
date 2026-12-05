@@ -122,6 +122,8 @@ interface QuestionProps {
 
   // Ученик уже проходил этот урок — над полоской разбора пишем об этом.
   passedBefore?: boolean,
+  // Урок, за звёзды разбора которого положены монеты (null — гость или повтор)
+  coinLessonId?: number | null,
 }
 
 export default function TrainerQuestion({
@@ -140,6 +142,7 @@ export default function TrainerQuestion({
   roundKey = 0,
   isAdmin = false,
   passedBefore = false,
+  coinLessonId = null,
 
 }: QuestionProps) {
   const curtainActive = useStageCurtainStore((s) => !!s.payload)
@@ -684,7 +687,7 @@ export default function TrainerQuestion({
           неверный ответ просто уходит в "работу над ошибками". */}
       {isWalk ? (
         // Пошаговый разбор: задание одно, поэтому своя закреплённая шапка с этапами
-        <WalkHeader onClose={() => setShowExitModal(true)} passedBefore={passedBefore} streak={streak} seed={question.question.length} />
+        <WalkHeader onClose={() => setShowExitModal(true)} passedBefore={passedBefore} streak={streak} seed={question.question.length} coinLessonId={coinLessonId} />
       ) : (
       <div className="px-4 py-3 flex items-center gap-3">
         {/* Крестик слева */}

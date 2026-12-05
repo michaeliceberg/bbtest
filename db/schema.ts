@@ -237,6 +237,16 @@ export const caseKeys = pgTable('case_keys', {
 	usedAt: timestamp('used_at'),
 });
 
+// Монеты за звёзды пошагового разбора: одна строка на звезду (lib/walkStarsServer.ts)
+export const walkStarCoins = pgTable('walk_star_coins', {
+	userId: text('user_id').notNull(),
+	tLessonId: integer('t_lesson_id').notNull(),
+	star: integer('star').notNull(),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+	pk: primaryKey({ columns: [table.userId, table.tLessonId, table.star] }),
+}));
+
 // Вещи гуся, которые принадлежат ученику (каталог и цены — lib/wardrobe.ts)
 export const userAvatarItems = pgTable('user_avatar_items', {
 	id: serial('id').primaryKey(),

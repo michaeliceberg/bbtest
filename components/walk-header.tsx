@@ -11,8 +11,10 @@ import TrainerProgressBar from '@/components/trainer-progress-bar'
 import { useWalkStore } from '@/store/use-walk-progress'
 import { declensionRu } from '@/usefulFunctions'
 import { cn } from '@/lib/utils'
+import { claimWalkStars } from '@/actions/walk-stars'
+import { WALK_STARS, WALK_STAR_COINS } from '@/lib/walkStars'
+import { COIN_DROP_SOUND, playSound, preloadSound } from '@/lib/sound'
 
-const STARS = [0.25, 0.5, 0.75]
 const CHEERS: { at: number; texts: string[] }[] = [
     { at: 0.25, texts: ['Четверть позади. Разогрелись', 'Первая звезда твоя', 'Хорошо идёшь, не сворачивай'] },
     { at: 0.5, texts: ['Половина! Мозг в форме', 'Экватор пройден, это сильно', 'Уже половина. Вот это темп'] },
@@ -21,10 +23,20 @@ const CHEERS: { at: number; texts: string[] }[] = [
 ]
 const CHEER_MS = 3500
 
-export const WalkHeader = ({ onClose, passedBefore, streak, seed }: { onClose: () => void; passedBefore: boolean; streak: number; seed: number }) => {
+type Props = {
+    onClose: () => void
+    passedBefore: boolean
+    streak: number
+    seed: number
+    // урок, за звёзды которого положены монеты (первое прохождение ученика); null — без монет
+    coinLessonId: number | null
+}
+
+export const WalkHeader = ({ onClose, passedBefore, streak, seed, coinLessonId }: Props) => {
     const { value, done, total } = useWalkStore()
     const percent = value ?? 0
-    const [cheer, setCheer] = useState<string | null>(null)
+    const [cheer, setCheer] = useState<{ text: string; coins: number } | null>(null)
+    useEffect(() => { if (coinLessonId) preloadSound(COIN_DROP_SOUND) }, [coinLessonId])
     const [scrolled, setScrolled] = useState(false)
     const reached = useRef<number | null>(null) // самая дальняя точка: назад и повтор сцены не хвалим второй раз
     useEffect(() => () => useWalkStore.setState({ value: null, done: null, total: null }), []) // следующий урок начинает с нуля
@@ -35,8 +47,17 @@ export const WalkHeader = ({ onClose, passedBefore, streak, seed }: { onClose: (
         reached.current = Math.max(prev ?? value, value)
         if (prev === null) return
         const hit = CHEERS.filter((c) => prev < c.at && value >= c.at).pop()
-        if (hit) setCheer(hit.texts[seed % hit.texts.length])
-    }, [value, seed])
+        if (!hit) return
+        const text = hit.texts[seed % hit.texts.length]
+        setCheer({ text, coins: 0 })
+        const stars = WALK_STARS.filter((at) => value >= at).length
+        if (!coinLessonId || !WALK_STARS.some((at) => prev < at && value >= at)) return
+        claimWalkStars(coinLessonId, stars).then(({ coins }) => {
+            if (!coins) return
+            setCheer({ text, coins })
+            playSound(COIN_DROP_SOUND)
+        }).catch(() => null) // не дошло — доберётся в конце урока
+    }, [value, seed, coinLessonId])
     useEffect(() => {
         if (!cheer) return
         const t = setTimeout(() => setCheer(null), CHEER_MS)
@@ -63,18 +84,32 @@ export const WalkHeader = ({ onClose, passedBefore, streak, seed }: { onClose: (
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                         <div className="flex h-4 items-center justify-center text-xs font-black leading-none" aria-live="polite">
                             {cheer ? (
-                                <motion.span key={cheer} initial={{ opacity: 0, scale: 0.5, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-                                    transition={{ type: 'spring', bounce: 0.6 }} className="truncate text-[#FFD66B]">{cheer}</motion.span>
+                                <motion.span key={cheer.text} initial={{ opacity: 0, scale: 0.5, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    transition={{ type: 'spring', bounce: 0.6 }} className="flex min-w-0 items-center gap-1.5 text-[#FFD66B]">
+                                    <span className="truncate">{cheer.text}</span>
+                                    {cheer.coins > 0 && (
+                                        <motion.span initial={{ scale: 2.2 }} animate={{ scale: 1 }} transition={{ type: 'spring', bounce: 0.6 }} className="flex shrink-0 items-center gap-0.5 text-[#A1D151]">
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            +{cheer.coins}<img src="/wardrobe/coins.webp" alt="монет" className="h-4 w-4 object-contain" />
+                                        </motion.span>
+                                    )}
+                                </motion.span>
                             ) : passedBefore ? (
                                 <span className={cn('flex items-center gap-1.5 text-[#A1D151] transition-opacity duration-500', quiet && 'opacity-0')}>
                                     <CircleCheck className="h-3.5 w-3.5 shrink-0" /><span className="truncate">Урок уже пройден. Повторяем, ты молодец</span>
+                                </span>
+                            ) : coinLessonId ? (
+                                <span className={cn('flex items-center gap-1 text-[#B9C6CF] transition-opacity duration-500', quiet && 'opacity-0')}>
+                                    Каждая звезда даёт +{WALK_STAR_COINS}
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src="/wardrobe/coins.webp" alt="монет" className="h-4 w-4 object-contain" />
                                 </span>
                             ) : null}
                         </div>
                         <div className="relative flex items-center gap-2">
                             <div className="relative flex flex-1">
                                 <TrainerProgressBar percent={percent * 100} streak={streak} />
-                                {STARS.map((at) => {
+                                {WALK_STARS.map((at) => {
                                     const lit = percent >= at
                                     return (
                                         <span key={at} className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${at * 100}%` }}>

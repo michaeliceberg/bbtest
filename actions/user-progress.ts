@@ -18,6 +18,8 @@ import { cookies } from 'next/headers';
 import { linkVisitorToUser, logVisitorEvent, readAttribution } from '@/lib/attribution';
 import { xpForAmount, getLevelUpInfo } from '@/lib/xp';
 import { grantLevelCaseKeys } from '@/lib/levelCase';
+import { grantWalkStars } from '@/lib/walkStarsServer'
+import { WALK_STARS } from '@/lib/walkStars'
 import { growWornTrophy } from '@/lib/trophyServer';
 import { recalculateAchievements } from './check-achievements';
 import { syncAchievements, syncInviterOf, unlockAchievements } from '@/lib/achievements';
@@ -411,6 +413,11 @@ export const upsertTrainerLessonProgress = async (
 				gems: sql`${userProgress.gems} + ${levelUpGems}`,
 			})
 			.where(eq(userProgress.userId, userId));
+
+		// Первое прохождение разбора: добираем звёзды, не начисленные по ходу (короткий разбор, обрыв связи).
+		await db.execute(sql`SELECT count(*)::int AS n FROM t_lesson_progress WHERE user_id = ${userId} AND t_lesson_id = ${t_lessonId} AND training_pts > 0`)
+			.then((r) => (Number((r as unknown as { n: number }[])[0]?.n) === 1 ? grantWalkStars(userId, t_lessonId, WALK_STARS.length, false) : 0))
+			.catch((e) => console.error('[walk-stars] top-up failed', e))
 
 		// трофей, стоящий рядом с гусём, растёт от пройденных уроков
 		await growWornTrophy(userId).catch((e) => console.error('[trophies] growth failed', e));
