@@ -55,7 +55,8 @@ export const HintLamp = ({ className }: { className?: string }) => {
     if (!show) return null
     return (
         <button type="button" onClick={show} aria-label="Получить подсказку"
-            className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-b-4 border-[#3A464E] bg-[#1B262C] text-[#C9AE66] hover:text-[#FFD66B] active:border-b-0', className)}>
+            // фиолетовый, как счётчик «1/3»; контур остаётся при нажатии, уходит только толстая тёмная грань снизу (тень)
+            className={cn('mb-[3px] flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#C385F7]/55 bg-[#C385F7]/15 text-[#C385F7] shadow-[0_3px_0_#6E4A8C] active:translate-y-[3px] active:shadow-none', className)}>
             <Lightbulb className="h-5 w-5" />
         </button>
     )
@@ -129,7 +130,7 @@ const HintModal = ({ kind, lessonId, state, onState, onClose }: {
                                     </button>
                                 )}
                                 <button type="button" disabled={busy || poor} onClick={() => void pay('gems')}
-                                    className="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 border-[#C99A2E] bg-[#2E2712] py-2.5 text-base font-black text-[#FFD66B] active:border-b-0 disabled:opacity-50">
+                                    className="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-[#C99A2E] bg-[#2E2712] py-2.5 text-base font-black text-[#FFD66B] shadow-[0_3px_0_#8A6A1E] active:translate-y-[3px] active:shadow-none disabled:opacity-50 disabled:active:translate-y-0 mb-[3px]">
                                     Открыть за {HINT_PRICE_GEMS} {declensionRu(HINT_PRICE_GEMS, 'гем', 'гема', 'гемов')}
                                     <Lottie animationData={LottieGems} className="h-6 w-6" />
                                 </button>

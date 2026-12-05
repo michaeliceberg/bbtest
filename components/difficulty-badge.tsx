@@ -234,16 +234,13 @@ export const TrialDifficulty = ({ n, total, level, dessert, children, figure, sh
     if (!withFigure) return (
         <div className="w-full flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">{children}</div>
-            <HintLamp />
             <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><CompactBadge level={value} play={entered} /></Swap></FlyIn>
+            <HintLamp className={hidden} />
         </div>
     )
-    const counter = (
-        <div className={cn('flex w-full items-center justify-between gap-2 transition-opacity duration-500', !entered && 'opacity-0', hidden)}>
-            <div className="min-w-0 flex-1">{children}</div>
-            <HintLamp />
-        </div>
-    )
+    const counter = <div className={cn('transition-opacity duration-500', !entered && 'opacity-0', hidden)}>{children}</div>
+    // лампочка — у правого края, над столбиком сложности, на уровне счётчика
+    const lamp = <HintLamp className={hidden} />
     const badge = <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><DifficultyBadge level={value} variant="bars" play={entered} /></Swap></FlyIn>
     // пока сложности нет, рисунок стоит посередине (сдвиг на полширины значка), потом уезжает влево
     const drawing = (
@@ -255,17 +252,28 @@ export const TrialDifficulty = ({ n, total, level, dessert, children, figure, sh
         <div className="w-full flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">{children}</div>
-                <HintLamp />
                 <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><CompactBadge level={value} play={entered} /></Swap></FlyIn>
+                {lamp}
             </div>
             {figure}
         </div>
     )
     if (layout === 'center' || layout === 'overlay') return (
         <div className="w-full grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
-            <div className={layout === 'center' ? 'col-start-1 row-start-1 mb-1' : 'col-start-1 row-start-2 z-10 self-start w-full'}>{counter}</div>
+            <div className={layout === 'center' ? 'col-start-1 row-start-1 mb-1' : 'col-start-1 row-start-2 z-10 self-start justify-self-start'}>{counter}</div>
             <div className="col-start-1 row-start-2 min-w-0">{drawing}</div>
-            <div className="col-start-2 row-start-2">{badge}</div>
+            {layout === 'center' ? (
+                <>
+                    <div className="col-start-2 row-start-1 justify-self-end empty:hidden">{lamp}</div>
+                    <div className="col-start-2 row-start-2">{badge}</div>
+                </>
+            ) : (
+                // overlay: счётчик лежит поверх рисунка, поэтому лампочка и сложность — в одной колонке, не налезая друг на друга
+                <div className="col-start-2 row-start-2 flex flex-col items-end gap-2 self-stretch">
+                    {lamp}
+                    <div className="my-auto">{badge}</div>
+                </div>
+            )}
         </div>
     )
     return (
@@ -274,7 +282,10 @@ export const TrialDifficulty = ({ n, total, level, dessert, children, figure, sh
                 {counter}
                 {drawing}
             </div>
-            {badge}
+            <div className="flex flex-col items-end gap-2">
+                {lamp}
+                {badge}
+            </div>
         </div>
     )
 }
