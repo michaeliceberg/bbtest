@@ -40,6 +40,7 @@ import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import Lottie from '@/components/lottie-player'
 import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 // Lottie грузится через общую обёртку (JSON — по URL, не в бандле)
 
@@ -167,12 +168,7 @@ const OptionGrid = ({ options, wrong, onPick, render }: { options: string[]; wro
 
 // Плашка «1/4» слева, фиолетовая — как в тренировках других уроков.
 const RoundBadge = ({ n, total }: { n: number; total: number }) => (
-    <div
-        className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-        style={{ borderColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.55), backgroundColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.16), color: GGEGE_PALETTE.purple.button }}
-    >
-        <span>{n}</span><span className="opacity-50 font-normal">/</span><span>{total}</span>
-    </div>
+    <TrialCounter n={n} total={total} className="absolute left-0 top-1/2 -translate-y-1/2" />
 )
 
 // Сброс красной вспышки через 800 мс.
@@ -1591,18 +1587,7 @@ export const TypeTrigCircleWalk = ({ onAnswer, onComplete, isAdmin = false }: Pr
                                 )}
                                 <TrialDifficulty n={i + 1} total={trials.length} dessert={i === trials.length - 1}>
 <div className="relative w-full flex items-center justify-center min-h-9">
-                                    <div
-                                        className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                                        style={{
-                                            borderColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.55),
-                                            backgroundColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.16),
-                                            color: GGEGE_PALETTE.purple.button,
-                                        }}
-                                    >
-                                        <span>{i + 1}</span>
-                                        <span className="opacity-50 font-normal">/</span>
-                                        <span>{trials.length}</span>
-                                    </div>
+                                    <TrialCounter n={i + 1} total={trials.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
                                     <p className="text-base md:text-lg text-[#F2F7FB] text-center px-16">{t.prompt}</p>
                                 </div>
 </TrialDifficulty>

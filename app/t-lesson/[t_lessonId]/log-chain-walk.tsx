@@ -31,6 +31,7 @@ import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
 import { StrikeMark } from '@/components/geometry/strike-variants'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 const FLIGHT_MS = 2200
@@ -668,12 +669,7 @@ export const LogChainWalk = ({ cfg, onAnswer, onComplete, isAdmin = false }: { c
                                 )}
                                 <TrialDifficulty n={i + 1} total={total} dessert={i === total - 1}>
 <div className="relative w-full flex items-center justify-center">
-                                    <div
-                                        className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                                        style={{ borderColor: hexToRgba(COL_MATCH, 0.55), backgroundColor: hexToRgba(COL_MATCH, 0.16), color: COL_MATCH }}
-                                    >
-                                        <span>{i + 1}</span><span className="opacity-50 font-normal">/</span><span>{total}</span>
-                                    </div>
+                                    <TrialCounter n={i + 1} total={total} className="absolute left-0 top-1/2 -translate-y-1/2" />
                                     <p className="text-base md:text-lg text-[#F2F7FB] text-center px-14">
                                         {extra ? extra.question : (isDone || !isCurrent ? 'Собрали ответ' : stage < 0 ? cfg.throwPrompt : cfg.stagePrompts[stage])}
                                     </p>

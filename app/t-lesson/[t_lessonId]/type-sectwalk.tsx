@@ -44,6 +44,7 @@ import { cn } from '@/lib/utils'
 import { VenetianMask } from 'lucide-react'
 import * as PY from '@/lib/pyramidSection'
 import { TrialDifficulty, type DifficultyLevel } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 
@@ -429,11 +430,7 @@ const WallTestScene = ({ onSettled, onMistake }: SceneProps) => {
         <>
             <GameHeader title="Тест: стены комнаты" level={1} />
             <div className="relative w-full flex items-center justify-center min-h-9">
-                <motion.div key={`cnt-${qi}`} initial={qi === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}
-                    className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                    style={{ borderColor: hexToRgba(SECT_COLOR, 0.55), backgroundColor: hexToRgba(SECT_COLOR, 0.16), color: SECT_COLOR }}>
-                    <span>{Math.min(qi + 1, FACE_TEST_ORDER.length)}</span><span className="opacity-50 font-normal">/</span><span>{FACE_TEST_ORDER.length}</span>
-                </motion.div>
+                <TrialCounter n={Math.min(qi + 1, FACE_TEST_ORDER.length)} total={FACE_TEST_ORDER.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
                 <p className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center px-16">
                     {done ? 'Все стены найдены 🎉' : <ColorTyped key={`q-${qi}`} text={`Кликни на ${FACE_ACC[target]}`} onDone={() => setTyped(true)} />}
                 </p>

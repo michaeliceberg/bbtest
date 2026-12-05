@@ -55,6 +55,7 @@ import {
 import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { TrialDifficulty, type DifficultyLevel, FlyingDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import Lottie from '@/components/lottie-player'
 
@@ -375,18 +376,7 @@ const FeedbackBanner = ({ correct, correctText = '', seed }: { correct: boolean;
 }
 
 const QuizCounter = ({ n, total }: { n: number; total: number }) => (
-    <div
-        className="self-start flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-        style={{
-            borderColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.55),
-            backgroundColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.16),
-            color: GGEGE_PALETTE.purple.button,
-        }}
-    >
-        <span>{n}</span>
-        <span className="opacity-50 font-normal">/</span>
-        <span>{total}</span>
-    </div>
+    <TrialCounter n={n} total={total} className="self-start" />
 )
 
 // Печатаемая строка с ОДНИМ встроенным стикером внутри текста (не число
@@ -932,18 +922,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                                 <div className="absolute right-0 top-0">
                                     <FlyingDifficulty level={item.level} />
                                 </div>
-                                <div
-                                    className="self-start flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                                    style={{
-                                        borderColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.55),
-                                        backgroundColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.16),
-                                        color: GGEGE_PALETTE.purple.button,
-                                    }}
-                                >
-                                    <span>{i + 1}</span>
-                                    <span className="opacity-50 font-normal">/</span>
-                                    <span>{EXIST_ITEMS.length}</span>
-                                </div>
+                                <TrialCounter n={i + 1} total={EXIST_ITEMS.length} className="self-start" />
                                 <p className="w-full text-center text-base md:text-lg text-[#F2F7FB]">Бывает ли такой логарифм?</p>
                             </div>
                             <DiagramBlock>

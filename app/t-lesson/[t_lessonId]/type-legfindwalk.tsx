@@ -45,6 +45,7 @@ import { cn } from '@/lib/utils'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import Lottie from '@/components/lottie-player'
 import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 // lottie-react трогает document на импорте — только ssr:false.
 // Lottie грузится через общую обёртку (JSON — по URL, не в бандле)
@@ -497,14 +498,7 @@ export const TypeLegFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
                         />
                     </DiagramFrame>}>
 <div className="flex items-center gap-3 w-full">
-                        <div
-                            className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
-                            style={{ borderColor: hexToRgba('#C385F7', 0.55), backgroundColor: hexToRgba('#C385F7', 0.16), color: '#C385F7' }}
-                        >
-                            <span>{i + 1}</span>
-                            <span className="opacity-50 font-normal">/</span>
-                            <span>{CHECK_COUNT}</span>
-                        </div>
+                        <TrialCounter n={i + 1} total={CHECK_COUNT} />
                         <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">Какой множитель пропущен?</p>
                     </div>
 </TrialDifficulty>
@@ -550,14 +544,7 @@ export const TypeLegFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
                         />
                     </DiagramFrame>}>
 <div className="flex items-center gap-3 w-full">
-                        <div
-                            className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
-                            style={{ borderColor: hexToRgba('#C385F7', 0.55), backgroundColor: hexToRgba('#C385F7', 0.16), color: '#C385F7' }}
-                        >
-                            <span>{i + 1}</span>
-                            <span className="opacity-50 font-normal">/</span>
-                            <span>{TRIAL_COUNT}</span>
-                        </div>
+                        <TrialCounter n={i + 1} total={TRIAL_COUNT} />
                         <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">Чему равен катет?</p>
                     </div>
 </TrialDifficulty>

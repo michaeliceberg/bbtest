@@ -26,6 +26,7 @@ import { Typewriter } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 
@@ -1011,12 +1012,7 @@ export const TypeMenelausWalk = ({ onAnswer, onComplete, isAdmin = false }: Prop
                         </div>
                         <TrialDifficulty n={trialIndex + 1} total={TRIALS.length}>
 <div className="w-full flex items-center justify-between">
-                            <motion.div key={`cnt-${trialIndex}`} initial={trialIndex === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }}
-                                transition={{ type: 'spring', stiffness: 380, damping: 10 }}
-                                className="flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                                style={{ borderColor: hexToRgba(V_COLOR, 0.55), backgroundColor: hexToRgba(V_COLOR, 0.16), color: V_COLOR }}>
-                                <span>{trialIndex + 1}</span><span className="opacity-50 font-normal">/</span><span>{TRIALS.length}</span>
-                            </motion.div>
+                            <TrialCounter n={trialIndex + 1} total={TRIALS.length} />
                             <span className="px-3 h-9 flex items-center rounded-full border-2 text-sm font-black"
                                 style={{ borderColor: 'rgba(232,182,54,0.7)', color: '#F2C35B' }}>{t.tag}</span>
                         </div>

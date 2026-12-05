@@ -39,6 +39,7 @@ import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
 import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 const TRIAL_COUNT = 6
@@ -1446,18 +1447,7 @@ export const TypeTrigValWalk = ({ onAnswer, onComplete, mode }: Props) => {
                                 )}
                                 <TrialDifficulty n={i + 1} total={trials.length}>
 <div className="relative w-full flex items-center justify-center">
-                                    <div
-                                        className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                                        style={{
-                                            borderColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.55),
-                                            backgroundColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.16),
-                                            color: GGEGE_PALETTE.purple.button,
-                                        }}
-                                    >
-                                        <span>{i + 1}</span>
-                                        <span className="opacity-50 font-normal">/</span>
-                                        <span>{trials.length}</span>
-                                    </div>
+                                    <TrialCounter n={i + 1} total={trials.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
                                     <p className="text-base md:text-lg text-[#F2F7FB] text-center">
                                         {t.kind === 'value' ? 'Выбери значение:' : 'Какой это угол?'}
                                     </p>

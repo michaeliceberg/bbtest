@@ -210,12 +210,18 @@ export const FlyingDifficulty = ({ level }: { level: DifficultyLevel }) => {
     return <FlyIn entered={entered}><Swap n={0} level={level}><DifficultyBadge level={level} variant="bars" play={entered} /></Swap></FlyIn>
 }
 
+// Где стоит сложность у задания с рисунком (примерка — /test-difficulty-layout):
+// top — вверху справа; center — по середине высоты рисунка; overlay — счётчик поверх пустого верха рисунка,
+// сложность по середине; header — одной строкой со счётчиком, рисунок во всю ширину под ней.
+export type DifficultyLayout = 'top' | 'center' | 'overlay' | 'header'
+const DEFAULT_LAYOUT: DifficultyLayout = 'top'
+
 // «Сложность» у задания тренировки. children — счётчик (и всё, что должно стоять в одной строке со сложностью);
 // figure — рисунок задания: тогда счётчик над рисунком слева, а сложность столбиком справа от него.
 // n — номер задания с 1; level задаёт уровень вручную; dessert — «Кто теперь шарит?», всегда изи;
 // show=false — сложность скрыта, но место за ней остаётся (рисунок не прыгает).
-export const TrialDifficulty = ({ n, total, level, dessert, children, figure, show = true }: {
-    n: number; total: number; level?: DifficultyLevel; dessert?: boolean; children?: React.ReactNode; figure?: React.ReactNode; show?: boolean
+export const TrialDifficulty = ({ n, total, level, dessert, children, figure, show = true, layout = DEFAULT_LAYOUT }: {
+    n: number; total: number; level?: DifficultyLevel; dessert?: boolean; children?: React.ReactNode; figure?: React.ReactNode; show?: boolean; layout?: DifficultyLayout
 }) => {
     const value = level ?? (dessert ? 1 : trialLevel(n, total))
     const hidden = show ? undefined : 'invisible'
@@ -228,16 +234,37 @@ export const TrialDifficulty = ({ n, total, level, dessert, children, figure, sh
             <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><CompactBadge level={value} play={entered} /></Swap></FlyIn>
         </div>
     )
+    const counter = <div className={cn('transition-opacity duration-500', !entered && 'opacity-0', hidden)}>{children}</div>
+    const badge = <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><DifficultyBadge level={value} variant="bars" play={entered} /></Swap></FlyIn>
+    // пока сложности нет, рисунок стоит посередине (сдвиг на полширины значка), потом уезжает влево
+    const drawing = (
+        <div className={cn('origin-top transition-transform duration-700 ease-[cubic-bezier(0.34,1.4,0.64,1)]', !entered && 'translate-x-[36px] scale-[1.07] md:translate-x-[56px]')}>
+            {figure}
+        </div>
+    )
+    if (layout === 'header') return (
+        <div className="w-full flex flex-col gap-1">
+            <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">{children}</div>
+                <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><CompactBadge level={value} play={entered} /></Swap></FlyIn>
+            </div>
+            {figure}
+        </div>
+    )
+    if (layout === 'center' || layout === 'overlay') return (
+        <div className="w-full grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
+            <div className={layout === 'center' ? 'col-start-1 row-start-1 mb-1' : 'col-start-1 row-start-2 z-10 self-start justify-self-start'}>{counter}</div>
+            <div className="col-start-1 row-start-2 min-w-0">{drawing}</div>
+            <div className="col-start-2 row-start-2">{badge}</div>
+        </div>
+    )
     return (
         <div className="w-full flex items-start gap-2">
             <div className="min-w-0 flex-1 flex flex-col gap-2">
-                <div className={cn('transition-opacity duration-500', !entered && 'opacity-0', hidden)}>{children}</div>
-                {/* пока сложности нет, рисунок стоит посередине (сдвиг на полширины значка), потом уезжает влево */}
-                <div className={cn('origin-top transition-transform duration-700 ease-[cubic-bezier(0.34,1.4,0.64,1)]', !entered && 'translate-x-[36px] scale-[1.07] md:translate-x-[56px]')}>
-                    {figure}
-                </div>
+                {counter}
+                {drawing}
             </div>
-            <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><DifficultyBadge level={value} variant="bars" play={entered} /></Swap></FlyIn>
+            {badge}
         </div>
     )
 }

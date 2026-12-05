@@ -26,6 +26,7 @@ import { Typewriter } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 
@@ -249,8 +250,7 @@ const SettleOnMount = ({ onSettled }: SceneProps) => {
     return null
 }
 const Counter = ({ i, n, color = K_COL }: { i: number; n: number; color?: string }) => (
-    <span className="px-2.5 h-7 inline-flex items-center rounded-full border-2 text-sm font-black tabular-nums"
-        style={{ borderColor: hexToRgba(color, 0.55), backgroundColor: hexToRgba(color, 0.16), color }}>{i + 1}/{n}</span>
+    <TrialCounter n={i + 1} total={n} />
 )
 const WrongBox = ({ text }: { text: string }) => (
     <div className="w-full text-center text-sm md:text-base font-bold rounded-xl px-3 py-2" style={{ color: WRONG_COLOR, backgroundColor: hexToRgba(WRONG_COLOR, 0.13) }}>{text}</div>
@@ -1022,12 +1022,7 @@ export const TypeLineWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & 
                             <Grid numbers lines={[{ k: trial.k, b: trial.b, color: checked ? OK_COLOR : NEUTRAL }]} />
                         </div>}>
 <div className="relative w-full flex items-center justify-center min-h-9">
-                            <motion.div key={`cnt-${trialIndex}`} initial={trialIndex === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }}
-                                transition={{ type: 'spring', stiffness: 380, damping: 10 }}
-                                className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                                style={{ borderColor: hexToRgba(K_COL, 0.55), backgroundColor: hexToRgba(K_COL, 0.16), color: K_COL }}>
-                                <span>{trialIndex + 1}</span><span className="opacity-50 font-normal">/</span><span>{TRIALS.length}</span>
-                            </motion.div>
+                            <TrialCounter n={trialIndex + 1} total={TRIALS.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
                             <p className="text-base md:text-lg font-bold text-[#F2F7FB] text-center px-16">
                                 <Typewriter key={`q-${trialIndex}`} text="Какое уравнение у этой прямой?" onDone={() => setTyped(true)} />
                             </p>

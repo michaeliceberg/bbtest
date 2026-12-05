@@ -24,6 +24,7 @@ import { Typewriter } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 
@@ -211,11 +212,7 @@ const CollectorScene = ({ onSettled }: SceneProps) => {
             </div>
             <TrialDifficulty n={ri + 1} total={ROUNDS.length}>
 <div className="relative w-full flex items-center justify-center min-h-9">
-                <motion.div key={`cnt-${ri}`} initial={ri === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}
-                    className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                    style={{ borderColor: hexToRgba(EXP_COLOR, 0.55), backgroundColor: hexToRgba(EXP_COLOR, 0.16), color: EXP_COLOR }}>
-                    <span>{ri + 1}</span><span className="opacity-50 font-normal">/</span><span>{ROUNDS.length}</span>
-                </motion.div>
+                <TrialCounter n={ri + 1} total={ROUNDS.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
                 <p className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center px-16">
                     <Typewriter key={`p-${ri}`} text={prompt} onDone={() => setTyped(true)} />
                 </p>
@@ -550,11 +547,7 @@ const BlockGameScene = ({ onSettled }: SceneProps) => {
             </div>
             <TrialDifficulty n={ri + 1} total={BLOCK_ROUNDS.length}>
 <div className="relative w-full flex items-center justify-center min-h-9">
-                <motion.div key={`cnt-${ri}`} initial={ri === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}
-                    className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                    style={{ borderColor: hexToRgba(B_COLOR, 0.55), backgroundColor: hexToRgba(B_COLOR, 0.16), color: B_COLOR }}>
-                    <span>{ri + 1}</span><span className="opacity-50 font-normal">/</span><span>{BLOCK_ROUNDS.length}</span>
-                </motion.div>
+                <TrialCounter n={ri + 1} total={BLOCK_ROUNDS.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
                 <p className="text-lg md:text-xl font-black text-[#F2F7FB] text-center px-16">
                     <Typewriter key={`p-${ri}`} text={BLOCK_PROMPT[r.kind]} onDone={() => setTyped(true)} />
                 </p>
@@ -774,11 +767,7 @@ const makeQuizRounds = (title: string, color: string, rounds: QRound[], moreLabe
                 </div>
                 <TrialDifficulty n={ri + 1} total={rounds.length}>
 <div className="relative w-full flex items-center justify-center min-h-9">
-                    <motion.div key={`cnt-${ri}`} initial={ri === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}
-                        className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                        style={{ borderColor: hexToRgba(color, 0.55), backgroundColor: hexToRgba(color, 0.16), color }}>
-                        <span>{ri + 1}</span><span className="opacity-50 font-normal">/</span><span>{rounds.length}</span>
-                    </motion.div>
+                    <TrialCounter n={ri + 1} total={rounds.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
                     <p className="text-lg md:text-xl font-black text-[#F2F7FB] text-center px-16">
                         <Typewriter key={`p-${ri}`} text={r.prompt} onDone={() => setTyped(true)} />
                     </p>
@@ -965,12 +954,7 @@ export const TypePowWalk = ({ question, onAnswer, onComplete, isAdmin = false }:
                         </div>
                         <TrialDifficulty n={trialIndex + 1} total={TRIALS.length}>
 <div className="relative w-full flex items-center justify-center min-h-9">
-                            <motion.div key={`cnt-${trialIndex}`} initial={trialIndex === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }}
-                                transition={{ type: 'spring', stiffness: 380, damping: 10 }}
-                                className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                                style={{ borderColor: hexToRgba(EXP_COLOR, 0.55), backgroundColor: hexToRgba(EXP_COLOR, 0.16), color: EXP_COLOR }}>
-                                <span>{trialIndex + 1}</span><span className="opacity-50 font-normal">/</span><span>{TRIALS.length}</span>
-                            </motion.div>
+                            <TrialCounter n={trialIndex + 1} total={TRIALS.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
                             <p className="text-base md:text-lg font-bold text-[#F2F7FB] text-center px-16">
                                 <Typewriter key={`q-${trialIndex}`} text="Какой будет показатель?" onDone={() => setTyped(true)} />
                             </p>

@@ -39,6 +39,7 @@ import { cn } from '@/lib/utils'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import Lottie from '@/components/lottie-player'
 import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 // lottie-react трогает document на импорте — без ssr:false падает на
 // сервере (та же SSR-ловушка, что уже чинили у TrainerMascot/question-
@@ -730,7 +731,7 @@ const DotCrossGame = ({ onDone }: { onDone: () => void }) => {
     return (
         <div className="w-full flex flex-col items-center gap-3">
             <TrialDifficulty n={qi + 1} total={DOT_QUIZ.length}>
-<span className="text-xs font-black text-[#9AA7B0]">{qi + 1} / {DOT_QUIZ.length}</span>
+<TrialCounter n={qi + 1} total={DOT_QUIZ.length} />
 </TrialDifficulty>
             {q.video && !won && (
                 <motion.video
@@ -1021,18 +1022,7 @@ const ConceptQuizPhase = ({ onDone }: { onDone: (hadMistake: boolean) => void })
                                 )}
                                 <TrialDifficulty n={i + 1} total={CONCEPT_QUIZ.length}>
 <div className="relative w-full flex items-center gap-2">
-                                    <div
-                                        className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                                        style={{
-                                            borderColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.55),
-                                            backgroundColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.16),
-                                            color: GGEGE_PALETTE.purple.button,
-                                        }}
-                                    >
-                                        <span>{i + 1}</span>
-                                        <span className="opacity-50 font-normal">/</span>
-                                        <span>{CONCEPT_QUIZ.length}</span>
-                                    </div>
+                                    <TrialCounter n={i + 1} total={CONCEPT_QUIZ.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
                                     <p className={cn(
                                         'flex-1 min-w-0 pl-16 text-base md:text-lg text-[#F2F7FB] text-center font-bold',
                                         qq.renderImage ? 'pr-1' : 'pr-16',

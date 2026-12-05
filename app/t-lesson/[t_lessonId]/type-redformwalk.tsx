@@ -39,6 +39,7 @@ import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import Lottie from '@/components/lottie-player'
 import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 // Lottie грузится через общую обёртку (JSON — по URL, не в бандле)
 
@@ -1070,10 +1071,7 @@ const TrainScene = ({ index, onSettled, onMistake, onStep }: {
             )}
             <TrialDifficulty n={index + 1} total={TRAIN_COUNT}>
 <div className="relative w-full flex items-center justify-center min-h-9">
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                    style={{ borderColor: hexToRgba(PI_COLOR, 0.55), backgroundColor: hexToRgba(PI_COLOR, 0.16), color: PI_COLOR }}>
-                    <span>{index + 1}</span><span className="opacity-50 font-normal">/</span><span>{TRAIN_COUNT}</span>
-                </div>
+                <TrialCounter n={index + 1} total={TRAIN_COUNT} className="absolute left-0 top-1/2 -translate-y-1/2" />
                 <p className="text-base md:text-lg text-[#F2F7FB] text-center px-16 min-h-[3rem] flex items-center">{question}</p>
             </div>
 </TrialDifficulty>
@@ -1260,12 +1258,7 @@ export const TypeRedFormWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
                     )}
                     <TrialDifficulty n={i + 1} total={TRIAL_COUNT}>
 <div className="relative w-full flex items-center justify-center min-h-9">
-                        <div
-                            className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                            style={{ borderColor: hexToRgba(PI_COLOR, 0.55), backgroundColor: hexToRgba(PI_COLOR, 0.16), color: PI_COLOR }}
-                        >
-                            <span>{i + 1}</span><span className="opacity-50 font-normal">/</span><span>{TRIAL_COUNT}</span>
-                        </div>
+                        <TrialCounter n={i + 1} total={TRIAL_COUNT} className="absolute left-0 top-1/2 -translate-y-1/2" />
                         <p className="text-base md:text-lg text-[#F2F7FB] text-center px-16">Во что превратится функция?</p>
                     </div>
 </TrialDifficulty>

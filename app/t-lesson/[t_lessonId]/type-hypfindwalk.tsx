@@ -41,6 +41,7 @@ import { hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 type Props = {
     question: QuestionType
@@ -464,14 +465,7 @@ export const TypeHypFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
                         />
                     </DiagramFrame>}>
 <div className="flex items-center gap-3 w-full">
-                        <div
-                            className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
-                            style={{ borderColor: hexToRgba('#C385F7', 0.55), backgroundColor: hexToRgba('#C385F7', 0.16), color: '#C385F7' }}
-                        >
-                            <span>{i + 1}</span>
-                            <span className="opacity-50 font-normal">/</span>
-                            <span>{HYP_TRIAL_COUNT}</span>
-                        </div>
+                        <TrialCounter n={i + 1} total={HYP_TRIAL_COUNT} />
                         <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">Чему равна гипотенуза?</p>
                     </div>
 </TrialDifficulty>

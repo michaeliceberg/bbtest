@@ -27,6 +27,7 @@ import {
     type ConceptQuizItem, type SceneProps, type CubeArrow, type QCand, type QK,
 } from './type-ttpwalk'
 import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 const SLANT = GGEGE_PALETTE.purple.button
 const ANG = GGEGE_PALETTE.orange.button
@@ -223,7 +224,7 @@ export const LineFig = ({ deg, mirror = false, slant = true, perp = false, shado
 }
 
 export const Counter = ({ i, n, figure, show }: { i: number; n: number; figure?: React.ReactNode; show?: boolean }) => (
-    <TrialDifficulty n={i} total={n} figure={figure} show={show}><div className="text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{i} из {n}</div></TrialDifficulty>
+    <TrialDifficulty n={i} total={n} figure={figure} show={show}><TrialCounter n={i} total={n} /></TrialDifficulty>
 )
 export const Wrong = ({ text }: { text: string }) => <div className="flex w-full items-center justify-center rounded-xl bg-[#DC605B22] px-4 py-2 font-bold text-[#DC605B]">{text}</div>
 export const Good = ({ children }: { children: React.ReactNode }) => (
@@ -496,7 +497,7 @@ const makeCubeScene = (rounds: CubeRound[], summary: React.ComponentProps<typeof
     return (
         <SceneBox>
             <TrialDifficulty n={round + 1} total={rounds.length} show={!!(!done)} figure={<CubeTtp key={round} plane={r.plane} letters={!!r.plane} hide={r.ar.foot === 'a' && !r.plane ? ['b'] : []} arrow={r.ar} cands={cands} onCand={tap} perp={found && !vertical} shadow={found && !vertical}
-                vArc={solved || (ask && !vertical) ? { foot: r.ar.foot, top: r.ar.top, to: vertical ? r.ar.foot : r.shadowTo, flat: r.flat, label: solved && !r.tg ? r.deg : solved ? 'φ' : '?' } : null} />}><div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{round + 1} из {rounds.length}{pl ? ` · ${pl.name}` : ''}</div></TrialDifficulty>
+                vArc={solved || (ask && !vertical) ? { foot: r.ar.foot, top: r.ar.top, to: vertical ? r.ar.foot : r.shadowTo, flat: r.flat, label: solved && !r.tg ? r.deg : solved ? 'φ' : '?' } : null} />}><TrialCounter n={round + 1} total={rounds.length} note={pl?.name} /></TrialDifficulty>
             <Blk dim={done}>
                 {!ask
                     ? <TypedLineWithParts key={`q1-${round}`} parts={[{ text: `Плоскость — ${pl ? pl.name : 'пол'}. ` }, ...(vertical ? [{ text: 'Смотри на наклонную' }] : [{ text: 'Где ' }, { sticker: 'тень', ...SHD }, { text: '?' }])]} onSettled={() => later(() => setTyped(true), 300)} />

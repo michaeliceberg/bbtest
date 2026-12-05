@@ -48,6 +48,7 @@ import facepalm from '@/public/Lottie/stepByStep/facepalm.json'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import Lottie from '@/components/lottie-player'
 import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 
 // lottie-react трогает document на импорте — только ssr:false (см. CLAUDE.md).
 // Lottie грузится через общую обёртку (JSON — по URL, не в бандле)
@@ -2112,18 +2113,7 @@ const ConceptQuizPhase = ({ onDone }: { onDone: (hadMistake: boolean) => void })
                                 )}
                                 <TrialDifficulty n={i + 1} total={CONCEPT_QUIZ.length}>
 <div className="relative w-full flex items-center justify-center">
-                                    <div
-                                        className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
-                                        style={{
-                                            borderColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.55),
-                                            backgroundColor: hexToRgba(GGEGE_PALETTE.purple.button, 0.16),
-                                            color: GGEGE_PALETTE.purple.button,
-                                        }}
-                                    >
-                                        <span>{i + 1}</span>
-                                        <span className="opacity-50 font-normal">/</span>
-                                        <span>{CONCEPT_QUIZ.length}</span>
-                                    </div>
+                                    <TrialCounter n={i + 1} total={CONCEPT_QUIZ.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
                                     <p className="w-full pl-16 text-base md:text-lg text-[#F2F7FB] text-center font-bold">
                                         {qq.renderPrompt()}
                                     </p>
