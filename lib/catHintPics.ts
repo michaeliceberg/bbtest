@@ -21,7 +21,8 @@ const SCENES: Record<CatHintScene, Pic[]> = {
 }
 
 /** Костюмы, для которых уже есть картинки толстого котика: '<id>-fat1' (пухлый), '<id>-fat2' (шарик). */
-const FAT_PICS = new Set<string>(['radio-fat1', 'wizard-fat1', 'scientist-fat1', 'pilot-fat1', 'burglar-fat1', 'dealer-fat1', 'hungry-fat1', 'used-fat1'])
+const FAT_PICS = new Set<string>(['radio-fat1', 'wizard-fat1', 'scientist-fat1', 'pilot-fat1', 'burglar-fat1', 'dealer-fat1', 'hungry-fat1', 'used-fat1',
+    'radio-fat2', 'wizard-fat2', 'scientist-fat2', 'captain-fat2', 'pilot-fat2', 'burglar-fat2', 'dealer-fat2', 'hungry-fat2', 'used-fat2'])
 
 /** Толстому котику, у которого костюма ещё нет, показываем его обычную сидячую картинку, а не худого в костюме. */
 export function catHintPic(scene: CatHintScene, fat: CatFatStage, name: string, seed: number): { src: string; line: string | null } {
