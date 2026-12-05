@@ -12,6 +12,7 @@ import LottieGems from '@/public/Lottie/LottieGems.json'
 import { getHintState, openHint, type HintState } from '@/actions/hints'
 import { HandbookBlocks } from '@/components/handbook-blocks'
 import { HINT_PRICE_GEMS, type HintKind } from '@/lib/hintsConst'
+import { catHintJoke } from '@/lib/catHintJokes'
 import { playBuySound, playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 import { declensionRu } from '@/usefulFunctions'
@@ -63,11 +64,9 @@ const HintModal = ({ kind, lessonId, state, onState, onClose }: {
         }
         setBusy(false)
     }
-    const catLine = state.cat === 'ready' ? `${catName} сыт и готов подсказать`
-        : state.cat === 'hungry' ? `${catName} голодный. Накорми до 70% — подскажет бесплатно`
-        : state.cat === 'used' ? `${catName} сегодня уже подсказал. Завтра ещё раз`
-        : 'Приюти котика в ангаре — раз в день будет подсказывать бесплатно'
-
+    // окно монтируется только в браузере (портал по нажатию), поэтому случайная реплика не ломает гидрацию
+    const [seed] = useState(() => Math.random())
+    const catLine = catHintJoke(state.cat, catName, seed)
     return (
         <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-black/65 sm:items-center sm:p-4" onClick={onClose}>
             <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 26 }}
@@ -82,7 +81,14 @@ const HintModal = ({ kind, lessonId, state, onState, onClose }: {
                 </div>
                 <div className="overflow-y-auto px-4 pb-4">
                     {state.blocks ? (
-                        <HandbookBlocks blocks={state.blocks} />
+                        <div className="flex flex-col gap-3">
+                            <div className="flex items-center gap-2 text-sm font-bold text-[#9AA7B0]">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src="/hangar/life/cat-head.webp" alt="" draggable={false} className="h-9 w-9 shrink-0 select-none object-contain" />
+                                {catHintJoke('told', catName, seed)}
+                            </div>
+                            <HandbookBlocks blocks={state.blocks} />
+                        </div>
                     ) : (
                         <div className="flex flex-col items-center gap-3 text-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
