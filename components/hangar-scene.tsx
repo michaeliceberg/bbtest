@@ -97,13 +97,28 @@ function KeyBadge({ x, y, n, ready, active, locked = false, label, progress, onH
     )
 }
 
+/** Уголки у починенного предмета — путь к золоту: поровну весь раздел задач и тренажёры (у сломанного — путь к починке). */
+function goldProgress(i: SceneItem) {
+    if (i.mastered) return 1
+    const parts: number[] = []
+    if (i.tasks?.full) parts.push(Math.min(1, i.tasks.solved / i.tasks.full))
+    if (i.trainers?.length) parts.push(i.trainers.reduce((a, t) => a + Math.min(100, t.percent), 0) / (100 * i.trainers.length))
+    return parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : i.progress
+}
+
+// Кнопка №11 — справа от моторчика, у ступицы: по центру под вентилятором висит починенный флаг, его не заслоняем
+const FAN_BADGE = { x: FAN.x + 118, y: FAN.top + FAN.motorH * 0.95 }
+
 /** Номер раздела у починенного предмета: ключик пропадает, а войти в уроки раздела по-прежнему нужно. */
-function DoneBadge({ x, y, n, onOpen }: { x: number; y: number; n: number; onOpen: (n: number) => void }) {
+function DoneBadge({ x, y, n, progress, active, onHover, onOpen }: { x: number; y: number; n: number; progress: number; active: boolean; onHover: (n: number | null) => void; onOpen: (n: number) => void }) {
     return (
         <span className="absolute -translate-x-1/2 -translate-y-[12px]" style={{ left: pct(x), top: pct(y), zIndex: 1150 }}>
+            <ProgressCorners p={progress} />
             <button type="button" aria-label={`Раздел ${n} — открыть`} onClick={() => onOpen(n)}
-                className="flex min-h-[clamp(18px,4.4cqw,27px)] min-w-[clamp(18px,4.4cqw,27px)] items-center justify-center rounded-[7px] px-1 text-[clamp(11px,2.7cqw,15px)] font-black leading-none transition-transform active:scale-90"
-                style={{ background: 'linear-gradient(180deg,#B5EC80,#78C93C)', color: '#142A08', boxShadow: '0 2px 0 #4E8B22, 0 2px 6px rgba(0,0,0,.45)' }}>
+                onMouseEnter={() => onHover(n)} onMouseLeave={() => onHover(null)} onFocus={() => onHover(n)} onBlur={() => onHover(null)}
+                className="relative flex min-h-[clamp(18px,4.4cqw,27px)] min-w-[clamp(18px,4.4cqw,27px)] items-center justify-center rounded-[7px] px-1 text-[clamp(11px,2.7cqw,15px)] font-black leading-none transition-transform active:scale-90"
+                style={{ background: 'linear-gradient(180deg,#B5EC80,#78C93C)', color: '#142A08',
+                    boxShadow: active ? '0 2px 0 #4E8B22, 0 0 0 2px #F1FFE4, 0 0 10px 2px rgba(155,225,93,.85)' : '0 2px 0 #4E8B22, 0 2px 6px rgba(0,0,0,.45)' }}>
                 {n}
             </button>
         </span>
@@ -140,9 +155,9 @@ function RocketTray({ parts, lit, onHover, onPick, onClose }: { parts: SceneItem
                 const padX = (r - l) * 0.12
                 const padY = (TRAY_SOCKET_Y[1] - TRAY_SOCKET_Y[0]) * 0.1
                 return (
-                    <button key={i.num} type="button" aria-label={`Задание №${i.num}`} disabled={done && !gold}
+                    <button key={i.num} type="button" aria-label={`Задание №${i.num}`}
                         onClick={() => onPick(i.num)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') onHover(i.num) }} onPointerLeave={() => onHover(null)}
-                        className={`absolute flex flex-col items-center justify-center rounded-[1.2cqw] border-b-4 font-black leading-none active:border-b-0 disabled:cursor-default`}
+                        className={`absolute flex flex-col items-center justify-center rounded-[1.2cqw] border-b-4 font-black leading-none active:border-b-0`}
                         style={{ ...look, left: `${l + padX}%`, width: `${r - l - 2 * padX}%`, top: `${TRAY_SOCKET_Y[0] + padY}%`, height: `${TRAY_SOCKET_Y[1] - TRAY_SOCKET_Y[0] - 2 * padY}%`,
                             fontSize: '3.6cqw', boxShadow: lit(i.num) ? '0 0 0 2px #FFF4C2, 0 0 10px 2px rgba(242,195,91,.8)' : undefined }}>
                         {done && !gold && <Check className="h-[0.8em] w-[0.8em]" strokeWidth={3.5} />}
@@ -256,6 +271,8 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
     const room = items.filter((i) => i.num <= 13)
     const rocketParts = items.filter((i) => i.num >= 14)
     const stage = rocketParts.filter((i) => i.state === 'fixed').length
+    const [rocketHover, setRocketHover] = useState(false) // курсор на самой ракете
+    const rocketGlow = rocketHover || rocketParts.some((i) => rocketLit(i.num))
     const fixedCount = items.filter((i) => i.state === 'fixed').length
     const goldCount = items.filter((i) => i.mastered).length
     // золото, за которое ещё не забран кейс — у такого предмета прыгает звёздочка
@@ -298,6 +315,7 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
         const now = Date.now()
         if (now - trayGuard.current.toggled < 400 || now - trayGuard.current.closed < 500) return
         trayGuard.current.toggled = now
+        if (trayOpen) setRocketHover(false) // на телефоне касание «наводит» и само не снимает
         playJustClick()
         setTrayOpen((v) => !v)
     }
@@ -459,7 +477,7 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
     // по ключику или по самому предмету: не починен (или ждёт золотой кейс) — окошко задания, починен — сразу в раздел
     const openTask = (num: number) => {
         const it = byNum.get(num)
-        if (it?.state === 'fixed' && !goldWaiting(it)) { playJustClick(); goSection(num); return }
+        if (it?.state === 'fixed' && !goldWaiting(it)) { playJustClick(); setHover(null); setRocketHover(false); goSection(num); return }
         setZoomFrom(frameRef.current?.scrollLeft ?? 0)
         setOpenNum(num)
     }
@@ -556,8 +574,8 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                         // eslint-disable-next-line @next/next/no-img-element
                         <img key={sl.src} src={sl.src} alt={d.label} draggable={false} className={`absolute select-none ${!bare && PORTRAIT_NUM !== null ? 'cursor-pointer' : ''}`}
                             onClick={() => { if (!bare && PORTRAIT_NUM !== null) openTask(PORTRAIT_NUM) }}
-                            onMouseEnter={() => { if (!decorDone && PORTRAIT_NUM !== null) setHover(PORTRAIT_NUM) }} onMouseLeave={() => setHover(null)}
-                            style={{ ...placeStyle(p), ...litStyle(PORTRAIT_NUM !== null && !decorDone && lit(PORTRAIT_NUM)) }} />
+                            onMouseEnter={() => { if (!bare && PORTRAIT_NUM !== null) setHover(PORTRAIT_NUM) }} onMouseLeave={() => setHover(null)}
+                            style={{ ...placeStyle(p), ...litStyle(PORTRAIT_NUM !== null && lit(PORTRAIT_NUM)) }} />
                     )
                 })}
                 {decorDone && (
@@ -568,10 +586,11 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                 )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img key={R.src} src={R.src} alt="Ракета" title={bare ? undefined : 'Задания 14–20 — нажми на ракету'} draggable={false} className="pointer-events-none absolute select-none"
-                    style={{ ...placeStyle(R), filter: floorShadow, ...litStyle(rocketParts.some((i) => i.state !== 'fixed' && rocketLit(i.num))), animation: justFixed && justFixed >= 14 ? 'hangar-pop .6s ease-out' : undefined }} />
+                    style={{ ...placeStyle(R), filter: floorShadow, ...litStyle(rocketGlow, behindCatDecor(R)), animation: justFixed && justFixed >= 14 ? 'hangar-pop .6s ease-out' : undefined }} />
                 {/* зона нажатия ракеты — уже картинки (слева не задевает букву «И» МФТИ на заднем плане) */}
                 {!bare && (
                     <div aria-label="Ракета" className="absolute cursor-pointer" onClick={toggleTray}
+                        onMouseEnter={() => setRocketHover(true)} onMouseLeave={() => setRocketHover(false)}
                         style={{ ...placeStyle(R), clipPath: 'polygon(16% 0, 86% 0, 86% 100%, 16% 100%)' }} />
                 )}
                 <HangarCat stage={catStage} layout={layout} desk={desk} barrel={barrelP} fridgeFixed={catFridgeFixed} catName={catName} catFood={catFood} sboxDone={catSboxDone} demo={catDemo} bare={bare} night={time === 'night'} onHome={onCatHome}
@@ -592,21 +611,23 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                                     else if (done && !bare && id === ROBOT_ITEM) robotSay()
                                     else openTask(i.num)
                                 }}
-                                onMouseEnter={() => { if (!done) setHover(i.num) }} onMouseLeave={() => setHover(null)}
-                                style={{ ...placeStyle(p), ...litStyle(!done && lit(i.num), behindCatDecor(p)), ...(!onWall && !(!done && lit(i.num)) && floorShadow ? { filter: floorShadow } : {}), ...(i.mastered ? { filter: GOLD_SHINE } : {}), animation: justFixed === i.num ? 'hangar-pop .6s ease-out' : undefined }} />
+                                onMouseEnter={() => { if (!bare) setHover(i.num) }} onMouseLeave={() => setHover(null)}
+                                style={{ ...placeStyle(p), ...litStyle(lit(i.num), behindCatDecor(p)), ...(!onWall && !lit(i.num) && floorShadow ? { filter: floorShadow } : {}), ...(i.mastered && !lit(i.num) ? { filter: GOLD_SHINE } : {}), animation: justFixed === i.num ? 'hangar-pop .6s ease-out' : undefined }} />
                             {done && !bare && id === FLAG_ITEM && (
                                 // повешенный флаг висит под потолком за вентилятором / над ракетой — отдельная невидимая зона нажатия
                                 // выше всех предметов (картинка флага остаётся на своём слое); нажатие — войти в раздел
                                 <button type="button" aria-label={`Раздел ${i.num} — открыть`} className="absolute cursor-pointer"
                                     style={{ left: pct(p.x - p.w / 2), top: pct(p.y - p.h), width: pct(p.w), height: pct(p.h), zIndex: 1050 }}
-                                    onClick={() => openTask(i.num)} />
+                                    onMouseEnter={() => setHover(i.num)} onMouseLeave={() => setHover(null)} onClick={() => openTask(i.num)} />
                             )}
                             {id === 7 && !done && !i.locked && <ComputerFlicker style={placeStyle(p)} />}
                             {((i.locked && !done) || flying === i.num) && <Tarp item={id} shadow={floorShadow} flying={flying === i.num} style={placeStyle(p)} onClick={() => openTask(i.num)} onHover={(on) => setHover(on ? i.num : null)} />}
                             {!done && !bare && <KeyBadge progress={i.progress} x={id === 5 && !done ? p.x - p.w * 0.32 : p.x} y={p.y - p.h - 14} n={i.num} ready={i.state === 'ready' || !!i.canUnveil} locked={!!i.locked && !i.canUnveil} label={i.canUnveil ? 'Снять брезент' : undefined} active={lit(i.num)} onHover={setHover} onOpen={openTask} />}
                             {done && !bare && goldWaiting(i) && <GoldBadge x={p.x} y={p.y - p.h - 14} onOpen={() => openTask(i.num)} />}
                             {/* у компьютера и робота над головой своя кнопка («Читать», «Шутка») — номер раздела чуть ниже неё */}
-                            {done && !bare && !goldWaiting(i) && <DoneBadge x={p.x} y={p.y - p.h + (id === ARCHIVE_ITEM || id === ROBOT_ITEM ? 20 : -14)} n={i.num} onOpen={openTask} />}
+                            {/* у повешенного флага кнопка под полотнищем: сверху вентилятор */}
+                            {done && !bare && !goldWaiting(i) && <DoneBadge x={p.x} y={id === FLAG_ITEM ? p.y + 18 : p.y - p.h + (id === ARCHIVE_ITEM || id === ROBOT_ITEM ? 30 : -14)} n={i.num}
+                                progress={goldProgress(i)} active={lit(i.num)} onHover={setHover} onOpen={openTask} />}
                             {done && !bare && (id === ARCHIVE_ITEM || id === ROBOT_ITEM) && !(id === ROBOT_ITEM && robotJoke) && !goldWaiting(i) && (
                                 <FunBadge x={p.x} y={p.y - p.h - 6} label={id === ARCHIVE_ITEM ? 'Читать' : 'Шутка'}
                                     onClick={() => (id === ARCHIVE_ITEM ? setArchiveOpen(true) : robotSay())} />
@@ -620,8 +641,8 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                 {fan && (
                     // подсветка — не фильтром на весь слой (он размером со всю картинку и пересчитывался на каждом кадре
                     // покачивания — лагало), а внутри вентилятора на моторчике и лопастях, покачивание на это время замирает
-                    <div className="pointer-events-none absolute inset-0" style={{ zIndex: fan.state !== 'fixed' && lit(FAN_NUM) && time !== 'day' ? LIT_Z : 900, animation: justFixed === FAN_NUM ? 'hangar-pop .6s ease-out' : undefined }}>
-                        <HangarFan broken={fan.state !== 'fixed'} glow={fan.state !== 'fixed' && lit(FAN_NUM) ? FAN_GLOW : undefined} />
+                    <div className="pointer-events-none absolute inset-0" style={{ zIndex: lit(FAN_NUM) && time !== 'day' ? LIT_Z : 900, animation: justFixed === FAN_NUM ? 'hangar-pop .6s ease-out' : undefined }}>
+                        <HangarFan broken={fan.state !== 'fixed'} glow={lit(FAN_NUM) ? FAN_GLOW : undefined} />
                     </div>
                 )}
                 {fan && !bare && (
@@ -630,9 +651,9 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                         style={{ left: pct(FAN.x - FAN.bladesD / 2), top: pct(FAN.top), width: pct(FAN.bladesD), height: pct(FAN.motorH + 70), zIndex: 905 }}
                         onMouseEnter={() => setHover(FAN_NUM)} onMouseLeave={() => setHover(null)} onClick={() => openTask(FAN_NUM)} />
                 )}
-                {fan && goldWaiting(fan) && !bare && <GoldBadge x={FAN.x} y={FAN.top + FAN.motorH + 46} onOpen={() => openTask(FAN_NUM)} />}
-                {fan && fan.state === 'fixed' && !goldWaiting(fan) && !bare && <DoneBadge x={FAN.x} y={FAN.top + FAN.motorH + 46} n={FAN_NUM} onOpen={openTask} />}
-                {fan && fan.state !== 'fixed' && !bare && <KeyBadge progress={fan.progress} x={FAN.x} y={FAN.top + FAN.motorH + 46} n={FAN_NUM} ready={fan.state === 'ready' || !!fan.canUnveil} locked={!!fan.locked && !fan.canUnveil} label={fan.canUnveil ? 'Снять брезент' : undefined} active={lit(FAN_NUM)} onHover={setHover} onOpen={openTask} />}
+                {fan && goldWaiting(fan) && !bare && <GoldBadge x={FAN_BADGE.x} y={FAN_BADGE.y} onOpen={() => openTask(FAN_NUM)} />}
+                {fan && fan.state === 'fixed' && !goldWaiting(fan) && !bare && <DoneBadge x={FAN_BADGE.x} y={FAN_BADGE.y} n={FAN_NUM} progress={goldProgress(fan)} active={lit(FAN_NUM)} onHover={setHover} onOpen={openTask} />}
+                {fan && fan.state !== 'fixed' && !bare && <KeyBadge progress={fan.progress} x={FAN_BADGE.x} y={FAN_BADGE.y} n={FAN_NUM} ready={fan.state === 'ready' || !!fan.canUnveil} locked={!!fan.locked && !fan.canUnveil} label={fan.canUnveil ? 'Снять брезент' : undefined} active={lit(FAN_NUM)} onHover={setHover} onOpen={openTask} />}
                 <div className="pointer-events-none absolute inset-0 transition-[background] duration-700" style={{ background: TIME_TINT[time], zIndex: 1100 }} />
                 {time === 'night' && <HangarMoon cutout={R.rot ? undefined : { src: R.src, x: R.x, y: R.y, w: R.w, h: R.h }} />}
                 <div className="pointer-events-none absolute rounded-full transition-opacity duration-700"
