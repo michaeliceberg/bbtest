@@ -11,6 +11,7 @@
 // в зачёт — только тренировка в конце («пробуй, пока не угадаешь»).
 
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { WalkProgress } from '@/store/use-walk-progress'
 import { motion } from 'framer-motion'
 import type { QuestionType } from './page'
 import {
@@ -946,6 +947,7 @@ export const TypeArea6Walk = ({ question, onAnswer, onComplete, isAdmin = false 
     const t = TRIALS[trialIndex]
     return (
         <div className="w-full max-w-2xl mx-auto flex flex-col items-center gap-4">
+            <WalkProgress entries={mapEntries} />
             {isAdmin && <AdminSceneMap enabled entries={mapEntries} onJump={jumpTo} disabled={advancing} />}
             <div className="w-full flex flex-col gap-4">
                 {SCENES.map((s, i) => step >= i && i >= startStep ? (

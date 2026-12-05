@@ -19,6 +19,7 @@
 import { AlphaVideo } from '@/components/alpha-video'
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { useWalkProgress } from '@/store/use-walk-progress'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { motion } from 'framer-motion'
 import type { QuestionType } from './page'
@@ -802,6 +803,7 @@ const INTRO_CONCEPT_STEPS = CONCEPT_SCENES.length
 
 const ConceptPhase = ({ onDone }: { onDone: () => void }) => {
     const [step, setStep] = useState(0)
+    useWalkProgress(step, CONCEPT_SCENES.length, 0, 0.6)
     const [stepReady, setStepReady] = useState(false)
     const [advancing, setAdvancing] = useState(false)
     const [nextLabel, setNextLabel] = useState('Дальше')
@@ -940,6 +942,7 @@ const QuizAnswerButton = ({
 
 const ConceptQuizPhase = ({ onDone }: { onDone: (hadMistake: boolean) => void }) => {
     const [trialIndex, setTrialIndex] = useState(0)
+    useWalkProgress(trialIndex, CONCEPT_QUIZ.length, 0.6, 1)
     const [checked, setChecked] = useState(false)
     const [wrongTried, setWrongTried] = useState<number[]>([])
     const registerCombo = useWalkthroughCombo()

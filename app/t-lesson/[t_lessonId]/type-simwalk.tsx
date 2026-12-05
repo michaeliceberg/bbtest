@@ -18,6 +18,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { WalkProgress } from '@/store/use-walk-progress'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { motion } from 'framer-motion'
 import { Check, X } from 'lucide-react'
@@ -1037,6 +1038,7 @@ export const TypeSimWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                     </div>
                 )}
             </div>
+            <WalkProgress entries={mapEntries} />
             {isAdmin && <AdminSceneMap entries={mapEntries} onJump={jumpToKey} disabled={advancing} enabled />}
         </div>
     )

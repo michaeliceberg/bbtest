@@ -8,6 +8,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { WalkProgress } from '@/store/use-walk-progress'
 import { motion } from 'framer-motion'
 import 'katex/dist/katex.min.css'
 import type { QuestionType } from './page'
@@ -848,6 +849,7 @@ export const StereoLesson = ({ scenes, labels, quiz, onAnswer, onComplete, isAdm
     ]
     return (
         <>
+            <WalkProgress entries={entries} />
             {isAdmin && <AdminSceneMap enabled entries={entries} onJump={jump} />}
             {view.phase === 'concept'
                 ? <ConceptPhase key={view.nonce} scenes={scenes.slice(view.start)} onStep={setCur} onDone={() => jump('quiz:0')} />

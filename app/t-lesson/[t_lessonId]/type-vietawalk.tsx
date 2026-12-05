@@ -15,6 +15,7 @@
 'use client'
 
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { WalkProgress } from '@/store/use-walk-progress'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -1880,6 +1881,7 @@ export const TypeVietaWalk = ({ onAnswer, onComplete, isAdmin = false }: Props &
 
     return (
         <div className="w-full max-w-2xl mx-auto flex flex-col items-center gap-4">
+            <WalkProgress entries={mapEntries} />
             {isAdmin && <AdminSceneMap enabled entries={mapEntries} onJump={jumpTo} disabled={advancing} />}
             <div className="w-full flex flex-col gap-4">
                 {SCENES.map((Scene, i) =>

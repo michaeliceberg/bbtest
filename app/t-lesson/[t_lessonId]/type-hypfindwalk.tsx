@@ -17,6 +17,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { WalkProgress } from '@/store/use-walk-progress'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { motion } from 'framer-motion'
 import { Check, X } from 'lucide-react'
@@ -537,6 +538,7 @@ export const TypeHypFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
                 )}
             </div>
 
+            <WalkProgress entries={sceneMapEntries} />
             {isAdmin && <AdminSceneMap entries={sceneMapEntries} onJump={jumpToKey} disabled={advancing} />}
         </div>
     )

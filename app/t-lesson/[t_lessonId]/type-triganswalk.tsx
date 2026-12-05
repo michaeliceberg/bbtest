@@ -12,6 +12,7 @@
 'use client'
 
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useWalkProgress } from '@/store/use-walk-progress'
 import { animate, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -1164,6 +1165,7 @@ export const TypeTrigAnsWalk = ({ onAnswer, onComplete }: Props) => {
     const [advancing, setAdvancing] = useState(false)
     const [trials] = useState<Trial[]>(() => [...makeTrials(), MINUS_SCENE, ...makeMinusTrials()])
     const [trialIndex, setTrialIndex] = useState(0)
+    useWalkProgress(phase === 'intro' ? step : INTRO_STEPS + trialIndex, INTRO_STEPS + trials.length)
     const [checked, setChecked] = useState(false)
     const [wrongTried, setWrongTried] = useState<string[]>([])
     const [wrongFlash, setWrongFlash] = useState<string | null>(null)

@@ -21,6 +21,7 @@
 import { AlphaVideo } from '@/components/alpha-video'
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { useWalkProgress } from '@/store/use-walk-progress'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { LayoutGroup, motion } from 'framer-motion'
 import { X } from 'lucide-react'
@@ -1318,6 +1319,7 @@ export const TypeTrigValWalk = ({ onAnswer, onComplete, mode }: Props) => {
 
     const [trials] = useState<Trial[]>(() => makeTrials(mode))
     const [trialIndex, setTrialIndex] = useState(0)
+    useWalkProgress(phase === 'intro' ? step : INTRO_STEPS + trialIndex, INTRO_STEPS + trials.length)
     const [checked, setChecked] = useState(false)
     const [wrongTried, setWrongTried] = useState<string[]>([])
     const registerCombo = useWalkthroughCombo()

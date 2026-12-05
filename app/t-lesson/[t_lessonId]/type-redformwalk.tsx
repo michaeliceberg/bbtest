@@ -17,6 +17,7 @@
 'use client'
 
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { WalkProgress } from '@/store/use-walk-progress'
 import type { LottieRefCurrentProps } from 'lottie-react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -1316,6 +1317,7 @@ export const TypeRedFormWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
 
     return (
         <div className="w-full max-w-2xl mx-auto flex flex-col items-center gap-4">
+            <WalkProgress entries={mapEntries} />
             {isAdmin && <AdminSceneMap enabled entries={mapEntries} onJump={jumpTo} disabled={advancing} />}
             <div className="w-full flex flex-col gap-4">
                 {SCENE_KEYS.slice(startIdx, sceneIdx + 1).map((k) => {

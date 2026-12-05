@@ -2006,6 +2006,7 @@ const LessonIdPage = async ({ params, searchParams }: Props) => {
             inviteSubject={subjectByTCourse(t_lesson.t_unit.t_courseId)}
             invite={invite}
             lessonAlreadyRated={lessonAlreadyRated}
+            passedBefore={!!userProgress && currentLessonProgress.some((x) => x.userId === userProgress.userId && x.trainingPts > 0)}
             storm={stormView(userProgress)}
             stage={stageParam}
             isBossStage={isBossStage}

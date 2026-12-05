@@ -11,6 +11,7 @@
 // Конфигурация: D на AB (AD:DB = 1:2), E — середина AC, F на продолжении BC за C (BC = CF), D, E, F на одной прямой.
 
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { WalkProgress } from '@/store/use-walk-progress'
 import { motion } from 'framer-motion'
 import type { QuestionType } from './page'
 import {
@@ -990,6 +991,7 @@ export const TypeMenelausWalk = ({ onAnswer, onComplete, isAdmin = false }: Prop
     const t = TRIALS[trialIndex]
     return (
         <div className="w-full max-w-2xl mx-auto flex flex-col items-center gap-4">
+            <WalkProgress entries={mapEntries} />
             {isAdmin && <AdminSceneMap enabled entries={mapEntries} onJump={jumpTo} disabled={advancing} />}
             <div className="w-full flex flex-col gap-4">
                 {SCENES.map((Scene, i) => step >= i && i >= startStep ? (

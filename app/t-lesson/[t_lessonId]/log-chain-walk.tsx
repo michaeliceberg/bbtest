@@ -11,6 +11,7 @@
 'use client'
 
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { WalkProgress } from '@/store/use-walk-progress'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
 import { X } from 'lucide-react'
@@ -637,6 +638,7 @@ export const LogChainWalk = ({ cfg, onAnswer, onComplete, isAdmin = false }: { c
 
     return (
         <div className="w-full max-w-2xl mx-auto flex flex-col items-center gap-4">
+            <WalkProgress entries={mapEntries} />
             {isAdmin && <AdminSceneMap enabled entries={mapEntries} onJump={jumpTo} disabled={advancing} />}
             <div className="w-full flex flex-col gap-4">
                 {[0, 1].map((i) => step >= starts[i] && (

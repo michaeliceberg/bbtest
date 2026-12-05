@@ -5,6 +5,7 @@
 // Новый урок = файл со сценами и тренировкой в lib/scene-lessons + строка в реестре + сид задания с этим question.
 
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { WalkProgress } from '@/store/use-walk-progress'
 import { motion } from 'framer-motion'
 import type { QuestionType } from './page'
 import {
@@ -144,6 +145,7 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
     return (
         <PlainMathCtx.Provider value={!!lesson.plainMath}>
         <div className="scene-tex w-full max-w-2xl mx-auto flex flex-col items-center gap-4">
+            <WalkProgress entries={mapEntries} />
             {isAdmin && <AdminSceneMap enabled entries={mapEntries} onJump={jumpTo} disabled={advancing} />}
             <div className="w-full flex flex-col gap-4">
                 {SCENES.map((s, i) => step >= i && i >= startStep ? (

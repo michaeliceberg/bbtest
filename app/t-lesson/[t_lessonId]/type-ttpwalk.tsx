@@ -10,6 +10,7 @@
 'use client'
 
 import { Fragment, createContext, useEffect, useRef, useState } from 'react'
+import { useWalkProgress } from '@/store/use-walk-progress'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { motion } from 'framer-motion'
 import type { QuestionType } from './page'
@@ -1287,6 +1288,7 @@ const CONCEPT_SCENES = [MainScene, RotateScene, RoundsScene, (p: SceneProps) => 
 
 export const ConceptPhase = ({ onDone, scenes = CONCEPT_SCENES, onStep }: { onDone: () => void; scenes?: ((p: SceneProps) => JSX.Element)[]; onStep?: (i: number) => void }) => {
     const [step, setStep] = useState(0)
+    useWalkProgress(step, onStep ? 0 : scenes.length, 0, 0.6)
     useEffect(() => { onStep?.(step) }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
     const [stepReady, setStepReady] = useState(false)
     const [advancing, setAdvancing] = useState(false)
@@ -1446,6 +1448,7 @@ export const QuizAnswerButton = ({
 
 export const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ, onStep }: { onDone: (hadMistake: boolean) => void; items?: ConceptQuizItem[]; onStep?: (i: number) => void }) => {
     const [trialIndex, setTrialIndex] = useState(0)
+    useWalkProgress(trialIndex, onStep ? 0 : items.length, 0.6, 1)
     useEffect(() => { onStep?.(trialIndex) }, [trialIndex]) // eslint-disable-line react-hooks/exhaustive-deps
     const [checked, setChecked] = useState(false)
     const [wrongTried, setWrongTried] = useState<number[]>([])

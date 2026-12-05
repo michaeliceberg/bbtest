@@ -4,6 +4,7 @@
 
 import { cn } from '@/lib/utils'
 import TrainerProgressBar, { streakMode, COMBO_BLUE_GRADIENT } from '@/components/trainer-progress-bar'
+import { WalkHeader } from '@/components/walk-header'
 import { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import dynamic from "next/dynamic"
 
@@ -118,6 +119,9 @@ interface QuestionProps {
   // Админская "карта сцен" (см. TypeSinWalk) — прыжок в любую сцену
   // степбайстеп-разбора без прощёлкивания урока.
   isAdmin?: boolean,
+
+  // Ученик уже проходил этот урок — над полоской разбора пишем об этом.
+  passedBefore?: boolean,
 }
 
 export default function TrainerQuestion({
@@ -135,6 +139,7 @@ export default function TrainerQuestion({
   streak = 0,
   roundKey = 0,
   isAdmin = false,
+  passedBefore = false,
 
 }: QuestionProps) {
   const curtainActive = useStageCurtainStore((s) => !!s.payload)
@@ -658,6 +663,7 @@ export default function TrainerQuestion({
   // ниже, вынесен сюда, т.к. теперь нужен ЕЩЁ и для выбора Lottie
   // маскота (deathLowHp при <30% вместо случайного death1-10).
   const bossHp = 100 - (score / questions.length) * 100
+  const isWalk = STEP_BY_STEP_CHALLENGE_TYPES.has(question.questionType)
   const bossLottie = bossHp < 30 ? LOTTIE_BOSS_DEATH_LOW_HP : randomBossLottie
 
   return (
@@ -676,6 +682,10 @@ export default function TrainerQuestion({
       {/* Крестик и прогресс-бар (не анимируются). Сердечки убраны по
           просьбе пользователя — механика жизней в тренажёре не нужна,
           неверный ответ просто уходит в "работу над ошибками". */}
+      {isWalk ? (
+        // Пошаговый разбор: задание одно, поэтому своя закреплённая шапка с этапами
+        <WalkHeader onClose={() => setShowExitModal(true)} passedBefore={passedBefore} streak={streak} seed={question.question.length} />
+      ) : (
       <div className="px-4 py-3 flex items-center gap-3">
         {/* Крестик слева */}
         <button
@@ -692,6 +702,7 @@ export default function TrainerQuestion({
           streak={streak}
         />
       </div>
+      )}
 
       {isBossStage && (
         <TrainerBossBar

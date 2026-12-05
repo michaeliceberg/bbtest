@@ -166,6 +166,8 @@ type Props = {
   isGuest?: boolean,
   inviteSubject?: TrialSubject,
   lessonAlreadyRated?: boolean,
+  // Урок уже был пройден до этого захода
+  passedBefore?: boolean,
   invite?: { code: string; nickname: string } | null,
   // «Ход» по башне ЕГЭ (/path → /move/[id], lib/egeMove.ts): урок — первый
   // шаг хода, на финале вместо «Следующий урок» — «Дальше — задачи».
@@ -194,6 +196,7 @@ export default function TQuiz({
   isGuest,
   inviteSubject = 'physics',
   lessonAlreadyRated,
+  passedBefore = false,
   invite,
   moveId,
   backTask = null,
@@ -406,6 +409,8 @@ export default function TQuiz({
   const pendingReferralGiftRef = useRef<{ slices: number; lucky: boolean; nickname: string; pizzaNow: number } | null>(null)
   const [referralGift, setReferralGift] = useState<{ slices: number; lucky: boolean; nickname: string; pizzaNow: number } | null>(null)
   const lessonRatedRef = useRef(!!lessonAlreadyRated)
+  // запоминаем на входе: после прохождения страница обновляется, и подпись не должна появиться посреди урока
+  const [wasPassed] = useState(passedBefore)
   const needsLessonRating = useMemo(
     () => isStepByStepLesson(questions1.map((q) => q.questionType)),
     [questions1],
@@ -1338,6 +1343,7 @@ export default function TQuiz({
             streak={streak}
             roundKey={roundNumber}
             isAdmin={isAdmin}
+            passedBefore={wasPassed}
           />
         </div>
       )}

@@ -38,6 +38,7 @@
 'use client'
 
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { WalkProgress } from '@/store/use-walk-progress'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { motion } from 'framer-motion'
 import { Check, X } from 'lucide-react'
@@ -1007,6 +1008,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
         {/* Шаблонная переиспользуемая карта этапов (см. её комментарий в
             WalkthroughLog.tsx) — одна строка вместо ref/effect-обвязки,
             видна ТОЛЬКО isAdmin, обычным ученикам не рендерится вовсе. */}
+        <WalkProgress entries={sceneMapEntries} />
         {isAdmin && <AdminSceneMap entries={sceneMapEntries} onJump={jumpToScene} disabled={advancing} />}
         </div>
     )
