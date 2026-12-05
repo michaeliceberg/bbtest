@@ -12,6 +12,103 @@ text, letters, numbers, watermark, speech bubble, human, multiple cats, realisti
 
 Если котик вышел другим (цвет, уши) — поднять силу. Если поза не меняется и реквизит не появляется — опустить до 0.6.
 
+## Костюмы для толстого котика (2026-12-05)
+
+Настройки как в версии 3, но **Add Image = толстый котик**, сила 0.7:
+пухлый (`-fat1`) — `docs/hangar/leonardo/cat-sit-fat1.jpg`, шарик (`-fat2`) — `docs/hangar/leonardo/cat-sit-fat2.jpg`.
+Negative Prompt тот же плюс `thin, slim, skinny`. Файл: `cat-hint-<костюм>-fat1` / `-fat2`.
+Готовые картинки вносятся в `FAT_PICS` в `lib/catHintPics.ts`; пока их нет, толстый котик показывается в обычной сидячей позе.
+
+**cat-hint-radio-fat1**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, chubby cat, sitting next to a small old field radio, big headphones on, one paw holding a headphone to the ear, the other paw tapping a morse key, excited happy eyes, small open smile, little curved signal lines above the antenna, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-radio-fat2**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, extremely round, ball shaped cat, sitting next to a small old field radio, big headphones on, one paw holding a headphone to the ear, the other paw tapping a morse key, excited happy eyes, small open smile, little curved signal lines above the antenna, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-wizard-fat1**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, chubby cat, wearing a tiny top hat and a short purple cape, pulling a paper scroll out of a second hat with a flourish, proud wink, a few tiny sparkles, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-wizard-fat2**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, extremely round, ball shaped cat, wearing a tiny top hat and a short purple cape, pulling a paper scroll out of a second hat with a flourish, proud wink, a few tiny sparkles, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-scientist-fat1**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, chubby cat, holding a small bubbling flask with both paws, a puff of green smoke, soot spot on the nose, amazed eyes, delighted open smile, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-scientist-fat2**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, extremely round, ball shaped cat, holding a small bubbling flask with both paws, a puff of green smoke, soot spot on the nose, amazed eyes, delighted open smile, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-captain-fat1**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, chubby cat, squeezed into a small cardboard box as in a ship, the box bulging at the sides, small captain cap, looking through a paper spyglass, confident happy grin, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-captain-fat2**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, extremely round, ball shaped cat, squeezed into a small cardboard box as in a ship, the box bulging at the sides, small captain cap, looking through a paper spyglass, confident happy grin, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-burglar-fat1**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, chubby cat, sneaking on tiptoes, soft black eye mask and a little black beanie, a small sack full of paper scrolls over the shoulder, one paw raised to the lips asking to keep quiet, playful wink, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-burglar-fat2**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, extremely round, ball shaped cat, sneaking on tiptoes, soft black eye mask and a little black beanie, a small sack full of paper scrolls over the shoulder, one paw raised to the lips asking to keep quiet, playful wink, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-dealer-fat1**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, chubby cat, wearing a brown trench coat that barely closes around the belly and a small hat, holding one side of the coat open to show neat rolled paper scrolls inside, charming sly half smile, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-dealer-fat2**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, extremely round, ball shaped cat, wearing a brown trench coat that barely closes around the belly and a small hat, holding one side of the coat open to show neat rolled paper scrolls inside, charming sly half smile, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-hungry-fat1**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, chubby cat, sitting with a fork in one paw and an empty food bowl in front, hopeful pleading eyes, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-hungry-fat2**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, extremely round, ball shaped cat, sitting with a fork in one paw and an empty food bowl in front, hopeful pleading eyes, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-used-fat1**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, chubby cat, lying asleep on a thick closed book, wearing a soft striped night cap, peaceful smile, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-used-fat2**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, extremely round, ball shaped cat, lying asleep on a thick closed book, wearing a soft striped night cap, peaceful smile, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-pilot-fat1**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, chubby cat, squeezed into a tiny patched cardboard airplane that sags under the weight, leather flight cap and goggles, short scarf fluttering, one paw saluting, joyful open smile, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
+**cat-hint-pilot-fat2**
+```
+the same ginger tabby cat with big green eyes, white paws and white chest, same face, same body shape and same fatness as in the reference image, extremely round, ball shaped cat, squeezed into a tiny patched cardboard airplane that sags under the weight, leather flight cap and goggles, short scarf fluttering, one paw saluting, joyful open smile, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+```
+
 ## Версия 3: наш котик, но с характером (2026-12-05)
 
 Версия 2 отклонена: коты вышли злыми и перестали быть нашим котиком. Принятые «миска» и «ночная шапочка» делались так, этого и держимся:
@@ -42,7 +139,7 @@ the same small scruffy ginger tabby kitten with big round green eyes, white paws
 
 **cat-fun-rope**
 ```
-the same small scruffy ginger tabby kitten with big round green eyes, white paws, white chest and one bent ear, same face and same proportions as in the reference image, hanging from a rope tied around the tummy, paws dangling in the air, little goggles on the forehead, a paper scroll held gently in the mouth, round surprised eyes, one small sweat drop, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
+the same small scruffy ginger tabby kitten with big round green eyes, white paws, white chest and one bent ear, same face and same proportions as in the reference image, hanging in a snug climbing harness around the belly and hips, the rope attached to the harness on the back, no rope anywhere near the neck or head, paws dangling in the air, little goggles on the forehead, a paper scroll held gently in the mouth, round surprised eyes, one small sweat drop, cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, flat cel shading with soft texture, slightly worn comic look, single character, full view, centered, flat solid pure magenta #FF00FF background
 ```
 
 **cat-fun-dealer**

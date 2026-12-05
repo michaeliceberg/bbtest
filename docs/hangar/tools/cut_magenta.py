@@ -16,7 +16,7 @@ def img(m):
     return Image.fromarray(m.astype('uint8') * 255)
 
 
-bg = np.array(img(pure).filter(ImageFilter.MinFilter(7))) > 0  # затравки: чистый фон шире 7 пикселей
+bg = np.array(img(pure).filter(ImageFilter.MinFilter(3))) > 0  # затравки: чистый фон шире 3 пикселей (мелкие окошки между лапой и телом)
 bg[0], bg[-1], bg[:, 0], bg[:, -1] = pink[0], pink[-1], pink[:, 0], pink[:, -1]
 while True:  # разрастаемся по розовому, пока есть куда
     grown = bg.copy()

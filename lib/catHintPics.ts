@@ -1,0 +1,32 @@
+// Картинки котика в окне «Вспомнить подсказку» (components/hint-button.tsx).
+// Промпты: docs/hangar/cat-hint-prompts.md. line — реплика под картинкой костюма; без неё берётся шутка из lib/catHintJokes.ts.
+
+import type { CatFatStage } from '@/lib/catFood'
+
+export type CatHintScene = 'ready' | 'told' | 'poor' | 'hungry' | 'used'
+type Pic = { id: string; line?: string }
+
+const SCENES: Record<CatHintScene, Pic[]> = {
+    ready: [
+        { id: 'radio', line: '{name}: приём! Ловлю правильные ответы' },
+        { id: 'wizard', line: '{name}: следи за лапой, сейчас появится икс' },
+        { id: 'scientist', line: '{name}: получилось! Кажется. Спрашивай' },
+        { id: 'captain', line: '{name}: курс на сто баллов' },
+        { id: 'pilot', line: '{name}: доставка формул с воздуха' },
+    ],
+    told: [{ id: 'burglar', line: '{name} стащил это прямо из сейфа составителей' }],
+    poor: [{ id: 'dealer', line: '{name}: есть отличная тема. Недорого' }],
+    hungry: [{ id: 'hungry' }],
+    used: [{ id: 'used' }],
+}
+
+/** Костюмы, для которых уже есть картинки толстого котика: '<id>-fat1' (пухлый), '<id>-fat2' (шарик). */
+const FAT_PICS = new Set<string>([])
+
+/** Толстому котику, у которого костюма ещё нет, показываем его обычную сидячую картинку, а не худого в костюме. */
+export function catHintPic(scene: CatHintScene, fat: CatFatStage, name: string, seed: number): { src: string; line: string | null } {
+    const list = SCENES[scene].map((p) => ({ ...p, id: fat ? `${p.id}-fat${fat}` : p.id })).filter((p) => !fat || FAT_PICS.has(p.id))
+    if (!list.length) return { src: `/hangar/life/cat-sit-fat${fat}.webp`, line: null }
+    const p = list[Math.floor(seed * list.length) % list.length]
+    return { src: `/hangar/life/cat-hint-${p.id}.webp`, line: p.line?.replaceAll('{name}', name) ?? null }
+}

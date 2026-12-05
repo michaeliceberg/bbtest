@@ -13,6 +13,7 @@ import { getHintState, openHint, type HintState } from '@/actions/hints'
 import { HandbookBlocks } from '@/components/handbook-blocks'
 import { HINT_PRICE_GEMS, type HintCat, type HintKind } from '@/lib/hintsConst'
 import { catHintJoke } from '@/lib/catHintJokes'
+import { catHintPic } from '@/lib/catHintPics'
 import { playBuySound, playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 import { declensionRu } from '@/usefulFunctions'
@@ -44,12 +45,6 @@ export const HintButton = ({ kind, lessonId, className }: { kind: HintKind; less
     )
 }
 
-// свои картинки котика по состояниям (docs/hangar/cat-hint-prompts.md); для остальных — мордочка
-const CAT_PICS: Partial<Record<HintCat, string>> = {
-    hungry: '/hangar/life/cat-hint-hungry.webp',
-    used: '/hangar/life/cat-hint-used.webp',
-}
-
 const HintModal = ({ kind, lessonId, state, onState, onClose }: {
     kind: HintKind; lessonId: number; state: HintState; onState: (s: HintState) => void; onClose: () => void
 }) => {
@@ -72,7 +67,12 @@ const HintModal = ({ kind, lessonId, state, onState, onClose }: {
     }
     // окно монтируется только в браузере (портал по нажатию), поэтому случайная реплика не ломает гидрацию
     const [seed] = useState(() => Math.random())
-    const catLine = catHintJoke(state.cat, catName, seed)
+    const hasCat = state.cat !== 'nocat'
+    // торговец — когда бесплатная на сегодня потрачена, а на платную не хватает; у голодного важнее просьба покормить
+    const scene = state.cat === 'nocat' ? null : state.cat === 'used' && poor ? 'poor' : state.cat
+    const pic = scene ? catHintPic(scene, state.fat, catName, seed) : null
+    const catLine = pic?.line ?? catHintJoke(state.cat, catName, seed)
+    const told = hasCat ? catHintPic('told', state.fat, catName, seed) : null
     return (
         <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-black/65 sm:items-center sm:p-4" onClick={onClose}>
             <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 26 }}
@@ -88,18 +88,18 @@ const HintModal = ({ kind, lessonId, state, onState, onClose }: {
                 <div className="overflow-y-auto px-4 pb-4">
                     {state.blocks ? (
                         <div className="flex flex-col gap-3">
-                            <div className="flex items-center gap-2 text-sm font-bold text-[#9AA7B0]">
+                            <div className="flex flex-col items-center gap-1 text-center text-sm font-bold text-[#9AA7B0]">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src="/hangar/life/cat-head.webp" alt="" draggable={false} className="h-9 w-9 shrink-0 select-none object-contain" />
-                                {catHintJoke('told', catName, seed)}
+                                <img src={told?.src ?? '/hangar/life/cat-head.webp'} alt="" draggable={false} className={cn('select-none object-contain', told ? 'h-28 w-full' : 'h-9 w-9')} />
+                                {told?.line ?? catHintJoke('told', catName, seed)}
                             </div>
                             <HandbookBlocks blocks={state.blocks} />
                         </div>
                     ) : (
                         <div className="flex flex-col items-center gap-3 text-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={CAT_PICS[state.cat] ?? '/hangar/life/cat-head.webp'} alt="" draggable={false}
-                                className={cn('select-none object-contain', CAT_PICS[state.cat] ? 'h-36 w-full' : 'h-24 w-24', state.cat === 'nocat' && 'opacity-50 grayscale')} />
+                            <img src={pic?.src ?? '/hangar/life/cat-head.webp'} alt="" draggable={false}
+                                className={cn('select-none object-contain', pic ? 'h-40 w-full' : 'h-24 w-24 opacity-50 grayscale')} />
                             <div className="text-sm font-bold text-[#9AA7B0]">{catLine}</div>
                             {state.cat === 'ready' && (
                                 <button type="button" disabled={busy} onClick={() => void pay('cat')}

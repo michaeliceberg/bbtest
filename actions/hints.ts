@@ -3,7 +3,7 @@
 import { sql } from 'drizzle-orm'
 import db from '@/db/drizzle'
 import { auth } from '@/lib/server-auth'
-import { satietyAt } from '@/lib/catFood'
+import { catFatStage, satietyAt, type CatFatStage } from '@/lib/catFood'
 import { getHintBlocks } from '@/lib/hints'
 import { HINT_CAT_SATIETY, HINT_PRICE_GEMS, type HintCat, type HintKind } from '@/lib/hintsConst'
 import type { HandbookBlock } from '@/lib/egeHandbook'
@@ -18,18 +18,20 @@ export type HintState = {
     gems: number
     cat: HintCat
     catName: string | null
+    /** Толщина котика после зелий: от неё зависит картинка в окне. */
+    fat: CatFatStage
     /** Подсказка этого урока уже открыта — тогда blocks заполнены и платить не нужно. */
     blocks: HandbookBlock[] | null
 }
 
 async function readState(tx: Exec, userId: string, ref: string, blocks: HandbookBlock[]): Promise<HintState | null> {
-    const u = (await rows(tx, sql`SELECT gems, cat_stage, cat_name, cat_fed_at FROM user_progress WHERE user_id = ${userId}`))[0]
+    const u = (await rows(tx, sql`SELECT gems, cat_stage, cat_name, cat_fed_at, cat_fat FROM user_progress WHERE user_id = ${userId}`))[0]
     if (!u) return null
     const bought = await rows(tx, sql`SELECT 1 FROM hint_unlocks WHERE user_id = ${userId} AND ref = ${ref}`)
     const used = await rows(tx, sql`SELECT 1 FROM hint_unlocks WHERE user_id = ${userId} AND free AND day = ${today} LIMIT 1`)
     const fedAt = u.cat_fed_at ? new Date(String(u.cat_fed_at)).toISOString() : null
     const cat: HintCat = Number(u.cat_stage) < 2 ? 'nocat' : used.length ? 'used' : satietyAt(fedAt) >= HINT_CAT_SATIETY ? 'ready' : 'hungry'
-    return { gems: Number(u.gems), cat, catName: u.cat_name ? String(u.cat_name) : null, blocks: bought.length ? blocks : null }
+    return { gems: Number(u.gems), cat, catName: u.cat_name ? String(u.cat_name) : null, fat: catFatStage(Number(u.cat_fat)), blocks: bought.length ? blocks : null }
 }
 
 /** null — гость или для урока подсказки нет. Содержимое отдаём только после открытия. */
