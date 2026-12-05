@@ -1,7 +1,8 @@
 // app/lesson/challenge-nav.tsx
 //
 // Панель выбора номера задачи в уроке. По умолчанию — тонкая горизонтально
-// прокручиваемая строка (активный номер всегда центрируется автоскроллом),
+// прокручиваемая строка (сама сдвигается так, чтобы впереди текущей задачи
+// всегда были видны следующие номера),
 // чтобы не занимать экран в уроках с большим числом задач (30-40+). Кнопка
 // "▾" справа разворачивает панель в полную сетку для обзора/дальнего прыжка.
 
@@ -36,6 +37,10 @@ type Props = {
 // есть разбор по шагам".
 const WALKTHROUGH_ACCENT = '#8B5CF6'
 
+// Сколько номеров держим видимыми впереди и позади текущей задачи.
+const LOOK_AHEAD = 3
+const LOOK_BEHIND = 2
+
 export const ChallengeNav = ({
     challenges,
     activeId,
@@ -49,23 +54,45 @@ export const ChallengeNav = ({
 }: Props) => {
     const [isExpanded, setIsExpanded] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
-    const activeButtonRef = useRef<HTMLButtonElement>(null);
+    // Первое позиционирование (открытие урока, сворачивание сетки) — сразу,
+    // без проезда по всей ленте; дальше сдвигаемся плавно.
+    const isPositionedRef = useRef(false);
 
-    // Активный номер всегда по центру свёрнутой строки — и при первом
-    // рендере, и при переходе на следующую/предыдущую задачу.
+    const activeIndex = challenges.findIndex((c) => c.id === activeId);
+    const isActiveDone = doneChallengesId.includes(activeId);
+
+    // Лента не прыгает на каждый клик: стоит на месте, пока текущий номер не
+    // подошёл к краю. Решённая задача уже «толкает» ленту к следующей.
+    // Кнопки берём из DOM по порядку: ref на motion.button не переезжает на
+    // новую активную кнопку, из-за этого прежний автоскролл не срабатывал.
     useEffect(() => {
-        if (isExpanded) return;
-        activeButtonRef.current?.scrollIntoView({
-            behavior: "smooth",
-            inline: "center",
-            block: "nearest",
-        });
-    }, [activeId, isExpanded]);
+        const row = scrollRef.current;
+        if (isExpanded || !row) {
+            isPositionedRef.current = false;
+            return;
+        }
+        const buttons = row.children as HTMLCollectionOf<HTMLElement>;
+        if (activeIndex < 0 || buttons.length < 2) return;
+
+        const step = buttons[1].offsetLeft - buttons[0].offsetLeft;
+        const gap = step - buttons[0].offsetWidth;
+        const visible = Math.floor((row.clientWidth + gap) / step);
+        const first = Math.round(row.scrollLeft / step);
+
+        const ahead = Math.min(activeIndex + (isActiveDone ? 1 : 0) + LOOK_AHEAD, buttons.length - 1);
+        let target = first;
+        if (ahead > first + visible - 1) target = ahead - visible + 1;
+        if (activeIndex - LOOK_BEHIND < target) target = Math.max(activeIndex - LOOK_BEHIND, 0);
+
+        if (target !== first) {
+            row.scrollTo({ left: target * step, behavior: isPositionedRef.current ? "smooth" : "auto" });
+        }
+        isPositionedRef.current = true;
+    }, [activeIndex, isActiveDone, isExpanded]);
 
     const renderButton = (
         challengeItem: ChallengeItem,
         index: number,
-        ref?: React.Ref<HTMLButtonElement>,
         fill?: boolean,
     ) => {
         const isDaily = dailyChallengeIds.includes(challengeItem.id);
@@ -88,7 +115,6 @@ export const ChallengeNav = ({
 
         return (
             <motion.button
-                ref={ref}
                 key={challengeItem.id}
                 onClick={() => { vibrate('light'); onClickNumber(challengeItem.id + 1); }}
                 title={hasWalkthrough ? 'Есть разбор по шагам — логично начать с неё' : undefined}
@@ -121,7 +147,7 @@ export const ChallengeNav = ({
         return (
             <div className="flex items-start gap-1.5">
                 <div className="flex-1 grid grid-cols-7 sm:grid-cols-10 gap-1">
-                    {challenges.map((challengeItem, index) => renderButton(challengeItem, index, undefined, true))}
+                    {challenges.map((challengeItem, index) => renderButton(challengeItem, index, true))}
                 </div>
                 <button
                     type="button"
@@ -142,9 +168,7 @@ export const ChallengeNav = ({
                 className="flex-1 flex items-center gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
                 style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
             >
-                {challenges.map((challengeItem, index) =>
-                    renderButton(challengeItem, index, challengeItem.id === activeId ? activeButtonRef : undefined)
-                )}
+                {challenges.map((challengeItem, index) => renderButton(challengeItem, index))}
             </div>
             <button
                 type="button"
