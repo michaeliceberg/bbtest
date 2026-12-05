@@ -52,10 +52,12 @@ export const WalkSegments = ({ done, total, variant, coins = true }: { done: num
                 return (
                     <span key={i} className="contents">
                         {/* текущий этап «делается»: пунктирный овальчик цвета своей четверти, без анимации — не отвлекает от урока */}
-                        <span className={cn('relative box-border min-w-0 flex-1 overflow-hidden rounded-full', current && 'min-w-[12px] flex-[1.4] border-2 border-dashed')}
-                            style={{ height: current ? Math.max(height, 12) : height, borderColor: face, backgroundColor: current ? 'transparent' : EMPTY[0], boxShadow: bulk && !current ? `inset 0 -3px 0 ${EMPTY[1]}` : undefined }}>
+                        <span className="relative min-w-0 flex-1 overflow-hidden rounded-full"
+                            style={{ height, backgroundColor: current ? 'transparent' : EMPTY[0], boxShadow: bulk && !current ? `inset 0 -3px 0 ${EMPTY[1]}` : undefined }}>
                             <span className="absolute inset-0 origin-left rounded-full transition-transform duration-500 ease-out"
                                 style={{ backgroundColor: face, boxShadow: bulk ? `inset 0 -3px 0 ${edge}` : undefined, transform: `scaleX(${filled ? 1 : 0})` }} />
+                            {/* рамка — слоем внутри: на самой таблетке она бы добавила ей ширины */}
+                            {current && <span className={cn('absolute inset-0 rounded-full border-dashed', dense ? 'border-[1.5px]' : 'border-2')} style={{ borderColor: face }} />}
                         </span>
                         {coins && slots.includes(i + 1) && <Coin got={done >= i + 1} />}
                     </span>
