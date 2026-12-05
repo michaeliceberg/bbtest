@@ -13,6 +13,7 @@
 // Правила оформления step-by-step — CLAUDE.md, раздел «Правила создания пошаговых разборов».
 // Ошибки в мини-играх в зачёт урока не идут. Тот же подход, что в type-area6walk.tsx (там свой движок с рисунками-элементами).
 
+import { HintLamp, useHasHint } from '@/components/hint-button'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { RememberPlate, walkthroughButtonClass, walkthroughButtonStyle, CORRECT_FEEDBACK_PHRASES } from '@/components/geometry/WalkthroughLog'
@@ -152,6 +153,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
     const [done, setDone] = useState(false)
     const [praise, setPraise] = useState('')
     const round = rounds[r]
+    const hasHint = useHasHint()
     // порядок вариантов выбираем после монтирования (случайное — не при серверном рендере)
     const prevPos = useRef<number | null>(null)
     const [order, setOrder] = useState<string[] | null>(null)
@@ -195,7 +197,13 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
     return (
         <div className="w-full flex flex-col gap-2">
             {/* номер задания — слева сверху над вопросом, как в других уроках */}
-            {rounds.length > 1 && !plain && <div className="w-full text-left text-sm font-bold text-[#8A99A3]">{r + 1} из {rounds.length}</div>}
+            {!plain && (rounds.length > 1 || (hasHint && !done)) && (
+                <div className="flex w-full items-center justify-between gap-2">
+                    <div className="text-left text-sm font-bold text-[#8A99A3]">{rounds.length > 1 ? `${r + 1} из ${rounds.length}` : ''}</div>
+                    {/* на отвеченном вопросе лампочка прячется, но место за ней остаётся */}
+                    <HintLamp className={done ? 'invisible' : undefined} />
+                </div>
+            )}
             <motion.div key={r} ref={promptRef} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
                 className="w-full text-center text-2xl md:text-3xl font-black text-[#F2F7FB]">
                 <L>{done && filled ? filled : round.prompt}</L>

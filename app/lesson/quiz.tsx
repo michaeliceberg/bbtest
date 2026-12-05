@@ -26,7 +26,7 @@ import { useRouter } from "next/navigation";
 import Confetti from 'react-confetti'
 import { checkAchievements } from "@/lib/achievementsClient";
 import { LivesShop } from "@/components/lives-shop";
-import { HintButton } from "@/components/hint-button";
+import { HintLamp, HintProvider } from "@/components/hint-button";
 import { LoseHeartModal } from "@/components/modals/lose-heart-modal";
 import { usePracticeModal } from "@/store/use-practice-modal";
 import { Button } from "@/components/ui/button";
@@ -819,6 +819,7 @@ export const Quiz = ({
     const WalkthroughComponent = WALKTHROUGH_REGISTRY[challenge.id]
     if (WalkthroughComponent && walkthroughMode !== 'self') {
         return (
+            <HintProvider kind="u" lessonId={lessonId}>
             <div className="min-h-screen bg-[#151F23] flex flex-col">
                 <Header
                     hearts={hearts}
@@ -830,7 +831,6 @@ export const Quiz = ({
                 <div className="max-w-xl mx-auto w-full px-4 pt-3 flex items-center gap-2">
                     <div className="w-1 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: unitColor.button }} />
                     <h2 className="min-w-0 flex-1 text-sm md:text-base font-bold text-[#F2F7FB] truncate">{lessonTitle}</h2>
-                    <HintButton kind="u" lessonId={lessonId} />
                 </div>
 
                 {/* Этот ранний return раньше НЕ включал меню выбора задачи —
@@ -874,11 +874,13 @@ export const Quiz = ({
                             <div className="w-full rounded-xl border-2 border-[#3A464E] bg-[#161F23] px-4 py-3 text-center text-sm md:text-base text-[#F2F7FB] leading-relaxed">
                                 <HighlightedNumbersText text={challenge.question} />
                             </div>
+                            <div className="flex justify-end empty:hidden"><HintLamp /></div>
                             <SolveModeChoice onChoose={setWalkthroughMode} />
                         </div>
                     )}
                 </div>
             </div>
+            </HintProvider>
         )
     }
 
@@ -889,6 +891,7 @@ export const Quiz = ({
         : challenge.question
 
     return (
+        <HintProvider kind="u" lessonId={lessonId}>
         <div className="min-h-screen bg-[#151F23] flex flex-col">
             <Header
                 hearts={hearts}
@@ -906,7 +909,6 @@ export const Quiz = ({
                     <div className="w-1 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: unitColor.button }} />
                     <h2 className="text-sm md:text-base font-bold text-[#F2F7FB] truncate">{lessonTitle}</h2>
                 </div>
-                <HintButton kind="u" lessonId={lessonId} />
                 {challenge.skillTags && challenge.skillTags.length > 0 && (
                     <div className="flex items-center gap-3 flex-wrap">
                         {challenge.skillTags.map((tag) => (
@@ -936,6 +938,7 @@ export const Quiz = ({
             {/* Основной контент */}
             <div className="flex-1 max-w-xl w-full mx-auto px-4 py-3 md:py-4">
                 <div className="w-full">
+                    <div className="mb-2 flex justify-end empty:hidden"><HintLamp /></div>
                     {/* Для типов без QuestionBubble заголовок — это сам вопрос */}
                     {!hasQuestionBubble && (
                         <motion.div
@@ -1045,5 +1048,6 @@ export const Quiz = ({
                 onCheck={onContinue}
             />
         </div>
+        </HintProvider>
     )
 }

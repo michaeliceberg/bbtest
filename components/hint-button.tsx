@@ -1,9 +1,9 @@
-// Кнопка «Подсказка» во время урока и окно «Получить подсказку» (actions/hints.ts).
+// Кнопка-лампочка у вопроса и окно «Получить подсказку» (actions/hints.ts).
 // Сытый котик раз в день подсказывает бесплатно, иначе — за гемы. Весь справочник при этом бесплатен на /reference.
 
 'use client'
 
-import { useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { Lightbulb, X } from 'lucide-react'
@@ -19,30 +19,45 @@ import { playBuySound, playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/li
 import { cn } from '@/lib/utils'
 import { declensionRu } from '@/usefulFunctions'
 
-export const HintButton = ({ kind, lessonId, className }: { kind: HintKind; lessonId: number; className?: string }) => {
+const HintContext = createContext<(() => void) | null>(null)
+
+/** Держит состояние подсказки урока и окно. lessonId = null (гость) — лампочек внутри не будет. */
+export const HintProvider = ({ kind, lessonId, children }: { kind: HintKind; lessonId: number | null; children: ReactNode }) => {
     const [state, setState] = useState<HintState | null>(null)
     const [open, setOpen] = useState(false)
     useEffect(() => {
         let alive = true
         setState(null); setOpen(false)
-        getHintState(kind, lessonId).then((s) => { if (alive) setState(s) }).catch(() => null)
+        if (lessonId) getHintState(kind, lessonId).then((s) => { if (alive) setState(s) }).catch(() => null)
         return () => { alive = false }
     }, [kind, lessonId])
-    if (!state) return null
 
-    const show = () => {
+    const show = useCallback(() => {
+        if (!lessonId) return
         playJustClick(); setOpen(true)
         // котика могли только что покормить, а гемы — заработать
         getHintState(kind, lessonId).then((s) => { if (s) setState(s) }).catch(() => null)
-    }
+    }, [kind, lessonId])
     return (
-        <>
-            <button type="button" onClick={show} aria-label="Получить подсказку"
-                className={cn('flex shrink-0 items-center gap-1 rounded-xl border-2 border-b-4 border-[#C99A2E] bg-[#2E2712] px-2 py-1 text-xs font-black text-[#FFD66B] active:border-b-2 active:translate-y-0.5', className)}>
-                <Lightbulb className="h-4 w-4" />Hint
-            </button>
-            {open && createPortal(<HintModal kind={kind} lessonId={lessonId} state={state} onState={setState} onClose={() => setOpen(false)} />, document.body)}
-        </>
+        <HintContext.Provider value={state ? show : null}>
+            {children}
+            {open && state && lessonId && createPortal(<HintModal kind={kind} lessonId={lessonId} state={state} onState={setState} onClose={() => setOpen(false)} />, document.body)}
+        </HintContext.Provider>
+    )
+}
+
+/** Есть ли у урока подсказка (чтобы не заводить под лампочку пустую строку). */
+export const useHasHint = () => useContext(HintContext) !== null
+
+/** Кнопка-лампочка у вопроса с вариантами. Вне HintProvider или без подсказки не рисуется. */
+export const HintLamp = ({ className }: { className?: string }) => {
+    const show = useContext(HintContext)
+    if (!show) return null
+    return (
+        <button type="button" onClick={show} aria-label="Получить подсказку"
+            className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-b-4 border-[#3A464E] bg-[#1B262C] text-[#C9AE66] hover:text-[#FFD66B] active:border-b-0', className)}>
+            <Lightbulb className="h-5 w-5" />
+        </button>
     )
 }
 
@@ -109,12 +124,12 @@ const HintModal = ({ kind, lessonId, state, onState, onClose }: {
                             <>
                                 {state.cat === 'ready' && (
                                     <button type="button" disabled={busy} onClick={() => void pay('cat')}
-                                        className="w-full rounded-2xl border-b-4 border-[#6F9A2F] bg-[#A1D151] py-3 text-base font-black text-[#151F24] active:translate-y-0.5 active:border-b-2 disabled:opacity-60">
+                                        className="w-full rounded-2xl border-b-4 border-[#6F9A2F] bg-[#A1D151] py-3 text-base font-black text-[#151F24] active:border-b-0 disabled:opacity-60">
                                         Спросить котика бесплатно
                                     </button>
                                 )}
                                 <button type="button" disabled={busy || poor} onClick={() => void pay('gems')}
-                                    className="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 border-[#C99A2E] bg-[#2E2712] py-2.5 text-base font-black text-[#FFD66B] active:translate-y-0.5 active:border-b-2 disabled:opacity-50">
+                                    className="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 border-[#C99A2E] bg-[#2E2712] py-2.5 text-base font-black text-[#FFD66B] active:border-b-0 disabled:opacity-50">
                                     Открыть за {HINT_PRICE_GEMS} {declensionRu(HINT_PRICE_GEMS, 'гем', 'гема', 'гемов')}
                                     <Lottie animationData={LottieGems} className="h-6 w-6" />
                                 </button>

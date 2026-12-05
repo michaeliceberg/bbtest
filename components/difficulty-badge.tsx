@@ -3,6 +3,7 @@
 // «Сложность» задания (1 — легко, 2 — средне, 3 — тяжело). Несколько вариантов дизайна,
 // сравнить их можно на /test-difficulty. Картинки — public/diff-catdogs/{easy,norm,hard}-N.webp.
 
+import { HintLamp } from '@/components/hint-button'
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Flame, Skull } from 'lucide-react'
@@ -233,10 +234,16 @@ export const TrialDifficulty = ({ n, total, level, dessert, children, figure, sh
     if (!withFigure) return (
         <div className="w-full flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">{children}</div>
+            <HintLamp />
             <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><CompactBadge level={value} play={entered} /></Swap></FlyIn>
         </div>
     )
-    const counter = <div className={cn('transition-opacity duration-500', !entered && 'opacity-0', hidden)}>{children}</div>
+    const counter = (
+        <div className={cn('flex w-full items-center justify-between gap-2 transition-opacity duration-500', !entered && 'opacity-0', hidden)}>
+            <div className="min-w-0 flex-1">{children}</div>
+            <HintLamp />
+        </div>
+    )
     const badge = <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><DifficultyBadge level={value} variant="bars" play={entered} /></Swap></FlyIn>
     // пока сложности нет, рисунок стоит посередине (сдвиг на полширины значка), потом уезжает влево
     const drawing = (
@@ -248,6 +255,7 @@ export const TrialDifficulty = ({ n, total, level, dessert, children, figure, sh
         <div className="w-full flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">{children}</div>
+                <HintLamp />
                 <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><CompactBadge level={value} play={entered} /></Swap></FlyIn>
             </div>
             {figure}
@@ -255,7 +263,7 @@ export const TrialDifficulty = ({ n, total, level, dessert, children, figure, sh
     )
     if (layout === 'center' || layout === 'overlay') return (
         <div className="w-full grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
-            <div className={layout === 'center' ? 'col-start-1 row-start-1 mb-1' : 'col-start-1 row-start-2 z-10 self-start justify-self-start'}>{counter}</div>
+            <div className={layout === 'center' ? 'col-start-1 row-start-1 mb-1' : 'col-start-1 row-start-2 z-10 self-start w-full'}>{counter}</div>
             <div className="col-start-1 row-start-2 min-w-0">{drawing}</div>
             <div className="col-start-2 row-start-2">{badge}</div>
         </div>

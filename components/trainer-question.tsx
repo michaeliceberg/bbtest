@@ -5,7 +5,7 @@
 import { cn } from '@/lib/utils'
 import TrainerProgressBar, { streakMode, COMBO_BLUE_GRADIENT } from '@/components/trainer-progress-bar'
 import { WalkHeader } from '@/components/walk-header'
-import { HintButton } from '@/components/hint-button'
+import { HintLamp, HintProvider } from '@/components/hint-button'
 import { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import dynamic from "next/dynamic"
 
@@ -673,14 +673,15 @@ export default function TrainerQuestion({
   const isWalk = STEP_BY_STEP_CHALLENGE_TYPES.has(question.questionType)
   const bossLottie = bossHp < 30 ? LOTTIE_BOSS_DEATH_LOW_HP : randomBossLottie
 
+  // overflow-x-hidden на корне экрана — общий "предохранитель" от
+  // горизонтального скроллбара, который на короткое время (~200мс)
+  // появлялся то при слайде нового вопроса (x:100→0 ниже), то при
+  // появлении плашки "Отлично!" (position:absolute banner ниже) — оба
+  // источника разные, но эффект один и тот же, поэтому фикс — на самом
+  // внешнем контейнере экрана, а не точечно под каждую анимацию (тот же
+  // приём, что уже применялся для LearnWrapper, см. CLAUDE.md).
   return (
-    // overflow-x-hidden на корне экрана — общий "предохранитель" от
-    // горизонтального скроллбара, который на короткое время (~200мс)
-    // появлялся то при слайде нового вопроса (x:100→0 ниже), то при
-    // появлении плашки "Отлично!" (position:absolute banner ниже) — оба
-    // источника разные, но эффект один и тот же, поэтому фикс — на самом
-    // внешнем контейнере экрана, а не точечно под каждую анимацию (тот же
-    // приём, что уже применялся для LearnWrapper, см. CLAUDE.md).
+    <HintProvider kind="t" lessonId={hintLessonId}>
     <div className={cn("min-h-screen bg-[#151F24] text-[#F2F7FB] flex flex-col", question.questionType === 'TTPWALK' ? "overflow-x-clip" : "overflow-x-hidden")}>
       {/* Облачко-мем после ответа в пошаговых разборах (showAnswerMeme). */}
       <AnswerMemeLayer />
@@ -691,7 +692,7 @@ export default function TrainerQuestion({
           неверный ответ просто уходит в "работу над ошибками". */}
       {isWalk ? (
         // Пошаговый разбор: задание одно, поэтому своя закреплённая шапка с этапами
-        <WalkHeader onClose={() => setShowExitModal(true)} passedBefore={passedBefore} seed={question.question.length} coinLessonId={coinLessonId} hintLessonId={hintLessonId} />
+        <WalkHeader onClose={() => setShowExitModal(true)} passedBefore={passedBefore} seed={question.question.length} coinLessonId={coinLessonId} />
       ) : (
       <div className="px-4 py-3 flex items-center gap-3">
         {/* Крестик слева */}
@@ -708,7 +709,6 @@ export default function TrainerQuestion({
           percent={((questions.indexOf(question) + 1) / questions.length) * 100}
           streak={streak}
         />
-        {hintLessonId ? <HintButton kind="t" lessonId={hintLessonId} /> : null}
       </div>
       )}
 
@@ -874,6 +874,8 @@ export default function TrainerQuestion({
             она не влезала в экран. */}
         <div className={`flex-1 flex flex-col ${STEP_BY_STEP_CHALLENGE_TYPES.has(question.questionType) ? 'justify-start' : 'justify-center'} px-1 py-2 min-h-0`}>
           {/* Пока шторка перехода (components/stage-curtain-provider.tsx) не уехала — сцену не начинаем */}
+          {/* лампочка у обычных вопросов; в пошаговых разборах она стоит у счётчика заданий */}
+          {!isWalk && hintLessonId ? <div className="flex w-full justify-end empty:hidden"><HintLamp /></div> : null}
           {curtainActive ? null : renderMainContent()}
         </div>
         </motion.div>
@@ -974,5 +976,6 @@ export default function TrainerQuestion({
           вместо прежнего резко появлявшегося статичного div. */}
       <TrainerExitModal open={showExitModal} onOpenChange={setShowExitModal} />
     </div>
+    </HintProvider>
   )
 }
