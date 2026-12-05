@@ -256,7 +256,7 @@ const WherePickScene = ({ onSettled }: SceneProps) => {
         <SceneBox>
             <Counter i={round + 1} n={PICK_ROUNDS.length} show={!!(typed && !done)} figure={<DistFig key={round} segs={segs} onSeg={typed && !done ? tap : undefined} />} />
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ text: 'Какой отрезок — ' }, { sticker: 'расстояние', color: DIST }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
+                <TypedLineWithParts parts={[{ key: 'Какой отрезок' }, { text: ' — ' }, { sticker: 'расстояние', color: DIST }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
             </Blk>
             {wrong && !solved && !done && <Wrong text={wrong} />}
             {solved && !done && <Good>Стоит прямо, без наклона</Good>}
@@ -309,7 +309,7 @@ const makeDistCube = (rounds: CubeRound[], summary: React.ComponentProps<typeof 
             <Counter i={round + 1} n={rounds.length} layout="overlay" figure={<CubeTtp key={round} letters edge={ask ? { a: 'a', b: 'a1', text: String(r.edge), side: 'left' } : null} face={r.face} dot={r.point} cands={cands} onCand={tap} solid={found ? { to: Q[r.ok], color: DIST } : null} />} />
             <Blk dim={done}>
                 {!ask
-                    ? <TypedLineWithParts key={`q-${round}`} parts={[{ text: r.ask + '. Где ' }, { sticker: 'перпендикуляр', color: DIST }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
+                    ? <TypedLineWithParts key={`q-${round}`} parts={[{ text: r.ask + '. ' }, { key: 'Где' }, { text: ' ' }, { sticker: 'перпендикуляр', color: DIST }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
                     : <TypedLineWithParts key={`n-${round}`} parts={[{ text: `Ребро куба ${r.edge}. ` }, { sticker: 'Расстояние', color: DIST }, { text: '?' }]} />}
             </Blk>
             {wrong && !found && !done && <Wrong text={wrong} />}
@@ -364,7 +364,7 @@ const GuessScene = ({ onSettled }: SceneProps) => {
         <SceneBox>
             <Counter i={round + 1} n={GUESS_ROUNDS.length} layout="overlay" figure={<CubeTtp key={round} letters face={solved || done ? PLANES[r.plane].face : []} dot={r.point} solid={{ to: Q[r.to], color: DIST }} />} />
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ text: 'До какой грани это ' }, { sticker: 'расстояние', color: DIST }, { text: '?' }]} />
+                <TypedLineWithParts parts={[{ key: 'До какой грани' }, { text: ' это ' }, { sticker: 'расстояние', color: DIST }, { text: '?' }]} />
             </Blk>
             {ask && !done && <Options key={`o-${round}`} options={r.options.map((p) => cap(PLANES[p].name))} correct={cap(PLANES[r.plane].name)} onRight={right} />}
             {solved && !done && <Good>Отрезок упирается в неё под 90°</Good>}
@@ -538,7 +538,7 @@ const EgeScene = ({ onSettled }: SceneProps) => {
             <EgeTaskCard text={EGE_TEXT} typed focus={focus} onTyped={() => later(() => setSt(1), 600)} />
             {st >= 1 && <CubeTtp letters edge={{ a: 'a', b: 'a1', text: '1', side: 'left' }} face={['d', 'b', 'b1', 'd1']} dot="c" cands={cands} onCand={tap} solid={found ? { to: CENTER, color: DIST } : null} />}
             {st === 1 && <AckBtn label="Найти расстояние" onClick={() => step(2, 'plane')} />}
-            {st === 2 && <TypedLineWithParts key="s2" parts={[{ text: 'Где ' }, { sticker: 'перпендикуляр', color: DIST }, { text: ' из C?' }]} />}
+            {st === 2 && <TypedLineWithParts key="s2" parts={[{ key: 'Где' }, { text: ' ' }, { sticker: 'перпендикуляр', color: DIST }, { text: ' из C?' }]} />}
             {st === 2 && wrong && !found && <Wrong text={wrong} />}
             {st === 3 && (
                 <>

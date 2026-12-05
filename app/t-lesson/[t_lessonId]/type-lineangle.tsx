@@ -396,7 +396,7 @@ const WhereShadowScene = ({ onSettled }: SceneProps) => {
         <SceneBox>
             <Counter i={round + 1} n={SHADOW_ROUNDS.length} show={!!(typed && !done)} figure={<LineFig key={round} deg={r.deg} mirror={r.mirror} lines={lines} onLine={tap} perp={solved || done} shadow={solved || done} arc={solved || done ? '' + r.deg + '°' : null} />} />
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ text: 'Где ' }, { sticker: 'тень', ...SHD }, { text: ' этой ' }, { sticker: 'наклонной', color: SLANT }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
+                <TypedLineWithParts parts={[{ key: 'Где' }, { text: ' ' }, { sticker: 'тень', ...SHD }, { text: ' этой ' }, { sticker: 'наклонной', color: SLANT }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
             </Blk>
             {wrong && !solved && !done && <Wrong text={wrong} />}
             {solved && !done && <Good>Прямо под ней</Good>}
@@ -443,7 +443,7 @@ const WhereAngleScene = ({ onSettled }: SceneProps) => {
         <SceneBox>
             <Counter i={round + 1} n={ARC_ROUNDS.length} show={!!(typed && !done)} figure={<LineFig key={round} deg={r.deg} mirror={r.mirror} otherRel={r.otherRel} perp shadow arcs={arcs} onArc={tap} arc={solved || done ? 'φ' : null} />} />
             <Blk dim={done}>
-                {drawn && <TypedLineWithParts parts={[{ text: 'Где ' }, { sticker: 'угол', color: ANG }, { text: ' с плоскостью?' }]} onSettled={() => later(() => setTyped(true), 300)} />}
+                {drawn && <TypedLineWithParts parts={[{ key: 'Где' }, { text: ' ' }, { sticker: 'угол', color: ANG }, { text: ' с плоскостью?' }]} onSettled={() => later(() => setTyped(true), 300)} />}
             </Blk>
             {wrong && !solved && !done && <Wrong text={wrong} />}
             {solved && !done && <Good>Между прямой и тенью</Good>}
@@ -501,7 +501,7 @@ const makeCubeScene = (rounds: CubeRound[], summary: React.ComponentProps<typeof
             <Blk dim={done}>
                 {!ask
                     ? <TypedLineWithParts key={`q1-${round}`} parts={[{ text: `Плоскость — ${pl ? pl.name : 'пол'}. ` }, ...(vertical ? [{ text: 'Смотри на наклонную' }] : [{ text: 'Где ' }, { sticker: 'тень', ...SHD }, { text: '?' }])]} onSettled={() => later(() => setTyped(true), 300)} />
-                    : <TypedLineWithParts key={`q2-${round}`} parts={[{ text: r.tg ? 'Чему равен tg ' : 'Чему равен ' }, { sticker: r.tg ? 'угла' : 'угол', color: ANG }, { text: '?' }]} />}
+                    : <TypedLineWithParts key={`q2-${round}`} parts={[{ key: 'Чему равен' }, { text: r.tg ? ' tg ' : ' ' }, { sticker: r.tg ? 'угла' : 'угол', color: ANG }, { text: '?' }]} />}
             </Blk>
             {wrong && !found && !done && <Wrong text={wrong} />}
             {ask && !done && <Options key={`o-${round}`} options={r.options} correct={r.deg} onRight={right} />}
@@ -555,7 +555,7 @@ const GuessScene = ({ onSettled }: SceneProps) => {
         <SceneBox>
             <Counter i={round + 1} n={GUESS_ROUNDS.length} layout="overlay" figure={<CubeTtp key={round} plane={r.plane} showFace={solved || done} letters arrow={r.ar} perp shadow />} />
             <Blk dim={done}>
-                {drawn && <TypedLineWithParts parts={[{ text: 'На какую грань легла ' }, { sticker: 'тень', ...SHD }, { text: '?' }]} />}
+                {drawn && <TypedLineWithParts parts={[{ key: 'На какую грань' }, { text: ' легла ' }, { sticker: 'тень', ...SHD }, { text: '?' }]} />}
             </Blk>
             {ask && !done && <Options key={`o-${round}`} options={r.options.map((p) => cap(PLANES[p].name))} correct={cap(PLANES[r.plane].name)} onRight={right} />}
             {solved && !done && <Good>Туда упирается пунктир</Good>}
@@ -684,7 +684,7 @@ const NumbersScene = ({ onSettled }: SceneProps) => {
         <SceneBox>
             <Counter i={round + 1} n={NUM_ROUNDS.length} show={!!(!done)} figure={<LineFig key={round} deg={r.deg} mirror={r.mirror} perp shadow sides={r.sides} arc={solved || done ? r.correct : '?'} />} />
             <Blk dim={done}>
-                {drawn && <TypedLineWithParts parts={[{ text: 'Чему равен ' }, { sticker: 'угол', color: ANG }, { text: '?' }]} />}
+                {drawn && <TypedLineWithParts parts={[{ key: 'Чему равен' }, { text: ' ' }, { sticker: 'угол', color: ANG }, { text: '?' }]} />}
             </Blk>
             {ask && !done && <Options key={`o-${round}`} options={r.options} correct={r.correct} onRight={right} />}
             {solved && !done && <Good>{r.why}</Good>}
@@ -728,7 +728,7 @@ const EgeScene = ({ onSettled }: SceneProps) => {
             {st >= 1 && <CubeTtp letters hide={['b']} edge={st >= 3 ? { a: 'c', b: 'c1', text: '1', side: 'right' } : null} arrow={EGE_AR} cands={cands} onCand={tap} perp={found} shadow={found}
                 vArc={st >= 2 && found ? { foot: 'a', top: 'c1', label: 'φ' } : null} />}
             {st === 1 && <AckBtn label="Найти тангенс" onClick={() => step(2, 'plane')} />}
-            {st === 2 && <TypedLineWithParts key="s2" parts={[{ text: 'Где ' }, { sticker: 'тень', ...SHD }, { text: ' диагонали?' }]} />}
+            {st === 2 && <TypedLineWithParts key="s2" parts={[{ key: 'Где' }, { text: ' ' }, { sticker: 'тень', ...SHD }, { text: ' диагонали?' }]} />}
             {st === 2 && wrong && !found && <Wrong text={wrong} />}
             {st === 3 && (
                 <>

@@ -9,8 +9,8 @@ import { HelpCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const PAIRS = [
-    { id: 'now', name: 'Сейчас', a: '#C385F7', b: '#38BDF8' },
-    { id: 'orange', name: 'Фиолетовый и оранжевый', a: '#C385F7', b: '#FF9F2E' },
+    { id: 'now', name: 'Было раньше', a: '#C385F7', b: '#38BDF8' },
+    { id: 'orange', name: 'Фиолетовый и оранжевый (стоит в уроках)', a: '#C385F7', b: '#FF9F2E' },
     { id: 'green', name: 'Фиолетовый и салатовый', a: '#C385F7', b: '#9BE22D' },
     { id: 'pink', name: 'Малиновый и голубой', a: '#F0508C', b: '#46D6FF' },
     { id: 'blue', name: 'Синий и жёлтый', a: '#4F8DFD', b: '#FFD43B' },
@@ -22,7 +22,7 @@ const STYLES = [
     { id: 'dashed', name: '4. Пунктир снизу', hint: 'Весь вопрос на пунктирной черте' },
     { id: 'marker', name: '5. Маркер', hint: 'Ключевое слово залито светлым маркером' },
     { id: 'badge', name: '6. Значок вопроса', hint: 'Мягкая плашка и знак вопроса, который один раз подпрыгивает' },
-    { id: 'mix', name: '7. Гаснет и черта', hint: 'Первый и третий вместе' },
+    { id: 'mix', name: '7. Гаснет и черта', hint: 'Стоит в уроках стереометрии: первый и третий вместе' },
 ] as const
 type StyleId = (typeof STYLES)[number]['id']
 

@@ -68,12 +68,24 @@ export const Sticker = ({ value, color, border }: { value: React.ReactNode; colo
 // пробел, после onDone превращается в настоящий перенос строки (для
 // принудительного разрыва в конкретном месте). bold — жирный текст БЕЗ
 // цветной рамки (смысловое усиление слова, не термин-объект).
-type LinePart = { text: string } | { sticker: string; color: string; bg?: string; border?: string } | { break: true } | { bold: string }
+type LinePart = { text: string } | { sticker: string; color: string; bg?: string; border?: string } | { break: true } | { bold: string } | { key: string }
+// Ключевое слово вопроса ({ key }): строка крупнее, под словом от руки прорисовывается черта — глаз падает на вопрос
+// (выбрано 2026-12-05, примерка /test-question-style). Прошлые строки сцены при этом гасим (Blk dim).
+const KeyWord = ({ children }: { children: React.ReactNode }) => (
+    <span className="relative inline-block font-extrabold">
+        {children}
+        <svg viewBox="0 0 200 12" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-full overflow-visible" fill="none" aria-hidden>
+            <motion.path d="M3 8C50 3 120 2 197 6" stroke="#FFD43B" strokeWidth={4} strokeLinecap="round" vectorEffect="non-scaling-stroke"
+                initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: 0.15, duration: 0.55, ease: 'easeOut' }} />
+        </svg>
+    </span>
+)
 export const TypedLineWithParts = ({ parts, onSettled }: { parts: LinePart[]; onSettled?: () => void }) => {
     const [typed, setTyped] = useState(false)
-    const plainText = parts.map((p) => ('text' in p ? p.text : 'sticker' in p ? p.sticker : 'bold' in p ? p.bold : ' ')).join('')
+    const plainText = parts.map((p) => ('text' in p ? p.text : 'sticker' in p ? p.sticker : 'bold' in p ? p.bold : 'key' in p ? p.key : ' ')).join('')
+    const question = parts.some((p) => 'key' in p)
     return (
-        <div className="w-full text-center text-base md:text-lg text-[#F2F7FB]">
+        <div className={cn('w-full text-center text-[#F2F7FB]', question ? 'pb-1.5 text-xl leading-relaxed md:text-2xl' : 'text-base md:text-lg')}>
             {!typed ? (
                 <Typewriter text={plainText} onDone={() => { setTyped(true); setTimeout(() => onSettled?.(), 450) }} />
             ) : (
@@ -84,7 +96,9 @@ export const TypedLineWithParts = ({ parts, onSettled }: { parts: LinePart[]; on
                             ? <Sticker key={i} value={p.sticker} color={p.color} bg={p.bg} border={p.border} />
                             : 'bold' in p
                                 ? <strong key={i} className="font-extrabold">{p.bold}</strong>
-                                : <br key={i} />
+                                : 'key' in p
+                                    ? <KeyWord key={i}>{p.key}</KeyWord>
+                                    : <br key={i} />
                     ))}
                 </>
             )}
@@ -169,7 +183,7 @@ export const CXW = PLANE_W / 2
 export const CYW = 3.5
 
 const A_COLOR = GGEGE_PALETTE.purple.button // наклонная a (с 2026-11-19 меняется местами с b: линия b — синяя)
-const B_COLOR = GGEGE_PALETTE.blue.button // линия b: синяя — хорошо видна на светлой песочной плоскости
+const B_COLOR = '#FF9F2E' // линия b: оранжевая — не путается с фиолетовой наклонной (выбрано 2026-12-05)
 const PROJ_COLOR = GGEGE_SHADOW.text // тёмно-зелёный, как сама тень
 // стикер слова «тень» — тёмная плашка, как тень
 const SH = { color: GGEGE_SHADOW.text, bg: GGEGE_SHADOW.button, border: GGEGE_SHADOW.text }
@@ -696,8 +710,9 @@ export const AckBtn = ({ label, onClick }: { label: string; onClick: () => void 
 // Номера st: 0 «плоскость» · 1 чертёж · 2 «линия» · 3 кнопка · 4 лучник · 5 кнопка · 6 вопрос · 7-9 правило · 10 кнопка ·
 // 11 перпендикуляр · 12 вывод → кнопка «Изи катка» внизу (следующая сцена).
 // ВАЖНО: компонент объявлен СНАРУЖИ MainScene — иначе на каждый setState он новый тип и всё внутри (печать строк) перемонтируется.
-export const Blk = ({ dim, children }: { dim: boolean; children: React.ReactNode }) => (
-    <div className="w-full" style={{ opacity: dim ? 0.3 : 1, filter: dim ? 'grayscale(1)' : undefined, transition: 'opacity 0.4s' }}>{children}</div>
+// soft — приглушить, но цвета оставить: ученик смотрит на вопрос и ещё видит, что каким цветом названо
+export const Blk = ({ dim, soft, children }: { dim: boolean; soft?: boolean; children: React.ReactNode }) => (
+    <div className="w-full" style={{ opacity: dim ? (soft ? 0.38 : 0.3) : 1, filter: dim && !soft ? 'grayscale(1)' : undefined, transition: 'opacity 0.6s' }}>{children}</div>
 )
 const ACK_STAGES = [4, 6, 8, 10]
 const MainScene = ({ onSettled }: SceneProps) => {
@@ -807,7 +822,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
             {st >= 6 && (
                 <Blk dim={past(6)}>
                     <TypedLineWithParts
-                        parts={[{ text: 'А ' }, { bold: 'перпендикулярно' }, { text: ' ли ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' этой ' }, { sticker: 'линии', color: B_COLOR }, { text: '? 🤔' }]}
+                        parts={[{ text: 'А ' }, { key: 'перпендикулярно' }, { text: ' ли ' }, { sticker: 'стрела', color: A_COLOR }, { text: ' этой ' }, { sticker: 'линии', color: B_COLOR }, { text: '? 🤔' }]}
                         onSettled={() => { later(() => setQArrow(true), 300); go(7, 1300) }}
                     />
                 </Blk>
@@ -816,7 +831,7 @@ const MainScene = ({ onSettled }: SceneProps) => {
             {st >= 8 && (
                 <Blk dim={past(8)}>
                     <TypedLineWithParts
-                        parts={[{ text: 'Чтобы понять, надо ответить: а перпендикулярна ли ' }, { sticker: 'ТЕНЬ', ...SHD }, { text: ' стрелы этой ' }, { sticker: 'линии', color: B_COLOR }, { text: '?' }]}
+                        parts={[{ text: 'Чтобы понять, надо ответить: а ' }, { key: 'перпендикулярна' }, { text: ' ли ' }, { sticker: 'ТЕНЬ', ...SHD }, { text: ' стрелы этой ' }, { sticker: 'линии', color: B_COLOR }, { text: '?' }]}
                         onSettled={startPerp}
                     />
                 </Blk>
@@ -1242,7 +1257,7 @@ const RoundsScene = ({ onSettled }: SceneProps) => {
             {st >= 1 && (
                 <Blk dim={st >= 5}>
                     <TypedLineWithParts
-                        parts={[{ sticker: 'Стрела', color: A_COLOR }, { text: ' ⟂ ' }, { sticker: 'линии', color: B_COLOR }, { text: '?' }]}
+                        parts={[{ sticker: 'Стрела', color: A_COLOR }, { text: ' ' }, { key: '⟂' }, { text: ' ' }, { sticker: 'линии', color: B_COLOR }, { text: '?' }]}
                         onSettled={() => later(() => setSt((s) => Math.max(s, 2)), 900)}
                     />
                 </Blk>
@@ -1920,8 +1935,8 @@ const QVArc = ({ foot, top, label, to, flat }: { foot: QK; top: QK; label: strin
     )
 }
 const NEU_LINE = '#9AA7B0'
-// прямая на полу — ярко-голубая (#38BDF8): на песочном полу и рядом с серыми рёбрами видна сразу
-const LINE_BRIGHT = '#38BDF8'
+// прямая на полу — оранжевая: на песочном полу видна сразу и не путается с фиолетовой наклонной
+const LINE_BRIGHT = '#FF9F2E'
 const HL_CORNER = '#F2C35B'
 
 // направления на полу (единичные) из точки o к точке p
@@ -1948,23 +1963,23 @@ const CubeDemoScene = ({ onSettled }: SceneProps) => {
                     floorMark={st >= 10 ? markAtFoot(K2_ARROW, 'c', 90) : null} arrowMark={st >= 11 ? arrowMarkAt(K2_ARROW, 'c') : null} />
             )}
             {st >= 2 && (
-                <Blk dim={st >= 8}>
+                <Blk dim={st >= 7} soft={st < 8}>
                     <TypedLineWithParts parts={[{ sticker: 'Пол', color: PLANE_MARK }, { text: ' — наша плоскость' }]} onSettled={() => go(3, 700)} />
                 </Blk>
             )}
             {st >= 3 && (
-                <Blk dim={st >= 8}>
+                <Blk dim={st >= 7} soft={st < 8}>
                     <TypedLineWithParts parts={[{ text: 'Из угла пола идёт ' }, { sticker: 'наклонная', color: A_COLOR }]} onSettled={() => go(5, 700)} />
                 </Blk>
             )}
             {st >= 5 && (
-                <Blk dim={st >= 8}>
+                <Blk dim={st >= 7} soft={st < 8}>
                     <TypedLineWithParts parts={[{ text: 'По ребру пола идёт ' }, { sticker: 'линия', color: LINE_BRIGHT }]} onSettled={() => go(6, 900)} />
                 </Blk>
             )}
             {st >= 6 && (
                 <Blk dim={st >= 8}>
-                    <TypedLineWithParts parts={[{ text: 'Они ' }, { bold: 'перпендикулярны' }, { text: '?' }]} onSettled={() => go(7, 700)} />
+                    <TypedLineWithParts parts={[{ text: 'Они ' }, { key: 'перпендикулярны' }, { text: '?' }]} onSettled={() => go(7, 700)} />
                 </Blk>
             )}
             {st === 7 && <AckBtn label="Смотрим на тень" onClick={startShadow} />}
@@ -2022,7 +2037,7 @@ const makeShadowScene = (rounds: ShadowRound[], summary: LinePart[], nextLabel: 
         <SceneBox>
             <TrialDifficulty n={round + 1} total={rounds.length} show={!!(typed && !done)} layout="overlay" figure={<CubeTtp key={`s-${round}`} plane={ar.plane} arrow={ar} topGlow={typed && !solved && !done} perp={solved} shadow={shadowOn} corners={typed && !done ? corners : []} onCorner={tap} />}><TrialCounter n={round + 1} total={rounds.length} note={ar.plane ? PLANES[ar.plane].name : null} /></TrialDifficulty>
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ text: 'Куда падает ' }, { sticker: 'тень', ...SHD }, { text: ' от ' }, { sticker: 'верхнего конца', color: A_COLOR }, { text: ' наклонной?' }]} onSettled={() => later(() => setTyped(true), 400)} />
+                <TypedLineWithParts parts={[{ key: 'Куда падает' }, { text: ' ' }, { sticker: 'тень', ...SHD }, { text: ' от ' }, { sticker: 'верхнего конца', color: A_COLOR }, { text: ' наклонной?' }]} onSettled={() => later(() => setTyped(true), 400)} />
             </Blk>
             {wrong && !solved && <div className="flex w-full items-center justify-center rounded-xl bg-[#DC605B22] px-4 py-2 font-bold text-[#DC605B]">{wrong}</div>}
             {solved && !done && (
@@ -2116,7 +2131,7 @@ const makeRoundsScene = (rounds: CubeRound[], summary: LinePart[], nextLabel: st
             <TrialDifficulty n={round + 1} total={rounds.length} show={!!(typed && !done)} layout="overlay" figure={<CubeTtp key={`r-${round}`} arrow={typed ? r.ar : null} plane={r.plane} line={typed ? { a: r.from ?? r.ar.foot, b: r.lineTo } : null} perp={phase >= 1} shadow={phase >= 1}
                 floorMark={phase >= 2 ? roundMark(r) : null} arrowMark={solved && isPerp && !r.at ? arrowMarkAt(r.ar, r.lineTo) : null} />}><TrialCounter n={round + 1} total={rounds.length} note={r.plane ? PLANES[r.plane].name : null} /></TrialDifficulty>
             <Blk dim={done}>
-                <TypedLineWithParts parts={[{ sticker: 'Наклонная', color: A_COLOR }, { text: ' и ' }, { sticker: 'линия', color: LINE_BRIGHT }, { text: ' перпендикулярны?' }]} onSettled={() => later(() => setTyped(true), 300)} />
+                <TypedLineWithParts parts={[{ sticker: 'Наклонная', color: A_COLOR }, { text: ' и ' }, { sticker: 'линия', color: LINE_BRIGHT }, { text: ' ' }, { key: 'перпендикулярны' }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
             </Blk>
             {phase === 3 && !done && (
                 <div key={`o-${round}`} className="drop-in-options grid w-full grid-cols-2 gap-3">
