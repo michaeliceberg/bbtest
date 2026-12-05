@@ -1,7 +1,7 @@
 'use client'
 
 import { useAchievementClaimStore } from '@/store/use-achievement-claim-store'
-import { Dumbbell, Lock, BadgeCheck, Shield, BarChart3, Trophy, Route, Rocket, Sparkles, Siren } from 'lucide-react'
+import { Dumbbell, Lock, BadgeCheck, Shield, BarChart3, Trophy, Route, Rocket, Sparkles, Siren, Library } from 'lucide-react'
 import { ProSidebarButton } from '@/components/pro-sidebar-button'
 import { CoursePickerButton, CoursePickerSheet } from '@/components/course-picker-sheet'
 import { Button } from './ui/button'
@@ -113,8 +113,8 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
     { label: courses.find((c) => c.id === displayedCourseId)?.title.includes('ЕГЭ Математика') ? 'Задачник / Ангар' : 'Задачник', href: '/learn', icon: Rocket, disabled: learnLocked },
     { label: 'Тренажёр', href: '/trainer', icon: Dumbbell },
     { label: 'Мой путь', href: '/path', icon: Route },
-    // Справочник временно убран (2026-10-29): будет премиальной страницей с теорией из пройденных step-by-step.
-    // { label: 'Справочник', href: '/reference', icon: Library },
+    // Справочник по заданиям ЕГЭ — бесплатный для всех (2026-12-05)
+    { label: 'Справочник', href: '/reference', icon: Library },
     { label: 'Банда', href: '/gang', icon: Shield },
     { label: 'Ачивки', href: '/achievements', icon: Trophy },
     // Гардероб — не пункт меню: вход только через аккаунт (components/wardrobe-link.tsx)

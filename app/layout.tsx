@@ -14,7 +14,6 @@ import React from 'react';
 
 // Динамические импорты для client-only компонентов
 const ExitModal = dynamic(() => import('@/components/modals/exit-modal').then(mod => ({ default: mod.ExitModal })), { ssr: false });
-const HeartsModal = dynamic(() => import('@/components/modals/hearts-modal copy').then(mod => ({ default: mod.HeartsModal })), { ssr: false });
 const PracticeModal = dynamic(() => import('@/components/modals/practice-modal').then(mod => ({ default: mod.PracticeModal })), { ssr: false });
 const WrongAnswerModal = dynamic(() => import('@/components/modals/wronganswer-modal').then(mod => ({ default: mod.WrongAnswerModal })), { ssr: false });
 const RightAnswerModal = dynamic(() => import('@/components/modals/rightanswer-modal').then(mod => ({ default: mod.RightAnswerModal })), { ssr: false });
@@ -64,7 +63,6 @@ export default function RootLayout({
 				<ExitModal />
 				<RightAnswerModal />
 				<WrongAnswerModal />
-				<HeartsModal />
 				<PracticeModal />
 				<AchievementToastProvider />
 				<GagaBuddyLayer />

@@ -2,7 +2,7 @@
 'use server';
 
 import db from '@/db/drizzle';
-import { syncAchievements } from '@/lib/achievements';
+import { syncAchievements, unlockAchievements } from '@/lib/achievements';
 import {
     challengeProgress,
     userDailyStats,
@@ -283,10 +283,12 @@ export async function updateChallengeProgress({
     // 13. Обновляем сердца при неправильном ответе
     // Каждая неверная попытка по ещё не решённой задаче — минус жизнь (повторы разрешены сразу, без суток ожидания).
     if (!isPractice && !doneRight) {
-        const newHearts = Math.max((userProgressData?.hearts ?? 0) - 1, 0);
-        await db.update(userProgress)
-            .set({ hearts: newHearts })
-            .where(eq(userProgress.userId, userId));
+        const [after] = await db.update(userProgress)
+            .set({ hearts: sql`GREATEST(${userProgress.hearts} - 1, 0)` })
+            .where(eq(userProgress.userId, userId))
+            .returning({ hearts: userProgress.hearts });
+        // Потратил все жизни — шутливая ачивка (тост покажет клиент)
+        if (after?.hearts === 0) await unlockAchievements(userId, ['lives_rip'], { seen: false }).catch(() => {});
     }
     
     revalidatePath('/learn');

@@ -24,7 +24,9 @@ import Image from "next/image";
 import { ResultCard } from "./result-card";
 import { useRouter } from "next/navigation";
 import Confetti from 'react-confetti'
-import { useHeartsModal } from "@/store/use-hearts-modal";
+import { checkAchievements } from "@/lib/achievementsClient";
+import { LivesShop } from "@/components/lives-shop";
+import { HintButton } from "@/components/hint-button";
 import { LoseHeartModal } from "@/components/modals/lose-heart-modal";
 import { usePracticeModal } from "@/store/use-practice-modal";
 import { Button } from "@/components/ui/button";
@@ -204,7 +206,9 @@ export const Quiz = ({
     moveTarget,
     forceKeyboardIds,
 }: Props) => {
-    const { open: openHeartsModal } = useHeartsModal()
+    const [livesOpen, setLivesOpen] = useState(false)
+    const openHeartsModal = () => setLivesOpen(true)
+    const livesShop = <LivesShop open={livesOpen} onClose={() => setLivesOpen(false)} onChange={(n) => setHearts(n)} />
     const { open: openPracticeModal } = usePracticeModal()
     const { open: openWrongModal } = useWrongAnswerModal()
     const { openR: openRightModal } = useRightAnswerModal()
@@ -619,10 +623,6 @@ export const Quiz = ({
                             setPercentage((prev) => prev + 100 / challenges.length)
                         }
 
-                        if (initialPercentage === 100) {
-                            setHearts((prev) => Math.min(prev + 1, 5))
-                        }
-
                         if (response?.leveledUp && response.newLevel) {
                             const gained = response.levelsGained ?? 1
                             showLevelUp(response.newLevel - gained, response.newLevel, response.levelUpGems ?? 0)
@@ -674,6 +674,7 @@ export const Quiz = ({
                             const newHearts = Math.max(hearts - 1, 0)
                             setHearts(newHearts)
                             setLoseHeart({ hearts: newHearts, text: lostText })
+                            if (newHearts === 0) checkAchievements() // «Press F to pay respect»
                         }
                         if (!isKeyboardChallenge && !isMultiSelect && !isCharacterChange && selectedOption !== undefined) {
                             setWrongPickIds((prev) => new Set(prev).add(selectedOption))
@@ -820,10 +821,13 @@ export const Quiz = ({
                     hearts={hearts}
                     percentage={percentage}
                     hasActiveSubscription={!!userSubscription?.isActive}
+                    onHearts={openHeartsModal}
                 />
+                {livesShop}
                 <div className="max-w-xl mx-auto w-full px-4 pt-3 flex items-center gap-2">
                     <div className="w-1 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: unitColor.button }} />
-                    <h2 className="text-sm md:text-base font-bold text-[#F2F7FB] truncate">{lessonTitle}</h2>
+                    <h2 className="min-w-0 flex-1 text-sm md:text-base font-bold text-[#F2F7FB] truncate">{lessonTitle}</h2>
+                    <HintButton kind="u" lessonId={lessonId} />
                 </div>
 
                 {/* Этот ранний return раньше НЕ включал меню выбора задачи —
@@ -887,6 +891,7 @@ export const Quiz = ({
                 hearts={hearts}
                 percentage={percentage}
                 hasActiveSubscription={!!userSubscription?.isActive}
+                onHearts={openHeartsModal}
             />
 
             {/* Название урока + (если у активной задачи есть тег скила)
@@ -894,10 +899,11 @@ export const Quiz = ({
                 внизу карточки задачи, перенесена сюда по просьбе
                 пользователя: видна сразу, ещё до того как читать условие. */}
             <div className="max-w-xl mx-auto w-full px-4 pt-3 flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex flex-1 items-center gap-2 min-w-0">
                     <div className="w-1 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: unitColor.button }} />
                     <h2 className="text-sm md:text-base font-bold text-[#F2F7FB] truncate">{lessonTitle}</h2>
                 </div>
+                <HintButton kind="u" lessonId={lessonId} />
                 {challenge.skillTags && challenge.skillTags.length > 0 && (
                     <div className="flex items-center gap-3 flex-wrap">
                         {challenge.skillTags.map((tag) => (
@@ -1026,7 +1032,9 @@ export const Quiz = ({
                 wrongText={loseHeart?.text}
                 onRetry={() => setLoseHeart(null)}
                 onSkip={() => { setLoseHeart(null); onNext() }}
+                onBuy={() => { setLoseHeart(null); openHeartsModal() }}
             />
+            {livesShop}
 
             <Footer
                 disabled={(isDoneChallenge && !canSolve) || pending || (isCharacterChange ? !characterAllAnswered : isMultiSelect ? selectedOptions.size === 0 : (isKeyboardChallenge ? !typedAnswer : !selectedOption))}

@@ -199,7 +199,7 @@ const HtmlLetterSticker = ({ letter }: { letter: 'a' | 'b' | 'c' }) => {
 // формульный рендер ниже это НЕ трогает для любых других формул темы).
 const SIDE_RATIO_RE = /^\\dfrac\{([abc])\}\{([abc])\}$/
 
-export const ReferenceBrowser = ({ entries, userProgress, defaultSubject }: { entries: ReferenceEntryData[]; userProgress: UserProgressData; defaultSubject?: string }) => {
+export const ReferenceBrowser = ({ entries, userProgress, defaultSubject }: { entries: ReferenceEntryData[]; userProgress: UserProgressData | null; defaultSubject?: string }) => {
     // Ачивка «Подсмотрел» — первое открытие справочника.
     useEffect(() => { reportAchievement('reference_open') }, [])
     // Переход из /trainer?... → /reference?topic=Тема (ссылка "Справочник"
@@ -266,21 +266,24 @@ export const ReferenceBrowser = ({ entries, userProgress, defaultSubject }: { en
     return (
         <div className='flex flex-row-reverse gap-[48px] px-6'>
             <StickyWrapper>
-                <UserProgress
-                    activeCourse={userProgress.activeCourse}
-                    hearts={userProgress.hearts}
-                    points={userProgress.points}
-                    gems={userProgress.gems}
-                    xp={userProgress.xp}
-                    ggStickers={userProgress.ggStickers}
-                    hasActiveSubscription={false}
-                />
+                {userProgress && (
+                    <UserProgress
+                        activeCourse={userProgress.activeCourse}
+                        hearts={userProgress.hearts}
+                        points={userProgress.points}
+                        gems={userProgress.gems}
+                        xp={userProgress.xp}
+                        ggStickers={userProgress.ggStickers}
+                        hasActiveSubscription={false}
+                    />
+                )}
                 <FiltersPanel {...filtersProps} layout="sidebar" />
             </StickyWrapper>
 
             <FeedWrapper>
                 <div className="mb-4">
-                    <h1 className="text-3xl font-bold">Справочник</h1>
+                    <h1 className="text-3xl font-bold">Формулы</h1>
+                    <Link href="/reference" className="text-sm font-bold text-[#53ADEF]">Справочник по заданиям ЕГЭ</Link>
                 </div>
 
                 <FiltersPanel {...filtersProps} className="lg:hidden mb-4" />

@@ -97,7 +97,7 @@ export const userProgress = pgTable('user_progress', {
 	// «Приём на должность дворника» пройден (components/janitor-hire.tsx); null — покажем при входе
 	janitorHiredAt: timestamp('janitor_hired_at'),
 	activeCourseId: integer('active_course_id').references(() => courses.id, { onDelete: 'cascade' }),
-	hearts: integer('hearts').notNull().default(500),
+	hearts: integer('hearts').notNull().default(100), // жизни задачника, максимум MAX_LIVES (lib/lives.ts)
 	points: integer('points').notNull().default(0),
 	gems: integer('gems').notNull().default(0), // 👈 ДОБАВЛЕНО глобальные гемы
 	// Заморозки серии (как в Duolingo): покупаются за гемы (lib/streakFreeze.ts), тратятся сами, если пропущен день.
@@ -1141,6 +1141,18 @@ export const achievementUnlocks = pgTable('achievement_unlocks', {
     claimedAt: timestamp('claimed_at'),
 }, (table) => ({
     pk: primaryKey({ columns: [table.userId, table.key] }),
+}));
+
+// Открытые подсказки уроков (actions/hints.ts): ref — 't:<t_lessons.id>' или 'u:<lessons.id>'.
+// free — подсказал сытый котик (не больше одной в день, day — по Москве).
+export const hintUnlocks = pgTable('hint_unlocks', {
+    userId: text('user_id').notNull(),
+    ref: text('ref').notNull(),
+    free: boolean('free').notNull().default(false),
+    day: date('day').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (table) => ({
+    pk: primaryKey({ columns: [table.userId, table.ref] }),
 }));
 
 // Счётчики для ачивок «за количество» (например, открыто сундуков).

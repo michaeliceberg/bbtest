@@ -32,7 +32,6 @@ import { newAvatarUrl } from '@/lib/avatar';
 import { getEgeGain, type EgeGain } from '@/lib/egeMap';
 import { notifyParentsEgeGain } from '@/lib/parentNotify';
 
-const POINTS_TO_REFILL = 10
 
 export const upsertUserProgress = async (courseId: number) => {
 	
@@ -287,35 +286,6 @@ export const reduceHearts = async (challengeId: number)=>{
 	revalidatePath("/leaderboard")
 	revalidatePath(`/lesson.${lessonId}`)
 }
-
-export const refillHearts = async () => {
-	const currentUserProgress = await getUserProgress()
-
-	if (!currentUserProgress) {
-		throw new Error("Прогресс не найден!")
-	}
-
-	if (currentUserProgress.hearts === 5) {
-		throw new Error('У вас уже максимальное количество жизней')
-	}
-
-	if (currentUserProgress.points < POINTS_TO_REFILL) {
-		throw new Error("Не хватает очков!")
-	}
-
-	await db.update(userProgress).set({
-		hearts: 5,
-		// hearts: 500,
-		points: currentUserProgress.points - POINTS_TO_REFILL
-	}).where(eq(userProgress.userId, currentUserProgress.userId))
-	revalidatePath('/shop')
-	revalidatePath('/learn')
-	revalidatePath('/progress')
-	revalidatePath('/leaderboard')
-}
-
-
-
 
 // Целое число в пределах [0, max]; всё прочее (NaN, дроби, минусы) приводится к допустимому.
 const clampInt = (value: unknown, max: number) => {

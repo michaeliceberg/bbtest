@@ -10,12 +10,14 @@ type Props = {
     hearts: number
     percentage: number
     hasActiveSubscription: boolean
+    onHearts?: () => void
 }
 
 export const Header = ({
     hearts,
     percentage,
     hasActiveSubscription,
+    onHearts,
 }: Props) => {
     const { open } = useExitModal()
     
@@ -44,7 +46,10 @@ export const Header = ({
                     </div>
 
                     {/* Сердца */}
-                    <motion.div 
+                    <motion.button
+                        type="button"
+                        onClick={onHearts}
+                        aria-label="Жизни: докупить"
                         className="flex items-center gap-1.5 bg-rose-500/15 px-3 py-1.5 md:px-4 md:py-2 rounded-full"
                         whileHover={{ scale: 1.02 }}
                     >
@@ -56,7 +61,7 @@ export const Header = ({
                                 hearts
                             )}
                         </span>
-                    </motion.div>
+                    </motion.button>
                 </div>
             </div>
         </motion.header>

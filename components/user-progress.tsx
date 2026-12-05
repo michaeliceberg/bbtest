@@ -1,5 +1,7 @@
 'use client'
 import { courses } from '@/db/schema';
+import { useEffect, useState } from 'react';
+import { LivesShop } from '@/components/lives-shop';
 import Image from '@/node_modules/next/image';
 import Link from '@/node_modules/next/link';
 import { InfinityIcon } from 'lucide-react';
@@ -31,6 +33,9 @@ type Props = {
 };
 export const UserProgress = ({ activeCourse, hearts, points, gems, xp, ggStickers = 0, hasActiveSubscription, theme = 'light' }: Props) => {
 	const isDark = theme === 'dark';
+	const [livesOpen, setLivesOpen] = useState(false);
+	const [lives, setLives] = useState(hearts);
+	useEffect(() => setLives(hearts), [hearts]);
 	const { level, progressPercent } = getLevelInfo(xp);
 
 	const wrapperClass = isDark
@@ -98,10 +103,11 @@ export const UserProgress = ({ activeCourse, hearts, points, gems, xp, ggSticker
 			</Button>
 
 			<div>
-				<Button variant='ghost' className={cn('text-rose-500', ghostHover)}>
+				<Button variant='ghost' className={cn('text-rose-500', ghostHover)} onClick={() => setLivesOpen(true)} title='Жизни задачника: докупить'>
 					<Image src='/heart.svg' height={22} width={22} alt='Hearts' className='mr-2' />
-					{hasActiveSubscription ? <InfinityIcon className='h-4 w-4 stroke-[3]' /> : hearts}
+					{hasActiveSubscription ? <InfinityIcon className='h-4 w-4 stroke-[3]' /> : lives}
 				</Button>
+				<LivesShop open={livesOpen} onClose={() => setLivesOpen(false)} onChange={setLives} />
 			</div>
 		</div>
 	);

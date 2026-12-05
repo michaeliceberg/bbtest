@@ -23,21 +23,23 @@
 // мобильная над сеткой), см. комментарий в самом компоненте.
 
 import { auth } from '@/lib/server-auth';
-import { redirect } from 'next/navigation';
 import { getUserProgress, getReferenceEntries } from '@/db/queries';
 import { ReferenceBrowser } from '@/components/reference-browser';
+import { Handbook } from '@/components/handbook';
 
 const PHYSICS_COURSE_ID = 12; // "ЕГЭ Физика"
 const MATH_COURSE_ID = 11;    // "ЕГЭ Математика Профиль"
 
-const ReferencePage = async () => {
-    const session = await auth();
-    if (!session?.user) redirect('/');
-
-    const userProgress = await getUserProgress();
-    if (!userProgress || !userProgress.activeCourse) {
-        redirect('/courses');
+// Главный экран — справочник по заданиям ЕГЭ (lib/egeHandbook.ts), открыт всем, без входа.
+// Формулы по темам (старый список) — ?tab=formulas или ссылка с карточки темы тренажёра (?topic=).
+const ReferencePage = async ({ searchParams }: { searchParams?: { topic?: string; tab?: string; task?: string } }) => {
+    if (!searchParams?.topic && searchParams?.tab !== 'formulas') {
+        const task = Number(searchParams?.task);
+        return <Handbook initialTask={task >= 1 && task <= 20 ? task : null} />;
     }
+
+    const session = await auth();
+    const userProgress = session?.user ? await getUserProgress() : null;
 
     const [physicsEntries, mathEntries] = await Promise.all([
         getReferenceEntries(PHYSICS_COURSE_ID),
@@ -62,20 +64,20 @@ const ReferencePage = async () => {
     // раздела справочника (ЛНИП/ОГЭ) — фоллбэк на физику, тот же порядок,
     // что был у subjects[0] раньше.
     const defaultSubject =
-        userProgress.activeCourse.id === MATH_COURSE_ID ? MATH_SUBJECT : PHYSICS_SUBJECT;
+        userProgress?.activeCourse?.id !== PHYSICS_COURSE_ID ? MATH_SUBJECT : PHYSICS_SUBJECT;
 
     return (
         <ReferenceBrowser
             entries={entries}
             defaultSubject={defaultSubject}
-            userProgress={{
+            userProgress={userProgress?.activeCourse ? {
                 activeCourse: userProgress.activeCourse,
                 hearts: userProgress.hearts,
                 points: userProgress.points,
                 gems: userProgress.gems,
                 xp: userProgress.xp,
                 ggStickers: userProgress.ggStickers,
-            }}
+            } : null}
         />
     );
 };

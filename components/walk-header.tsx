@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { CircleCheck, X } from 'lucide-react'
 import { WalkSegments } from '@/components/walk-segments'
+import { HintButton } from '@/components/hint-button'
 import { useWalkStore } from '@/store/use-walk-progress'
 import { cn } from '@/lib/utils'
 import { claimWalkStars } from '@/actions/walk-stars'
@@ -30,9 +31,11 @@ type Props = {
     seed: number
     // урок, за этапы которого положены монеты (первое прохождение ученика); null — без монет
     coinLessonId: number | null
+    // урок для кнопки «Подсказка»; null — без неё (гость)
+    hintLessonId?: number | null
 }
 
-export const WalkHeader = ({ onClose, passedBefore, seed, coinLessonId }: Props) => {
+export const WalkHeader = ({ onClose, passedBefore, seed, coinLessonId, hintLessonId }: Props) => {
     const { value, done, total } = useWalkStore()
     const [cheer, setCheer] = useState<{ text: string; coins: number } | null>(null)
     useEffect(() => { if (coinLessonId) preloadSound(COIN_DROP_SOUND) }, [coinLessonId])
@@ -101,6 +104,7 @@ export const WalkHeader = ({ onClose, passedBefore, seed, coinLessonId }: Props)
                             <X size={24} />
                         </button>
                         <WalkSegments done={filled} total={segments} variant="quarters" coins={!!coinLessonId} />
+                        {hintLessonId ? <HintButton kind="t" lessonId={hintLessonId} /> : null}
                     </div>
                 </div>
             </div>

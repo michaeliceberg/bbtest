@@ -4,7 +4,7 @@
 // через поле iconSrc), весёлое название и подпись. Без серверного кода — используется и на сервере
 // (выдача), и в браузере (тост, страница /achievements).
 
-export type AchievementGroup = 'start' | 'progress' | 'accuracy' | 'habit' | 'chests' | 'friends' | 'builds' | 'feedback' | 'medals' | 'storm' | 'krupitsy' | 'catdreams' | 'wardrobe';
+export type AchievementGroup = 'start' | 'progress' | 'accuracy' | 'habit' | 'chests' | 'friends' | 'builds' | 'feedback' | 'medals' | 'storm' | 'krupitsy' | 'catdreams' | 'wardrobe' | 'crazy';
 
 export type AchievementDef = {
 	key: string;
@@ -29,6 +29,7 @@ export const ACHIEVEMENT_GROUPS: { id: AchievementGroup; title: string; color: s
 	{ id: 'krupitsy', title: 'Крупицы физтеха', color: '#F2C35B' },
 	{ id: 'catdreams', title: 'Сны котика', color: '#8C9BFF' },
 	{ id: 'wardrobe', title: 'Дворник и магазин', color: '#F2912B' },
+	{ id: 'crazy', title: 'Крейзи-ачивки', color: '#FF5E8A' },
 ];
 
 const RAW_ACHIEVEMENTS: AchievementDef[] = [
@@ -154,6 +155,9 @@ const RAW_ACHIEVEMENTS: AchievementDef[] = [
 	{ key: 'shop_food', group: 'wardrobe', emoji: '🥛', iconSrc: '/hangar/life/cat-pet.webp', title: 'Спонсор рыжего', desc: 'Купил котику еду. Котик сделал вид, что так и должно быть' },
 	{ key: 'shop_potion', group: 'wardrobe', emoji: '🧪', iconSrc: '/avatar-icons/potion-1.webp', title: 'Масса растёт', desc: 'Купил зелье толстости. Инертность котика заметно увеличилась' },
 	{ key: 'shop_freeze', group: 'wardrobe', emoji: '❄️', iconSrc: '/avatar-icons/nightcap-1.webp', title: 'Абсолютный ноль прогулов', desc: 'Купил заморозку серии. Время подождёт' },
+	// «Крейзи-ачивки» — за упорные чудачества.
+	{ key: 'coin_100', group: 'crazy', emoji: '🪙', iconSrc: '/miguel/miguel-coin.webp', title: 'Монетный маньяк', desc: 'Подбросил монетку по одной все сто раз. Кнопка «Бросить 10» обиделась' },
+	{ key: 'lives_rip', group: 'crazy', emoji: '🪦', title: 'Press F to pay respect', desc: 'RIP. Потратил все жизни задачника до последней' },
 ];
 
 // Иконки — game-icons.net (CC BY 3.0, см. public/achievement-icons/LICENSE-game-icons.txt и подпись на странице «Ачивки»).
@@ -262,6 +266,8 @@ export const REWARDS: Record<string, AchievementReward> = {
 	shop_food: { kind: 'coins', amount: 30 },
 	shop_potion: { kind: 'gems', amount: 2 },
 	shop_freeze: { kind: 'coins', amount: 40 },
+	coin_100: { kind: 'gems', amount: 10 },
+	lives_rip: { kind: 'gems', amount: 5 },
 };
 
 export const rewardText = (r: AchievementReward) =>
@@ -272,5 +278,5 @@ export type AchievementDTO = { key: string; title: string; desc: string; emoji: 
 export const toDTO = (a: AchievementDef): AchievementDTO => ({ key: a.key, title: a.title, desc: a.desc, emoji: a.emoji, iconSrc: a.iconSrc, group: a.group });
 
 // События, о которых может сообщить браузер (остальные ачивки выдаются только сервером).
-export const CLIENT_EVENT_KEYS = ['first_mistake', 'mistakes_3', 'combo_8', 'review_ok', 'review_first', 'reference_open', 'fridge_sg', 'schrodinger', 'mouse_spy', 'dushnila'] as const;
+export const CLIENT_EVENT_KEYS = ['first_mistake', 'mistakes_3', 'combo_8', 'review_ok', 'review_first', 'reference_open', 'fridge_sg', 'schrodinger', 'mouse_spy', 'dushnila', 'coin_100'] as const;
 export type ClientEventKey = (typeof CLIENT_EVENT_KEYS)[number];

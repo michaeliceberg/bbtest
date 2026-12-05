@@ -6,7 +6,8 @@
 //   3. «И — умножаем, ИЛИ — складываем» — независимые события, «хотя бы один» = 1 − «ни одного».
 // Мини-игры: CoinFlipGame (кидаем монету много раз — частота тянется к 0,5), PickGame (нажми подходящие исходы).
 
-import { useEffect, useState } from 'react'
+import { reportAchievement } from '@/lib/achievementsClient'
+import { useEffect, useState, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { Note, type Part, type Scene } from '@/components/geometry/scene-engine'
 import { ZnClipping } from '@/components/za-nauku-archive'
@@ -70,6 +71,7 @@ const CoinFlipGame = ({ onDone }: { onDone: () => void }) => {
     const [spinId, setSpinId] = useState(0)
     const [busy, setBusy] = useState(false)
     const total = o + r
+    const singles = useRef(0)
     const throwN = (n: number) => {
         if (busy) return
         playJustClick()
@@ -79,6 +81,9 @@ const CoinFlipGame = ({ onDone }: { onDone: () => void }) => {
         setTimeout(() => {
             const a = res.filter((x) => x === 'О').length
             setO((v) => v + a); setR((v) => v + n - a); setBusy(false)
+            if (n === 1) singles.current += 1
+            // все сто бросков по одному — «крейзи-ачивка»
+            if (singles.current === GOAL_THROWS) reportAchievement('coin_100')
             if (total + n >= GOAL_THROWS) setTimeout(onDone, 700)
         }, 1600)
     }

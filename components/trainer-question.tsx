@@ -5,6 +5,7 @@
 import { cn } from '@/lib/utils'
 import TrainerProgressBar, { streakMode, COMBO_BLUE_GRADIENT } from '@/components/trainer-progress-bar'
 import { WalkHeader } from '@/components/walk-header'
+import { HintButton } from '@/components/hint-button'
 import { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import dynamic from "next/dynamic"
 
@@ -124,6 +125,8 @@ interface QuestionProps {
   passedBefore?: boolean,
   // Урок, за звёзды разбора которого положены монеты (null — гость или повтор)
   coinLessonId?: number | null,
+  // Урок для платной «Подсказки» (null — гость)
+  hintLessonId?: number | null,
 }
 
 export default function TrainerQuestion({
@@ -143,6 +146,7 @@ export default function TrainerQuestion({
   isAdmin = false,
   passedBefore = false,
   coinLessonId = null,
+  hintLessonId = null,
 
 }: QuestionProps) {
   const curtainActive = useStageCurtainStore((s) => !!s.payload)
@@ -687,7 +691,7 @@ export default function TrainerQuestion({
           неверный ответ просто уходит в "работу над ошибками". */}
       {isWalk ? (
         // Пошаговый разбор: задание одно, поэтому своя закреплённая шапка с этапами
-        <WalkHeader onClose={() => setShowExitModal(true)} passedBefore={passedBefore} seed={question.question.length} coinLessonId={coinLessonId} />
+        <WalkHeader onClose={() => setShowExitModal(true)} passedBefore={passedBefore} seed={question.question.length} coinLessonId={coinLessonId} hintLessonId={hintLessonId} />
       ) : (
       <div className="px-4 py-3 flex items-center gap-3">
         {/* Крестик слева */}
@@ -704,6 +708,7 @@ export default function TrainerQuestion({
           percent={((questions.indexOf(question) + 1) / questions.length) * 100}
           streak={streak}
         />
+        {hintLessonId ? <HintButton kind="t" lessonId={hintLessonId} /> : null}
       </div>
       )}
 
