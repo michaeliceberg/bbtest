@@ -55,3 +55,4 @@ shutil.rmtree('public/avatar-parts/extra', ignore_errors=True)
 for f in sorted(glob.glob('docs/avatars/raw/extra/*')):
     name = os.path.splitext(os.path.basename(f))[0]  # метка редкости (.rare) — часть имени
     subprocess.run(['python3', '-W', 'ignore', 'docs/avatars/tools/fit_part.py', 'extra', f, *OPT[name].split()], check=True)
+subprocess.run(['python3', '-W', 'ignore', 'docs/avatars/tools/build_item_shadow.py'], check=True)

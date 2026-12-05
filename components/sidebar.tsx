@@ -1,7 +1,7 @@
 'use client'
 
 import { useAchievementClaimStore } from '@/store/use-achievement-claim-store'
-import { Shirt, Dumbbell, Lock, BadgeCheck, Shield, BarChart3, Trophy, Route, Rocket, Sparkles, Siren } from 'lucide-react'
+import { Dumbbell, Lock, BadgeCheck, Shield, BarChart3, Trophy, Route, Rocket, Sparkles, Siren } from 'lucide-react'
 import { ProSidebarButton } from '@/components/pro-sidebar-button'
 import { CoursePickerButton, CoursePickerSheet } from '@/components/course-picker-sheet'
 import { Button } from './ui/button'
@@ -117,8 +117,7 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
     // { label: 'Справочник', href: '/reference', icon: Library },
     { label: 'Банда', href: '/gang', icon: Shield },
     { label: 'Ачивки', href: '/achievements', icon: Trophy },
-    // гардероб и магазин вещей гуся
-    { label: 'Гардероб', href: '/wardrobe', icon: Shirt },
+    // Гардероб — не пункт меню: вход только через аккаунт (components/wardrobe-link.tsx)
     // «Билд на задачу»: фото задачи → какие уроки пройти (lib/photoTask.ts)
     { label: 'ИИ-помощник', href: '/photo-task', icon: Sparkles },
     // PRO — не пункт меню, а кнопка справа от аккаунта внизу (components/pro-sidebar-button.tsx)

@@ -267,7 +267,6 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={shown} alt="Твой гусь" className="h-full w-full" />
                             {loading && <span className="absolute right-3 top-3 rounded-full bg-black/45 p-1.5"><Loader2 className="h-4 w-4 animate-spin text-white" /></span>}
-                            {tried && <span className="absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#10181CD9] px-3 py-1 text-xs font-black text-[#FFD66B]">Примерка</span>}
                         </div>
                     </div>
                     <div className="absolute -bottom-2 -left-9 h-[68px] w-[68px] overflow-hidden rounded-full border-4 border-[#151F23] bg-[#1B252B] shadow-lg ring-2 ring-[#53ADEF] lg:-left-4 lg:h-20 lg:w-20" title="Так гусь виден в профиле">

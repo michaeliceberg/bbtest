@@ -125,7 +125,7 @@ export const TrophyRoom = ({ avatar, state, preview = false }: Props) => {
                                 <div className="h-full rounded-full bg-[#A1D151]" style={{ width: `${next ? Math.min(100, (growth / next) * 100) : 100}%` }} />
                             </div>
                             <div className="mt-1 text-center text-xs font-bold text-[#9AA7B0]">
-                                {next ? `До уровня ${stage + 2} ещё ${lessons(next - growth)}` : 'Высший уровень'}
+                                {next ? `До уровня «${STAGE_NAMES[stage + 1]}» ещё ${lessons(next - growth)}` : 'Высший уровень'}
                             </div>
                         </div>
                         {got ? (

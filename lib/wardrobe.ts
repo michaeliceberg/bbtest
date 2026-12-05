@@ -18,7 +18,7 @@ export const SLOT_TABS: { slot: Slot; title: string; code: string }[] = [
     { slot: 'face', title: 'Очки', code: 'f' },
     { slot: 'hair', title: 'Волосы', code: 'r' },
     { slot: 'beak', title: 'В клюв', code: 'b' },
-    { slot: 'extra', title: 'Рядом', code: 'e' },
+    { slot: 'extra', title: 'Предмет', code: 'e' },
     { slot: 'bg', title: 'Фон', code: 'g' },
 ]
 

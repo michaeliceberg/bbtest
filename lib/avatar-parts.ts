@@ -87,21 +87,24 @@ export const layeredAvatarReady = (): boolean => {
 
 type Chosen = { slot: string; file: string; group: string }
 
-// Вид трофея с уровнем пока не меняется (уровни дают только монеты урожая). Когда вернёмся к картинкам уровней — включить.
-const TROPHY_LOOK_BY_STAGE = false
-// Выросший трофей: крупнее, со свечением и звёздами. Если нарисована своя картинка ступени
+// Свои картинки уровней пока выключены: предмет остаётся тем же, уровень виден по эффектам. Вернёмся к картинкам — включить.
+const TROPHY_STAGE_PICTURES = false
+// Выросший трофей: крупнее, со свечением и звёздами, у легенды ещё и золотые лучи. Если нарисована своя картинка ступени
 // (public/avatar-parts/extra-grown/<имя>-s1.webp, -s2.webp), берём её.
 const star = (x: number, y: number, r: number, fill: string) =>
 	`<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${fill}" stroke="#3A2A10" stroke-width="2"/>`
-const renderTrophy = (file: string, level: number): string => {
-	const stage = TROPHY_LOOK_BY_STAGE ? level : 0
+// behind — лучи и свечение (под гусём, чтобы не засвечивали лицо), front — сам предмет и звёзды
+const renderTrophy = (file: string, stage: number): { behind: string; front: string } => {
 	const grown = path.join(DIR, 'extra-grown', `${file.split('.')[0]}-s${stage}.webp`)
-	const href = stage > 0 && fs.existsSync(grown) ? fileUri(grown) : dataUri('extra', file)
+	// extra-shadow — тот же предмет с тенями и ореолом, чтобы не сливался с фоном (docs/avatars/tools/build_item_shadow.py)
+	const shaded = path.join(DIR, 'extra-shadow', file)
+	const href = TROPHY_STAGE_PICTURES && stage > 0 && fs.existsSync(grown) ? fileUri(grown) : fs.existsSync(shaded) ? fileUri(shaded) : dataUri('extra', file)
 	const x = [392, 384, 376][stage] ?? 392, k = [1.2, 1.3, 1.4][stage] ?? 1.2
 	const color = stage > 1 ? '#FFD66B' : '#E6F4FF'
 	const glow = stage ? `<radialGradient id="tg"><stop offset="0" stop-color="${color}" stop-opacity="0.85"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient><circle cx="${x}" cy="360" r="${stage > 1 ? 170 : 130}" fill="url(#tg)"/>` : ''
 	const stars = stage ? star(x - 92, 300, 18, color) + star(x + 62, 236, 24, color) + (stage > 1 ? star(x - 40, 214, 14, color) + star(x + 88, 372, 16, color) : '') : ''
-	return `${glow}<image href="${href}" width="512" height="512" transform="translate(${x} 450) scale(${k}) translate(-408 -470)"/>${stars}`
+	const rays = stage > 1 ? `<g fill="${color}" opacity="0.45">${Array.from({ length: 10 }, (_, i) => `<path d="M${x} 350L${x - 17} 140H${x + 17}Z" transform="rotate(${i * 36 + 12} ${x} 350)"/>`).join('')}</g>` : ''
+	return { behind: rays + glow, front: `<image href="${href}" width="512" height="512" transform="translate(${x} 450) scale(${k}) translate(-408 -470)"/>${stars}` }
 }
 // Ключ с выбранным образом (lib/janitor.ts): w_g-3_c-apron-1_e-broom-3_b-wheat-2 — детали не случайные, а ровно названные.
 const LOADOUT_SLOT: Record<string, string> = { c: 'clothes', r: 'hair', f: 'face', b: 'beak', h: 'hat', e: 'extra' }
@@ -149,7 +152,8 @@ export const renderLayeredAvatar = (seed: string): string | null => {
 	// В одежде гусь «отъезжает» назад (×0.72), иначе от неё видна только узкая полоска. Слой одежды 768×768 (см. fit_part.py neck=).
 	// От тела под одеждой остаются голова и шея: родные косынка и куртка спрятаны.
 	const dressed = chosen.some((c) => c.slot === 'clothes')
-	let aside = ''
+	let aside = '', behind = ''
+	const head = svg.length // сюда, сразу после фона, встанет то, что должно быть под гусём
 	if (dressed) svg += `<clipPath id="neck"><path d="M0 0H512V395H335L331 425L325 456L307 471L285 480L262 482L243 476L230 462L232 448L243 425L255 400L257 395H0Z"/></clipPath><g transform="translate(71.7 0) scale(0.72)">`
 	for (const c of chosen) {
 		let folder = c.slot, file = c.file
@@ -157,9 +161,9 @@ export const renderLayeredAvatar = (seed: string): string | null => {
 		if (c.slot === 'body' && ((hat && hat.group !== 'halo') || chosen.some((x) => x.slot === 'hair')) && fs.existsSync(path.join(DIR, 'body-bald', file))) folder = 'body-bald'
 		const href = dataUri(folder, file)
 		if (c.slot === 'clothes') svg += `<image href="${href}" x="-128" width="768" height="768"/>`
-		else if (c.slot === 'extra') aside += renderTrophy(c.file, loadout?.stage ?? 0) // стоит рядом: не отъезжает вместе с гусём; крупнее и ближе к центру, чтобы круг не обрезал
+		else if (c.slot === 'extra') { const t = renderTrophy(c.file, loadout?.stage ?? 0); behind += t.behind; aside += t.front } // стоит рядом: не отъезжает вместе с гусём; крупнее и ближе к центру, чтобы круг не обрезал
 		else svg += `<image href="${href}" width="512" height="512"${c.slot === 'body' && dressed ? ' clip-path="url(#neck)"' : ''}/>`
 	}
 	svg += (dressed ? '</g>' : '') + aside
-	return svg + '</svg>'
+	return svg.slice(0, head) + behind + svg.slice(head) + '</svg>'
 }
