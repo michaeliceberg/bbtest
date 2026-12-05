@@ -10,7 +10,7 @@ import 'server-only'
 import { sql, and, eq } from 'drizzle-orm'
 import db from '@/db/drizzle'
 import { egeMoves, questPoints, userProgress } from '@/db/schema'
-import { getEgeMap } from '@/lib/egeMap'
+import { getEgeMap, getEgeSetValue } from '@/lib/egeMap'
 import { getTrainerKeysByTask } from '@/lib/egeTrainerLinks'
 import type { LessonCaseTier } from '@/lib/caseRewards'
 
@@ -118,7 +118,34 @@ export async function finishEgeMove(m: EgeMoveRow, from: string): Promise<boolea
     const today = new Date()
     today.setHours(0, 0, 0, 0)
     await db.insert(questPoints).values({ userId: m.userId, questKey: `set-${m.id}`, date: today }).onConflictDoNothing()
+    // числа финального экрана фиксируем сразу; не вышло — посчитаются при открытии экрана
+    await getSetResult(m).catch((e) => console.error('[ege-move] set result failed', e))
     return true
+}
+
+// Что сет добавил в копилку (первичные баллы): считается один раз и запоминается в ходе.
+export async function getSetResult(m: EgeMoveRow): Promise<{ before: number; after: number }> {
+    const fresh = await getEgeMove(m.id, m.userId)
+    if (fresh && fresh.setBefore !== null && fresh.setAfter !== null) return { before: fresh.setBefore, after: fresh.setAfter }
+    // created_at пишет приложение (UTC), date_done урока — БД в своём поясе (см. lib/setBar.ts)
+    const since = sql`(${m.createdAt.toISOString()}::timestamptz AT TIME ZONE current_setting('TimeZone'))`
+    const newLessons: number[] = []
+    for (const id of [m.tLessonId, m.tLessonId2]) {
+        if (!id) continue
+        const r = (await db.execute(sql`
+            SELECT coalesce(bool_or(date_done >= ${since}), false) AS now, coalesce(bool_or(date_done < ${since}), false) AS earlier
+            FROM t_lesson_progress WHERE user_id = ${m.userId} AND t_lesson_id = ${id} AND training_pts > 0`)) as unknown as Row[]
+        // повтор уже пройденного урока в копилку ничего не добавляет
+        if (r[0]?.now && !r[0]?.earlier) newLessons.push(id)
+    }
+    const ids = moveChallengeIds(m)
+    const solved = ids.length ? ((await db.execute(sql`
+        SELECT DISTINCT challenge_id AS id FROM challenge_progress
+        WHERE user_id = ${m.userId} AND done_right AND challenge_id IN ${sql.raw(`(${ids.join(',')})`)}
+          AND date_done >= ${m.createdAt.toISOString()}`)) as unknown as Row[]).map((r) => Number(r.id)) : []
+    const res = await getEgeSetValue(m.userId, newLessons, solved)
+    await db.update(egeMoves).set({ setBefore: res.before, setAfter: res.after }).where(and(eq(egeMoves.id, m.id), eq(egeMoves.step, 'done')))
+    return res
 }
 
 // Сундук сета растёт с числом сетов, съеденных за день (по Москве): 1-й — обычный, 2-й — редкий, 3-й и дальше — мифический.

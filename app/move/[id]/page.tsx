@@ -5,8 +5,8 @@ import { redirect } from 'next/navigation'
 import { sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import db from '@/db/drizzle'
-import { getEgeMove, moveTaskStatus, setNumberToday, setTierOf } from '@/lib/egeMove'
-import { getEgeMap } from '@/lib/egeMap'
+import { getEgeMove, getSetResult, moveTaskStatus, setNumberToday, setTierOf } from '@/lib/egeMove'
+import { getEgeMap, primaryToTest } from '@/lib/egeMap'
 import { getUiTheme } from '@/lib/uiThemeServer'
 import { MoveScreen } from '@/components/ege-move-screen'
 
@@ -35,6 +35,7 @@ const MovePage = async ({ params }: { params: { id: string } }) => {
     const t = (titleRows as unknown as Row[])[0]
     const t2 = (title2Rows as unknown as Row[])[0]
     const station = map.stations.find((s) => s.num === m.taskNum)
+    const result = m.step === 'done' ? await getSetResult(m) : null
 
     return (
         <MoveScreen
@@ -54,9 +55,7 @@ const MovePage = async ({ params }: { params: { id: string } }) => {
                 tasksTotal: status.target,
                 tasksDone: status.correct,
                 caseClaimed: m.caseClaimed,
-                fromPrimary: m.fromPrimary,
-                nowPrimary: map.primary,
-                nowTest: map.test,
+                result: result && { ...result, test: primaryToTest(result.after) },
                 primaryMax: map.primaryMax,
             }}
         />

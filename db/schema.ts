@@ -420,6 +420,9 @@ export const egeMoves = pgTable('ege_moves', {
 	targetTasks: integer('target_tasks'),
 	step: text('step').notNull().default('trainer'),
 	fromPrimary: real('from_primary').notNull().default(0),
+	// Итог сета для финального экрана: копилка без сделанного в сете и с ним (lib/egeMove.ts getSetResult). Прямой SQL, 2026-12-05.
+	setBefore: real('set_before'),
+	setAfter: real('set_after'),
 	caseClaimed: boolean('case_claimed').notNull().default(false),
 	createdAt: timestamp('created_at').defaultNow().notNull(),
 	finishedAt: timestamp('finished_at'),

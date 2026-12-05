@@ -2,7 +2,7 @@
 
 // components/ege-move-screen.tsx — экран «хода» по башне ЕГЭ (app/move/[id]).
 // Шаги сета: урок тренажёра → (второй урок тренажёра, пока задачи под брезентом) → задачи задачника → финал
-// (прирост копилки + кейс; редкость растёт с номером сета за день — lib/egeMove.ts setTierOf).
+// (вклад сета в копилку + кейс; редкость растёт с номером сета за день — lib/egeMove.ts setTierOf).
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
@@ -12,7 +12,6 @@ import { ArrowLeft, Check, Dumbbell, Lock, Swords, Gift } from 'lucide-react'
 import { CaseReel } from '@/components/CaseReel'
 import { claimEgeMoveCase, startEgeMove } from '@/actions/ege-move'
 import { getLessonCasePool, LESSON_CASE_TIER_LABEL, type LessonCaseTier } from '@/lib/caseRewards'
-import { primaryToTest } from '@/lib/egeScale'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { declensionRu } from '@/usefulFunctions'
 import type { UiTheme } from '@/lib/cozyTheme'
@@ -32,9 +31,8 @@ export type MoveScreenData = {
     tasksTotal: number
     tasksDone: number
     caseClaimed: boolean
-    fromPrimary: number
-    nowPrimary: number
-    nowTest: number
+    // итог сета: копилка без сделанного в нём и с ним (только у законченного)
+    result: { before: number; after: number; test: number } | null
     primaryMax: number
 }
 
@@ -92,8 +90,12 @@ export const MoveScreen = ({ move, theme }: { move: MoveScreenData; theme: UiThe
     const trainerState: StepState = move.step === 'trainer' ? 'current' : 'done'
     const trainer2State: StepState = move.step === 'trainer2' ? 'current' : move.step === 'trainer' ? 'locked' : 'done'
     const tasksState: StepState = move.step === 'tasks' ? 'current' : move.step === 'done' ? 'done' : 'locked'
-    const gain = Math.max(0, move.nowPrimary - move.fromPrimary)
-    const fromTest = primaryToTest(move.fromPrimary)
+    const res = move.result
+    const gain = res ? res.after - res.before : 0
+    const grew = gain >= 0.005
+    // маленький вклад в одном знаке не виден («9,2 → 9,2») — тогда показываем два
+    const digits = res && fmt(res.before) !== fmt(res.after) ? 1 : 2
+    const num = (x: number) => x.toFixed(digits).replace('.', ',')
 
     const nextMove = () => startTransition(async () => {
         const r = await startEgeMove().catch(() => null)
@@ -152,21 +154,30 @@ export const MoveScreen = ({ move, theme }: { move: MoveScreenData; theme: UiThe
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src="/miguel/miguel-full.webp" alt="" className="mx-auto -mb-2 h-32 w-32 object-contain" />
                         <p className="mt-1 text-xl font-black text-[#F2F7FB]">Сет съеден! 😋</p>
-                        <div className="mt-4 flex items-center justify-center gap-3">
-                            <div>
-                                <p className="text-xs font-bold text-[#9AA7B0]">было</p>
-                                <p className="text-2xl font-black text-[#C9D3D9]">{fmt(move.fromPrimary)}</p>
-                            </div>
-                            <span className="text-2xl font-black" style={{ color: GREEN.button }}>➜</span>
-                            <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', bounce: 0.55 }}>
-                                <p className="text-xs font-bold text-[#9AA7B0]">стало</p>
-                                <p className="text-3xl font-black text-[#F2C35B]">{fmt(move.nowPrimary)}</p>
-                            </motion.div>
-                        </div>
-                        <p className="mt-2 text-sm font-bold" style={{ color: GREEN.button }}>
-                            {gain >= 0.05 ? `+${fmt(gain)} первичного в копилку` : 'Копилка держится — так держать'}
-                            {move.nowTest > fromTest ? ` · ≈${fromTest} → ${move.nowTest} тестовых` : ` · ≈${move.nowTest} тестовых`}
-                        </p>
+                        {res && (grew ? (
+                            <>
+                                <div className="mt-4 flex items-center justify-center gap-3">
+                                    <div>
+                                        <p className="text-xs font-bold text-[#9AA7B0]">было</p>
+                                        <p className="text-2xl font-black text-[#C9D3D9]">{num(res.before)}</p>
+                                    </div>
+                                    <span className="text-2xl font-black" style={{ color: GREEN.button }}>➜</span>
+                                    <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', bounce: 0.55 }}>
+                                        <p className="text-xs font-bold text-[#9AA7B0]">стало</p>
+                                        <p className="text-3xl font-black text-[#F2C35B]">{num(res.after)}</p>
+                                    </motion.div>
+                                </div>
+                                <p className="mt-2 text-sm font-bold" style={{ color: GREEN.button }}>
+                                    +{gain.toFixed(gain < 0.095 ? 2 : 1).replace('.', ',')} в копилку за этот сет
+                                </p>
+                            </>
+                        ) : (
+                            <>
+                                <p className="mt-4 text-3xl font-black text-[#F2C35B]">{fmt(res.after)}</p>
+                                <p className="mt-1 text-sm font-bold" style={{ color: GREEN.button }}>Закрепление: эти баллы уже в копилке</p>
+                            </>
+                        ))}
+                        {res && <p className="mt-1 text-xs font-bold text-[#9AA7B0]">первичные баллы из {move.primaryMax} · ≈{res.test} тестовых</p>}
 
                         {!claimed ? (
                             <button type="button" onClick={() => setCaseOpen(true)}

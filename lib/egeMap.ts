@@ -295,6 +295,31 @@ export async function getEgeGain(userId: string, kind: 'unit' | 't_unit', refId:
     return { primary, fromTest: before.test, toTest: after.test, taskNum: station?.num ?? 0, taskTitle: station?.title ?? '', stepsToNext, kind, totalPrimary: after.primary, primaryMax: after.primaryMax }
 }
 
+// Вклад одного сета в копилку: карта как есть и та же карта без пройденного в нём (уроки, впервые пройденные в сете,
+// и верно решённые его задачи). Считаем на одних и тех же уроках и заданиях, поэтому добавление новых уроков на сайт
+// не делает вклад отрицательным; угасание оценки диагностики тоже не уводит «было» выше «стало».
+export async function getEgeSetValue(userId: string, newLessonIds: number[], solvedIds: number[], subject = 'math_profile') {
+    const data = await loadEgeData(userId, subject)
+    const after = buildEgeMap(subject, data).primary
+    const unitStats = new Map(data.unitStats), tStats = new Map(data.tStats)
+    if (newLessonIds.length) {
+        const rows = (await db.execute(sql`SELECT t_unit_id AS u FROM t_lessons WHERE id IN ${sql.raw(`(${newLessonIds.join(',')})`)}`)) as unknown as Row[]
+        for (const r of rows) {
+            const st = tStats.get(Number(r.u))
+            if (st) tStats.set(Number(r.u), { ...st, done: Math.max(0, st.done - 1) })
+        }
+    }
+    if (solvedIds.length) {
+        const rows = (await db.execute(sql`SELECT l.unit_id AS u FROM challenges c JOIN lessons l ON l.id = c.lesson_id WHERE c.id IN ${sql.raw(`(${solvedIds.join(',')})`)}`)) as unknown as Row[]
+        for (const r of rows) {
+            const st = unitStats.get(Number(r.u))
+            if (st) unitStats.set(Number(r.u), { ...st, solved: Math.max(0, st.solved - 1) })
+        }
+    }
+    const before = buildEgeMap(subject, { ...data, unitStats, tStats }).primary
+    return { before: Math.min(before, after), after }
+}
+
 // Освоенность станции после хода: +1 урок тренажёра и +k задач задачника.
 const masteryAfter = (s: EgeStation, addTrainer: number, addTasks: number) => {
     const hasCourse = s.courseTarget > 0, hasTrainer = s.trainerTotal > 0
