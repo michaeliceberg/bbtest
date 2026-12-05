@@ -3,6 +3,7 @@
 
 import db from '@/db/drizzle';
 import { syncAchievements, unlockAchievements } from '@/lib/achievements';
+import { refillDailyLives } from '@/lib/livesRefill';
 import {
     challengeProgress,
     userDailyStats,
@@ -48,6 +49,7 @@ interface ChallengeProgressResponse {
     newStreak?: number;
     egeGain?: EgeGain | null;
     catCalled?: boolean;
+    heartsLeft?: number;
 }
 
 export async function updateChallengeProgress({
@@ -87,11 +89,13 @@ export async function updateChallengeProgress({
     const courseId = unit.courseId;
     
     // 4. Проверяем сердца
+    await refillDailyLives(userId);
     const userProgressData = await db.query.userProgress.findFirst({
         where: eq(userProgress.userId, userId),
     });
     
-    if ((userProgressData?.hearts ?? 0) <= 0 && !isPractice && !doneRight) {
+    // При нуле жизней новые задачи не принимаются совсем (иначе верный ответ подбирается перебором); повтор решённых — можно.
+    if ((userProgressData?.hearts ?? 0) <= 0 && !isPractice) {
         return {
             success: false,
             message: 'hearts',
@@ -281,12 +285,14 @@ export async function updateChallengeProgress({
     }
     
     // 13. Обновляем сердца при неправильном ответе
+    let heartsLeft: number | undefined;
     // Каждая неверная попытка по ещё не решённой задаче — минус жизнь (повторы разрешены сразу, без суток ожидания).
     if (!isPractice && !doneRight) {
         const [after] = await db.update(userProgress)
             .set({ hearts: sql`GREATEST(${userProgress.hearts} - 1, 0)` })
             .where(eq(userProgress.userId, userId))
             .returning({ hearts: userProgress.hearts });
+        heartsLeft = after?.hearts;
         // Потратил все жизни — шутливая ачивка (тост покажет клиент)
         if (after?.hearts === 0) await unlockAchievements(userId, ['lives_rip'], { seen: false }).catch(() => {});
     }
@@ -310,6 +316,7 @@ export async function updateChallengeProgress({
     void notifyParentsEgeGain(userId, egeGain).catch(() => null);
 
     return {
+        heartsLeft,
         egeGain,
         catCalled,
         success: true,

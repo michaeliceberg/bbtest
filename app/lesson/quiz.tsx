@@ -597,6 +597,7 @@ export const Quiz = ({
                     .then((response) => {
                         if (!response?.success) {
                             if (response?.message === 'hearts') {
+                                setHearts(0)
                                 openHeartsModal()
                             }
                             return
@@ -653,6 +654,7 @@ export const Quiz = ({
                     .then((response) => {
                         if (!response?.success) {
                             if (response?.message === 'hearts') {
+                                setHearts(0)
                                 openHeartsModal()
                             }
                             return
@@ -671,7 +673,8 @@ export const Quiz = ({
                             setPercentage((prev) => prev + 100 / challenges.length)
                         }
                         if (!solvedRight) {
-                            const newHearts = Math.max(hearts - 1, 0)
+                            // число с сервера: страница могла висеть с вчера, а утром жизни пополнились
+                            const newHearts = response.heartsLeft ?? Math.max(hearts - 1, 0)
                             setHearts(newHearts)
                             setLoseHeart({ hearts: newHearts, text: lostText })
                             if (newHearts === 0) checkAchievements() // «Press F to pay respect»

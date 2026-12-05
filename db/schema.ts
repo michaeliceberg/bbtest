@@ -98,6 +98,7 @@ export const userProgress = pgTable('user_progress', {
 	janitorHiredAt: timestamp('janitor_hired_at'),
 	activeCourseId: integer('active_course_id').references(() => courses.id, { onDelete: 'cascade' }),
 	hearts: integer('hearts').notNull().default(100), // жизни задачника, максимум MAX_LIVES (lib/lives.ts)
+	heartsRefillDay: date('hearts_refill_day'), // день (по Москве) последнего утреннего пополнения (lib/livesRefill.ts)
 	points: integer('points').notNull().default(0),
 	gems: integer('gems').notNull().default(0), // 👈 ДОБАВЛЕНО глобальные гемы
 	// Заморозки серии (как в Duolingo): покупаются за гемы (lib/streakFreeze.ts), тратятся сами, если пропущен день.

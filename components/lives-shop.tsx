@@ -9,7 +9,7 @@ import Lottie from '@/components/lottie-player'
 import LottieGems from '@/public/Lottie/LottieGems.json'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { buyLives, getLives, type LivesState } from '@/actions/lives'
-import { LIFE_PACKS, MAX_LIVES } from '@/lib/lives'
+import { DAILY_LIVES, LIFE_PACKS, MAX_LIVES } from '@/lib/lives'
 import { playBuySound, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { declensionRu } from '@/usefulFunctions'
 
@@ -50,7 +50,11 @@ export const LivesShop = ({ open, onClose, onChange }: { open: boolean; onClose:
             <DialogContent className="max-w-md">
                 <DialogHeader>
                     <DialogTitle className="text-center text-2xl font-bold">{state?.hearts === 0 ? 'Жизни закончились' : 'Жизни задачника'}</DialogTitle>
-                    <DialogDescription className="text-center text-base">За каждую ошибку минус одна жизнь.</DialogDescription>
+                    <DialogDescription className="text-center text-base">
+                        {state?.hearts === 0
+                            ? `RIP. Утром вернётся ${DAILY_LIVES} жизней. Или докупи сейчас.`
+                            : `За ошибку минус одна жизнь. Утром, если меньше ${DAILY_LIVES}, станет ${DAILY_LIVES}.`}
+                    </DialogDescription>
                 </DialogHeader>
                 {state && (
                     <div className="mb-4 flex flex-col gap-3">

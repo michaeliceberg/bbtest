@@ -1,5 +1,7 @@
 // db/queries.ts
 
+import { moscowToday } from '@/lib/catFood';
+import { refillDailyLives } from '@/lib/livesRefill';
 import { eq, and, desc, asc, sql, gte, lte, inArray } from 'drizzle-orm';
 import { cache } from 'react';
 import db from './drizzle';
@@ -63,6 +65,10 @@ export const getUserProgress = cache(async () => {
       activeCourse: true,
     },
   });
+  // первое обращение за день — утреннее пополнение жизней задачника
+  if (data && data.heartsRefillDay !== moscowToday()) {
+    data.hearts = (await refillDailyLives(userId)) ?? data.hearts;
+  }
   return data;
 });
 

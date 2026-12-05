@@ -54,7 +54,7 @@ export const LoseHeartModal = ({ open, hearts, wrongText, onRetry, onSkip, onBuy
                     </DialogTitle>
                     <DialogDescription className="text-center text-base">
                         {noHearts
-                            ? 'RIP. Пора докупить жизни.'
+                            ? 'RIP. Утром жизни вернутся.'
                             : `${wrongText ? `Ответ ${wrongText} не подошёл. ` : ''}Попробуй ещё раз.`}
                     </DialogDescription>
                 </DialogHeader>
@@ -66,7 +66,7 @@ export const LoseHeartModal = ({ open, hearts, wrongText, onRetry, onSkip, onBuy
                             </Button>
                         )}
                         <Button variant={noHearts ? 'primary' : 'primaryOutline'} className="w-full" size="lg" onClick={onBuy}>
-                            Докупить жизни
+                            {noHearts ? 'Докупить сейчас' : 'Докупить жизни'}
                         </Button>
                         <Button variant="primaryOutline" className="w-full" size="lg" onClick={onSkip}>
                             К следующей задаче
