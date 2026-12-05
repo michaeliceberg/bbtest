@@ -665,26 +665,7 @@ export const TypeSinCosDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Pro
         return (
             <SceneWrapper key={`trial-${i}`} innerRef={sceneRef(`trial-${i}`)} active={isSceneActive(`trial-${i}`)}>
             <div key={`trial-${i}-${replayNonceFor(`trial-${i}`)}`} className="w-full flex flex-col gap-3">
-                <TrialDifficulty n={localIdx + 1} total={TRIALS_PER_BLOCK} />
-                <div className="flex items-center gap-3 w-full">
-                    <div
-                        className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
-                        style={{
-                            borderColor: hexToRgba('#C385F7', 0.55),
-                            backgroundColor: hexToRgba('#C385F7', 0.16),
-                            color: '#C385F7',
-                        }}
-                    >
-                        <span>{localIdx + 1}</span>
-                        <span className="opacity-50 font-normal">/</span>
-                        <span>{TRIALS_PER_BLOCK}</span>
-                    </div>
-                    <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">Чему равен {t.kind} α?</p>
-                </div>
-                {/* compact — окно SVG по фактическому содержимому (без запаса
-                    под произвольный поворот), max-h — чтобы вся сцена
-                    задания влезала в экран телефона. */}
-                <div className="w-full flex justify-center">
+                <TrialDifficulty n={localIdx + 1} total={TRIALS_PER_BLOCK} figure={<div className="w-full flex justify-center">
                     <div className="w-full max-w-[340px] [&_svg]:max-h-[30vh]">
                         <DiagramBlock>
                             <RightTriangleDiagram
@@ -700,7 +681,23 @@ export const TypeSinCosDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Pro
                             />
                         </DiagramBlock>
                     </div>
+                </div>}>
+<div className="flex items-center gap-3 w-full">
+                    <div
+                        className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
+                        style={{
+                            borderColor: hexToRgba('#C385F7', 0.55),
+                            backgroundColor: hexToRgba('#C385F7', 0.16),
+                            color: '#C385F7',
+                        }}
+                    >
+                        <span>{localIdx + 1}</span>
+                        <span className="opacity-50 font-normal">/</span>
+                        <span>{TRIALS_PER_BLOCK}</span>
+                    </div>
+                    <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">Чему равен {t.kind} α?</p>
                 </div>
+</TrialDifficulty>
                 {/* Дробь и пул чисел — в одну строку (экономия высоты). */}
                 <div className="flex items-center justify-center gap-x-10 gap-y-5 flex-wrap">
                 <div className="flex items-center justify-center gap-2 text-xl md:text-2xl font-bold text-[#F2F7FB]">

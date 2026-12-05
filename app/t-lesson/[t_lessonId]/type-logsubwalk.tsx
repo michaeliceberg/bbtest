@@ -944,8 +944,8 @@ export const TypeLogSubWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                     return (
                         <SceneWrapper key={`trial-${i}`} innerRef={sceneRef(`trial-${i}`)} active={isSceneActive(`trial-${i}`)}>
                         <Fragment key={`trial-${i}-${nonceFor(`trial-${i}`)}`}>
-                            <TrialDifficulty n={i + 1} total={trials.length} />
-                            <div className="flex items-start gap-3 w-full">
+                            <TrialDifficulty n={i + 1} total={trials.length}>
+<div className="flex items-start gap-3 w-full">
                                 <div
                                     className="shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
                                     style={{
@@ -962,6 +962,7 @@ export const TypeLogSubWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                                     {isDone || !isCurrent ? 'Собрали логарифм' : baseDone ? 'Что под логарифмом?' : 'Какое основание?'}
                                 </p>
                             </div>
+</TrialDifficulty>
                             <DiagramBlock>
                                 <LogTrialFormula trial={t} baseDone={isDone || (isCurrent && baseDone)} valueDone={isDone} />
                             </DiagramBlock>

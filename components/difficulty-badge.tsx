@@ -3,10 +3,11 @@
 // «Сложность» задания (1 — легко, 2 — средне, 3 — тяжело). Несколько вариантов дизайна,
 // сравнить их можно на /test-difficulty. Картинки — public/diff-catdogs/{easy,norm,hard}-N.webp.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Flame, Skull } from 'lucide-react'
 import { hexToRgba } from '@/src/constants/lessonButtonColors'
+import { cn } from '@/lib/utils'
 
 export type DifficultyLevel = 1 | 2 | 3
 export type DifficultyVariant = 'squares' | 'skulls' | 'flames' | 'meter' | 'pill' | 'bars'
@@ -89,21 +90,33 @@ const Meter = ({ level }: { level: DifficultyLevel }) => {
     )
 }
 
-// «Уровень сигнала»: три столбика растущей высоты.
-const Bars = ({ level, big }: { level: DifficultyLevel; big?: boolean }) => {
+// «Уровень сигнала»: три столбика растущей высоты. Пустые стоят сразу, цветные выпрыгивают по очереди (play),
+// а третий у сложного задания ещё и дрожит.
+const BAR_STEP = 0.35
+const Bars = ({ level, big, play = true }: { level: DifficultyLevel; big?: boolean; play?: boolean }) => {
     const color = DIFF_COLORS[level]
     return (
         <div className={big ? 'flex items-end gap-1.5 h-9' : 'flex items-end gap-1 h-5'}>
-            {[1, 2, 3].map((i) => (
-                <motion.span key={i} className={big ? 'w-4 rounded origin-bottom' : 'w-2.5 rounded-sm origin-bottom'}
-                    style={{ height: `${i * 33}%`, backgroundColor: i <= level ? color : '#2A363D' }}
-                    initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 12, delay: 0.1 + i * 0.12 }} />
-            ))}
+            {[1, 2, 3].map((i) => {
+                const on = i <= level, shake = level === 3 && i === 3
+                const delay = 0.2 + (i - 1) * BAR_STEP
+                return (
+                    <motion.span key={i} className={cn('relative block', big ? 'w-4' : 'w-2.5')} style={{ height: `${i * 33}%`, originY: 1 }}
+                        animate={play && shake ? { rotate: [0, -16, 15, -13, 12, -8, 7, -3, 0], scale: [1, 1.18, 1.18, 1.14, 1.14, 1.08, 1.06, 1.02, 1] } : { rotate: 0, scale: 1 }}
+                        transition={{ delay: delay + 0.35, duration: 0.9, repeat: play && shake ? 1 : 0, repeatDelay: 0.5 }}>
+                        <span className={cn('absolute inset-0 bg-[#2A363D]', big ? 'rounded' : 'rounded-sm')} />
+                        {on && (
+                            <motion.span className={cn('absolute inset-0 origin-bottom', big ? 'rounded' : 'rounded-sm')} style={{ backgroundColor: color, originY: 1 }}
+                                initial={{ scaleY: 0 }} animate={{ scaleY: play ? 1 : 0 }} transition={{ type: 'spring', stiffness: 420, damping: 9, delay }} />
+                        )}
+                    </motion.span>
+                )
+            })}
         </div>
     )
 }
 
-export const DifficultyBadge = ({ level, variant = 'squares' }: { level: DifficultyLevel; variant?: DifficultyVariant }) => {
+export const DifficultyBadge = ({ level, variant = 'squares', play }: { level: DifficultyLevel; variant?: DifficultyVariant; play?: boolean }) => {
     const color = DIFF_COLORS[level]
     if (variant === 'pill') {
         // Компактно в одну строку: слово + черепки, без картинки.
@@ -118,10 +131,10 @@ export const DifficultyBadge = ({ level, variant = 'squares' }: { level: Difficu
     if (variant === 'bars') {
         // Без рамки и разделителя: «Сложность» → стикер → столбики. Стоит справа сверху (absolute), условие не сдвигает.
         return (
-            <div className="shrink-0 w-[68px] md:w-[104px] flex flex-col items-center gap-1.5">
+            <div className="shrink-0 w-[64px] md:w-[104px] flex flex-col items-center gap-1.5">
                 <span className="text-[9px] md:text-xs font-black uppercase text-[#9AA7B0]">Сложность</span>
                 <Pic level={level} size="w-14 h-14 md:w-24 md:h-24" />
-                <Bars level={level} big />
+                <Bars level={level} big play={play} />
             </div>
         )
     }
@@ -148,13 +161,83 @@ export const DifficultyBadge = ({ level, variant = 'squares' }: { level: Difficu
 export const trialLevel = (n: number, total: number): DifficultyLevel =>
     Math.min(3, Math.max(1, 1 + Math.floor(((n - 1) * 3) / Math.max(1, total)))) as DifficultyLevel
 
-// «Сложность» у задания тренировки: отдельная строка, картинка справа, слева — что передали (счётчик).
-// n — номер задания с 1; level задаёт уровень вручную; dessert — «Кто теперь шарит?», всегда изи.
-export const TrialDifficulty = ({ n, total, level, dessert, children }: {
-    n: number; total: number; level?: DifficultyLevel; dessert?: boolean; children?: React.ReactNode
-}) => (
-    <div className="w-full flex items-end justify-between gap-2">
-        <div className="min-w-0 flex-1">{children}</div>
-        <DifficultyBadge level={level ?? (dessert ? 1 : trialLevel(n, total))} variant="bars" />
+// Компактно, в одну строку со счётчиком: стикер, рядом «Сложность» и столбики.
+const CompactBadge = ({ level, play }: { level: DifficultyLevel; play: boolean }) => (
+    <div className="shrink-0 flex items-center gap-1.5">
+        <Pic level={level} size="w-12 h-12 md:w-16 md:h-16" />
+        <div className="flex flex-col items-center gap-1">
+            <span className="text-[9px] md:text-[11px] font-black uppercase leading-none text-[#9AA7B0]">Сложность</span>
+            <Bars level={level} play={play} />
+        </div>
     </div>
 )
+
+// Выход «сложности»: сначала задание встаёт на экран само, потом котик прилетает справа. start — задание готово
+// (однажды выехав, назад не уезжает). Только transform/opacity.
+const useEntrance = (start: boolean, delay: number) => {
+    const [entered, setEntered] = useState(false)
+    useEffect(() => {
+        if (!start || entered) return
+        const t = setTimeout(() => setEntered(true), delay)
+        return () => clearTimeout(t)
+    }, [start, entered, delay])
+    return entered
+}
+
+export const FlyIn = ({ entered, children, className }: { entered: boolean; children: React.ReactNode; className?: string }) => (
+    <motion.div className={className} initial={{ x: 90, opacity: 0, rotate: 16, scale: 0.7 }}
+        animate={entered ? { x: 0, opacity: 1, rotate: 0, scale: 1 } : { x: 90, opacity: 0, rotate: 16, scale: 0.7 }}
+        transition={{ type: 'spring', stiffness: 230, damping: 15 }}>
+        {children}
+    </motion.div>
+)
+
+// Новое задание в той же серии: значок не меняется скачком, а отскакивает (и столбики выпрыгивают заново)
+const Swap = ({ n, level, children }: { n: number; level: DifficultyLevel; children: React.ReactNode }) => {
+    const first = useRef(`${n}-${level}`)
+    const key = `${n}-${level}`
+    return (
+        <motion.div key={key} initial={key === first.current ? false : { scale: 0.5, rotate: -12, y: -10 }} animate={{ scale: 1, rotate: 0, y: 0 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 9 }}>
+            {children}
+        </motion.div>
+    )
+}
+
+// То же для значка, поставленного вручную поверх задания
+export const FlyingDifficulty = ({ level }: { level: DifficultyLevel }) => {
+    const entered = useEntrance(true, 700)
+    return <FlyIn entered={entered}><Swap n={0} level={level}><DifficultyBadge level={level} variant="bars" play={entered} /></Swap></FlyIn>
+}
+
+// «Сложность» у задания тренировки. children — счётчик (и всё, что должно стоять в одной строке со сложностью);
+// figure — рисунок задания: тогда счётчик над рисунком слева, а сложность столбиком справа от него.
+// n — номер задания с 1; level задаёт уровень вручную; dessert — «Кто теперь шарит?», всегда изи;
+// show=false — сложность скрыта, но место за ней остаётся (рисунок не прыгает).
+export const TrialDifficulty = ({ n, total, level, dessert, children, figure, show = true }: {
+    n: number; total: number; level?: DifficultyLevel; dessert?: boolean; children?: React.ReactNode; figure?: React.ReactNode; show?: boolean
+}) => {
+    const value = level ?? (dessert ? 1 : trialLevel(n, total))
+    const hidden = show ? undefined : 'invisible'
+    const withFigure = figure !== undefined
+    // рисунку даём нарисоваться по центру, строке-счётчику столько времени не нужно
+    const entered = useEntrance(show, withFigure ? 1100 : 450)
+    if (!withFigure) return (
+        <div className="w-full flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">{children}</div>
+            <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><CompactBadge level={value} play={entered} /></Swap></FlyIn>
+        </div>
+    )
+    return (
+        <div className="w-full flex items-start gap-2">
+            <div className="min-w-0 flex-1 flex flex-col gap-2">
+                <div className={cn('transition-opacity duration-500', !entered && 'opacity-0', hidden)}>{children}</div>
+                {/* пока сложности нет, рисунок стоит посередине (сдвиг на полширины значка), потом уезжает влево */}
+                <div className={cn('origin-top transition-transform duration-700 ease-[cubic-bezier(0.34,1.4,0.64,1)]', !entered && 'translate-x-[36px] scale-[1.07] md:translate-x-[56px]')}>
+                    {figure}
+                </div>
+            </div>
+            <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><DifficultyBadge level={value} variant="bars" play={entered} /></Swap></FlyIn>
+        </div>
+    )
+}

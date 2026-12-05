@@ -1235,12 +1235,9 @@ const RoundsScene = ({ onSettled }: SceneProps) => {
     const { ang } = shadowAngle(cur.th)
     return (
         <SceneBox>
-            {st >= 4 && st < 5 && (
-                <TrialDifficulty n={round + 1} total={ROUNDS.length}><div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">Стрела {round + 1} из {ROUNDS.length}</div></TrialDifficulty>
-            )}
-            <div className="w-full">
+            <TrialDifficulty n={round + 1} total={ROUNDS.length} show={!!(st >= 4 && st < 5)} figure={<div className="w-full">
                 <ArenaFig key={`r-${round}`} arrows={[cur]} shadows={shadow ? 1 : 0} marks={[solved && isPerp]} sun={st >= 4} />
-            </div>
+            </div>}><div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">Стрела {round + 1} из {ROUNDS.length}</div></TrialDifficulty>
             {st >= 1 && (
                 <Blk dim={st >= 5}>
                     <TypedLineWithParts
@@ -1545,8 +1542,8 @@ export const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ, onStep }: { onD
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
-                                <TrialDifficulty n={i + 1} total={items.length} dessert={qq.allCorrect} />
-                                <div className="relative w-full flex items-center gap-2">
+                                <TrialDifficulty n={i + 1} total={items.length} dessert={qq.allCorrect} figure={qq.renderFigure && <div className="w-full max-w-[320px] mx-auto">{qq.renderFigure()}</div>}>
+<div className="relative w-full flex items-center gap-2">
                                     <div
                                         className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
                                         style={{
@@ -1574,7 +1571,7 @@ export const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ, onStep }: { onD
                                         </motion.div>
                                     )}
                                 </div>
-                                {qq.renderFigure && <div className="w-full max-w-[320px] mx-auto">{qq.renderFigure()}</div>}
+</TrialDifficulty>
                                 {isCurrent && !checked && (
                                     <>
                                         <div className="drop-in-options grid grid-cols-1 gap-3">
@@ -2033,8 +2030,7 @@ const makeShadowScene = (rounds: ShadowRound[], summary: LinePart[], nextLabel: 
     const corners: QCorner[] = face.filter((k) => k !== ar.foot).map((k) => ({ k, state: solved && k === target ? 'ok' : bad.includes(k) ? 'bad' : 'idle' }))
     return (
         <SceneBox>
-            {typed && !done && <TrialDifficulty n={round + 1} total={rounds.length}><div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{round + 1} из {rounds.length}{ar.plane ? ` · ${PLANES[ar.plane].name}` : ''}</div></TrialDifficulty>}
-            <CubeTtp key={`s-${round}`} plane={ar.plane} arrow={ar} topGlow={typed && !solved && !done} perp={solved} shadow={shadowOn} corners={typed && !done ? corners : []} onCorner={tap} />
+            <TrialDifficulty n={round + 1} total={rounds.length} show={!!(typed && !done)} figure={<CubeTtp key={`s-${round}`} plane={ar.plane} arrow={ar} topGlow={typed && !solved && !done} perp={solved} shadow={shadowOn} corners={typed && !done ? corners : []} onCorner={tap} />}><div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{round + 1} из {rounds.length}{ar.plane ? ` · ${PLANES[ar.plane].name}` : ''}</div></TrialDifficulty>
             <Blk dim={done}>
                 <TypedLineWithParts parts={[{ text: 'Куда падает ' }, { sticker: 'тень', ...SHD }, { text: ' от ' }, { sticker: 'верхнего конца', color: A_COLOR }, { text: ' наклонной?' }]} onSettled={() => later(() => setTyped(true), 400)} />
             </Blk>
@@ -2127,9 +2123,8 @@ const makeRoundsScene = (rounds: CubeRound[], summary: LinePart[], nextLabel: st
     }
     return (
         <SceneBox>
-            {typed && !done && <TrialDifficulty n={round + 1} total={rounds.length}><div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{round + 1} из {rounds.length}{r.plane ? ` · ${PLANES[r.plane].name}` : ''}</div></TrialDifficulty>}
-            <CubeTtp key={`r-${round}`} arrow={typed ? r.ar : null} plane={r.plane} line={typed ? { a: r.from ?? r.ar.foot, b: r.lineTo } : null} perp={phase >= 1} shadow={phase >= 1}
-                floorMark={phase >= 2 ? roundMark(r) : null} arrowMark={solved && isPerp && !r.at ? arrowMarkAt(r.ar, r.lineTo) : null} />
+            <TrialDifficulty n={round + 1} total={rounds.length} show={!!(typed && !done)} figure={<CubeTtp key={`r-${round}`} arrow={typed ? r.ar : null} plane={r.plane} line={typed ? { a: r.from ?? r.ar.foot, b: r.lineTo } : null} perp={phase >= 1} shadow={phase >= 1}
+                floorMark={phase >= 2 ? roundMark(r) : null} arrowMark={solved && isPerp && !r.at ? arrowMarkAt(r.ar, r.lineTo) : null} />}><div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{round + 1} из {rounds.length}{r.plane ? ` · ${PLANES[r.plane].name}` : ''}</div></TrialDifficulty>
             <Blk dim={done}>
                 <TypedLineWithParts parts={[{ sticker: 'Наклонная', color: A_COLOR }, { text: ' и ' }, { sticker: 'линия', color: LINE_BRIGHT }, { text: ' перпендикулярны?' }]} onSettled={() => later(() => setTyped(true), 300)} />
             </Blk>

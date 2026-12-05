@@ -666,8 +666,8 @@ export const LogChainWalk = ({ cfg, onAnswer, onComplete, isAdmin = false }: { c
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
-                                <TrialDifficulty n={i + 1} total={total} dessert={i === total - 1} />
-                                <div className="relative w-full flex items-center justify-center">
+                                <TrialDifficulty n={i + 1} total={total} dessert={i === total - 1}>
+<div className="relative w-full flex items-center justify-center">
                                     <div
                                         className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
                                         style={{ borderColor: hexToRgba(COL_MATCH, 0.55), backgroundColor: hexToRgba(COL_MATCH, 0.16), color: COL_MATCH }}
@@ -678,6 +678,7 @@ export const LogChainWalk = ({ cfg, onAnswer, onComplete, isAdmin = false }: { c
                                         {extra ? extra.question : (isDone || !isCurrent ? 'Собрали ответ' : stage < 0 ? cfg.throwPrompt : cfg.stagePrompts[stage])}
                                     </p>
                                 </div>
+</TrialDifficulty>
 
                                 {t && ans && (
                                     <>

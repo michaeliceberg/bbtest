@@ -222,8 +222,8 @@ export const LineFig = ({ deg, mirror = false, slant = true, perp = false, shado
     )
 }
 
-export const Counter = ({ i, n }: { i: number; n: number }) => (
-    <TrialDifficulty n={i} total={n}><div className="text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{i} из {n}</div></TrialDifficulty>
+export const Counter = ({ i, n, figure, show }: { i: number; n: number; figure?: React.ReactNode; show?: boolean }) => (
+    <TrialDifficulty n={i} total={n} figure={figure} show={show}><div className="text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{i} из {n}</div></TrialDifficulty>
 )
 export const Wrong = ({ text }: { text: string }) => <div className="flex w-full items-center justify-center rounded-xl bg-[#DC605B22] px-4 py-2 font-bold text-[#DC605B]">{text}</div>
 export const Good = ({ children }: { children: React.ReactNode }) => (
@@ -393,8 +393,7 @@ const WhereShadowScene = ({ onSettled }: SceneProps) => {
     }
     return (
         <SceneBox>
-            {typed && !done && <Counter i={round + 1} n={SHADOW_ROUNDS.length} />}
-            <LineFig key={round} deg={r.deg} mirror={r.mirror} lines={lines} onLine={tap} perp={solved || done} shadow={solved || done} arc={solved || done ? '' + r.deg + '°' : null} />
+            <Counter i={round + 1} n={SHADOW_ROUNDS.length} show={!!(typed && !done)} figure={<LineFig key={round} deg={r.deg} mirror={r.mirror} lines={lines} onLine={tap} perp={solved || done} shadow={solved || done} arc={solved || done ? '' + r.deg + '°' : null} />} />
             <Blk dim={done}>
                 <TypedLineWithParts parts={[{ text: 'Где ' }, { sticker: 'тень', ...SHD }, { text: ' этой ' }, { sticker: 'наклонной', color: SLANT }, { text: '?' }]} onSettled={() => later(() => setTyped(true), 300)} />
             </Blk>
@@ -441,8 +440,7 @@ const WhereAngleScene = ({ onSettled }: SceneProps) => {
     }
     return (
         <SceneBox>
-            {typed && !done && <Counter i={round + 1} n={ARC_ROUNDS.length} />}
-            <LineFig key={round} deg={r.deg} mirror={r.mirror} otherRel={r.otherRel} perp shadow arcs={arcs} onArc={tap} arc={solved || done ? 'φ' : null} />
+            <Counter i={round + 1} n={ARC_ROUNDS.length} show={!!(typed && !done)} figure={<LineFig key={round} deg={r.deg} mirror={r.mirror} otherRel={r.otherRel} perp shadow arcs={arcs} onArc={tap} arc={solved || done ? 'φ' : null} />} />
             <Blk dim={done}>
                 {drawn && <TypedLineWithParts parts={[{ text: 'Где ' }, { sticker: 'угол', color: ANG }, { text: ' с плоскостью?' }]} onSettled={() => later(() => setTyped(true), 300)} />}
             </Blk>
@@ -497,9 +495,8 @@ const makeCubeScene = (rounds: CubeRound[], summary: React.ComponentProps<typeof
     }
     return (
         <SceneBox>
-            {!done && <TrialDifficulty n={round + 1} total={rounds.length}><div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{round + 1} из {rounds.length}{pl ? ` · ${pl.name}` : ''}</div></TrialDifficulty>}
-            <CubeTtp key={round} plane={r.plane} letters={!!r.plane} hide={r.ar.foot === 'a' && !r.plane ? ['b'] : []} arrow={r.ar} cands={cands} onCand={tap} perp={found && !vertical} shadow={found && !vertical}
-                vArc={solved || (ask && !vertical) ? { foot: r.ar.foot, top: r.ar.top, to: vertical ? r.ar.foot : r.shadowTo, flat: r.flat, label: solved && !r.tg ? r.deg : solved ? 'φ' : '?' } : null} />
+            <TrialDifficulty n={round + 1} total={rounds.length} show={!!(!done)} figure={<CubeTtp key={round} plane={r.plane} letters={!!r.plane} hide={r.ar.foot === 'a' && !r.plane ? ['b'] : []} arrow={r.ar} cands={cands} onCand={tap} perp={found && !vertical} shadow={found && !vertical}
+                vArc={solved || (ask && !vertical) ? { foot: r.ar.foot, top: r.ar.top, to: vertical ? r.ar.foot : r.shadowTo, flat: r.flat, label: solved && !r.tg ? r.deg : solved ? 'φ' : '?' } : null} />}><div className="w-full text-left text-sm font-bold text-[#9AA7B0] tabular-nums">{round + 1} из {rounds.length}{pl ? ` · ${pl.name}` : ''}</div></TrialDifficulty>
             <Blk dim={done}>
                 {!ask
                     ? <TypedLineWithParts key={`q1-${round}`} parts={[{ text: `Плоскость — ${pl ? pl.name : 'пол'}. ` }, ...(vertical ? [{ text: 'Смотри на наклонную' }] : [{ text: 'Где ' }, { sticker: 'тень', ...SHD }, { text: '?' }])]} onSettled={() => later(() => setTyped(true), 300)} />
@@ -555,8 +552,7 @@ const GuessScene = ({ onSettled }: SceneProps) => {
     }
     return (
         <SceneBox>
-            {!done && <Counter i={round + 1} n={GUESS_ROUNDS.length} />}
-            <CubeTtp key={round} plane={r.plane} showFace={solved || done} letters arrow={r.ar} perp shadow />
+            <Counter i={round + 1} n={GUESS_ROUNDS.length} figure={<CubeTtp key={round} plane={r.plane} showFace={solved || done} letters arrow={r.ar} perp shadow />} />
             <Blk dim={done}>
                 {drawn && <TypedLineWithParts parts={[{ text: 'На какую грань легла ' }, { sticker: 'тень', ...SHD }, { text: '?' }]} />}
             </Blk>
@@ -621,8 +617,7 @@ const FormulaScene = ({ onSettled }: SceneProps) => {
     }
     return (
         <SceneBox>
-            {ready && !done && <Counter i={round + 1} n={FORMULAS.length} />}
-            <LineFig deg={42} perp shadow arc="φ" />
+            <Counter i={round + 1} n={FORMULAS.length} show={!!(ready && !done)} figure={<LineFig deg={42} perp shadow arc="φ" />} />
             <Blk dim={done}>
                 {drawn && <TypedLineWithParts parts={[{ text: 'Угол живёт в прямоугольном треугольнике' }]} onSettled={() => later(() => setReady(true), 500)} />}
             </Blk>
@@ -686,8 +681,7 @@ const NumbersScene = ({ onSettled }: SceneProps) => {
     }
     return (
         <SceneBox>
-            {!done && <Counter i={round + 1} n={NUM_ROUNDS.length} />}
-            <LineFig key={round} deg={r.deg} mirror={r.mirror} perp shadow sides={r.sides} arc={solved || done ? r.correct : '?'} />
+            <Counter i={round + 1} n={NUM_ROUNDS.length} show={!!(!done)} figure={<LineFig key={round} deg={r.deg} mirror={r.mirror} perp shadow sides={r.sides} arc={solved || done ? r.correct : '?'} />} />
             <Blk dim={done}>
                 {drawn && <TypedLineWithParts parts={[{ text: 'Чему равен ' }, { sticker: 'угол', color: ANG }, { text: '?' }]} />}
             </Blk>

@@ -54,7 +54,7 @@ import {
     RememberPlate, FieryFeedbackBanner } from '@/components/geometry/WalkthroughLog'
 import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
-import { TrialDifficulty, DifficultyBadge, type DifficultyLevel } from '@/components/difficulty-badge'
+import { TrialDifficulty, type DifficultyLevel, FlyingDifficulty } from '@/components/difficulty-badge'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import Lottie from '@/components/lottie-player'
 
@@ -831,8 +831,9 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                     return (
                         <SceneWrapper key={`step-${i}`} innerRef={sceneRef(`step-${i}`)} active={isSceneActive(`step-${i}`)}>
                             <Fragment key={`step-${i}-${nonceFor(`step-${i}`)}`}>
-                                <TrialDifficulty n={i} total={4} />
-                                <QuizCounter n={i} total={4} />
+                                <TrialDifficulty n={i} total={4}>
+<QuizCounter n={i} total={4} />
+</TrialDifficulty>
                                 <DiagramBlock>
                                     <FormulaRow>
                                         <LogExpr
@@ -929,7 +930,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                         <Fragment key={`exist-${i}-${nonceFor(`exist-${i}`)}`}>
                             <div className="relative w-full flex flex-col items-center gap-2">
                                 <div className="absolute right-0 top-0">
-                                    <DifficultyBadge level={item.level} variant="bars" />
+                                    <FlyingDifficulty level={item.level} />
                                 </div>
                                 <div
                                     className="self-start flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"

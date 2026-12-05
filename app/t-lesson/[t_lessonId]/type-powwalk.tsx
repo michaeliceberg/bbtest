@@ -209,8 +209,8 @@ const CollectorScene = ({ onSettled }: SceneProps) => {
                 <span className="text-xs font-bold uppercase tracking-wide" style={{ color: EXP_COLOR }}>Собиралки 🧩</span>
                 <div className="flex-1 h-px bg-[#3A464E]" />
             </div>
-            <TrialDifficulty n={ri + 1} total={ROUNDS.length} />
-            <div className="relative w-full flex items-center justify-center min-h-9">
+            <TrialDifficulty n={ri + 1} total={ROUNDS.length}>
+<div className="relative w-full flex items-center justify-center min-h-9">
                 <motion.div key={`cnt-${ri}`} initial={ri === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}
                     className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
                     style={{ borderColor: hexToRgba(EXP_COLOR, 0.55), backgroundColor: hexToRgba(EXP_COLOR, 0.16), color: EXP_COLOR }}>
@@ -220,6 +220,7 @@ const CollectorScene = ({ onSettled }: SceneProps) => {
                     <Typewriter key={`p-${ri}`} text={prompt} onDone={() => setTyped(true)} />
                 </p>
             </div>
+</TrialDifficulty>
             <div key={`fig-${ri}`} className="w-full flex flex-col items-center gap-1 min-h-[110px] justify-center">
                 {r.kind === 'build' ? (
                     <div className="flex items-start gap-3">
@@ -547,8 +548,8 @@ const BlockGameScene = ({ onSettled }: SceneProps) => {
                 <span className="text-xs font-bold uppercase tracking-wide" style={{ color: B_COLOR }}>Блокостройка 🧱</span>
                 <div className="flex-1 h-px bg-[#3A464E]" />
             </div>
-            <TrialDifficulty n={ri + 1} total={BLOCK_ROUNDS.length} />
-            <div className="relative w-full flex items-center justify-center min-h-9">
+            <TrialDifficulty n={ri + 1} total={BLOCK_ROUNDS.length}>
+<div className="relative w-full flex items-center justify-center min-h-9">
                 <motion.div key={`cnt-${ri}`} initial={ri === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}
                     className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
                     style={{ borderColor: hexToRgba(B_COLOR, 0.55), backgroundColor: hexToRgba(B_COLOR, 0.16), color: B_COLOR }}>
@@ -558,6 +559,7 @@ const BlockGameScene = ({ onSettled }: SceneProps) => {
                     <Typewriter key={`p-${ri}`} text={BLOCK_PROMPT[r.kind]} onDone={() => setTyped(true)} />
                 </p>
             </div>
+</TrialDifficulty>
             <div key={`fig-${ri}`} className="w-full flex flex-col items-center gap-2 min-h-[100px] justify-center">
                 {r.kind === 'build' && (
                     <>
@@ -770,8 +772,8 @@ const makeQuizRounds = (title: string, color: string, rounds: QRound[], moreLabe
                     <span className="text-xs font-bold uppercase tracking-wide" style={{ color }}>{title}</span>
                     <div className="flex-1 h-px bg-[#3A464E]" />
                 </div>
-                <TrialDifficulty n={ri + 1} total={rounds.length} />
-                <div className="relative w-full flex items-center justify-center min-h-9">
+                <TrialDifficulty n={ri + 1} total={rounds.length}>
+<div className="relative w-full flex items-center justify-center min-h-9">
                     <motion.div key={`cnt-${ri}`} initial={ri === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}
                         className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
                         style={{ borderColor: hexToRgba(color, 0.55), backgroundColor: hexToRgba(color, 0.16), color }}>
@@ -781,6 +783,7 @@ const makeQuizRounds = (title: string, color: string, rounds: QRound[], moreLabe
                         <Typewriter key={`p-${ri}`} text={r.prompt} onDone={() => setTyped(true)} />
                     </p>
                 </div>
+</TrialDifficulty>
                 <motion.div key={`fig-${ri}`} className="w-full flex items-center justify-center min-h-[90px] text-5xl md:text-6xl" {...popIn}>{r.fig}</motion.div>
                 {!done && typed && <OptionGrid options={r.options} wrong={wrong} onPick={pick} render={r.frac ? (v) => <FracTxt v={v} className={String(v).includes('/') ? 'text-xl' : ''} /> : undefined} />}
                 {flash && !done && <FlashBad text={flash} />}
@@ -960,8 +963,8 @@ export const TypePowWalk = ({ question, onAnswer, onComplete, isAdmin = false }:
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
-                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} />
-                        <div className="relative w-full flex items-center justify-center min-h-9">
+                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length}>
+<div className="relative w-full flex items-center justify-center min-h-9">
                             <motion.div key={`cnt-${trialIndex}`} initial={trialIndex === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }}
                                 transition={{ type: 'spring', stiffness: 380, damping: 10 }}
                                 className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
@@ -972,6 +975,7 @@ export const TypePowWalk = ({ question, onAnswer, onComplete, isAdmin = false }:
                                 <Typewriter key={`q-${trialIndex}`} text="Какой будет показатель?" onDone={() => setTyped(true)} />
                             </p>
                         </div>
+</TrialDifficulty>
                         <motion.div key={`f-${trialIndex}`} className="w-full flex flex-wrap items-center justify-center gap-2 md:gap-3 text-4xl md:text-6xl py-2" {...popIn}>
                             {trial.left}
                             <span className="font-black" style={{ color: MUTED }}>=</span>

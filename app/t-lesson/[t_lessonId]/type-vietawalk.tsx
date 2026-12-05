@@ -35,7 +35,7 @@ import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
-import { TrialDifficulty, DifficultyBadge } from '@/components/difficulty-badge'
+import { TrialDifficulty, FlyingDifficulty } from '@/components/difficulty-badge'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 
@@ -855,7 +855,7 @@ const ComboRoundView = ({ r, colors, onSolved }: { r: ComboRound; colors: boolea
             {/* Уравнение и плашка этапа — столбиком по центру; «Сложность» — справа сверху, поверх, условие не сдвигает. */}
             <div className="relative w-full flex flex-col items-center gap-3">
                 <div className="absolute right-0 top-0">
-                    <DifficultyBadge level={rootsLevel(r)} variant="bars" />
+                    <FlyingDifficulty level={rootsLevel(r)} />
                 </div>
                 <Eq a={1} b={r.b} c={r.c} colors={colors} />
                 <div className="px-3 py-1 rounded-full text-sm font-black overflow-hidden" style={{ backgroundColor: hexToRgba(B_COLOR, 0.15), color: B_COLOR }}>
@@ -1908,8 +1908,8 @@ export const TypeVietaWalk = ({ onAnswer, onComplete, isAdmin = false }: Props &
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
-                                <TrialDifficulty n={i + 1} total={trials.length} dessert={t.allCorrect} />
-                                <div className="relative w-full flex items-center justify-center min-h-9">
+                                <TrialDifficulty n={i + 1} total={trials.length} dessert={t.allCorrect}>
+<div className="relative w-full flex items-center justify-center min-h-9">
                                     <div
                                         className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
                                         style={{ borderColor: hexToRgba(A_COLOR, 0.55), backgroundColor: hexToRgba(A_COLOR, 0.16), color: A_COLOR }}
@@ -1920,6 +1920,7 @@ export const TypeVietaWalk = ({ onAnswer, onComplete, isAdmin = false }: Props &
                                     </div>
                                     <p className="text-base md:text-lg text-[#F2F7FB] text-center px-16">{t.prompt}</p>
                                 </div>
+</TrialDifficulty>
                                 {t.eq && <Eq {...t.eq} colors size="text-2xl md:text-3xl" />}
                                 <div className={cn('drop-in-options grid gap-3', t.options.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
                                     {t.options.map((o) => {

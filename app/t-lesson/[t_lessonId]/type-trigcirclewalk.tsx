@@ -1026,8 +1026,8 @@ const FindGameScene = ({ onSettled }: SceneProps) => {
             {ready && !degDone && (
                 <DiagramBlock>
                     <div className="w-full flex flex-col items-center gap-4">
-                        <TrialDifficulty n={degRound + 1} total={TOTAL} />
-                        <div className="relative w-full h-16 flex items-center justify-center">
+                        <TrialDifficulty n={degRound + 1} total={TOTAL}>
+<div className="relative w-full h-16 flex items-center justify-center">
                             <RoundBadge n={degRound + 1} total={TOTAL} />
                             <Pop key={`d${degRound}`}>
                                 <span className="flex items-center gap-2 text-4xl font-black" style={{ color: ARC_COLOR }}>
@@ -1036,6 +1036,7 @@ const FindGameScene = ({ onSettled }: SceneProps) => {
                                 </span>
                             </Pop>
                         </div>
+</TrialDifficulty>
                         <OptionGrid options={degOpts[degRound]} wrong={degWrong} onPick={pickDeg} />
                     </div>
                 </DiagramBlock>
@@ -1043,8 +1044,8 @@ const FindGameScene = ({ onSettled }: SceneProps) => {
             {ready && degDone && (
                 <DiagramBlock>
                     <div className="w-full flex flex-col items-center gap-2">
-                        <TrialDifficulty n={Math.min(DEG_ROUNDS.length + round + 1, TOTAL)} total={TOTAL} />
-                        <div className="relative w-full h-16 flex items-center justify-center">
+                        <TrialDifficulty n={Math.min(DEG_ROUNDS.length + round + 1, TOTAL)} total={TOTAL}>
+<div className="relative w-full h-16 flex items-center justify-center">
                             {cur && <RoundBadge n={DEG_ROUNDS.length + round + 1} total={TOTAL} />}
                             {cur ? (
                                 <Pop key={`f${round}`}>
@@ -1054,6 +1055,7 @@ const FindGameScene = ({ onSettled }: SceneProps) => {
                                 <span className="text-xl font-black text-[#A1D151]">Снайпер! 🎯</span>
                             )}
                         </div>
+</TrialDifficulty>
                         <CircleCanvas house dots={done ? undefined : 'quarters'} blinkDots marks={placed} hitDots={wrongIdx !== null ? [{ idx: wrongIdx, color: MINUS_COLOR }] : []} onCirclePick={done ? undefined : onPick} />
                         <div className="h-8 flex items-center">
                             {hint && <span className="flex items-center gap-1 font-bold text-[#DC605B]"><X className="w-4 h-4" /> {hint}</span>}
@@ -1268,11 +1270,12 @@ const SinScene = ({ onSettled }: SceneProps) => {
     return (
         <DiagramBlock>
             <div className="w-full flex flex-col items-center gap-3">
-                <TrialDifficulty n={round + 1} total={FN_ROUNDS.length} />
-                <div className="relative w-full min-h-[56px] flex items-center justify-center">
+                <TrialDifficulty n={round + 1} total={FN_ROUNDS.length}>
+<div className="relative w-full min-h-[56px] flex items-center justify-center">
                     <RoundBadge n={round + 1} total={FN_ROUNDS.length} />
                     <Pop key={`q${round}`}><span className="block pl-14 text-xl md:text-2xl font-black text-[#F2F7FB] text-center"><FnTitle r={r} /></span></Pop>
                 </div>
+</TrialDifficulty>
                 {/* место под окружность занято сразу — она проявляется после вопроса, ничего не прыгает */}
                 <motion.div key={`cw${round}`} className="w-full" initial={{ opacity: 0, scale: 0.94 }}
                     animate={shown >= 1 ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94 }} transition={{ duration: 0.4 }}>
@@ -1586,8 +1589,8 @@ export const TypeTrigCircleWalk = ({ onAnswer, onComplete, isAdmin = false }: Pr
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
-                                <TrialDifficulty n={i + 1} total={trials.length} dessert={i === trials.length - 1} />
-                                <div className="relative w-full flex items-center justify-center min-h-9">
+                                <TrialDifficulty n={i + 1} total={trials.length} dessert={i === trials.length - 1}>
+<div className="relative w-full flex items-center justify-center min-h-9">
                                     <div
                                         className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
                                         style={{
@@ -1602,6 +1605,7 @@ export const TypeTrigCircleWalk = ({ onAnswer, onComplete, isAdmin = false }: Pr
                                     </div>
                                     <p className="text-base md:text-lg text-[#F2F7FB] text-center px-16">{t.prompt}</p>
                                 </div>
+</TrialDifficulty>
                                 {renderTrialBody(t, isCurrent, isDone, i)}
                                 {isCurrent && !checked && (
                                     wrongFlash ? (

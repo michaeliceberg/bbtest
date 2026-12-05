@@ -448,19 +448,7 @@ export const TypeHypFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
         return (
             <SceneWrapper key={key} innerRef={sceneRef(key)} active={isSceneActive(key)}>
                 <div key={`${key}-${replayNonceFor(key)}`} className="w-full flex flex-col gap-3">
-                    <TrialDifficulty n={i + 1} total={HYP_TRIAL_COUNT} />
-                    <div className="flex items-center gap-3 w-full">
-                        <div
-                            className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
-                            style={{ borderColor: hexToRgba('#C385F7', 0.55), backgroundColor: hexToRgba('#C385F7', 0.16), color: '#C385F7' }}
-                        >
-                            <span>{i + 1}</span>
-                            <span className="opacity-50 font-normal">/</span>
-                            <span>{HYP_TRIAL_COUNT}</span>
-                        </div>
-                        <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">Чему равна гипотенуза?</p>
-                    </div>
-                    <DiagramFrame maxW={380}>
+                    <TrialDifficulty n={i + 1} total={HYP_TRIAL_COUNT} figure={<DiagramFrame maxW={380}>
                         <RightTriangleDiagram
                             compact
                             rotationDeg={t.rotationDeg}
@@ -474,7 +462,19 @@ export const TypeHypFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
                             adjacentLegHighlighted={t.kind === 'adj'}
                             sideStickerLabels={{ hyp: [{ text: '?', color: isDone ? doneColor : HYPOTENUSE_COLOR }] }}
                         />
-                    </DiagramFrame>
+                    </DiagramFrame>}>
+<div className="flex items-center gap-3 w-full">
+                        <div
+                            className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
+                            style={{ borderColor: hexToRgba('#C385F7', 0.55), backgroundColor: hexToRgba('#C385F7', 0.16), color: '#C385F7' }}
+                        >
+                            <span>{i + 1}</span>
+                            <span className="opacity-50 font-normal">/</span>
+                            <span>{HYP_TRIAL_COUNT}</span>
+                        </div>
+                        <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">Чему равна гипотенуза?</p>
+                    </div>
+</TrialDifficulty>
                     <FormulaAssemble
                         prefix="гипотенуза ="
                         layout="fraction"

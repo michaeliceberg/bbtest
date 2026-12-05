@@ -783,8 +783,20 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                     COLOR) — по прямой просьбе пользователя ВЗАМЕН старого
                     текстовыделителя (HighlightWord), единственного места в
                     этом разборе, где он использовался. */}
-                <TrialDifficulty n={i + 1} total={trialConfigs.length} />
-                <div className="flex items-start gap-3 w-full">
+                <TrialDifficulty n={i + 1} total={trialConfigs.length} figure={<DiagramBlock>
+                    <RightTriangleDiagram
+                        rotationDeg={cfg.rotationDeg}
+                        mirror={cfg.mirror}
+                        rightAngleMarkShown
+                        alphaVertex={cfg.alphaVertex}
+                        interactive={isCurrent && !checked}
+                        onSideClick={isCurrent ? handleSideClick : undefined}
+                        wrongSides={isCurrent ? wrongTried : []}
+                        correctSide={correctSide}
+                        checked={isDone}
+                    />
+                </DiagramBlock>}>
+<div className="flex items-start gap-3 w-full">
                     <div
                         className="shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
                         style={{
@@ -806,19 +818,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                         after=" катету."
                     />
                 </div>
-                <DiagramBlock>
-                    <RightTriangleDiagram
-                        rotationDeg={cfg.rotationDeg}
-                        mirror={cfg.mirror}
-                        rightAngleMarkShown
-                        alphaVertex={cfg.alphaVertex}
-                        interactive={isCurrent && !checked}
-                        onSideClick={isCurrent ? handleSideClick : undefined}
-                        wrongSides={isCurrent ? wrongTried : []}
-                        correctSide={correctSide}
-                        checked={isDone}
-                    />
-                </DiagramBlock>
+</TrialDifficulty>
                 {/* Режим "пробуй, пока не угадаешь" — неверный клик красит
                     сторону красным и блокирует её (см. RightTriangleDiagram.
                     wrongSides), но НЕ завершает задание; wrongFlash —

@@ -163,8 +163,8 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
-                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} level={t.level} dessert={t.allCorrect} />
-                        <div className="w-full flex items-center justify-between">
+                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} level={t.level} dessert={t.allCorrect}>
+<div className="w-full flex items-center justify-between">
                             <motion.div key={`cnt-${trialIndex}`} initial={trialIndex === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }}
                                 transition={{ type: 'spring', stiffness: 380, damping: 10 }}
                                 className="flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
@@ -174,6 +174,7 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
                             <span className="px-3 h-9 flex items-center rounded-full border-2 text-sm font-black"
                                 style={{ borderColor: 'rgba(232,182,54,0.7)', color: '#F2C35B' }}>{t.tag}</span>
                         </div>
+</TrialDifficulty>
                         <div ref={qRef} className="w-full text-lg md:text-xl font-bold text-[#F2F7FB] text-center min-h-[3.5rem]">
                             {(qShow || checked) && (t.text.includes('$')
                                 ? <motion.div key={`q-${trialIndex}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} onAnimationComplete={() => setQTyped(true)}><MathText>{checked && !t.allCorrect ? (fillAnswer(t.text, t.answer) ?? t.text) : t.text}</MathText></motion.div>

@@ -729,8 +729,9 @@ const DotCrossGame = ({ onDone }: { onDone: () => void }) => {
     if (done) return <p className="text-center text-lg font-black text-[#A1D151]">Точки и крестики — изи 😎</p>
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <TrialDifficulty n={qi + 1} total={DOT_QUIZ.length} />
-            <span className="text-xs font-black text-[#9AA7B0]">{qi + 1} / {DOT_QUIZ.length}</span>
+            <TrialDifficulty n={qi + 1} total={DOT_QUIZ.length}>
+<span className="text-xs font-black text-[#9AA7B0]">{qi + 1} / {DOT_QUIZ.length}</span>
+</TrialDifficulty>
             {q.video && !won && (
                 <motion.video
                     key={`${qi}-video`}
@@ -1018,8 +1019,8 @@ const ConceptQuizPhase = ({ onDone }: { onDone: (hadMistake: boolean) => void })
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
-                                <TrialDifficulty n={i + 1} total={CONCEPT_QUIZ.length} />
-                                <div className="relative w-full flex items-center gap-2">
+                                <TrialDifficulty n={i + 1} total={CONCEPT_QUIZ.length}>
+<div className="relative w-full flex items-center gap-2">
                                     <div
                                         className="absolute left-0 top-1/2 -translate-y-1/2 shrink-0 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
                                         style={{
@@ -1047,6 +1048,7 @@ const ConceptQuizPhase = ({ onDone }: { onDone: (hadMistake: boolean) => void })
                                         </motion.div>
                                     )}
                                 </div>
+</TrialDifficulty>
                                 {isCurrent && !checked && (
                                     <>
                                         <div className="drop-in-options grid grid-cols-1 gap-3">

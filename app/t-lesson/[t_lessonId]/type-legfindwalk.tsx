@@ -480,19 +480,7 @@ export const TypeLegFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
         return (
             <SceneWrapper key={key} innerRef={sceneRef(key)} active={isSceneActive(key)}>
                 <div key={`${key}-${replayNonceFor(key)}`} className="w-full flex flex-col gap-3">
-                    <TrialDifficulty n={i + 1} total={CHECK_COUNT} level={1} />
-                    <div className="flex items-center gap-3 w-full">
-                        <div
-                            className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
-                            style={{ borderColor: hexToRgba('#C385F7', 0.55), backgroundColor: hexToRgba('#C385F7', 0.16), color: '#C385F7' }}
-                        >
-                            <span>{i + 1}</span>
-                            <span className="opacity-50 font-normal">/</span>
-                            <span>{CHECK_COUNT}</span>
-                        </div>
-                        <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">Какой множитель пропущен?</p>
-                    </div>
-                    <DiagramFrame maxW={420}>
+                    <TrialDifficulty n={i + 1} total={CHECK_COUNT} level={1} figure={<DiagramFrame maxW={420}>
                         <RightTriangleDiagram
                             compact rightAngleMarkShown instantBase
                             rotationDeg={c.rotationDeg}
@@ -507,7 +495,19 @@ export const TypeLegFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
                                 [targetSide]: [HYP_SHORT, DOT, { text: isDone ? kindText : '?', color: isDone ? '#A1D151' : kindColor }],
                             }}
                         />
-                    </DiagramFrame>
+                    </DiagramFrame>}>
+<div className="flex items-center gap-3 w-full">
+                        <div
+                            className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
+                            style={{ borderColor: hexToRgba('#C385F7', 0.55), backgroundColor: hexToRgba('#C385F7', 0.16), color: '#C385F7' }}
+                        >
+                            <span>{i + 1}</span>
+                            <span className="opacity-50 font-normal">/</span>
+                            <span>{CHECK_COUNT}</span>
+                        </div>
+                        <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">Какой множитель пропущен?</p>
+                    </div>
+</TrialDifficulty>
                     {renderOptions(key, c.options, isCurrent, isDone, 'grid-cols-3')}
                     {isCurrent && !checked && wrongFlash && (
                         <div className="flex items-center gap-2 rounded-xl px-4 py-2 font-bold w-full justify-center bg-[#DC605B22] text-[#DC605B]">
@@ -535,19 +535,7 @@ export const TypeLegFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
         return (
             <SceneWrapper key={key} innerRef={sceneRef(key)} active={isSceneActive(key)}>
                 <div key={`${key}-${replayNonceFor(key)}`} className="w-full flex flex-col gap-3">
-                    <TrialDifficulty n={i + 1} total={TRIAL_COUNT} />
-                    <div className="flex items-center gap-3 w-full">
-                        <div
-                            className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
-                            style={{ borderColor: hexToRgba('#C385F7', 0.55), backgroundColor: hexToRgba('#C385F7', 0.16), color: '#C385F7' }}
-                        >
-                            <span>{i + 1}</span>
-                            <span className="opacity-50 font-normal">/</span>
-                            <span>{TRIAL_COUNT}</span>
-                        </div>
-                        <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">Чему равен катет?</p>
-                    </div>
-                    <DiagramFrame maxW={380}>
+                    <TrialDifficulty n={i + 1} total={TRIAL_COUNT} figure={<DiagramFrame maxW={380}>
                         <RightTriangleDiagram
                             compact
                             rotationDeg={t.rotationDeg}
@@ -560,7 +548,19 @@ export const TypeLegFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
                             adjacentLegHighlighted={t.kind === 'adj'}
                             sideStickerLabels={{ [targetSide]: [{ text: '?', color: isDone ? doneColor : (t.kind === 'opp' ? LEG_COLOR : ADJACENT_LEG_COLOR) }] }}
                         />
-                    </DiagramFrame>
+                    </DiagramFrame>}>
+<div className="flex items-center gap-3 w-full">
+                        <div
+                            className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
+                            style={{ borderColor: hexToRgba('#C385F7', 0.55), backgroundColor: hexToRgba('#C385F7', 0.16), color: '#C385F7' }}
+                        >
+                            <span>{i + 1}</span>
+                            <span className="opacity-50 font-normal">/</span>
+                            <span>{TRIAL_COUNT}</span>
+                        </div>
+                        <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">Чему равен катет?</p>
+                    </div>
+</TrialDifficulty>
                     <FormulaAssemble
                         prefix="катет ="
                         layout="product"

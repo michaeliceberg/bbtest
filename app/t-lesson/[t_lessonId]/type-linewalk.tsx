@@ -404,9 +404,9 @@ const ChoiceRounds = ({ title, rounds, color, onSettled, cols = 2 }: { title: st
             {phase >= 1 && (
                 <DiagramBlock>
                     <div key={ri} className="w-full flex flex-col items-center gap-3">
-                        <TrialDifficulty n={ri + 1} total={rounds.length} />
-                        <div className="flex items-center gap-2"><Counter i={ri} n={rounds.length} color={color} /></div>
-                        <div className="w-full max-w-[280px] mx-auto"><Grid numbers={r.numbers} lines={r.lines} /></div>
+                        <TrialDifficulty n={ri + 1} total={rounds.length} figure={<div className="w-full max-w-[280px] mx-auto"><Grid numbers={r.numbers} lines={r.lines} /></div>}>
+<div className="flex items-center gap-2"><Counter i={ri} n={rounds.length} color={color} /></div>
+</TrialDifficulty>
                         <div className="text-lg md:text-xl font-black text-center text-[#F2F7FB]">{r.question}</div>
                         <div className={cn('drop-in-options grid gap-3 w-full', cols === 2 ? 'grid-cols-2' : 'grid-cols-4')}>
                             {r.options.map((o, i) => {
@@ -868,13 +868,13 @@ const EqScene = ({ onSettled }: SceneProps) => {
             {phase >= 1 && (
                 <DiagramBlock>
                     <div key={ri} className="w-full flex flex-col items-center gap-3">
-                        <TrialDifficulty n={ri + 1} total={EQ_ROUNDS.length} />
-                        <Counter i={ri} n={EQ_ROUNDS.length} />
-                        <div className="w-full max-w-[280px] mx-auto">
+                        <TrialDifficulty n={ri + 1} total={EQ_ROUNDS.length} figure={<div className="w-full max-w-[280px] mx-auto">
                             <Grid numbers lines={[{ k: r.k, b: r.b, color: state === 'ok' ? OK_COLOR : r.k > 0 ? UP : DOWN }]}
                                 bDot={state === 'ok' ? { b: r.b } : undefined}
                                 steps={state === 'ok' ? { k: r.k, b: r.b, x0: r.x0, run: r.run, color: r.k > 0 ? UP : DOWN, show: 2 } : undefined} />
-                        </div>
+                        </div>}>
+<Counter i={ri} n={EQ_ROUNDS.length} />
+</TrialDifficulty>
                         <div className="flex items-center justify-center gap-2 text-3xl font-black text-[#F2F7FB]">
                             <span>y</span><span style={{ color: MUTED }}>=</span>
                             <Slot v={k} color={K_COL} active={k === null} /><span>x</span>
@@ -1018,8 +1018,10 @@ export const TypeLineWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & 
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
-                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} />
-                        <div className="relative w-full flex items-center justify-center min-h-9">
+                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} figure={<div className="w-full max-w-[280px] mx-auto">
+                            <Grid numbers lines={[{ k: trial.k, b: trial.b, color: checked ? OK_COLOR : NEUTRAL }]} />
+                        </div>}>
+<div className="relative w-full flex items-center justify-center min-h-9">
                             <motion.div key={`cnt-${trialIndex}`} initial={trialIndex === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }}
                                 transition={{ type: 'spring', stiffness: 380, damping: 10 }}
                                 className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
@@ -1030,9 +1032,7 @@ export const TypeLineWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & 
                                 <Typewriter key={`q-${trialIndex}`} text="Какое уравнение у этой прямой?" onDone={() => setTyped(true)} />
                             </p>
                         </div>
-                        <div className="w-full max-w-[280px] mx-auto">
-                            <Grid numbers lines={[{ k: trial.k, b: trial.b, color: checked ? OK_COLOR : NEUTRAL }]} />
-                        </div>
+</TrialDifficulty>
                         {!checked && typed && (
                             <div key={`opts-${trialIndex}`} className="drop-in-options grid grid-cols-2 gap-3 w-full">
                                 {trial.options.map(([k, b], i) => {

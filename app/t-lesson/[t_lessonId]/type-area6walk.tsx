@@ -327,11 +327,12 @@ const TapGame = ({ rounds, setOverride, onDone }: { rounds: TapRound[]; setOverr
     }, [r, flash, solved])
     return (
         <div className="w-full flex flex-col gap-2">
-            <TrialDifficulty n={r + 1} total={rounds.length} />
-            <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
+            <TrialDifficulty n={r + 1} total={rounds.length}>
+<motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
                 className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]">
                 {round.prompt} <span className="text-sm font-bold text-[#5C6B73]">{r + 1}/{rounds.length}</span>
             </motion.div>
+</TrialDifficulty>
             {msg && <Note ok={msg.ok}>{msg.text}</Note>}
         </div>
     )
@@ -360,12 +361,13 @@ const ChoiceGame = ({ rounds, setOverride, onDone }: { rounds: ChoiceRound[]; se
     }
     return (
         <div className="w-full flex flex-col gap-2">
-            <TrialDifficulty n={r + 1} total={rounds.length} />
-            <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
+            <TrialDifficulty n={r + 1} total={rounds.length}>
+<motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
                 className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]">
                 <Latex>{round.prompt}</Latex>
                 {rounds.length > 1 && <span className="ml-1 text-sm font-bold text-[#5C6B73]">{r + 1}/{rounds.length}</span>}
             </motion.div>
+</TrialDifficulty>
             <div key={`o${r}`} className="drop-in-options grid grid-cols-3 gap-3 w-full">
                 {round.options.map((o) => {
                     const isWrong = wrong.includes(o), isRight = done && o === round.correct
@@ -965,8 +967,8 @@ export const TypeArea6Walk = ({ question, onAnswer, onComplete, isAdmin = false 
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
-                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} />
-                        <div className="w-full flex items-center justify-between">
+                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length}>
+<div className="w-full flex items-center justify-between">
                             <motion.div key={`cnt-${trialIndex}`} initial={trialIndex === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }}
                                 transition={{ type: 'spring', stiffness: 380, damping: 10 }}
                                 className="flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
@@ -976,6 +978,7 @@ export const TypeArea6Walk = ({ question, onAnswer, onComplete, isAdmin = false 
                             <span className="px-3 h-9 flex items-center rounded-full border-2 text-sm font-black"
                                 style={{ borderColor: 'rgba(232,182,54,0.7)', color: '#F2C35B' }}>{t.tag}</span>
                         </div>
+</TrialDifficulty>
                         <p className="w-full text-lg md:text-xl font-bold text-[#F2F7FB] text-center min-h-[3.5rem]">
                             {qShow || checked
                                 ? <Typewriter key={`q-${trialIndex}`} text={t.text} onDone={() => setQTyped(true)} />

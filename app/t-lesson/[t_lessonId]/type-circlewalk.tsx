@@ -691,8 +691,8 @@ export const TypeCircleWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                                 <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                                 <div className="flex-1 h-px bg-[#3A464E]" />
                             </div>
-                            <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} />
-                            <div className="relative w-full flex items-center justify-center min-h-9">
+                            <TrialDifficulty n={trialIndex + 1} total={TRIALS.length}>
+<div className="relative w-full flex items-center justify-center min-h-9">
                                 <motion.div key={`cnt-${trialIndex}`} initial={trialIndex === 0 ? false : { scale: 1.8 }} animate={{ scale: 1 }}
                                     transition={{ type: 'spring', stiffness: 380, damping: 10 }}
                                     className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-3 h-9 rounded-full border-2 font-black text-sm tabular-nums"
@@ -705,6 +705,7 @@ export const TypeCircleWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                                         : '\u00a0'}
                                 </p>
                             </div>
+</TrialDifficulty>
                             {combo ? (
                                 <ComboInterlude onDone={() => {
                                     setCombo(false)

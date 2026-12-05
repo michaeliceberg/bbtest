@@ -975,14 +975,15 @@ export const TypeSimWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
         return (
             <SceneWrapper key={key} innerRef={sceneRef(key)} active={isSceneActive(key)}>
                 <div key={`${key}-${replayNonceFor(key)}`} className="w-full flex flex-col gap-3">
-                    <TrialDifficulty n={i + 1} total={TRIAL_COUNT} />
-                    <div className="flex items-center gap-3 w-full">
+                    <TrialDifficulty n={i + 1} total={TRIAL_COUNT}>
+<div className="flex items-center gap-3 w-full">
                         <div className="shrink-0 flex items-center gap-0.5 px-3 h-8 rounded-full border-2 font-black text-sm tabular-nums"
                             style={{ borderColor: hexToRgba('#C385F7', 0.55), backgroundColor: hexToRgba('#C385F7', 0.16), color: '#C385F7' }}>
                             <span>{i + 1}</span><span className="opacity-50 font-normal">/</span><span>{TRIAL_COUNT}</span>
                         </div>
                         <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">{t.prompt}</p>
                     </div>
+</TrialDifficulty>
                     {t.legend && <div className="w-full text-center text-base md:text-lg font-bold" style={{ color: YEL }}>{t.legend}</div>}
                     {t.figure && <Fig items={t.figure} vb={[400, 240]} maxW={400} />}
                     <FormulaAssemble
