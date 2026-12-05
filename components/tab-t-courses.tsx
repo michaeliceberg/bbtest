@@ -9,7 +9,7 @@ import {
     TabsTrigger,
 } from "@/components/ui/tabs"
 import { allTypesCT, t_challengeOptions, t_lessonProgress, t_units } from "@/db/schema";
-import { GetTLessonStat, GetTUnitCompletionPercent } from "@/usefulFunctions";
+import { GetTLessonStat, GetTUnitCompletionPercent, markFinishedWalks } from "@/usefulFunctions";
 import 'katex/dist/katex.min.css';
 import Latex from 'react-latex-next';
 import { useEffect, useState } from "react";
@@ -299,6 +299,10 @@ export const TabTCourses = ({
                         })
                     }
 
+                    // Прогресс для кольца, замков и медалей: пройденный до конца разбор — 100% (см. markFinishedWalks).
+                    const mapProgress = markFinishedWalks(t_lessonProgress, new Set(unitsInCourse.flatMap((u) => u.t_lessons)
+                        .filter((l) => isStepByStepLesson(l.t_challenges.map((c) => c.type))).map((l) => l.id)))
+
                     const topics: SkillTopic[] = unitsInCourse.map((t_unit) => {
                         // Раньше не сортировалось вообще — порядок этапов
                         // (в т.ч. "какой из них последний-босс" и раскладка
@@ -314,13 +318,13 @@ export const TabTCourses = ({
                                 const prereqUnit = unitsInCourse.find((u) => u.id === t_lesson.extraUnlockAfterTUnitId)
                                 if (prereqUnit) {
                                     const prereqLessonIds = prereqUnit.t_lessons.map((l) => l.id)
-                                    extraLocked = GetTUnitCompletionPercent(t_lessonProgress, prereqLessonIds) < 1
+                                    extraLocked = GetTUnitCompletionPercent(mapProgress, prereqLessonIds) < 1
                                     extraLockedPrereqTitle = prereqUnit.title
                                 }
                             }
                             return {
                                 id: t_lesson.id,
-                                percentage: Math.round(GetTLessonStat(t_lessonProgress, t_lesson.id).totalPercentDR * 100),
+                                percentage: Math.round(GetTLessonStat(mapProgress, t_lesson.id).totalPercentDR * 100),
                                 title: t_lesson.title,
                                 badge: t_lesson.badge ?? null,
                                 egePart: t_lesson.egePart ?? null,
@@ -334,7 +338,7 @@ export const TabTCourses = ({
                         })
 
                         const lessonIds = t_unit.t_lessons.map((l) => l.id)
-                        const percentage = Math.round(GetTUnitCompletionPercent(t_lessonProgress, lessonIds) * 100)
+                        const percentage = Math.round(GetTUnitCompletionPercent(mapProgress, lessonIds) * 100)
 
                         // Межюнитная блокировка всей темы (см. db/schema.ts
                         // t_units.unlockAfterTUnitId) — залочена, пока в
@@ -350,7 +354,7 @@ export const TabTCourses = ({
                                 const prereqLessonIds = prereqUnit.t_lessons
                                     .filter((l) => t_unit.unlockAfterLessonOrder == null || l.order <= t_unit.unlockAfterLessonOrder!)
                                     .map((l) => l.id)
-                                locked = GetTUnitCompletionPercent(t_lessonProgress, prereqLessonIds) < 1
+                                locked = GetTUnitCompletionPercent(mapProgress, prereqLessonIds) < 1
                                 lockPrereqTitle = prereqUnit.title
                                 lockPrereqPartial = t_unit.unlockAfterLessonOrder != null
                             }

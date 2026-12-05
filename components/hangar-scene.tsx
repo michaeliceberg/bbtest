@@ -40,7 +40,7 @@ import { pickShortJoke, ZN_RUBRIC_TITLE, znSource, type ZnJoke } from '@/lib/zaN
 export type SceneItem = {
     num: number; title: string; state: 'broken' | 'ready' | 'fixed'; progress: number; href: string | null
     tasks?: { solved: number; target: number; full?: number }
-    trainers?: { title: string; percent: number }[]
+    trainers?: { title: string; percent: number; doneLessons: number; totalLessons: number }[]
     locked?: boolean // «под брезентом»: сначала тренажёры к заданию
     canUnveil?: boolean // тренажёры начаты: ученик может снять брезент сам
     mastered?: boolean // золото: раздел решён весь, тренажёры на золоте
@@ -831,6 +831,9 @@ function TaskSteps({ item, fixLabel, pending, onFix, onGo, onUnveil }: { item: S
     const trainers = item.trainers ?? []
     const tDone = trainers.filter((t) => t.percent >= 50).length // на серебре — нужно для починки
     const nextTrainer = trainers.find((t) => t.percent < 50) ?? trainers[0]
+    // в счётчике — уроки всех тем задания (как кружки на карте тренажёра), а не сами темы
+    const lessonsDone = trainers.reduce((s, t) => s + t.doneLessons, 0)
+    const lessonsTotal = trainers.reduce((s, t) => s + t.totalLessons, 0)
     const tasks = item.tasks ?? { solved: 0, target: 0 }
     const fixed = item.state === 'fixed'
     const trainerOk = trainers.length === 0 || tDone >= trainers.length
@@ -838,13 +841,14 @@ function TaskSteps({ item, fixLabel, pending, onFix, onGo, onUnveil }: { item: S
     const btn = 'flex w-full items-center justify-center gap-1 rounded-xl border-b-4 px-1.5 py-2 text-center text-[13px] font-black leading-tight active:border-b-0'
     const step = (n: number, active: boolean, done: boolean) =>
         `relative flex min-w-0 flex-1 flex-col gap-1.5 rounded-xl border-2 p-2 ${done ? 'border-[#3D8A55] bg-[#163322]/60' : active ? 'border-[#F2C35B] bg-[#2A2410]/70' : 'border-[#2A363C] bg-[#0F171B]/70'}`
-    // «① Тренажёры 0/1» — одной строкой
+    // «① Тренажёры 1/3» — одной строкой, если помещается
     const head = (n: number, title: string, done: boolean, count: string) => (
-        <span className="flex min-w-0 items-center gap-1.5 text-sm font-black text-[#C9D3D9]">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1 text-sm font-black text-[#C9D3D9]">
             <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] ${done ? 'bg-[#3D8A55] text-white' : 'bg-[#26333B] text-[#C9D3D9]'}`}>
                 {done ? <Check className="h-3 w-3" strokeWidth={3.5} /> : n}
             </span>
-            <span className="truncate">{title}</span>
+            <span className="whitespace-nowrap">{title}</span>
+            {/* на узком телефоне двузначный счётчик («16/18») переносится строкой ниже, а не обрезает название */}
             <span className="ml-auto shrink-0 text-[#F2F7FB]">{count}</span>
         </span>
     )
@@ -859,7 +863,7 @@ function TaskSteps({ item, fixLabel, pending, onFix, onGo, onUnveil }: { item: S
         <div className="mt-3 flex gap-1.5">
             {trainers.length > 0 && (
                 <div className={step(1, !trainerOk, trainerOk)}>
-                    {head(1, 'Тренажёры', trainerOk, `${tDone}/${trainers.length}`)}
+                    {head(1, 'Тренажёры', trainerOk, `${lessonsDone}/${lessonsTotal}`)}
                     {nextTrainer && (
                         <Link href={`/trainer?topic=${encodeURIComponent(nextTrainer.title)}`}
                             className={`${btn} mt-auto text-[#16240C]`} style={{ background: '#78C93C', borderBottomColor: '#60A12F' }}>

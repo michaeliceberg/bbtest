@@ -22,8 +22,9 @@ export type HangarItem = {
     num: number; title: string; state: HangarItemState; progress: number; href: string | null
     // задачи раздела: решено / сколько нужно для починки / сколько для золота (0 — у задания нет задачника)
     tasks?: { solved: number; target: number; full: number }
-    // темы тренажёра к заданию (percent > 0 — бронза, ≥ 50 — серебро, нужно для починки; 100 — золото)
-    trainers?: { title: string; percent: number }[]
+    // темы тренажёра к заданию (percent > 0 — бронза, ≥ 50 — серебро, нужно для починки; 100 — золото);
+    // doneLessons/totalLessons — уроки внутри темы, их и показываем в счётчике «Тренажёры»
+    trainers?: TrainerKeyLite[]
     // «под брезентом»: тренажёры к заданию ещё не пройдены, а задач ещё не решал — задачи раздела закрыты
     locked?: boolean
     canUnveil?: boolean // тренажёры начаты: брезент можно снять своими руками
@@ -32,7 +33,7 @@ export type HangarItem = {
     goldClaimed?: boolean
 }
 
-type TrainerKeyLite = { title: string; percent: number }
+type TrainerKeyLite = { title: string; percent: number; doneLessons: number; totalLessons: number }
 
 /** Можно ли починить предмет задания и достиг ли он золота. */
 export function repairStatus(s: EgeStation, keys: TrainerKeyLite[]) {

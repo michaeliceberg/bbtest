@@ -569,7 +569,7 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
                   isUnlocked={unitUnlocked(unit)}
                   isCompleted={isForcedLocked(unit.id) ? false : unit.isCompleted}
                   defaultOpenId={defaultOpenUnitId}
-                  trainers={(() => { const n = unitNum(unit.title); const ks = n ? trainerKeys[n] : undefined; return ks?.length ? { done: ks.filter((k) => k.percent > 0).length, total: ks.length } : null })()}
+                  trainers={(() => { const n = unitNum(unit.title); const ks = n ? trainerKeys[n] : undefined; return ks?.length ? { done: ks.reduce((s, k) => s + k.doneLessons, 0), total: ks.reduce((s, k) => s + k.totalLessons, 0) } : null })()}
                 >
                 {renderUnit(unit, index)}
                 </LearnUnitFold>

@@ -114,6 +114,17 @@ export const GetTLessonStat = (
 
 }
 
+// Пошаговый разбор (walkIds) пройден, как только пройден до конца (trainingPts > 0): в зачёт он пишется одной оценкой
+// «0 из 1» из-за любой помарки в квизе, хотя ученик довёл его до верного ответа. Возвращает записи, где у пройденных
+// разборов точность 100% — для кольца на карте, замков и медалей (в БД ничего не меняется). SQL-версия — lib/tLessonPassed.ts.
+export const markFinishedWalks = (
+    t_lP: typeof t_lessonProgress.$inferSelect[],
+    walkIds: Set<number>,
+) => {
+    const finished = new Set(t_lP.filter((p) => p.trainingPts > 0 && walkIds.has(p.t_lessonId)).map((p) => p.t_lessonId))
+    return t_lP.map((p) => finished.has(p.t_lessonId) ? { ...p, doneRight: p.trainingPts > 0 ? 1 : 0, doneWrong: 0 } : p)
+}
+
 // То же самое, что GetTLessonStat, но агрегирует сразу НЕСКОЛЬКО уроков
 // (этапов) одной темы (t_unit) в один процент — для бейджа скила на
 // карточке задачи course, где градуировка "какой конкретно этап" не

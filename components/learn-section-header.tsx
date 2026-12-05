@@ -11,7 +11,7 @@ export function LearnSectionHeader({ num, title, pic, tasks, trainers, fixed = f
     accent?: string // цвет раздела, тот же, что у кружков уроков и кнопки «Пройти»
     tasks?: { solved: number; target: number; full?: number }
     fixed?: boolean
-    trainers: { title: string; percent: number }[]
+    trainers: { title: string; percent: number; doneLessons: number; totalLessons: number }[]
 }) {
     const solved = Math.min(tasks?.solved ?? 0, tasks?.target ?? 0)
     const tGold = trainers.filter((t) => t.percent >= 100).length
@@ -35,7 +35,7 @@ export function LearnSectionHeader({ num, title, pic, tasks, trainers, fixed = f
                         {fixed && (
                             <span className="flex items-center gap-1.5 rounded-lg bg-[#2A2410] px-2 py-1 text-xs font-black text-[#FFD84D]">
                                 <Star className="h-3.5 w-3.5" fill={gold ? '#FFD84D' : 'none'} />
-                                {gold ? 'Золото!' : `Золото: задачи ${Math.min(tasks?.solved ?? 0, tasks?.full ?? 0)}/${tasks?.full ?? 0}, тренажёры ${tGold}/${trainers.length}`}
+                                {gold ? 'Золото!' : `Золото: задачи ${Math.min(tasks?.solved ?? 0, tasks?.full ?? 0)}/${tasks?.full ?? 0}, тренажёры ${trainers.reduce((s, t) => s + t.doneLessons, 0)}/${trainers.reduce((s, t) => s + t.totalLessons, 0)}`}
                             </span>
                         )}
                     </div>

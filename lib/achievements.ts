@@ -13,6 +13,7 @@ import { HIDDEN_T_COURSE_IDS } from '@/lib/trainer-topic';
 import { STEP_BY_STEP_CHALLENGE_TYPES } from '@/lib/trainerStageFlags';
 import { ZN_DICT } from '@/lib/zaNauku';
 import { wardrobeStateKeys } from '@/lib/wardrobeStateKeys';
+import { isWalkTLessonSql } from '@/lib/tLessonPassed';
 
 type Row = Record<string, unknown>;
 const rows = async (q: ReturnType<typeof sql>) => (await db.execute(q)) as unknown as Row[];
@@ -218,14 +219,15 @@ export async function computeStateKeys(userId: string): Promise<string[]> {
 	if (num(D.words) >= ZN_DICT.length) keys.push('dict_all');
 
 	// Медали юнитов — та же логика, что на карте и в меню (GetTUnitCompletionPercent): урок засчитан, если пройден
-	// с точностью ≥50%. Бронза — хоть один урок, серебро — половина, золото — все.
+	// с точностью ≥50% (пошаговый разбор — пройден до конца). Бронза — хоть один урок, серебро — половина, золото — все.
 	const ml = await rows(sql`
 		SELECT count(l.id) AS total, count(d.t_lesson_id) AS done
 		FROM t_units u
 		JOIN t_courses c ON c.id = u.t_course_id AND c.id NOT IN (${hiddenList})
 		JOIN t_lessons l ON l.t_unit_id = u.id
-		LEFT JOIN (SELECT DISTINCT t_lesson_id FROM t_lesson_progress
-			WHERE user_id = ${userId} AND training_pts > 0 AND done_right_percent >= 50) d ON d.t_lesson_id = l.id
+		LEFT JOIN (SELECT DISTINCT p.t_lesson_id FROM t_lesson_progress p
+			WHERE p.user_id = ${userId} AND p.training_pts > 0
+				AND (p.done_right_percent >= 50 OR ${isWalkTLessonSql(sql.raw('p.t_lesson_id'))})) d ON d.t_lesson_id = l.id
 		GROUP BY u.id`);
 	let bronze = 0, silver = 0, gold = 0;
 	for (const r of ml) {

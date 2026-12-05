@@ -21,7 +21,7 @@ type Props = {
     isUnlocked: boolean
     isCompleted: boolean
     defaultOpenId: number | null
-    // тренажёры к этому заданию ЕГЭ: сколько пройдено (есть медаль) из скольких
+    // тренажёры к этому заданию ЕГЭ: сколько уроков пройдено из скольких
     trainers?: { done: number; total: number } | null
     // картинка предмета ангара этого задания (раздел 7 — компьютер)
     itemSrc?: string | null
@@ -75,7 +75,7 @@ export const LearnUnitFold = ({ id, title, unitIndex, percent, isUnlocked: unitO
             )}
             <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-extrabold" style={{ color: isUnlocked ? '#E2EAF0' : '#5C6B73' }}>{name}</span>
-                {/* короткая полоска решённых задач + сколько тренажёров к заданию пройдено */}
+                {/* короткая полоска решённых задач + сколько уроков тренажёров к заданию пройдено */}
                 <span className="mt-1 flex items-center gap-2">
                     <span className="block h-1 w-14 flex-shrink-0 overflow-hidden rounded-full bg-[#0E1518]">
                         <span className="block h-full rounded-full" style={{ width: `${isCompleted ? 100 : percent}%`, background: c }} />
