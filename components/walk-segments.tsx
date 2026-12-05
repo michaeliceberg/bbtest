@@ -13,7 +13,7 @@ export type SegmentStyle = 'flat' | 'bulk' | 'jump' | 'quarters'
 export const SEGMENT_STYLES: { id: SegmentStyle; name: string; hint: string }[] = [
     { id: 'flat', name: '1. Ровные таблетки', hint: 'Спокойный вариант: пройденные зелёные, текущая подсвечена' },
     { id: 'bulk', name: '2. Объёмные таблетки', hint: 'С тёмной нижней гранью, как кнопки в приложении' },
-    { id: 'jump', name: '3. Текущая выше', hint: 'Текущий этап выше остальных и мягко мигает' },
+    { id: 'jump', name: '3. Текущая выше', hint: 'Текущий этап выше остальных' },
     { id: 'quarters', name: '4. Цвет по четвертям', hint: 'Стоит в уроках: каждая монета открывает новый цвет' },
 ]
 
@@ -51,11 +51,11 @@ export const WalkSegments = ({ done, total, variant, coins = true }: { done: num
                 const height = bulk ? 13 : variant === 'jump' && current ? 16 : variant === 'jump' ? 7 : 9
                 return (
                     <span key={i} className="contents">
-                        <span className="relative min-w-0 flex-1 overflow-hidden rounded-full transition-[height] duration-300"
-                            style={{ height, backgroundColor: EMPTY[0], boxShadow: bulk ? `inset 0 -3px 0 ${EMPTY[1]}` : undefined }}>
+                        {/* текущий этап «делается»: пунктирный овальчик цвета своей четверти, без анимации — не отвлекает от урока */}
+                        <span className={cn('relative box-border min-w-0 flex-1 overflow-hidden rounded-full', current && 'min-w-[12px] flex-[1.4] border-2 border-dashed')}
+                            style={{ height: current ? Math.max(height, 12) : height, borderColor: face, backgroundColor: current ? 'transparent' : EMPTY[0], boxShadow: bulk && !current ? `inset 0 -3px 0 ${EMPTY[1]}` : undefined }}>
                             <span className="absolute inset-0 origin-left rounded-full transition-transform duration-500 ease-out"
                                 style={{ backgroundColor: face, boxShadow: bulk ? `inset 0 -3px 0 ${edge}` : undefined, transform: `scaleX(${filled ? 1 : 0})` }} />
-                            {current && <span className="animate-walk-blink absolute inset-0 rounded-full" style={{ backgroundColor: face }} />}
                         </span>
                         {coins && slots.includes(i + 1) && <Coin got={done >= i + 1} />}
                     </span>
