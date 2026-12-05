@@ -1404,3 +1404,7 @@ body {
     html .min-h-screen { min-height: 100dvh; }
     html .h-screen { height: 100dvh; }
 }
+
+/* Текущий этап в шапке пошагового разбора (components/walk-segments.tsx) — заметно мигает */
+@keyframes walk-blink { 0%, 100% { opacity: 0.2 } 50% { opacity: 1 } }
+.animate-walk-blink { animation: walk-blink 1.1s ease-in-out infinite; }

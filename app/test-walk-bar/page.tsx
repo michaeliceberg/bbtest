@@ -56,7 +56,7 @@ export default function TestWalkBarPage() {
                             </div>
                             <div className="flex items-center gap-3">
                                 <X size={24} className="shrink-0" />
-                                <WalkSegments done={done} total={total} variant={s.id} />
+                                <WalkSegments done={done} total={total} variant={s.id} coins={!passed} />
                             </div>
                         </div>
                     </section>

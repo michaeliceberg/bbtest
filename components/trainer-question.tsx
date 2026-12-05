@@ -687,7 +687,7 @@ export default function TrainerQuestion({
           неверный ответ просто уходит в "работу над ошибками". */}
       {isWalk ? (
         // Пошаговый разбор: задание одно, поэтому своя закреплённая шапка с этапами
-        <WalkHeader onClose={() => setShowExitModal(true)} passedBefore={passedBefore} streak={streak} seed={question.question.length} coinLessonId={coinLessonId} />
+        <WalkHeader onClose={() => setShowExitModal(true)} passedBefore={passedBefore} seed={question.question.length} coinLessonId={coinLessonId} />
       ) : (
       <div className="px-4 py-3 flex items-center gap-3">
         {/* Крестик слева */}

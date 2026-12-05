@@ -14,7 +14,7 @@ export const SEGMENT_STYLES: { id: SegmentStyle; name: string; hint: string }[] 
     { id: 'flat', name: '1. Ровные таблетки', hint: 'Спокойный вариант: пройденные зелёные, текущая подсвечена' },
     { id: 'bulk', name: '2. Объёмные таблетки', hint: 'С тёмной нижней гранью, как кнопки в приложении' },
     { id: 'jump', name: '3. Текущая выше', hint: 'Текущий этап выше остальных и мягко мигает' },
-    { id: 'quarters', name: '4. Цвет по четвертям', hint: 'Каждая монета открывает новый цвет' },
+    { id: 'quarters', name: '4. Цвет по четвертям', hint: 'Стоит в уроках: каждая монета открывает новый цвет' },
 ]
 
 const QUARTER_COLORS = [
@@ -32,11 +32,13 @@ export const coinSlots = (total: number) => WALK_STARS.map((at) => Math.ceil(at 
 const Coin = ({ got }: { got: boolean }) => (
     <motion.span key={String(got)} initial={got ? { scale: 2, y: -4 } : false} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', bounce: 0.65, duration: 0.8 }}
         className={cn('relative block h-6 w-[22px] shrink-0', !got && 'opacity-40 grayscale')} aria-hidden>
-        <Lottie animationData={LottieCoins} loop autoplay={got} className="absolute left-1/2 top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2" />
+        {/* в самой анимации стопки нарисованы ниже середины холста (на несколько пикселей при размере 28) — поднимаем к таблеткам */}
+        <Lottie animationData={LottieCoins} loop autoplay={got} className="absolute left-1/2 top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-[calc(50%+3.5px)]" />
     </motion.span>
 )
 
-export const WalkSegments = ({ done, total, variant }: { done: number; total: number; variant: SegmentStyle }) => {
+// coins = false (повтор урока, гость) — монеты не положены и не рисуются, цвета четвертей остаются
+export const WalkSegments = ({ done, total, variant, coins = true }: { done: number; total: number; variant: SegmentStyle; coins?: boolean }) => {
     const slots = coinSlots(total)
     const dense = total > 24
     return (
@@ -53,9 +55,9 @@ export const WalkSegments = ({ done, total, variant }: { done: number; total: nu
                             style={{ height, backgroundColor: EMPTY[0], boxShadow: bulk ? `inset 0 -3px 0 ${EMPTY[1]}` : undefined }}>
                             <span className="absolute inset-0 origin-left rounded-full transition-transform duration-500 ease-out"
                                 style={{ backgroundColor: face, boxShadow: bulk ? `inset 0 -3px 0 ${edge}` : undefined, transform: `scaleX(${filled ? 1 : 0})` }} />
-                            {current && <span className="absolute inset-0 animate-pulse rounded-full" style={{ backgroundColor: face, opacity: 0.45 }} />}
+                            {current && <span className="animate-walk-blink absolute inset-0 rounded-full" style={{ backgroundColor: face }} />}
                         </span>
-                        {slots.includes(i + 1) && <Coin got={done >= i + 1} />}
+                        {coins && slots.includes(i + 1) && <Coin got={done >= i + 1} />}
                     </span>
                 )
             })}
