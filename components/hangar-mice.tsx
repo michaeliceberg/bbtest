@@ -39,7 +39,7 @@ const CHEST_BODY_BOTTOM = 0.93 // доля высоты картинки, где
 const RUN = ['/hangar/life/mouse-run-1.webp', '/hangar/life/mouse-run-2.webp', '/hangar/life/mouse-run-3.webp']
 const IMG = {
     carry: { src: '/hangar/life/mouse-carry.webp', r: 247 / 320 },
-    peek: { src: '/hangar/life/mouse-peek.webp', r: 183 / 247 },
+    peek: { src: '/hangar/life/mouse-peek.webp', r: 194 / 320 },
     run: { r: 165 / 320 },
     pounce: { src: '/hangar/life/cat-pounce.webp', r: 203 / 320 },
     caught: { src: '/hangar/life/cat-caught-mouse.webp', r: 338 / 320 },
@@ -319,12 +319,14 @@ export function HangarMice({ scene, auto = false, chest: showChest = true, offli
             {/* выглядывает: голова поднимается из норки, обрезана по её низу */}
             {mouse.show && pose === 'peek' && mouse.x === HOLE.x && (
                 <div className={`absolute overflow-hidden ${bare ? 'pointer-events-none' : 'cursor-pointer'}`} onClick={caught}
-                    style={{ left: pct(HOLE.x - 24 * holeK), top: pct(HOLE.y - 34 * holeK), width: pct(48 * holeK), height: pct(34 * holeK), zIndex: 3 }}>
+                    // окошко шире головы влево — туда торчат усы (справа сразу край картинки ангара)
+                    style={{ left: pct(HOLE.x - 34 * holeK), top: pct(HOLE.y - 36 * holeK), width: pct(58 * holeK), height: pct(36 * holeK), zIndex: 3 }}>
                     <motion.div className="absolute bottom-0 left-0 w-full" style={{ height: '100%' }}
                         animate={{ y: peekUp ? '0%' : '105%' }} initial={{ y: '105%' }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={IMG.peek.src} alt="" draggable={false} className="absolute bottom-0 left-0 w-full select-none"
-                            style={{ transform: look ? 'scaleX(-1)' : undefined }} />
+                            // озирается: отражаем вокруг середины головы (60% ширины), а не картинки — иначе голова прыгает вбок из-за усов
+                            style={{ transform: look ? 'scaleX(-1)' : undefined, transformOrigin: '60% 50%' }} />
                     </motion.div>
                 </div>
             )}
