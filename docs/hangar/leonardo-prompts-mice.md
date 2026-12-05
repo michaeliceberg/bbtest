@@ -138,3 +138,22 @@ y 400–800), сила 0.7–0.8. Я потом вырежу из результ
 > (хвост стиля как выше) Avoid: chest full to the top, coins above the rim, overflowing pile, many pizza slices, different chest, closed lid, mice, background scenery, text, letters, shadow, blurry, 3D render, magenta on the object
 
 Запасной путь: v1 и v2 нарисованы с одного образца, крышка и корпус совпадают — вставить внутренность v1 в v2 вручную.
+
+## Новая мышка в норке: объёмная и симпатичная (2026-12-06)
+
+Наклон кодом под стену убран: картинка становилась плоской. Поэтому поворот в три четверти и объём рисуются сразу в
+картинке. Create → FLUX.1 Kontext → Add Image = `docs/hangar/leonardo/mouse-run-1.jpg`, сила 0.4–0.5. Файл —
+`docs/hangar/leonardo/mouse-peek-v2.png`. Нижний край ровный (код прячет мышку под ним), картинка шире, чем выше.
+Смотрит влево, в сторону ангара.
+
+`mouse-peek-v2.png`, основной вариант:
+> A cute chubby version of the same small grey cartoon mouse (same grey fur, same big round pink ears, same pink nose, same outlines), peeking out of a hole: only the head and two tiny pink front paws are visible, the paws gripping a straight horizontal bottom edge, the lower body cut off by that straight line. Three-quarter view, the head turned to the left and slightly tilted with curiosity, big round shiny black eyes with white highlights, fluffy round cheeks, tiny shy smile, long thin whiskers, one ear a bit forward. Strong sense of volume: the head is a soft round ball, lighter muzzle and forehead, darker shading on the far side and under the chin, thin warm rim light on the left edge, the near ear bigger than the far ear
+>
+> keep the same art style: cartoon illustration, thick uneven dark-brown outlines, muted dusty colours, cel shading with two soft shadow tones, slightly worn comic look, single object, full view, centered, flat solid pure magenta background #FF00FF, no text, no shadow on the ground, no frame
+>
+> Avoid: flat shading, front symmetrical view, side profile, angry or evil face, frowning eyebrows, full body, tail, hole drawn, wall, extra paws, background scenery, text, letters, blurry, photo, 3D render, magenta on the object
+
+Вариант «хитренькая» — тот же промпт, но вместо `tiny shy smile` и больших невинных глаз:
+> playful sneaky little smirk, one eye slightly squinted, a tiny cheese crumb held in one paw
+
+(из Avoid тогда убрать `frowning eyebrows`).

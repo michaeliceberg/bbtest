@@ -31,9 +31,8 @@ const pct = (v: number) => `${(v / 1024) * 100}%`
 
 // норка — место из редактора (MICE_DECOR 'mouse-hole'); вход (низ арки по центру) — доля картинки куска стены
 const HOLE_MOUTH = { dx: 0.28, dy: 0.2 }
-// мышка в норке — в перспективе стены, как сама норка: стена справа уходит вниз к зрителю (skewY > 0), слева — наоборот
-const WALL_SKEW = 20
-const WALL_SQUASH = 0.85
+// Мышку в норке НЕ наклоняем и не сжимаем под стену (пробовали skewY + scaleX): пропадал объём, голова казалась
+// плоской, как обои. Перспектива, если нужна, должна быть нарисована в самой картинке mouse-peek.webp.
 // сундук — место из редактора /test-hangar-layout (MICE_DECOR); низ корпуса выше низа рамки (там монеты на полу)
 const CHEST_BODY_BOTTOM = 0.93 // доля высоты картинки, где низ корпуса
 
@@ -130,7 +129,6 @@ export function HangarMice({ scene, auto = false, chest: showChest = true, offli
     const holeP = placeAnyState(layout, 'b', MICE_DECOR[0])
     const HOLE = { x: holeP.x - holeP.w / 2 + holeP.w * (0.5 + HOLE_MOUTH.dx), y: holeP.y - holeP.h * HOLE_MOUTH.dy }
     const holeK = holeP.w / 96 // окошко выглядывания растёт вместе с норкой
-    const skew = holeP.x > 512 ? WALL_SKEW : -WALL_SKEW
     const catchP = placeAnyState(layout, 'b', MICE_DECOR[1])
     const chestP = placeAnyState(layout, 'b', MICE_DECOR[2])
     const CHEST = { x: chestP.x, y: chestP.y - chestP.h * (1 - CHEST_BODY_BOTTOM), w: chestP.w }
@@ -321,8 +319,7 @@ export function HangarMice({ scene, auto = false, chest: showChest = true, offli
             {/* выглядывает: голова поднимается из норки, обрезана по её низу */}
             {mouse.show && pose === 'peek' && mouse.x === HOLE.x && (
                 <div className={`absolute overflow-hidden ${bare ? 'pointer-events-none' : 'cursor-pointer'}`} onClick={caught}
-                    style={{ left: pct(HOLE.x - 24 * holeK), top: pct(HOLE.y - 34 * holeK), width: pct(48 * holeK), height: pct(34 * holeK), zIndex: 3,
-                        transform: `skewY(${skew}deg) scaleX(${WALL_SQUASH})`, transformOrigin: '50% 100%' }}>
+                    style={{ left: pct(HOLE.x - 24 * holeK), top: pct(HOLE.y - 34 * holeK), width: pct(48 * holeK), height: pct(34 * holeK), zIndex: 3 }}>
                     <motion.div className="absolute bottom-0 left-0 w-full" style={{ height: '100%' }}
                         animate={{ y: peekUp ? '0%' : '105%' }} initial={{ y: '105%' }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}

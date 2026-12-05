@@ -97,6 +97,19 @@ function KeyBadge({ x, y, n, ready, active, locked = false, label, progress, onH
     )
 }
 
+/** Номер раздела у починенного предмета: ключик пропадает, а войти в уроки раздела по-прежнему нужно. */
+function DoneBadge({ x, y, n, onOpen }: { x: number; y: number; n: number; onOpen: (n: number) => void }) {
+    return (
+        <span className="absolute -translate-x-1/2 -translate-y-[12px]" style={{ left: pct(x), top: pct(y), zIndex: 1150 }}>
+            <button type="button" aria-label={`Раздел ${n} — открыть`} onClick={() => onOpen(n)}
+                className="flex min-h-[clamp(18px,4.4cqw,27px)] min-w-[clamp(18px,4.4cqw,27px)] items-center justify-center rounded-[7px] px-1 text-[clamp(11px,2.7cqw,15px)] font-black leading-none transition-transform active:scale-90"
+                style={{ background: 'linear-gradient(180deg,#B5EC80,#78C93C)', color: '#142A08', boxShadow: '0 2px 0 #4E8B22, 0 2px 6px rgba(0,0,0,.45)' }}>
+                {n}
+            </button>
+        </span>
+    )
+}
+
 /** Лоток пульта: кнопки заданий 14–20 в гнёздах (картинка Leonardo public/hangar/ui/rocket-tray.webp,
  *  исходник — docs/hangar/leonardo/ui-rocket-tray.png). Координаты гнёзд и таблички — в % картинки 1175×449.
  *  Замок — тренажёры не пройдены, галочка — сделано, звезда — золото ждёт кейс. */
@@ -441,10 +454,12 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
         const ty = Math.min(0, Math.max(S - ZOOM * S, (scrollMode ? S * 0.3 : S / 2) - ZOOM * fy))
         return `translate(${tx}px, ${ty}px) scale(${ZOOM})`
     })()
-    // открыть окошко задания: по ключику или по самому предмету (если он ещё не починен)
+    // перейти в раздел задачника (задачи и тренажёры этого задания)
+    const goSection = (num: number) => { if (onGoTask) onGoTask(num); else router.push(`/learn?task=${num}`) }
+    // по ключику или по самому предмету: не починен (или ждёт золотой кейс) — окошко задания, починен — сразу в раздел
     const openTask = (num: number) => {
         const it = byNum.get(num)
-        if (it?.state === 'fixed' && !goldWaiting(it)) return
+        if (it?.state === 'fixed' && !goldWaiting(it)) { playJustClick(); goSection(num); return }
         setZoomFrom(frameRef.current?.scrollLeft ?? 0)
         setOpenNum(num)
     }
@@ -539,8 +554,8 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                     const p = place(layout, decorState, d.key, sl)
                     return (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img key={sl.src} src={sl.src} alt={d.label} draggable={false} className={`absolute select-none ${!decorDone && PORTRAIT_NUM !== null ? 'cursor-pointer' : ''}`}
-                            onClick={() => { if (!decorDone && PORTRAIT_NUM !== null) openTask(PORTRAIT_NUM) }}
+                        <img key={sl.src} src={sl.src} alt={d.label} draggable={false} className={`absolute select-none ${!bare && PORTRAIT_NUM !== null ? 'cursor-pointer' : ''}`}
+                            onClick={() => { if (!bare && PORTRAIT_NUM !== null) openTask(PORTRAIT_NUM) }}
                             onMouseEnter={() => { if (!decorDone && PORTRAIT_NUM !== null) setHover(PORTRAIT_NUM) }} onMouseLeave={() => setHover(null)}
                             style={{ ...placeStyle(p), ...litStyle(PORTRAIT_NUM !== null && !decorDone && lit(PORTRAIT_NUM)) }} />
                     )
@@ -571,7 +586,7 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                     return (
                         <div key={i.num}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img key={p.src} src={p.src} alt={i.title} draggable={false} className={`absolute select-none ${!done || (!bare && (id === ARCHIVE_ITEM || id === ROBOT_ITEM)) ? 'cursor-pointer' : ''}`}
+                            <img key={p.src} src={p.src} alt={i.title} draggable={false} className={`absolute select-none ${!bare ? 'cursor-pointer' : ''}`}
                                 onClick={() => {
                                     if (done && !bare && id === ARCHIVE_ITEM) setArchiveOpen(true)
                                     else if (done && !bare && id === ROBOT_ITEM) robotSay()
@@ -584,12 +599,14 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                                 // выше всех предметов (картинка флага остаётся на своём слое); нажатие — войти в раздел
                                 <button type="button" aria-label={`Раздел ${i.num} — открыть`} className="absolute cursor-pointer"
                                     style={{ left: pct(p.x - p.w / 2), top: pct(p.y - p.h), width: pct(p.w), height: pct(p.h), zIndex: 1050 }}
-                                    onClick={() => { if (onGoTask) onGoTask(i.num); else router.push(`/learn?task=${i.num}`) }} />
+                                    onClick={() => openTask(i.num)} />
                             )}
                             {id === 7 && !done && !i.locked && <ComputerFlicker style={placeStyle(p)} />}
                             {((i.locked && !done) || flying === i.num) && <Tarp item={id} shadow={floorShadow} flying={flying === i.num} style={placeStyle(p)} onClick={() => openTask(i.num)} onHover={(on) => setHover(on ? i.num : null)} />}
                             {!done && !bare && <KeyBadge progress={i.progress} x={id === 5 && !done ? p.x - p.w * 0.32 : p.x} y={p.y - p.h - 14} n={i.num} ready={i.state === 'ready' || !!i.canUnveil} locked={!!i.locked && !i.canUnveil} label={i.canUnveil ? 'Снять брезент' : undefined} active={lit(i.num)} onHover={setHover} onOpen={openTask} />}
                             {done && !bare && goldWaiting(i) && <GoldBadge x={p.x} y={p.y - p.h - 14} onOpen={() => openTask(i.num)} />}
+                            {/* у компьютера и робота над головой своя кнопка («Читать», «Шутка») — номер раздела чуть ниже неё */}
+                            {done && !bare && !goldWaiting(i) && <DoneBadge x={p.x} y={p.y - p.h + (id === ARCHIVE_ITEM || id === ROBOT_ITEM ? 20 : -14)} n={i.num} onOpen={openTask} />}
                             {done && !bare && (id === ARCHIVE_ITEM || id === ROBOT_ITEM) && !(id === ROBOT_ITEM && robotJoke) && !goldWaiting(i) && (
                                 <FunBadge x={p.x} y={p.y - p.h - 6} label={id === ARCHIVE_ITEM ? 'Читать' : 'Шутка'}
                                     onClick={() => (id === ARCHIVE_ITEM ? setArchiveOpen(true) : robotSay())} />
@@ -607,13 +624,14 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                         <HangarFan broken={fan.state !== 'fixed'} glow={fan.state !== 'fixed' && lit(FAN_NUM) ? FAN_GLOW : undefined} />
                     </div>
                 )}
-                {fan && fan.state !== 'fixed' && !bare && (
-                    // сломанный вентилятор — тоже можно навести и нажать (сам слой вентилятора нажатия пропускает)
+                {fan && !bare && (
+                    // сам вентилятор — тоже можно навести и нажать, и сломанный, и крутящийся (слой вентилятора нажатия пропускает)
                     <button type="button" aria-label="Задание №11" className="absolute cursor-pointer"
                         style={{ left: pct(FAN.x - FAN.bladesD / 2), top: pct(FAN.top), width: pct(FAN.bladesD), height: pct(FAN.motorH + 70), zIndex: 905 }}
                         onMouseEnter={() => setHover(FAN_NUM)} onMouseLeave={() => setHover(null)} onClick={() => openTask(FAN_NUM)} />
                 )}
                 {fan && goldWaiting(fan) && !bare && <GoldBadge x={FAN.x} y={FAN.top + FAN.motorH + 46} onOpen={() => openTask(FAN_NUM)} />}
+                {fan && fan.state === 'fixed' && !goldWaiting(fan) && !bare && <DoneBadge x={FAN.x} y={FAN.top + FAN.motorH + 46} n={FAN_NUM} onOpen={openTask} />}
                 {fan && fan.state !== 'fixed' && !bare && <KeyBadge progress={fan.progress} x={FAN.x} y={FAN.top + FAN.motorH + 46} n={FAN_NUM} ready={fan.state === 'ready' || !!fan.canUnveil} locked={!!fan.locked && !fan.canUnveil} label={fan.canUnveil ? 'Снять брезент' : undefined} active={lit(FAN_NUM)} onHover={setHover} onOpen={openTask} />}
                 <div className="pointer-events-none absolute inset-0 transition-[background] duration-700" style={{ background: TIME_TINT[time], zIndex: 1100 }} />
                 {time === 'night' && <HangarMoon cutout={R.rot ? undefined : { src: R.src, x: R.x, y: R.y, w: R.w, h: R.h }} />}
