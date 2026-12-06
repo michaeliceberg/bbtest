@@ -15,7 +15,7 @@ export type DifficultyVariant = 'squares' | 'skulls' | 'flames' | 'meter' | 'pil
 
 export const DIFF_COLORS = { 1: '#78C93C', 2: '#F2C35B', 3: '#DC605B' } as const
 const DIFF_WORDS = { 1: 'Изи', 2: 'Норм', 3: 'Хард' } as const
-const DIFF_PICS = { 1: { name: 'easy', count: 9 }, 2: { name: 'norm', count: 11 }, 3: { name: 'hard', count: 9 } } as const
+const DIFF_PICS = { 1: { name: 'easy', count: 13 }, 2: { name: 'norm', count: 15 }, 3: { name: 'hard', count: 15 } } as const
 
 // Картинка выбирается после монтирования — без рассинхрона сервера и браузера.
 const usePic = (level: DifficultyLevel) => {

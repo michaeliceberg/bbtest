@@ -312,6 +312,8 @@ const scenes: Scene[] = [
     },
     {
         title: 'Теперь сам', next: 'Больше — круче', parts: [
+            { t: 'say', text: 'Дальше несложно. Всё получится' },
+            sticker('/diff-catdogs/easy-12.webp'),
             { t: 'fig', node: <SlopeFig base={BASE} k={3} tri={{ run: 1, rise: 3 }} /> },
             Q('$3$', ['$3$', '$1$', '$4$', '$2$'], 'Подъём делим на шаг вправо', '3 : 1 = 3'),
             explain(1, 3, false),
@@ -330,7 +332,9 @@ const scenes: Scene[] = [
     },
     {
         title: 'Построй сам', next: 'Наклон = производная', parts: [
-            { t: 'say', text: 'Теперь ты. Первая точка стоит' },
+            { t: 'say', text: 'Теперь ты. Звучит как хард' },
+            sticker('/diff-catdogs/hard-12.webp'),
+            { t: 'say', text: 'Но это изи. Первая точка стоит' },
             {
                 t: 'custom', label: 'Построй сам', render: (done) => <PickSlopeGame onDone={done} rounds={[
                     { k: 5, base: BASE, prompt: 'Выбери точку: наклон 5', ok: 'Вправо 1, вверх 5. Наклон 5' },
@@ -359,7 +363,9 @@ const scenes: Scene[] = [
     },
     {
         title: 'Касательная', next: 'Это и есть производная', parts: [
-            { t: 'say', text: 'А если линия кривая? Как волна' },
+            { t: 'say', text: 'Слово «касательная» страшное' },
+            sticker('/diff-catdogs/hard-13.webp'),
+            { t: 'say', text: 'А на деле несложно. Линия кривая, как волна' },
             { t: 'fig', node: <TwoTangentsFig show={0} /> },
             { t: 'say', text: 'Прикладываем линейку к точке A. Это касательная' },
             { t: 'fig', node: <TwoTangentsFig show={1} /> },
