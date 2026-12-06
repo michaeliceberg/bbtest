@@ -84,11 +84,18 @@ const Triangle = ({ base, tri }: { base: Pt; tri: Tri }) => {
 // Крупная сетка только вокруг нужных клеток; этапы: 0 — прямая, 1 — шаг вправо, 2 — подъём/спуск.
 // Пунктир рисуется кусочками «чик-чик-чик», число подпрыгивает после него. fast — для вопросов (без долгой раскладки).
 const bounce = { type: 'spring', stiffness: 320, damping: 11 } as const
-const ZoomLabel = ({ x, y, text, color, delay, anchor = 'middle' }: { x: number; y: number; text: string; color: string; delay: number; anchor?: 'start' | 'middle' }) => (
-    <motion.text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={30} fontWeight={900} fill={color}
-        style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
-        initial={{ opacity: 0, scale: 3.2 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay }}>{text}</motion.text>
-)
+const ZoomLabel = ({ x, y, text, color, delay, anchor = 'middle' }: { x: number; y: number; text: string; color: string; delay: number; anchor?: 'start' | 'middle' }) => {
+    const sway = text === '?'
+    return (
+        <motion.text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={30} fontWeight={900} fill={color}
+            style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
+            initial={{ opacity: 0, scale: 3.2 }}
+            animate={sway ? { opacity: 1, scale: 1, rotate: [0, -16, 12, -8, 4, 0] } : { opacity: 1, scale: 1 }}
+            transition={sway
+                ? { opacity: { ...bounce, delay }, scale: { ...bounce, delay }, rotate: { duration: 1.5, delay: delay + 0.5, repeat: Infinity, repeatDelay: 1.3, ease: 'easeOut' } }
+                : { ...bounce, delay }}>{text}</motion.text>
+    )
+}
 type Quest = { phase: number; runLabel: string | null; riseLabel: string | null; onBase: () => void; onTop: () => void }
 const SlopeZoom = ({ run, rise, stage, fast = false, quest }: { run: number; rise: number; stage: number; fast?: boolean; quest?: Quest }) => {
     const cols = run + 3, rows = Math.abs(rise) + 3
@@ -116,10 +123,13 @@ const SlopeZoom = ({ run, rise, stage, fast = false, quest }: { run: number; ris
     const stepRun = 0.22 * f, runEnd = 0.2 * f + Math.max(4, Math.round(run * 5)) * stepRun + 0.1
     const stepRise = 0.2 * f, riseStart = (quest ? 0.1 : 0.3) * f
     const riseEnd = riseStart + Math.max(4, Math.round(Math.abs(rise) * 5)) * stepRise + 0.1
-    const cand = (key: string, p: Pt, onTap: () => void) => (
+    const cand = (key: string, p: Pt, onTap: () => void, hint: boolean) => (
         <g key={key} onClick={onTap} style={{ cursor: 'pointer' }}>
             <circle cx={X(p[0])} cy={Y(p[1])} r={30} fill="transparent" />
-            <circle cx={X(p[0])} cy={Y(p[1])} r={10} fill="#3A464E" stroke="#8FA3AE" strokeWidth={3} />
+            <motion.circle cx={X(p[0])} cy={Y(p[1])} r={10} fill="#3A464E" stroke={hint ? GGEGE_PALETTE.purple.button : '#8FA3AE'} strokeWidth={3}
+                style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                animate={hint ? { scale: [1, 1.7, 1, 1.35, 1] } : { scale: 1 }}
+                transition={hint ? { duration: 1.1, repeat: Infinity, repeatDelay: 0.5 } : undefined} />
         </g>
     )
     return (
@@ -136,11 +146,11 @@ const SlopeZoom = ({ run, rise, stage, fast = false, quest }: { run: number; ris
             </g>}
             {runLabel !== null && <ZoomLabel key={`r${runLabel}`} x={(X(base[0]) + X(corner[0])) / 2} y={Y(base[1]) + (rise > 0 ? 28 : -28)} text={runLabel} color={GOLD} delay={quest ? 0 : runEnd} />}
             {riseLabel !== null && <ZoomLabel key={`u${riseLabel}`} x={X(corner[0]) + 16} y={(Y(corner[1]) + Y(top[1])) / 2} text={riseLabel} color={c} delay={quest ? 0 : riseEnd} anchor="start" />}
-            {quest && st < 2 && cand('top-cand', top, () => { if (quest.phase >= 1) quest.onTop() })}
+            {quest && st < 2 && cand('top-cand', top, () => { if (quest.phase >= 1) quest.onTop() }, quest.phase === 1)}
             {baseOn
                 ? <motion.circle key="base" cx={X(base[0])} cy={Y(base[1])} r={10} fill={GOLD} stroke="#131D22" strokeWidth={3}
                     initial={{ scale: 0 }} animate={{ scale: 1 }} transition={bounce} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
-                : cand('base-cand', base, quest!.onBase)}
+                : cand('base-cand', base, quest!.onBase, true)}
         </svg>
     )
 }
@@ -194,7 +204,7 @@ const SlopeQuest = ({ run, rise, onDone }: { run: number; rise: number; onDone: 
             }} />
             {phase === 3 && <><div className="text-lg font-black text-[#F2F7FB]">Сколько клеток вправо?</div>
                 <NumButtons key="run" options={near(run)} correct={run} onRight={() => { setRunVal(run); setTimeout(() => setPhase(4), 900) }} /></>}
-            {phase === 4 && <><div className="text-lg font-black text-[#F2F7FB]">Сколько клеток вверх?</div>
+            {phase === 4 && <><div className="text-lg font-black text-[#F2F7FB]">{rise > 0 ? 'Сколько клеток вверх?' : 'Сколько клеток вниз?'}</div>
                 <NumButtons key="up" options={near(up - 1)} correct={up} onRight={() => { setRiseVal(up); setPhase(5) }} /></>}
         </div>
     )
@@ -257,6 +267,63 @@ const FractionEq = ({ run, rise, onDone }: { run: number; rise: number; onDone: 
                 <div className="h-[44px] flex items-center">{n >= 2 && <Num bg={GOLD}>{fmt(run)}</Num>}</div>
             </div>
             <div className="min-w-[90px] h-[44px] flex items-center">{n >= 3 && <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>= {fmt(rise / run)}</motion.span>}</div>
+        </div>
+    )
+}
+
+
+const Slot = ({ val, color, active }: { val: number | null; color: string; active: boolean }) => val !== null
+    ? <Num bg={color}>{fmt(val)}</Num>
+    : <span className="inline-flex h-[44px] w-[52px] items-center justify-center rounded-md border-[3px] border-dashed text-2xl"
+        style={{ borderColor: color, color, opacity: active ? 1 : 0.35 }}>?</span>
+// «Собери наклон:» — числитель синий (красный вниз), знаменатель жёлтый; подсказка цветом пустого места, готовые цифры остаются цветными
+const SlopeFractionGame = ({ run, rise, onDone }: { run: number; rise: number; onDone: () => void }) => {
+    const [top, setTop] = useState<number | null>(null)
+    const [bot, setBot] = useState<number | null>(null)
+    const [bad, setBad] = useState<number | null>(null)
+    const [row, setRow] = useState(false)
+    const c = triColor(rise)
+    const [chips] = useState(() => {
+        const sgn = rise > 0 ? 1 : -1
+        const o = Array.from(new Set([rise, run, rise + sgn, run + 1, run + 2, rise + 2 * sgn])).slice(0, 4)
+        for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]] }
+        return o
+    })
+    useEffect(() => { const t = setTimeout(() => setRow(true), 900); return () => clearTimeout(t) }, [])
+    useEffect(() => { if (top !== null && bot !== null) { const t = setTimeout(onDone, 1400); return () => clearTimeout(t) } }, [top, bot]) // eslint-disable-line react-hooks/exhaustive-deps
+    const tap = (v: number) => {
+        if (!row || (top !== null && bot !== null) || top === v || bot === v) return
+        const want = top === null ? rise : run
+        if (v === want) { playJustClick(); if (top === null) setTop(v); else { setBot(v); showAnswerMeme(true) } }
+        else { setBad(v); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); setTimeout(() => setBad((b) => (b === v ? null : b)), 800) }
+    }
+    const done = top !== null && bot !== null
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <div className="text-lg md:text-xl font-black text-[#F2F7FB]">Собери наклон:</div>
+            {row && (
+                <motion.div className="flex items-center justify-center gap-3 text-3xl md:text-4xl font-black text-[#F2F7FB]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <span>наклон =</span>
+                    <div className="flex flex-col items-center gap-1 min-w-[56px]">
+                        <Slot val={top} color={c} active={top === null} />
+                        <div className="h-[3px] w-full rounded bg-[#F2F7FB]" />
+                        <Slot val={bot} color={GOLD} active={top !== null && bot === null} />
+                    </div>
+                    <div className="min-w-[90px] h-[44px] flex items-center">{done && <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>= {fmt(rise / run)}</motion.span>}</div>
+                </motion.div>
+            )}
+            {row && !done && (
+                <div className="drop-in-options grid grid-cols-4 gap-2 w-full max-w-[340px]">
+                    {chips.map((v) => {
+                        const isBad = bad === v
+                        return (
+                            <button key={v} type="button" onClick={() => tap(v)}
+                                className="rounded-xl border-2 border-b-4 active:border-b-0 py-3 text-2xl font-black text-[#F2F7FB]"
+                                style={{ background: isBad ? '#3A1F1E' : '#1F2C32', borderColor: isBad ? DOWN : '#37464F', opacity: v === top ? 0.35 : 1 }}>{fmt(v)}</button>
+                        )
+                    })}
+                </div>
+            )}
         </div>
     )
 }
@@ -434,9 +501,6 @@ const CompareGame = ({ rounds, onDone }: { rounds: CmpRound[]; onDone: () => voi
 }
 
 const BASE: Pt = [2, 1]
-const Q = (correct: string, options: string[], hint: string, ok: string) => ({
-    t: 'choice' as const, rounds: [{ prompt: '$\\text{наклон} = ?$', options, correct, hint, ok }],
-})
 const scenes: Scene[] = [
     {
         title: 'Наклон', next: 'Понял, наклон = 2', parts: [
@@ -461,22 +525,22 @@ const scenes: Scene[] = [
         title: 'Теперь сам', next: 'Больше — круче', parts: [
             { t: 'say', text: 'Дальше несложно. Всё получится' },
             sticker('/diff-catdogs/easy-12.webp'),
-            { t: 'say', text: 'Выбери красивые точки' },
-            { t: 'custom', label: 'Выбери точки', render: (done) => <SlopeQuest run={1} rise={3} onDone={done} /> },
-            {
-                t: 'build', prompt: 'Собери наклон', tpl: ['наклон =', { frac: [[{ s: 0 }], [{ s: 1 }]] }], chips: ['1', '4', '3', '2'], slots: ['3', '1'],
-                hint: 'Сверху подъём, снизу шаг вправо',
-            },
-            { t: 'say', text: 'Было 2, стало 3. Круче' },
+            { t: 'say', text: 'Найдём тут наклон:' },
+            { t: 'custom', label: 'Найди наклон', render: (done) => <SlopeQuest run={1} rise={3} onDone={done} /> },
+            { t: 'custom', label: 'Собери наклон', render: (done) => <SlopeFractionGame run={1} rise={3} onDone={done} /> },
+            line('Раньше наклон был ', { m: '2', c: FLAT }),
+            line('Теперь наклон ', { m: '3', c: UP }),
+            { t: 'say', text: 'Больше число — круче' },
             sticker(R(15)),
         ],
     },
     {
-        title: 'Полтора', next: 'Наклон 1,5', parts: [
-            { t: 'fig', node: <SlopeZoom run={2} rise={3} stage={2} fast /> },
-            { t: 'pause', ms: 1800 },
-            Q('$1{,}5$', ['$1{,}5$', '$3$', '$2$', '$5$'], 'Подъём 3 делим на 2 клетки', '3 : 2 = 1,5'),
-            frac(2, 3),
+        title: 'Полтора', next: 'Наклон бывает дробным', parts: [
+            { t: 'say', text: 'А тут два шага вправо' },
+            { t: 'say', text: 'Найдём наклон:' },
+            { t: 'custom', label: 'Найди наклон', render: (done) => <SlopeQuest run={2} rise={3} onDone={done} /> },
+            { t: 'custom', label: 'Собери наклон', render: (done) => <SlopeFractionGame run={2} rise={3} onDone={done} /> },
+            { t: 'say', text: 'Наклон 1,5. Меньше 2, но больше 1' },
         ],
     },
     {
@@ -498,10 +562,9 @@ const scenes: Scene[] = [
     {
         title: 'Вниз', next: 'Вниз — минус', parts: [
             { t: 'say', text: 'А если вниз? Как с горки' },
-            { t: 'fig', node: <SlopeZoom run={1} rise={-2} stage={2} /> },
-            { t: 'pause', ms: 3200 },
-            line('Вправо на ', { m: '1', c: GOLD }, ', вниз на ', { m: '2', c: DOWN }),
-            frac(1, -2),
+            { t: 'say', text: 'Найдём наклон:' },
+            { t: 'custom', label: 'Найди наклон', render: (done) => <SlopeQuest run={1} rise={-2} onDone={done} /> },
+            { t: 'custom', label: 'Собери наклон', render: (done) => <SlopeFractionGame run={1} rise={-2} onDone={done} /> },
             {
                 t: 'custom', label: 'Построй сам', render: (done) => <PickSlopeGame onDone={done} rounds={[
                     { k: -3, base: [2, 7], prompt: 'Выбери точку: наклон −3', ok: 'Вправо 1, вниз 3. Наклон −3' },
