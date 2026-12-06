@@ -89,7 +89,8 @@ const ZoomLabel = ({ x, y, text, color, delay, anchor = 'middle' }: { x: number;
         style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
         initial={{ opacity: 0, scale: 3.2 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay }}>{text}</motion.text>
 )
-const SlopeZoom = ({ run, rise, stage, fast = false }: { run: number; rise: number; stage: number; fast?: boolean }) => {
+type Quest = { phase: number; runLabel: string | null; riseLabel: string | null; onBase: () => void; onTop: () => void }
+const SlopeZoom = ({ run, rise, stage, fast = false, quest }: { run: number; rise: number; stage: number; fast?: boolean; quest?: Quest }) => {
     const cols = run + 3, rows = Math.abs(rise) + 3
     const base: Pt = [1, rise > 0 ? 1 : Math.abs(rise) + 1]
     const corner: Pt = [base[0] + run, base[1]]
@@ -99,6 +100,10 @@ const SlopeZoom = ({ run, rise, stage, fast = false }: { run: number; rise: numb
     const c = triColor(rise)
     const f = fast ? 0.25 : 1
     const [la, lb] = lineEnds(base, rise / run, cols, rows)
+    const st = quest ? (quest.phase >= 2 ? 2 : quest.phase >= 1 ? 1 : 0) : stage
+    const baseOn = !quest || quest.phase >= 1
+    const runLabel = quest ? quest.runLabel : st >= 1 ? fmt(run) : null
+    const riseLabel = quest ? quest.riseLabel : st >= 2 ? fmt(Math.abs(rise)) : null
     // пунктир кусочками от a к b
     const dashes = (a: Pt, b: Pt, color: string, t0: number, step: number) => {
         const n = Math.max(4, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * 5))
@@ -109,27 +114,89 @@ const SlopeZoom = ({ run, rise, stage, fast = false }: { run: number; rise: numb
         })
     }
     const stepRun = 0.22 * f, runEnd = 0.2 * f + Math.max(4, Math.round(run * 5)) * stepRun + 0.1
-    const stepRise = 0.2 * f, riseStart = 0.7 * f
+    const stepRise = 0.2 * f, riseStart = (quest ? 0.1 : 0.7) * f
     const riseEnd = riseStart + Math.max(4, Math.round(Math.abs(rise) * 5)) * stepRise + 0.1
+    const cand = (key: string, p: Pt, onTap: () => void) => (
+        <g key={key} onClick={onTap} style={{ cursor: 'pointer' }}>
+            <circle cx={X(p[0])} cy={Y(p[1])} r={30} fill="transparent" />
+            <circle cx={X(p[0])} cy={Y(p[1])} r={10} fill="#3A464E" stroke="#8FA3AE" strokeWidth={3} />
+        </g>
+    )
     return (
         <svg viewBox={`-10 -10 ${cols * S + 20} ${rows * S + 20}`} className="w-full max-w-[340px] select-none overflow-visible">
             {Array.from({ length: cols + 1 }, (_, i) => <line key={`v${i}`} x1={X(i)} y1={0} x2={X(i)} y2={rows * S} stroke="#26333B" strokeWidth={1.5} />)}
             {Array.from({ length: rows + 1 }, (_, i) => <line key={`h${i}`} x1={0} y1={Y(i)} x2={cols * S} y2={Y(i)} stroke="#26333B" strokeWidth={1.5} />)}
             <motion.path d={`M ${X(la[0])} ${Y(la[1])} L ${X(lb[0])} ${Y(lb[1])}`} stroke={LINE} strokeWidth={5} strokeLinecap="round" fill="none"
                 initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: fast ? 0.4 : 0.9 }} />
-            {stage >= 1 && <g key="run">
-                {dashes(base, corner, GOLD, 0.2 * f, stepRun)}
-                <ZoomLabel x={(X(base[0]) + X(corner[0])) / 2} y={Y(base[1]) + (rise > 0 ? 28 : -28)} text={fmt(run)} color={GOLD} delay={runEnd} />
-            </g>}
-            {stage >= 2 && <g key="rise">
+            {st >= 1 && <g key="run">{dashes(base, corner, GOLD, 0.2 * f, stepRun)}</g>}
+            {st >= 2 && <g key="rise">
                 <motion.circle cx={X(top[0])} cy={Y(top[1])} r={10} fill={c} stroke="#131D22" strokeWidth={3}
                     initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...bounce, delay: 0.1 * f }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
                 {dashes(top, corner, c, riseStart, stepRise)}
-                <ZoomLabel x={X(corner[0]) + 16} y={(Y(corner[1]) + Y(top[1])) / 2} text={fmt(Math.abs(rise))} color={c} delay={riseEnd} anchor="start" />
             </g>}
-            <motion.circle cx={X(base[0])} cy={Y(base[1])} r={10} fill={GOLD} stroke="#131D22" strokeWidth={3}
-                initial={{ scale: 0 }} animate={{ scale: 1 }} transition={bounce} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+            {runLabel !== null && <ZoomLabel key={`r${runLabel}`} x={(X(base[0]) + X(corner[0])) / 2} y={Y(base[1]) + (rise > 0 ? 28 : -28)} text={runLabel} color={GOLD} delay={quest ? 0 : runEnd} />}
+            {riseLabel !== null && <ZoomLabel key={`u${riseLabel}`} x={X(corner[0]) + 16} y={(Y(corner[1]) + Y(top[1])) / 2} text={riseLabel} color={c} delay={quest ? 0 : riseEnd} anchor="start" />}
+            {quest && st < 2 && cand('top-cand', top, () => { if (quest.phase >= 1) quest.onTop() })}
+            {baseOn
+                ? <motion.circle key="base" cx={X(base[0])} cy={Y(base[1])} r={10} fill={GOLD} stroke="#131D22" strokeWidth={3}
+                    initial={{ scale: 0 }} animate={{ scale: 1 }} transition={bounce} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+                : cand('base-cand', base, quest!.onBase)}
         </svg>
+    )
+}
+
+// Этап «выбери сам»: тап по точкам рисует пунктир, число в «?» выбираем кнопками
+const NumButtons = ({ options, correct, onRight }: { options: number[]; correct: number; onRight: () => void }) => {
+    const [bad, setBad] = useState<number[]>([])
+    const [done, setDone] = useState(false)
+    const [order] = useState(() => {
+        const o = [...options]
+        for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]] }
+        return o
+    })
+    const tap = (v: number) => {
+        if (done || bad.includes(v)) return
+        if (v === correct) { setDone(true); playJustClick(); showAnswerMeme(true); setTimeout(onRight, 700) }
+        else { setBad([...bad, v]); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false) }
+    }
+    return (
+        <div className="drop-in-options grid grid-cols-4 gap-2 w-full max-w-[340px]">
+            {order.map((v) => {
+                const isBad = bad.includes(v), isOk = done && v === correct
+                return (
+                    <button key={v} type="button" onClick={() => tap(v)} disabled={isBad}
+                        className="rounded-xl border-2 border-b-4 active:border-b-0 py-3 text-2xl font-black text-[#F2F7FB] transition-colors"
+                        style={{ background: isOk ? '#2B3F1E' : isBad ? '#3A1F1E' : '#1F2C32', borderColor: isOk ? OK : isBad ? DOWN : '#37464F', opacity: isBad ? 0.6 : 1 }}>{v}</button>
+                )
+            })}
+        </div>
+    )
+}
+const SlopeQuest = ({ run, rise, onDone }: { run: number; rise: number; onDone: () => void }) => {
+    const [phase, setPhase] = useState(0)   // 0 выбери точку · 1 выбери вторую · 2 пунктир вниз · 3 «?» у шага вправо · 4 «?» у подъёма · 5 готово
+    const [runVal, setRunVal] = useState<number | null>(null)
+    const [riseVal, setRiseVal] = useState<number | null>(null)
+    const near = (v: number, n = 4) => Array.from(new Set([v - 1, v, v + 1, v + 2, v + 3].filter((x) => x > 0))).slice(0, n)
+    const up = Math.abs(rise)
+    useEffect(() => {
+        if (phase === 2) { const t = setTimeout(() => setPhase(3), 2800); return () => clearTimeout(t) }
+        if (phase === 5) { const t = setTimeout(onDone, 900); return () => clearTimeout(t) }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [phase])
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <SlopeZoom run={run} rise={rise} stage={0} quest={{
+                phase,
+                runLabel: runVal !== null ? fmt(runVal) : phase >= 3 ? '?' : null,
+                riseLabel: riseVal !== null ? fmt(up) : phase >= 4 ? '?' : null,
+                onBase: () => { if (phase === 0) { playJustClick(); setPhase(1) } },
+                onTop: () => { if (phase === 1) { playJustClick(); setPhase(2) } },
+            }} />
+            {phase === 3 && <><div className="text-lg font-black text-[#F2F7FB]">Сколько клеток вправо?</div>
+                <NumButtons key="run" options={near(run)} correct={run} onRight={() => { setRunVal(run); setTimeout(() => setPhase(4), 900) }} /></>}
+            {phase === 4 && <><div className="text-lg font-black text-[#F2F7FB]">Сколько клеток вверх?</div>
+                <NumButtons key="up" options={near(up - 1)} correct={up} onRight={() => { setRiseVal(up); setPhase(5) }} /></>}
+        </div>
     )
 }
 
@@ -157,6 +224,10 @@ const ColorLine = ({ segs, onDone }: { segs: Seg[]; onDone: () => void }) => {
     )
 }
 
+const Num = ({ bg, children }: { bg: string; children: React.ReactNode }) => (
+    <motion.span className="inline-block rounded-[3px] px-[8px]" style={{ background: bg, color: DARK }}
+        initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{children}</motion.span>
+)
 // Дробь «наклон = подъём / шаг вправо = результат»: части появляются по одной, место под них держим заранее
 const FractionEq = ({ run, rise, onDone }: { run: number; rise: number; onDone: () => void }) => {
     const [n, setN] = useState(0)
@@ -167,10 +238,6 @@ const FractionEq = ({ run, rise, onDone }: { run: number; rise: number; onDone: 
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [n])
-    const Num = ({ bg, children }: { bg: string; children: React.ReactNode }) => (
-        <motion.span className="inline-block rounded-[3px] px-[8px]" style={{ background: bg, color: DARK }}
-            initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{children}</motion.span>
-    )
     return (
         <div className="flex items-center justify-center gap-3 text-3xl md:text-4xl font-black text-[#F2F7FB]">
             <span>наклон =</span>
@@ -360,20 +427,20 @@ const scenes: Scene[] = [
             line('Вверх на ', { m: '2', c: UP }),
             { t: 'ack', label: 'Понял, вверх на 2' },
             frac(1, 2),
-            { t: 'ack', label: 'Понял, наклон = 2' },
         ],
     },
     {
         title: 'Теперь сам', next: 'Больше — круче', parts: [
             { t: 'say', text: 'Дальше несложно. Всё получится' },
             sticker('/diff-catdogs/easy-12.webp'),
-            { t: 'fig', node: <SlopeZoom run={1} rise={3} stage={2} fast /> },
-            { t: 'pause', ms: 1800 },
-            Q('$3$', ['$3$', '$1$', '$4$', '$2$'], 'Подъём делим на шаг вправо', '3 : 1 = 3'),
-            frac(1, 3),
+            { t: 'say', text: 'Выбери красивые точки' },
+            { t: 'custom', label: 'Выбери точки', render: (done) => <SlopeQuest run={1} rise={3} onDone={done} /> },
+            {
+                t: 'build', prompt: 'Собери наклон', tpl: ['наклон =', { frac: [[{ s: 0 }], [{ s: 1 }]] }], chips: ['1', '4', '3', '2'], slots: ['3', '1'],
+                hint: 'Сверху подъём, снизу шаг вправо',
+            },
             { t: 'say', text: 'Было 2, стало 3. Круче' },
             sticker(R(15)),
-            { t: 'ack', label: 'Больше число — круче' },
         ],
     },
     {
@@ -382,7 +449,6 @@ const scenes: Scene[] = [
             { t: 'pause', ms: 1800 },
             Q('$1{,}5$', ['$1{,}5$', '$3$', '$2$', '$5$'], 'Подъём 3 делим на 2 клетки', '3 : 2 = 1,5'),
             frac(2, 3),
-            { t: 'ack', label: 'Наклон может быть дробным' },
         ],
     },
     {
@@ -399,7 +465,6 @@ const scenes: Scene[] = [
             { t: 'say', text: 'Это матан первого курса физтеха' },
             { t: 'remember', title: 'ПРОИЗВОДНАЯ', lines: ['Наклон и есть производная'] },
             sticker(R(10)),
-            { t: 'ack', label: 'Наклон — это производная' },
         ],
     },
     {
@@ -415,7 +480,6 @@ const scenes: Scene[] = [
                 ]} />,
             },
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['Вверх: плюс', 'Вниз: минус', 'Ровно: ноль'] },
-            { t: 'ack', label: 'Вниз — минус' },
         ],
     },
     {
