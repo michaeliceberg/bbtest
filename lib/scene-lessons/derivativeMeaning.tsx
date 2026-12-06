@@ -10,6 +10,8 @@ import { animate, motion, useMotionValue } from 'framer-motion'
 import { Note, type Part, type Scene } from '@/components/geometry/scene-engine'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
+import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
 import type { SceneLesson } from './types'
 
@@ -413,7 +415,7 @@ const R = (n: number) => `/answer-meme-right/${n}.webp`
 const M = (n: number) => `/more-memes/meme-${n}.webp`
 
 // ===== Игра: выбери вторую точку, чтобы наклон был k =====
-type PickRound = { k: number; base: Pt; prompt: string; ok: string }
+type PickRound = { k: number; base: Pt; prompt: string; goal: string; ok: string }
 const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => void }) => {
     const [r, setR] = useState(0)
     const [picked, setPicked] = useState<number | null>(null)
@@ -436,8 +438,9 @@ const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => 
     const badRise = bad !== null ? bad - round.base[1] : 0
     return (
         <div className="w-full flex flex-col items-center gap-2">
-            <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]">
-                {round.prompt} {rounds.length > 1 && <span className="text-sm font-bold text-[#5C6B73]">{r + 1}/{rounds.length}</span>}
+            <TrialDifficulty n={r + 1} total={rounds.length}><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
+            <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB]">
+                {round.prompt} <span className="text-3xl md:text-4xl"><HandUnderline c={GGEGE_PALETTE.purple.button}>{round.goal}</HandUnderline></span>
             </motion.div>
             <Grid>
                 <line x1={gx(col)} y1={0} x2={gx(col)} y2={GH} stroke={color} strokeOpacity={0.25} strokeWidth={14} />
@@ -530,10 +533,10 @@ const CompareGame = ({ rounds, onDone }: { rounds: CmpRound[]; onDone: () => voi
     const val = (x: number) => (Math.round(df(x) * 10) / 10).toString().replace('.', ', ')
     return (
  <div className="w-full flex flex-col items-center gap-2">
- <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]">
-                {round.order ? 'Нажми точки от МЕНЬШЕЙ производной к БОЛЬШЕЙ' : 'У какой точки производная БОЛЬШЕ? '}
- <span className="ml-1 text-sm font-bold text-[#5C6B73]">{r + 1}/{rounds.length}</span>
- </motion.div>
+ <TrialDifficulty n={r + 1} total={rounds.length}><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
+            <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB]">
+                {round.order ? 'Нажми точки от МЕНЬШЕЙ производной к БОЛЬШЕЙ' : 'У какой точки производная БОЛЬШЕ?'}
+            </motion.div>
  <Wave>
                 {drawn && round.xs.map((x, i) => <Tangent key={`${r}-${x}`} x={x} delay={i * 0.25} />)}
                 {round.xs.map((x, i) => {
@@ -600,8 +603,8 @@ const scenes: Scene[] = [
             { t: 'say', text: 'Но это изи. Первая точка стоит' },
             {
                 t: 'custom', label: 'Построй сам', render: (done) => <PickSlopeGame onDone={done} rounds={[
-                    { k: 5, base: [1, 1], prompt: 'Выбери точку: наклон 5', ok: 'Вправо 1, вверх 5. Наклон 5' },
-                    { k: 4, base: [1, 1], prompt: 'Теперь наклон 4', ok: 'Вправо 1, вверх 4. Наклон 4' },
+                    { k: 5, base: [1, 1], prompt: 'Выбери точку:', goal: 'наклон 5', ok: 'Вправо 1, вверх 5. Наклон 5' },
+                    { k: 4, base: [1, 1], prompt: 'Теперь', goal: 'наклон 4', ok: 'Вправо 1, вверх 4. Наклон 4' },
                 ]} />,
             },
             { t: 'say', text: 'Это матан первого курса физтеха' },
@@ -620,7 +623,7 @@ const scenes: Scene[] = [
             { t: 'custom', label: 'Собери наклон', render: (done) => <SlopeFractionGame run={1} rise={-2} onDone={done} /> },
             {
                 t: 'custom', label: 'Построй сам', render: (done) => <PickSlopeGame onDone={done} rounds={[
-                    { k: -3, base: [1, 5], prompt: 'Выбери точку: наклон −3', ok: 'Вправо 1, вниз 3. Наклон −3' },
+                    { k: -3, base: [1, 5], prompt: 'Выбери точку:', goal: 'наклон −3', ok: 'Вправо 1, вниз 3. Наклон −3' },
                 ]} />,
             },
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['Вверх: плюс', 'Вниз: минус', 'Ровно: ноль'] },
