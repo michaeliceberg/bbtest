@@ -1,36 +1,36 @@
 'use client'
 
-// Блок «Производная» → урок «Что такое производная» (SCENEWALK, ЕГЭ №9). Сценарий пользователя — без тангенсов:
-//   наклон на клетчатой сетке: шаг вправо на 1 клетку → подъём на 2 (наклон 2), потом 3 (круче), 1,5 = 3 за 2 клетки;
-//   игра «выбери вторую точку для наклона 5» (похвала: это матан первого курса физтеха);
-//   вниз — красным, наклон отрицательный (−2), игра на −3;
-//   волна-кривая: касательные в двух точках → наклон касательной и есть производная;
-//   игра «у какой точки производная больше» (8 пар, есть и отрицательные) + «расставь по порядку».
+// Урок «Что такое производная» (SCENEWALK, ЕГЭ №9): почти без слов, всё цветом и действием.
+// Цвета: шаг вправо — жёлтый, подъём — синий, спуск — красный, сама прямая — белая.
+//   наклон на клетках = подъём / шаг вправо (дробью), игры «выбери вторую точку», касательные на волне,
+//   игра «у какой точки производная больше».
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Note, type Scene } from '@/components/geometry/scene-engine'
+import { Note, type Part, type Scene } from '@/components/geometry/scene-engine'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
-import { cn } from '@/lib/utils'
 import type { SceneLesson } from './types'
 
-const UP = GGEGE_PALETTE.blue.button     // наклон вверх
-const DOWN = '#DC605B'                   // наклон вниз
+const UP = GGEGE_PALETTE.blue.button     // подъём
+const DOWN = '#DC605B'                   // спуск
+const LINE = '#F2F7FB'                   // сама прямая — белая, чтобы не путать с синим подъёмом
 const FLAT = '#9AA7B0'
-const GOLD = '#F2C35B'
+const GOLD = '#F2C35B'                   // шаг вправо
 const OK = '#A1D151'
+const DARK = '#10181C'
 const FONT = { fontFamily: 'var(--font-nunito), sans-serif' }
+const fmt = (n: number) => String(n).replace('-', '−').replace('.', ',')
 
-// ===== Сетка =====
-const C = 30, COLS = 10, ROWS = 9
+// ===== Сетка (мелкая: клеток много, цифры читаются) =====
+const C = 22, COLS = 12, ROWS = 10
 const GW = COLS * C, GH = ROWS * C
 const gx = (x: number) => x * C
 const gy = (y: number) => GH - y * C
 type Pt = [number, number]
-type GridLine = { k: number; color: string; faint?: boolean }
-type Tri = { run: number; rise: number; color: string }
+type Tri = { run: number; rise: number }
+const triColor = (rise: number) => (rise > 0 ? UP : DOWN)
 
 // Прямая через base с наклоном k, обрезанная по сетке
 const lineEnds = (base: Pt, k: number): [Pt, Pt] => {
@@ -43,58 +43,116 @@ const lineEnds = (base: Pt, k: number): [Pt, Pt] => {
 }
 
 const Grid = ({ children }: { children: React.ReactNode }) => (
- <svg viewBox={`-14 -10 ${GW + 28} ${GH + 26}`} className="w-full max-w-[380px] select-none overflow-visible">
+    <svg viewBox={`-14 -10 ${GW + 28} ${GH + 26}`} className="w-full max-w-[380px] select-none overflow-visible">
         {Array.from({ length: COLS + 1 }, (_, i) => <line key={`v${i}`} x1={gx(i)} y1={0} x2={gx(i)} y2={GH} stroke="#26333B" strokeWidth={1} />)}
         {Array.from({ length: ROWS + 1 }, (_, i) => <line key={`h${i}`} x1={0} y1={gy(i)} x2={GW} y2={gy(i)} stroke="#26333B" strokeWidth={1} />)}
         {children}
- </svg>
+    </svg>
 )
-const Dot = ({ p, color, r = 6.5 }: { p: Pt; color: string; r?: number }) => (
- <motion.circle cx={gx(p[0])} cy={gy(p[1])} r={r} fill={color} stroke="#131D22" strokeWidth={2.5}
+const Dot = ({ p, color, r = 5.5 }: { p: Pt; color: string; r?: number }) => (
+    <motion.circle cx={gx(p[0])} cy={gy(p[1])} r={r} fill={color} stroke="#131D22" strokeWidth={2.5}
         initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
 )
 const DrawLine = ({ a, b, color, width = 4, dash, delay = 0 }: { a: Pt; b: Pt; color: string; width?: number; dash?: boolean; delay?: number }) => (
- <motion.path d={`M ${gx(a[0])} ${gy(a[1])} L ${gx(b[0])} ${gy(b[1])}`} stroke={color} strokeWidth={width} strokeLinecap="round" fill="none"
-        strokeDasharray={dash ? '6 6' : undefined}
+    <motion.path d={`M ${gx(a[0])} ${gy(a[1])} L ${gx(b[0])} ${gy(b[1])}`} stroke={color} strokeWidth={width} strokeLinecap="round" fill="none"
+        strokeDasharray={dash ? '5 5' : undefined}
         initial={dash ? { opacity: 0 } : { pathLength: 0 }} animate={dash ? { opacity: 1 } : { pathLength: 1 }} transition={{ duration: dash ? 0.4 : 0.8, delay }} />
 )
 const SvgLabel = ({ x, y, text, color, anchor = 'middle' }: { x: number; y: number; text: string; color: string; anchor?: 'start' | 'middle' | 'end' }) => (
- <motion.text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={17} fontWeight={900} fill={color}
+    <motion.text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={15} fontWeight={900} fill={color}
         style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
         initial={{ opacity: 0, scale: 2.5 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 12, delay: 0.5 }}>{text}</motion.text>
 )
 
-// Треугольник «шаг вправо / подъём»: пунктир, подписи снизу и справа
+// Треугольник «шаг вправо / подъём»: жёлтый низ, синий (или красный) бок
 const Triangle = ({ base, tri }: { base: Pt; tri: Tri }) => {
     const corner: Pt = [base[0] + tri.run, base[1]]
     const top: Pt = [base[0] + tri.run, base[1] + tri.rise]
     const up = tri.rise > 0
+    const c = triColor(tri.rise)
     return (
- <g>
- <DrawLine a={base} b={corner} color={GOLD} width={3} dash delay={0.2} />
- <DrawLine a={corner} b={top} color={tri.color} width={3} dash delay={0.5} />
- <SvgLabel x={(gx(base[0]) + gx(corner[0])) / 2} y={gy(base[1]) + (up ? 16 : -16)} text={`→ ${tri.run}`} color={GOLD} />
- <SvgLabel x={gx(corner[0]) + 10} y={(gy(corner[1]) + gy(top[1])) / 2} text={up ?`↑ ${tri.rise}` : `↓ ${-tri.rise}`} color={tri.color} anchor="start" />
- <Dot p={top} color={tri.color} />
- </g>
+        <g>
+            <DrawLine a={base} b={corner} color={GOLD} width={3.5} dash delay={0.2} />
+            <DrawLine a={corner} b={top} color={c} width={3.5} dash delay={0.5} />
+            <SvgLabel x={(gx(base[0]) + gx(corner[0])) / 2} y={gy(base[1]) + (up ? 13 : -13)} text={fmt(tri.run)} color={GOLD} />
+            <SvgLabel x={gx(corner[0]) + 9} y={(gy(corner[1]) + gy(top[1])) / 2} text={fmt(Math.abs(tri.rise))} color={c} anchor="start" />
+            <Dot p={top} color={c} />
+        </g>
     )
 }
 
-// Картинка: бледные прошлые прямые + текущая + треугольник
-const SlopeFig = ({ base, lines, tri }: { base: Pt; lines: GridLine[]; tri?: Tri }) => (
- <Grid>
-        {lines.map((l, i) => {
-            const [a, b] = lineEnds(base, l.k)
-            return <DrawLine key={`${l.k}-${i}`} a={a} b={b} color={l.color} width={l.faint ? 3 : 4.5} {...(l.faint ? {} : {})} />
-        })}
-        {lines.filter((l) => l.faint).map((l, i) => {
-            const [a, b] = lineEnds(base, l.k)
-            return <path key={`f${i}`} d={`M ${gx(a[0])} ${gy(a[1])} L ${gx(b[0])} ${gy(b[1])}`} stroke="#161F23" strokeOpacity={0.6} strokeWidth={4} />
-        })}
-        {tri && <Triangle key={`${tri.run}-${tri.rise}`} base={base} tri={tri} />}
- <Dot p={base} color={GOLD} />
- </Grid>
+// Картинка: одна белая прямая + треугольник (прошлые рисунки не оставляем)
+const SlopeFig = ({ base, k, tri }: { base: Pt; k: number; tri?: Tri }) => {
+    const [a, b] = lineEnds(base, k)
+    return (
+        <Grid>
+            <DrawLine a={a} b={b} color={LINE} width={4} />
+            {tri && <Triangle key={`${tri.run}-${tri.rise}`} base={base} tri={tri} />}
+            <Dot p={base} color={GOLD} />
+        </Grid>
+    )
+}
+
+// ===== Цветные слова вместо абзацев =====
+// Маркер (текстовыделение 2.0): сплошной цвет, тёмная цифра
+const Mk = ({ c, children }: { c: string; children: React.ReactNode }) => (
+    <motion.span className="inline-block rounded-[3px] px-[5px]" style={{ background: c, color: DARK }}
+        initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 340, damping: 13 }}>{children}</motion.span>
 )
+type Seg = string | { m: string; c: string }
+
+// Объяснение одной строкой + дробью: «Вправо на [1], вверх на [2]» → наклон = 2 / 1 = 2
+const ExplainSlope = ({ run, rise, withText = true, onDone }: { run: number; rise: number; withText?: boolean; onDone: () => void }) => {
+    const [n, setN] = useState(0)    // 0 слова → 1 «вправо на» → 2 число → 3 «вверх на» → 4 число → 5 «наклон =» → 6 числитель → 7 знаменатель → 8 результат
+    const c = triColor(rise)
+    const start = withText ? 0 : 4
+    useEffect(() => {
+        if (n < start) { setN(start); return }
+        if (n >= 8) { const t = setTimeout(onDone, 900); return () => clearTimeout(t) }
+        const t = setTimeout(() => setN(n + 1), n < 4 ? 450 : 650)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [n])
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            {withText && (
+                <div className="text-lg md:text-xl font-black text-[#F2F7FB] min-h-[32px] text-center">
+                    {n >= 1 && <span>Вправо на </span>}
+                    {n >= 2 && <Mk c={GOLD}>{fmt(run)}</Mk>}
+                    {n >= 3 && <span>{rise > 0 ? ', вверх' : ', вниз'} на </span>}
+                    {n >= 4 && <Mk c={c}>{fmt(Math.abs(rise))}</Mk>}
+                </div>
+            )}
+            <div className="flex items-center justify-center gap-3 text-2xl md:text-3xl font-black text-[#F2F7FB]">
+                <motion.span animate={{ opacity: n >= 5 ? 1 : 0 }}>наклон =</motion.span>
+                <div className="flex flex-col items-center gap-0.5">
+                    <motion.div animate={{ opacity: n >= 6 ? 1 : 0, scale: n >= 6 ? 1 : 2 }} transition={{ type: 'spring', stiffness: 340, damping: 13 }}>
+                        <span className="inline-block rounded-[3px] px-[7px]" style={{ background: c, color: DARK }}>{fmt(rise)}</span>
+                    </motion.div>
+                    <motion.div className="h-[3px] w-full rounded bg-[#F2F7FB]" animate={{ opacity: n >= 6 ? 1 : 0 }} />
+                    <motion.div animate={{ opacity: n >= 7 ? 1 : 0, scale: n >= 7 ? 1 : 2 }} transition={{ type: 'spring', stiffness: 340, damping: 13 }}>
+                        <span className="inline-block rounded-[3px] px-[7px]" style={{ background: GOLD, color: DARK }}>{fmt(run)}</span>
+                    </motion.div>
+                </div>
+                <motion.span animate={{ opacity: n >= 8 ? 1 : 0, scale: n >= 8 ? 1 : 0.6 }} transition={{ type: 'spring', stiffness: 340, damping: 13 }}>= {fmt(rise / run)}</motion.span>
+            </div>
+        </div>
+    )
+}
+
+// Стикер-эмоция: прилетает после строки
+const Sticker = ({ src, onDone, h = 96 }: { src: string; onDone: () => void; h?: number }) => {
+    useEffect(() => { const t = setTimeout(onDone, 1300); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <motion.img src={src} alt="" draggable={false} className="select-none w-auto" style={{ height: h }}
+            initial={{ scale: 0, rotate: -12 }} animate={{ scale: 1, rotate: [0, -5, 5, 0] }}
+            transition={{ scale: { type: 'spring', stiffness: 300, damping: 12, delay: 0.4 }, rotate: { duration: 1.4, delay: 0.8, repeat: 1 } }} />
+    )
+}
+const explain = (run: number, rise: number, withText = true): Part => ({ t: 'custom', plain: true, render: (d) => <ExplainSlope run={run} rise={rise} withText={withText} onDone={d} /> })
+const sticker = (name: string, h?: number): Part => ({ t: 'custom', plain: true, render: (d) => <Sticker src={name} h={h} onDone={d} /> })
+const R = (n: number) => `/answer-meme-right/${n}.webp`
+const M = (n: number) => `/more-memes/meme-${n}.webp`
 
 // ===== Игра: выбери вторую точку, чтобы наклон был k =====
 type PickRound = { k: number; base: Pt; prompt: string; ok: string }
@@ -103,7 +161,7 @@ const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => 
     const [picked, setPicked] = useState<number | null>(null)
     const [bad, setBad] = useState<number | null>(null)
     const round = rounds[r]
-    const color = round.k > 0 ? UP : DOWN
+    const color = triColor(round.k)
     const col = round.base[0] + 1
     const heights = Array.from({ length: ROWS + 1 }, (_, y) => y).filter((y) => y !== round.base[1])
     const good = round.base[1] + round.k
@@ -119,26 +177,26 @@ const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => 
     }
     const badRise = bad !== null ? bad - round.base[1] : 0
     return (
- <div className="w-full flex flex-col items-center gap-2">
- <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]">
+        <div className="w-full flex flex-col items-center gap-2">
+            <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]">
                 {round.prompt} {rounds.length > 1 && <span className="text-sm font-bold text-[#5C6B73]">{r + 1}/{rounds.length}</span>}
- </motion.div>
- <Grid>
- <line x1={gx(col)} y1={0} x2={gx(col)} y2={GH} stroke={color} strokeOpacity={0.25} strokeWidth={10} />
-                {picked !== null && (() => { const [a, b] = lineEnds(round.base, round.k); return <DrawLine a={a} b={b} color={color} width={4.5} /> })()}
-                {picked !== null && <Triangle base={round.base} tri={{ run: 1, rise: round.k, color }} />}
+            </motion.div>
+            <Grid>
+                <line x1={gx(col)} y1={0} x2={gx(col)} y2={GH} stroke={color} strokeOpacity={0.25} strokeWidth={9} />
+                {picked !== null && (() => { const [a, b] = lineEnds(round.base, round.k); return <DrawLine a={a} b={b} color={LINE} width={4} /> })()}
+                {picked !== null && <Triangle base={round.base} tri={{ run: 1, rise: round.k }} />}
                 {picked === null && heights.map((y) => (
- <g key={y} onClick={() => tap(y)} style={{ cursor: 'pointer' }}>
- <circle cx={gx(col)} cy={gy(y)} r={13} fill="transparent" />
- <circle cx={gx(col)} cy={gy(y)} r={bad === y ? 8 : 6} fill={bad === y ? DOWN : '#3A464E'} stroke={bad === y ? DOWN : '#8FA3AE'} strokeWidth={2} />
- </g>
+                    <g key={y} onClick={() => tap(y)} style={{ cursor: 'pointer' }}>
+                        <circle cx={gx(col)} cy={gy(y)} r={11} fill="transparent" />
+                        <circle cx={gx(col)} cy={gy(y)} r={bad === y ? 7 : 5} fill={bad === y ? DOWN : '#3A464E'} stroke={bad === y ? DOWN : '#8FA3AE'} strokeWidth={2} />
+                    </g>
                 ))}
- <Dot p={round.base} color={GOLD} />
- </Grid>
+                <Dot p={round.base} color={GOLD} />
+            </Grid>
             {picked !== null
                 ? <Note ok>{round.ok}</Note>
-                : bad !== null && <Note ok={false}>{`Так получится ${badRise > 0 ? 'подъём' : 'спуск'} на ${Math.abs(badRise)} за 1 шаг. А нужно ${round.k > 0 ? 'подняться' : 'опуститься'} на ${Math.abs(round.k)}`}</Note>}
- </div>
+                : bad !== null && <Note ok={false}>{`Тут ${badRise > 0 ? 'вверх' : 'вниз'} на ${Math.abs(badRise)}. А нужно на ${Math.abs(round.k)}`}</Note>}
+        </div>
     )
 }
 
@@ -229,7 +287,7 @@ const CompareGame = ({ rounds, onDone }: { rounds: CmpRound[]; onDone: () => voi
             {!drawn
                 ? <button type="button" onClick={() => { setDrawn(true); playJustClick() }}
                     className="rounded-xl border-2 border-b-4 active:border-b-0 border-[#C07C2B] bg-[#F09B38] px-5 py-2.5 font-black text-[#151F24]"> Провести касательные</button>
-                : !ok && <div className="text-sm font-bold text-[#8FA3AE]">Синяя — вверх (+), красная — вниз (−). Нажми на точку</div>}
+                : !ok && <div className="text-sm font-bold text-[#8FA3AE]">Синяя — вверх, красная — вниз. Нажми на точку</div>}
             {ok && <Note ok>{round.xs.map((x, i) => `${LETTERS[i]}: ${val(x)}`).join(' ')} </Note>}
             {bad !== null && <Note ok={false}>{df(bad) < 0 ? 'Красная идёт вниз — это минус. Минус всегда меньше плюса' : 'Смотри, какая круче идёт ВВЕРХ'}</Note>}
  </div>
@@ -237,72 +295,83 @@ const CompareGame = ({ rounds, onDone }: { rounds: CmpRound[]; onDone: () => voi
 }
 
 const BASE: Pt = [2, 1]
+const Q = (correct: string, options: string[], hint: string, ok: string) => ({
+    t: 'choice' as const, rounds: [{ prompt: '$\\text{наклон} = ?$', options, correct, hint, ok }],
+})
 const scenes: Scene[] = [
     {
-        title: 'Что такое наклон', next: 'Наклон понял', parts: [
-            { t: 'say', text: '¡Hola, амиго! Сейчас поймём, что такое производная. Без формул, честно' },
-            { t: 'fig', node: <SlopeFig base={BASE} lines={[{ k: 2, color: UP }]} /> },
-            { t: 'say', text: 'Вот прямая на клетках. Насколько она крутая? ' },
-            { t: 'fig', node: <SlopeFig base={BASE} lines={[{ k: 2, color: UP }]} tri={{ run: 1, rise: 2, color: UP }} /> },
-            { t: 'say', text: 'Шагнули вправо на 1 клетку — поднялись на 2. Значит, наклон 2' },
+        title: 'Наклон', next: 'Наклон = 2', parts: [
+            { t: 'say', text: 'Что такое производная? Сейчас покажу' },
+            sticker(R(20)),
+            { t: 'fig', node: <SlopeFig base={BASE} k={2} /> },
+            { t: 'say', text: 'Вот прямая. Насколько она крутая?' },
+            { t: 'fig', node: <SlopeFig base={BASE} k={2} tri={{ run: 1, rise: 2 }} /> },
+            explain(1, 2),
+            { t: 'ack', label: 'Понял, наклон = 2' },
         ],
     },
     {
-        title: 'Круче', next: 'Скалодром понял', parts: [
-            { t: 'fig', node: <SlopeFig base={BASE} lines={[{ k: 2, color: UP, faint: true }, { k: 3, color: UP }]} tri={{ run: 1, rise: 3, color: UP }} /> },
-            { t: 'say', text: 'А тут шаг вправо — и подъём на 3. Наклон 3' },
-            { t: 'say', text: 'Наклон 2 — лестница в общаге. Наклон 3 — уже скалодром  Чем больше наклон, тем КРУЧЕ' },
-            { t: 'remember', title: 'НАКЛОН', lines: ['Насколько поднялись за 1 клетку вправо', 'Больше наклон — круче прямая'] },
+        title: 'Теперь сам', next: 'Больше — круче', parts: [
+            { t: 'fig', node: <SlopeFig base={BASE} k={3} tri={{ run: 1, rise: 3 }} /> },
+            Q('$3$', ['$3$', '$1$', '$4$', '$2$'], 'Подъём делим на шаг вправо', '3 : 1 = 3'),
+            explain(1, 3, false),
+            { t: 'say', text: 'Было 2, стало 3. Круче' },
+            sticker(R(15)),
+            { t: 'ack', label: 'Больше число — круче' },
         ],
     },
     {
-        title: 'Полтора', next: 'Шагаю по 2', parts: [
-            { t: 'fig', node: <SlopeFig base={BASE} lines={[{ k: 1.5, color: UP }]} tri={{ run: 2, rise: 3, color: UP }} /> },
-            { t: 'say', text: 'А если за 1 клетку поднимаемся на полторы? Удобнее шагнуть на 2 клетки' },
-            { t: 'say', text: 'За 2 клетки поднялись на 3. Делим: 3 : 2 = 1,5' },
-            { t: 'card', title: 'Наклон', tex: '\\text{наклон} = \\dfrac{\\text{подъём}}{\\text{шаг вправо}}' },
+        title: 'Полтора', next: 'Наклон 1,5', parts: [
+            { t: 'fig', node: <SlopeFig base={BASE} k={1.5} tri={{ run: 2, rise: 3 }} /> },
+            Q('$1{,}5$', ['$1{,}5$', '$3$', '$2$', '$5$'], 'Подъём 3 делим на 2 клетки', '3 : 2 = 1,5'),
+            explain(2, 3, false),
+            { t: 'ack', label: 'Наклон может быть дробным' },
         ],
     },
     {
-        title: 'Наклон 5', next: 'Я студент физтеха!', parts: [
-            { t: 'say', text: 'Твоя очередь! Первая точка уже стоит. Выбери вторую' },
+        title: 'Построй сам', next: 'Наклон = производная', parts: [
+            { t: 'say', text: 'Теперь ты. Первая точка стоит' },
             {
                 t: 'custom', label: 'Построй сам', render: (done) => <PickSlopeGame onDone={done} rounds={[
-                    { k: 5, base: BASE, prompt: 'Через какую точку провести прямую, чтобы наклон был 5? ', ok: '¡Caramba! Шаг вправо, подъём на 5 — наклон 5 ' },
-                    { k: 4, base: BASE, prompt: 'А теперь наклон 4', ok: 'Наклон 4, всё по фактам' },
+                    { k: 5, base: BASE, prompt: 'Выбери точку: наклон 5', ok: 'Вправо 1, вверх 5. Наклон 5' },
+                    { k: 4, base: BASE, prompt: 'Теперь наклон 4', ok: 'Вправо 1, вверх 4. Наклон 4' },
                 ]} />,
             },
-            { t: 'say', text: 'Слушай. Ты только что делал то, что проходят на первом курсе физтеха, на матане. Наклон — это и есть ПРОИЗВОДНАЯ. Ты уже почти студент!' },
+            { t: 'say', text: 'Это матан первого курса физтеха' },
+            { t: 'remember', title: 'ПРОИЗВОДНАЯ', lines: ['Наклон и есть производная'] },
+            sticker(R(10)),
+            { t: 'ack', label: 'Наклон — это производная' },
         ],
     },
     {
-        title: 'Вниз', next: 'Ледянка понятна', parts: [
-            { t: 'fig', node: <SlopeFig base={[2, 7]} lines={[{ k: -2, color: DOWN }]} tri={{ run: 1, rise: -2, color: DOWN }} /> },
-            { t: 'say', text: 'А если шагнули вправо и пошли ВНИЗ? Это горка на ледянке' },
-            { t: 'say', text: 'Шаг вправо — спуск на 2. Наклон МИНУС 2. Вниз рисуем красным' },
+        title: 'Вниз', next: 'Вниз — минус', parts: [
+            { t: 'fig', node: <SlopeFig base={[2, 7]} k={-2} tri={{ run: 1, rise: -2 }} /> },
+            { t: 'say', text: 'А если вниз? Как с горки' },
+            explain(1, -2),
             {
                 t: 'custom', label: 'Построй сам', render: (done) => <PickSlopeGame onDone={done} rounds={[
-                    { k: -3, base: [2, 7], prompt: 'Выбери точку, чтобы наклон был −3', ok: 'Наклон −3, крутая горка' },
+                    { k: -3, base: [2, 7], prompt: 'Выбери точку: наклон −3', ok: 'Вправо 1, вниз 3. Наклон −3' },
                 ]} />,
             },
-            { t: 'remember', title: 'ЗАПОМНИ!', lines: ['Вверх (вправо) → наклон плюс', 'Вниз → наклон минус', 'Ровно, горизонтально → наклон 0'] },
+            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Вверх: плюс', 'Вниз: минус', 'Ровно: ноль'] },
+            { t: 'ack', label: 'Вниз — минус' },
         ],
     },
     {
         title: 'Касательная', next: 'Это и есть производная', parts: [
-            { t: 'say', text: 'А если линия кривая, как волна? ' },
+            { t: 'say', text: 'А если линия кривая? Как волна' },
             { t: 'fig', node: <TwoTangentsFig show={0} /> },
-            { t: 'say', text: 'Приложим к точке A линейку. Это КАСАТЕЛЬНАЯ: она касается волны в одной точке' },
+            { t: 'say', text: 'Прикладываем линейку к точке A. Это касательная' },
             { t: 'fig', node: <TwoTangentsFig show={1} /> },
-            { t: 'say', text: 'В точке A крутой подъём. А в точке B, повыше? ' },
+            { t: 'say', text: 'В точке B она положе' },
             { t: 'fig', node: <TwoTangentsFig show={2} /> },
-            { t: 'say', text: 'Касательная в B положе. Наклон меньше' },
-            { t: 'remember', title: 'ЭТО И ЕСТЬ ПРОИЗВОДНАЯ', lines: ['Производная в точке = наклон касательной', 'Круто вверх → большая производная', 'Вниз → отрицательная, на вершине → 0'] },
+            { t: 'remember', title: 'ЭТО И ЕСТЬ ПРОИЗВОДНАЯ', lines: ['Наклон касательной в точке', 'Круто вверх: много', 'Вниз: меньше нуля', 'Вершина: ноль'] },
+            sticker(M(20)),
         ],
     },
     {
-        title: 'Где больше? ', next: 'Наклоны чую глазами', parts: [
-            { t: 'say', text: 'Теперь на глаз, без клеток. Проводим касательные и сравниваем' },
+        title: 'Где больше?', next: 'Наклоны чую глазами', parts: [
+            { t: 'say', text: 'Теперь на глаз. Сравни наклоны' },
             {
                 t: 'custom', label: 'Сравни наклоны', render: (done) => <CompareGame onDone={done} rounds={[
                     { xs: [0.3, 1.2] }, { xs: [1.2, 2.0] }, { xs: [2.9, 2.0] }, { xs: [3.9, 5.5] },
@@ -310,7 +379,8 @@ const scenes: Scene[] = [
                     { xs: [3.9, 2.0, 7.6], order: true }, { xs: [6.6, 2.9, 1.2], order: true },
                 ]} />,
             },
-            { t: 'say', text: '¡Hasta la victoria! Теперь график производной в ЕГЭ №9 тебе не страшен' },
+            { t: 'say', text: 'График производной в ЕГЭ №9 больше не страшен' },
+            sticker(R(9)),
         ],
     },
 ]
@@ -320,14 +390,16 @@ const T = (text: string, options: string[], answer: string, hint: string) => ({ 
 export const DERIV_MEANING: SceneLesson = {
     question: 'Что такое производная',
     mascot: 'Наклон — это производная',
-    last: 'Наклоны мои!',
+    last: 'Наклоны мои',
     scenes,
     trials: [
-        T('Шаг вправо на 1 клетку — подъём на 4. Какой наклон? ', ['$4$', '$1$', '$-4$'], '$4$', 'Подъём за 1 клетку вправо'),
-        T('Шаг вправо на 2 клетки — спуск на 6. Какой наклон? ', ['$-3$', '$3$', '$-6$'], '$-3$', 'Спуск — минус. $6 : 2 = 3$ '),
-        T('Шаг вправо на 2 клетки — подъём на 1. Какой наклон? ', ['$0{,}5$', '$2$', '$1$'], '$0{,}5$', '$1 : 2 = 0{,}5$ '),
+        T('Вправо на 1, вверх на 4. Какой наклон?', ['$4$', '$1$', '$-4$'], '$4$', 'Подъём делим на шаг вправо'),
+        T('Вправо на 2, вниз на 6. Какой наклон?', ['$-3$', '$3$', '$-6$'], '$-3$', 'Вниз — минус. $6 : 2 = 3$'),
+        T('Вправо на 2, вверх на 1. Какой наклон?', ['$0{,}5$', '$2$', '$1$'], '$0{,}5$', '$1 : 2 = 0{,}5$'),
+        T('Линия совсем ровная, как скучный урок. Какой наклон?', ['$0$', '$1$', '$-1$', 'Ложусь спать'], '$0$', 'Ровно — ни вверх, ни вниз'),
         T('Касательная идёт вниз. Производная в этой точке…', ['$< 0$', '$> 0$', '$= 0$'], '$< 0$', 'Вниз — это минус'),
-        T('На самой вершине горки касательная горизонтальна. Производная…', ['$= 0$', '$> 0$', '$< 0$'], '$= 0$', 'Ровная линия — наклон 0 '),
-        T('У какой прямой наклон больше: 2 или −5? ', ['$2$', '$-5$'], '$2$', 'Плюс всегда больше минуса, хоть −5 и круче'),
+        T('На вершине горки касательная горизонтальна. Производная…', ['$= 0$', '$> 0$', '$< 0$'], '$= 0$', 'Ровная линия — наклон 0'),
+        T('У какой прямой наклон больше: 2 или −5?', ['$2$', '$-5$'], '$2$', 'Плюс всегда больше минуса, хоть −5 и круче'),
+        { tag: 'Десерт', text: 'Кто теперь шарит в наклонах?', options: ['Я', 'Конечно, я', 'Несомненно, я', 'Кто же ещё, как не я'], answer: 'Я', hint: '', allCorrect: true },
     ],
 }

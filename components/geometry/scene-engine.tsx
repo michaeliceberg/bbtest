@@ -45,7 +45,7 @@ export type Part =
     // rows: строки системы; slots — ожидаемые значения по номерам слотов; sameRows — строки, порядок которых не важен;
     // any — группы слотов, где порядок не важен (как множители (a − 1)(b − 1)).
     | { t: 'system'; prompt: string; rows: SysRow[]; chips: string[]; slots: string[]; sameRows?: number[]; any?: number[][]; hint: string }
-    | { t: 'custom'; label?: string; render: (done: () => void) => React.ReactNode }
+    | { t: 'custom'; label?: string; plain?: boolean; render: (done: () => void) => React.ReactNode }
     | { t: 'ack'; label: string }
     // quiz — вопросы прямо под условием; focus у вопроса — какой кусок {{ключ|…}} условия подсветить сейчас
     | { t: 'ege'; num?: number; text: string; quiz?: (ChoiceRound & { focus?: string })[]; focusMode?: EgeFocusMode; start?: string }
@@ -419,7 +419,7 @@ export const SceneRunner = ({ parts, onSettled }: { parts: Part[]; onSettled?: (
     let lastGame = -1
     for (let i = 0; i <= Math.min(reached, parts.length - 1); i++) {
         const t = parts[i].t
-        if (t === 'choice' || t === 'build' || t === 'system' || t === 'custom' || (parts[i] as { quiz?: unknown }).quiz) lastGame = i
+        if (t === 'choice' || t === 'build' || t === 'system' || (t === 'custom' && !(parts[i] as { plain?: boolean }).plain) || (parts[i] as { quiz?: unknown }).quiz) lastGame = i
     }
     const dimBefore = Math.max(lastAck, lastGame)
     let fig: React.ReactNode = null
