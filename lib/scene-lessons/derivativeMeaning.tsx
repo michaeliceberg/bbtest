@@ -541,16 +541,17 @@ const CompareGame = ({ rounds, onDone }: { rounds: CmpRound[]; onDone: () => voi
             if (x === best) { setSeq([x]); win() } else fail(x)
         }
     }
-    const val = (x: number) => (Math.round(df(x) * 10) / 10).toString().replace('.', ',')
     return (
         <div className="w-full flex flex-col items-center gap-2">
             <TrialDifficulty n={r + 1} total={rounds.length} noLamp figure={
                 <div className="w-full flex flex-col items-center gap-2">
                     <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB]">
-                {round.order ? 'Нажми точки от МЕНЬШЕЙ производной к БОЛЬШЕЙ' : 'У какой точки производная БОЛЬШЕ?'}
+                {round.order
+                    ? <>Нажми точки: от самой пологой к самой крутой <Mk c={UP}>вверх</Mk></>
+                    : <>В какой точке касательная идёт круче <Mk c={UP}>вверх</Mk>?</>}
             </motion.div>
                     <Wave>
-                {drawn && round.xs.map((x, i) => <Tangent key={`${r}-${x}`} x={x} delay={i * 0.25} len={46} />)}
+                {drawn && round.xs.map((x, i) => <Tangent key={`${r}-${x}`} x={x} delay={i * 0.4} len={72} color={TANGENT} />)}
                 {round.xs.map((x, i) => {
                     const n = seq.indexOf(x)
                     return <WavePoint key={`${r}-p${x}`} x={x} label={round.order && n >= 0 ? `${LETTERS[i]}·${n + 1}` : LETTERS[i]}
@@ -562,9 +563,9 @@ const CompareGame = ({ rounds, onDone }: { rounds: CmpRound[]; onDone: () => voi
             {!drawn
                 ? <button type="button" onClick={() => { setDrawn(true); playJustClick() }}
                     className="rounded-xl border-2 border-b-4 active:border-b-0 border-[#C07C2B] bg-[#F09B38] px-5 py-2.5 font-black text-[#151F24]">Провести касательные</button>
-                : !ok && <div className="text-sm font-bold text-[#8FA3AE]">Синяя идёт вверх, красная вниз. Нажми на точку</div>}
-            {ok && <Note ok>{round.xs.map((x, i) => `${LETTERS[i]}: ${val(x)}`).join('   ')}</Note>}
-            {bad !== null && <Note ok={false}>{df(bad) < 0 ? 'Красная идёт вниз — это минус. Минус всегда меньше плюса' : 'Смотри, какая круче идёт ВВЕРХ'}</Note>}
+                : null}
+            {ok && <Note ok>{round.order ? 'Так и идут: от пологой к крутой' : `Точка ${LETTERS[round.xs.indexOf(sortedUp[sortedUp.length - 1])]}: касательная круче, значит производная в ней больше`}</Note>}
+            {bad !== null && <Note ok={false}>Присмотрись: {round.order ? 'тут касательная круче другой' : 'в другой точке касательная круче'}</Note>}
         </div>
     )
 }
@@ -666,9 +667,8 @@ const scenes: Scene[] = [
             { t: 'say', text: 'Теперь на глаз' },
             {
                 t: 'custom', label: 'Сравни наклоны', render: (done) => <CompareGame onDone={done} rounds={[
-                    { xs: [0.3, 1.2] }, { xs: [1.2, 2.0] }, { xs: [2.9, 2.0] }, { xs: [3.9, 2.9] },
-                    { xs: [0.9, 3.4] }, { xs: [3.4, 0.3] }, { xs: [2.0, 3.9] }, { xs: [0.6, 3.0] },
-                    { xs: [3.9, 2.0, 0.3], order: true }, { xs: [2.9, 0.9, 3.9], order: true },
+                    { xs: [0.3, 1.2] }, { xs: [1.5, 0.6] }, { xs: [0.9, 1.8] }, { xs: [2.0, 0.5] },
+                    { xs: [3.4, 0.8] }, { xs: [0.3, 1.0, 1.6], order: true }, { xs: [1.7, 0.4, 1.0], order: true },
                 ]} />,
             },
             { t: 'say', text: 'График производной в ЕГЭ №9 больше не страшен' },
