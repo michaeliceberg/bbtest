@@ -164,7 +164,8 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
-                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} level={t.level} dessert={t.allCorrect}>
+                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} level={t.level} dessert={t.allCorrect} noLamp={t.noHint}
+                            figure={t.figure ? <div key={`fig-${trialIndex}`} className="mx-auto w-full max-w-[230px]">{t.figure}</div> : undefined}>
 <div className="w-full flex items-center justify-between">
                             <TrialCounter n={trialIndex + 1} total={TRIALS.length} />
                             <span className="px-3 h-9 flex items-center rounded-full border-2 text-sm font-black"
