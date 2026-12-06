@@ -6,7 +6,7 @@
 //   игра «у какой точки производная больше».
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { motion } from 'framer-motion'
+import { animate, motion, useMotionValue } from 'framer-motion'
 import { Note, type Part, type Scene } from '@/components/geometry/scene-engine'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
@@ -328,6 +328,44 @@ const SlopeFractionGame = ({ run, rise, onDone }: { run: number; rise: number; o
     )
 }
 
+
+// Прямая качается вокруг точки: наклон 2 → 3 → 2 → 3, подпись едет вдоль прямой
+const TiltDemo = ({ onDone }: { onDone: () => void }) => {
+    const deg = (k: number) => (Math.atan(k) * 180) / Math.PI
+    const rot = useMotionValue(deg(2))
+    const [angle, setAngle] = useState(deg(2))
+    const [label, setLabel] = useState(2)
+    useEffect(() => rot.on('change', setAngle), [rot])
+    useEffect(() => {
+        const timers: ReturnType<typeof setTimeout>[] = []
+        const tilt = (k: number) => { animate(rot, deg(k), { type: 'spring', stiffness: 110, damping: 7 }); timers.push(setTimeout(() => setLabel(k), 700)) }
+        timers.push(setTimeout(() => tilt(3), 1600))
+        timers.push(setTimeout(() => tilt(2), 4200))
+        timers.push(setTimeout(() => tilt(3), 6600))
+        timers.push(setTimeout(onDone, 9200))
+        return () => timers.forEach(clearTimeout)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+    const L = 210
+    return (
+        <svg viewBox="0 0 320 230" className="w-full max-w-[340px] select-none overflow-visible">
+            <line x1={40} y1={205} x2={300} y2={205} stroke="#26333B" strokeWidth={2} />
+            <g transform={`translate(55 205)`}>
+                <line x1={0} y1={0} x2={170} y2={0} stroke={GOLD} strokeWidth={3} strokeDasharray="5 6" strokeLinecap="round" opacity={0.7} />
+                <g transform={`rotate(${-angle})`}>
+                    <line x1={-30} y1={0} x2={L} y2={0} stroke={LINE} strokeWidth={5} strokeLinecap="round" />
+                    <g transform="translate(112 -16)">
+                        <text x={-4} y={0} textAnchor="end" fontSize={22} fontWeight={900} fill={LINE} style={FONT}>наклон</text>
+                        <motion.text key={label} x={6} y={0} fontSize={26} fontWeight={900} fill={UP} style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
+                            initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{label}</motion.text>
+                    </g>
+                </g>
+                <circle cx={0} cy={0} r={9} fill={GOLD} stroke="#131D22" strokeWidth={3} />
+            </g>
+        </svg>
+    )
+}
+
 // Стикер-эмоция: прилетает после строки
 const Sticker = ({ src, onDone, h = 96 }: { src: string; onDone: () => void; h?: number }) => {
     useEffect(() => { const t = setTimeout(onDone, 1300); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -504,7 +542,7 @@ const BASE: Pt = [2, 1]
 const scenes: Scene[] = [
     {
         title: 'Наклон', next: 'Понял, наклон = 2', parts: [
-            { t: 'say', text: 'Что такое производная? Сейчас покажу' },
+            { t: 'say', text: 'Производная — это наклон. Сейчас покажу' },
             sticker(R(20)),
             { t: 'pause', ms: 1200 },
             storyFig(1, 2),
@@ -528,8 +566,7 @@ const scenes: Scene[] = [
             { t: 'say', text: 'Найдём тут наклон:' },
             { t: 'custom', label: 'Найди наклон', render: (done) => <SlopeQuest run={1} rise={3} onDone={done} /> },
             { t: 'custom', label: 'Собери наклон', render: (done) => <SlopeFractionGame run={1} rise={3} onDone={done} /> },
-            line('Раньше наклон был ', { m: '2', c: FLAT }),
-            line('Теперь наклон ', { m: '3', c: UP }),
+            { t: 'custom', label: 'Наклоны', render: (done) => <TiltDemo onDone={done} /> },
             { t: 'say', text: 'Больше число — круче' },
             sticker(R(15)),
         ],
@@ -607,7 +644,7 @@ const T = (text: string, options: string[], answer: string, hint: string) => ({ 
 
 export const DERIV_MEANING: SceneLesson = {
     question: 'Что такое производная',
-    mascot: 'Производная — это наклон касательной',
+    mascot: 'Что такое производная',
     last: 'Наклоны мои',
     scenes,
     trials: [
