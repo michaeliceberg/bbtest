@@ -222,7 +222,7 @@ type Seg = string | { m: string; c: string } | { u: string; c: string }
 
 // Подчёркивание от руки: волнистая линия дорисовывается под словом
 const HandUnderline = ({ c, children }: { c: string; children: React.ReactNode }) => (
-    <span className="relative inline-block">
+    <span className="relative inline-block whitespace-nowrap">
         {children}
         <svg className="absolute left-0 -bottom-[7px] w-full h-[10px] overflow-visible pointer-events-none" viewBox="0 0 100 10" preserveAspectRatio="none">
             <motion.path d="M 1 6 C 12 1, 20 9, 32 5 S 52 1, 64 6 S 86 9, 99 3" fill="none" stroke={c} strokeWidth={3.5} strokeLinecap="round" vectorEffect="non-scaling-stroke"
@@ -423,7 +423,7 @@ const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => 
     const round = rounds[r]
     const color = triColor(round.k)
     const col = round.base[0] + 1
-    const heights = Array.from({ length: ROWS + 1 }, (_, y) => y).filter((y) => y !== round.base[1])
+    const heights = Array.from({ length: ROWS + 1 }, (_, y) => y)
     const good = round.base[1] + round.k
     const tap = (y: number) => {
         if (picked !== null) return
@@ -456,51 +456,58 @@ const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => 
             </Grid>
             {picked !== null
                 ? <Note ok>{round.ok}</Note>
-                : bad !== null && <Note ok={false}>{`Тут ${badRise > 0 ? 'вверх' : 'вниз'} на ${Math.abs(badRise)}. А нужно на ${Math.abs(round.k)}`}</Note>}
+                : bad !== null && <Note ok={false}>{badRise === 0 ? 'Тут ровно: наклон 0. А нужен другой' : `Тут ${badRise > 0 ? 'вверх' : 'вниз'} на ${Math.abs(badRise)}. А нужно на ${Math.abs(round.k)}`}</Note>}
         </div>
     )
 }
 
-// ===== Волна и касательные =====
-const WX = (x: number) => 18 + x * 30          // x ∈ [0, 10]
-const WY = (y: number) => 222 - y * 27         // y ∈ [0, 8]
+// ===== Волна и касательные: крупно только левый кусок, где есть и подъём, и вершина, и спуск =====
+const XMAX = 4.2
+const WX = (x: number) => 14 + x * 74            // x ∈ [0, 4,2]
+const WY = (y: number) => 232 - (y - 1.2) * 38   // y ∈ [1,2; 6,8]
 const f = (x: number) => 2.6 * Math.sin(0.8 * x) + 4
 const df = (x: number) => 2.08 * Math.cos(0.8 * x)
-const WAVE = Array.from({ length: 101 }, (_, i) => { const x = i / 10; return `${i ? 'L' : 'M'} ${WX(x).toFixed(1)} ${WY(f(x)).toFixed(1)}` }).join(' ')
+const WAVE = Array.from({ length: 85 }, (_, i) => { const x = (i / 84) * XMAX; return `${i ? 'L' : 'M'} ${WX(x).toFixed(1)} ${WY(f(x)).toFixed(1)}` }).join(' ')
 const tanColor = (x: number) => (Math.abs(df(x)) < 0.25 ? FLAT : df(x) > 0 ? UP : DOWN)
-const Tangent = ({ x, len = 46, delay = 0 }: { x: number; len?: number; delay?: number }) => {
-    const sx = 30, sy = -27 * df(x)     // направление в экранных единицах на единицу x
+const Tangent = ({ x, len = 64, delay = 0 }: { x: number; len?: number; delay?: number }) => {
+    const sx = 74, sy = -38 * df(x)     // направление в экранных единицах на единицу x
     const n = Math.hypot(sx, sy)
     const ux = (sx / n) * len, uy = (sy / n) * len
     const px = WX(x), py = WY(f(x))
     return (
- <motion.path d={`M ${px - ux} ${py - uy} L ${px + ux} ${py + uy}`} stroke={tanColor(x)} strokeWidth={4} strokeLinecap="round" fill="none"
-            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, delay }} />
+        <motion.path d={`M ${px - ux} ${py - uy} L ${px + ux} ${py + uy}`} stroke={tanColor(x)} strokeWidth={5} strokeLinecap="round" fill="none"
+            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, delay }} />
     )
 }
 const Wave = ({ children }: { children: React.ReactNode }) => (
- <svg viewBox="0 0 336 240" className="w-full max-w-[400px] select-none overflow-visible">
- <line x1={6} y1={WY(0)} x2={330} y2={WY(0)} stroke="#3A464E" strokeWidth={2} />
- <path d={WAVE} stroke="#F2F7FB" strokeWidth={3.5} fill="none" strokeLinecap="round" />
+    <svg viewBox="0 -16 330 262" className="w-full max-w-[340px] select-none overflow-visible">
+        <line x1={6} y1={WY(1.2)} x2={324} y2={WY(1.2)} stroke="#3A464E" strokeWidth={2} />
+        <path d={WAVE} stroke="#F2F7FB" strokeWidth={4.5} fill="none" strokeLinecap="round" />
         {children}
- </svg>
+    </svg>
 )
 const WavePoint = ({ x, label, color = GOLD, onClick, ring }: { x: number; label?: string; color?: string; onClick?: () => void; ring?: string }) => (
- <g onClick={onClick} style={onClick ? { cursor: 'pointer' } : undefined}>
- <circle cx={WX(x)} cy={WY(f(x))} r={20} fill="transparent" />
-        {ring && <circle cx={WX(x)} cy={WY(f(x))} r={13} fill="none" stroke={ring} strokeWidth={3} />}
- <circle cx={WX(x)} cy={WY(f(x))} r={7} fill={color} stroke="#131D22" strokeWidth={2.5} />
-        {label && <text x={WX(x)} y={WY(f(x)) - 22} textAnchor="middle" fontSize={18} fontWeight={900} fill={color} style={FONT}>{label}</text>}
- </g>
+    <g onClick={onClick} style={onClick ? { cursor: 'pointer' } : undefined}>
+        <circle cx={WX(x)} cy={WY(f(x))} r={22} fill="transparent" />
+        {ring && <circle cx={WX(x)} cy={WY(f(x))} r={15} fill="none" stroke={ring} strokeWidth={3} />}
+        <circle cx={WX(x)} cy={WY(f(x))} r={8} fill={color} stroke="#131D22" strokeWidth={3} />
+        {label && <text x={WX(x)} y={WY(f(x)) - 26} textAnchor="middle" fontSize={22} fontWeight={900} fill={color} style={FONT}>{label}</text>}
+    </g>
 )
-const TwoTangentsFig = ({ show }: { show: number }) => (
- <Wave>
-        {show >= 1 && <Tangent x={0.3} len={52} />}
-        {show >= 2 && <Tangent x={1.4} len={52} />}
- <WavePoint x={0.3} label="A" />
- <WavePoint x={1.4} label="B" />
- </Wave>
-)
+// Рисунок внутри потока: этап 0 — волна с точками A и B, 1 — касательная в A, 2 — ещё и в B
+const StoryWave = ({ onDone }: { onDone: () => void }) => {
+    const stage = useSyncExternalStore(subscribeStory, () => storyStage, () => 0)
+    useEffect(() => { setStoryStage(0); const t = setTimeout(onDone, 1200); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <Wave>
+            {stage >= 1 && <Tangent x={0.3} />}
+            {stage >= 2 && <Tangent x={1.4} />}
+            <WavePoint x={0.3} label="A" />
+            <WavePoint x={1.4} label="B" />
+        </Wave>
+    )
+}
+const storyWave = (): Part => ({ t: 'custom', keep: true, render: (d) => <StoryWave onDone={d} /> })
 
 // Игра «у какой точки производная больше»
 type CmpRound = { xs: number[]; order?: boolean }
@@ -530,28 +537,28 @@ const CompareGame = ({ rounds, onDone }: { rounds: CmpRound[]; onDone: () => voi
             if (x === best) { setSeq([x]); win() } else fail(x)
         }
     }
-    const val = (x: number) => (Math.round(df(x) * 10) / 10).toString().replace('.', ', ')
+    const val = (x: number) => (Math.round(df(x) * 10) / 10).toString().replace('.', ',')
     return (
- <div className="w-full flex flex-col items-center gap-2">
- <TrialDifficulty n={r + 1} total={rounds.length}><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
+        <div className="w-full flex flex-col items-center gap-2">
+            <TrialDifficulty n={r + 1} total={rounds.length}><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
             <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB]">
                 {round.order ? 'Нажми точки от МЕНЬШЕЙ производной к БОЛЬШЕЙ' : 'У какой точки производная БОЛЬШЕ?'}
             </motion.div>
- <Wave>
-                {drawn && round.xs.map((x, i) => <Tangent key={`${r}-${x}`} x={x} delay={i * 0.25} />)}
+            <Wave>
+                {drawn && round.xs.map((x, i) => <Tangent key={`${r}-${x}`} x={x} delay={i * 0.25} len={46} />)}
                 {round.xs.map((x, i) => {
                     const n = seq.indexOf(x)
-                    return <WavePoint key={`${r}-p${x}`} x={x} label={round.order && n >= 0 ?`${LETTERS[i]}·${n + 1}` : LETTERS[i]}
+                    return <WavePoint key={`${r}-p${x}`} x={x} label={round.order && n >= 0 ? `${LETTERS[i]}·${n + 1}` : LETTERS[i]}
                         onClick={() => tap(x)} ring={bad === x ? DOWN : n >= 0 ? OK : undefined} />
                 })}
- </Wave>
+            </Wave>
             {!drawn
                 ? <button type="button" onClick={() => { setDrawn(true); playJustClick() }}
-                    className="rounded-xl border-2 border-b-4 active:border-b-0 border-[#C07C2B] bg-[#F09B38] px-5 py-2.5 font-black text-[#151F24]"> Провести касательные</button>
-                : !ok && <div className="text-sm font-bold text-[#8FA3AE]">Синяя — вверх, красная — вниз. Нажми на точку</div>}
-            {ok && <Note ok>{round.xs.map((x, i) => `${LETTERS[i]}: ${val(x)}`).join(' ')} </Note>}
+                    className="rounded-xl border-2 border-b-4 active:border-b-0 border-[#C07C2B] bg-[#F09B38] px-5 py-2.5 font-black text-[#151F24]">Провести касательные</button>
+                : !ok && <div className="text-sm font-bold text-[#8FA3AE]">Синяя идёт вверх, красная вниз. Нажми на точку</div>}
+            {ok && <Note ok>{round.xs.map((x, i) => `${LETTERS[i]}: ${val(x)}`).join('   ')}</Note>}
             {bad !== null && <Note ok={false}>{df(bad) < 0 ? 'Красная идёт вниз — это минус. Минус всегда меньше плюса' : 'Смотри, какая круче идёт ВВЕРХ'}</Note>}
- </div>
+        </div>
     )
 }
 
@@ -619,11 +626,12 @@ const scenes: Scene[] = [
             { t: 'custom', label: 'Найди наклон', render: (done) => <SlopeQuest run={1} rise={-2} onDone={done} /> },
             { t: 'pause', ms: 600 },
             line('Вниз — значит ', { m: 'минус', c: DOWN }),
-            { t: 'pause', ms: 900 },
+            { t: 'ack', label: 'Понял, ВНИЗ значит МИНУС 2' },
             { t: 'custom', label: 'Собери наклон', render: (done) => <SlopeFractionGame run={1} rise={-2} onDone={done} /> },
             {
                 t: 'custom', label: 'Построй сам', render: (done) => <PickSlopeGame onDone={done} rounds={[
                     { k: -3, base: [1, 5], prompt: 'Выбери точку:', goal: 'наклон −3', ok: 'Вправо 1, вниз 3. Наклон −3' },
+                    { k: -2, base: [1, 5], prompt: 'Теперь', goal: 'наклон −2', ok: 'Вправо 1, вниз 2. Наклон −2' },
                 ]} />,
             },
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['Вверх: плюс', 'Вниз: минус', 'Ровно: ноль'] },
@@ -631,26 +639,30 @@ const scenes: Scene[] = [
     },
     {
         title: 'Касательная', next: 'Это и есть производная', parts: [
-            { t: 'say', text: 'Слово «касательная» страшное' },
-            sticker('/diff-catdogs/hard-13.webp'),
-            { t: 'say', text: 'А на деле несложно. Линия кривая, как волна' },
-            { t: 'fig', node: <TwoTangentsFig show={0} /> },
-            { t: 'say', text: 'Прикладываем линейку к точке A. Это касательная' },
-            { t: 'fig', node: <TwoTangentsFig show={1} /> },
-            { t: 'say', text: 'В точке B она положе' },
-            { t: 'fig', node: <TwoTangentsFig show={2} /> },
-            { t: 'remember', title: 'ЭТО И ЕСТЬ ПРОИЗВОДНАЯ', lines: ['Наклон касательной в точке', 'Круто вверх: много', 'Вниз: меньше нуля', 'Вершина: ноль'] },
+            { t: 'say', text: 'А если линия кривая? Как волна' },
+            { t: 'pause', ms: 800 },
+            storyWave(),
+            line('Приложим линейку к точке ', { m: 'A', c: GOLD }),
+            storyStage_(1),
+            { t: 'pause', ms: 1500 },
+            line('Это ', { m: 'касательная', c: GGEGE_PALETTE.purple.button }),
+            { t: 'ack', label: 'Понял, это касательная' },
+            line('В точке ', { m: 'B', c: GOLD }, ' она положе'),
+            storyStage_(2),
+            { t: 'pause', ms: 1500 },
+            { t: 'ack', label: 'Понял, в B положе' },
+            { t: 'remember', title: 'ПРОИЗВОДНАЯ', lines: ['Наклон касательной в точке'] },
             sticker(M(20)),
         ],
     },
     {
         title: 'Где больше?', next: 'Наклоны чую глазами', parts: [
-            { t: 'say', text: 'Теперь на глаз. Сравни наклоны' },
+            { t: 'say', text: 'Теперь на глаз' },
             {
                 t: 'custom', label: 'Сравни наклоны', render: (done) => <CompareGame onDone={done} rounds={[
-                    { xs: [0.3, 1.2] }, { xs: [1.2, 2.0] }, { xs: [2.9, 2.0] }, { xs: [3.9, 5.5] },
-                    { xs: [6.6, 7.6] }, { xs: [4.6, 2.9] }, { xs: [8.6, 1.2] }, { xs: [5.5, 2.0] },
-                    { xs: [3.9, 2.0, 7.6], order: true }, { xs: [6.6, 2.9, 1.2], order: true },
+                    { xs: [0.3, 1.2] }, { xs: [1.2, 2.0] }, { xs: [2.9, 2.0] }, { xs: [3.9, 2.9] },
+                    { xs: [0.9, 3.4] }, { xs: [3.4, 0.3] }, { xs: [2.0, 3.9] }, { xs: [0.6, 3.0] },
+                    { xs: [3.9, 2.0, 0.3], order: true }, { xs: [2.9, 0.9, 3.9], order: true },
                 ]} />,
             },
             { t: 'say', text: 'График производной в ЕГЭ №9 больше не страшен' },
