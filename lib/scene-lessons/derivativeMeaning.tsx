@@ -225,7 +225,7 @@ const HandUnderline = ({ c, children }: { c: string; children: React.ReactNode }
     <span className="relative inline-block whitespace-nowrap">
         {children}
         <svg className="absolute left-0 -bottom-[7px] w-full h-[10px] overflow-visible pointer-events-none" viewBox="0 0 100 10" preserveAspectRatio="none">
-            <motion.path d="M 1 6 C 12 1, 20 9, 32 5 S 52 1, 64 6 S 86 9, 99 3" fill="none" stroke={c} strokeWidth={3.5} strokeLinecap="round" vectorEffect="non-scaling-stroke"
+            <motion.path d="M 1 6 C 12 1, 20 9, 32 5 S 52 1, 64 6 S 86 9, 99 3" fill="none" stroke={c} strokeWidth={3.5} strokeLinecap="round"
                 initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, ease: 'easeInOut', delay: 0.15 }} />
         </svg>
     </span>
@@ -465,26 +465,27 @@ const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => 
 }
 
 // ===== Волна и касательные: крупно только левый кусок, где есть и подъём, и вершина, и спуск =====
+const TANGENT = GGEGE_PALETTE.purple.button   // касательная и слово «касательная» — одним цветом, не белым и не синим
 const XMAX = 4.2
 const WX = (x: number) => 14 + x * 74            // x ∈ [0, 4,2]
-const WY = (y: number) => 232 - (y - 1.2) * 38   // y ∈ [1,2; 6,8]
-const f = (x: number) => 2.6 * Math.sin(0.8 * x) + 4
-const df = (x: number) => 2.08 * Math.cos(0.8 * x)
+const WY = (y: number) => 232 - (y - 2.2) * 45   // y ∈ [2,2; 7,3]
+const f = (x: number) => 6.6 - 0.9 * (x - 2.1) ** 2      // горка: слева круто вверх, справа круто вниз
+const df = (x: number) => -1.8 * (x - 2.1)
 const WAVE = Array.from({ length: 85 }, (_, i) => { const x = (i / 84) * XMAX; return `${i ? 'L' : 'M'} ${WX(x).toFixed(1)} ${WY(f(x)).toFixed(1)}` }).join(' ')
 const tanColor = (x: number) => (Math.abs(df(x)) < 0.25 ? FLAT : df(x) > 0 ? UP : DOWN)
-const Tangent = ({ x, len = 64, delay = 0 }: { x: number; len?: number; delay?: number }) => {
-    const sx = 74, sy = -38 * df(x)     // направление в экранных единицах на единицу x
+const Tangent = ({ x, len = 64, delay = 0, color }: { x: number; len?: number; delay?: number; color?: string }) => {
+    const sx = 74, sy = -45 * df(x)     // направление в экранных единицах на единицу x
     const n = Math.hypot(sx, sy)
     const ux = (sx / n) * len, uy = (sy / n) * len
     const px = WX(x), py = WY(f(x))
     return (
-        <motion.path d={`M ${px - ux} ${py - uy} L ${px + ux} ${py + uy}`} stroke={tanColor(x)} strokeWidth={5} strokeLinecap="round" fill="none"
+        <motion.path d={`M ${px - ux} ${py - uy} L ${px + ux} ${py + uy}`} stroke={color ?? tanColor(x)} strokeWidth={5} strokeLinecap="round" fill="none"
             initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, delay }} />
     )
 }
 const Wave = ({ children }: { children: React.ReactNode }) => (
     <svg viewBox="0 -16 330 262" className="w-full max-w-[340px] select-none overflow-visible">
-        <line x1={6} y1={WY(1.2)} x2={324} y2={WY(1.2)} stroke="#3A464E" strokeWidth={2} />
+        <line x1={6} y1={WY(2.2)} x2={324} y2={WY(2.2)} stroke="#3A464E" strokeWidth={2} />
         <path d={WAVE} stroke="#F2F7FB" strokeWidth={4.5} fill="none" strokeLinecap="round" />
         {children}
     </svg>
@@ -503,8 +504,8 @@ const StoryWave = ({ onDone }: { onDone: () => void }) => {
     useEffect(() => { setStoryStage(0); const t = setTimeout(onDone, 1200); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <Wave>
-            {stage >= 1 && <Tangent x={0.3} />}
-            {stage >= 2 && <Tangent x={1.4} />}
+            {stage >= 1 && <Tangent x={0.3} color={TANGENT} />}
+            {stage >= 2 && <Tangent x={1.4} color={TANGENT} />}
             <WavePoint x={0.3} label="A" />
             <WavePoint x={1.4} label="B" />
         </Wave>
@@ -610,7 +611,7 @@ const scenes: Scene[] = [
         ],
     },
     {
-        title: 'Построй сам', next: 'Наклон = производная', parts: [
+        title: 'Построй сам', next: 'Наклон строю сам', parts: [
             { t: 'say', text: 'Теперь ты. Звучит как хард' },
             sticker('/diff-catdogs/hard-12.webp'),
             { t: 'say', text: 'Но это изи. Первая точка стоит' },
@@ -620,8 +621,7 @@ const scenes: Scene[] = [
                     { k: 4, base: [1, 1], prompt: 'Теперь', goal: 'наклон 4', ok: 'Вправо 1, вверх 4. Наклон 4' },
                 ]} />,
             },
-            { t: 'say', text: 'Это матан первого курса физтеха' },
-            { t: 'remember', title: 'ПРОИЗВОДНАЯ', lines: ['Наклон и есть производная'] },
+            { t: 'say', text: 'Наклоны ты уже строишь сам' },
             sticker(R(10)),
         ],
     },
@@ -651,13 +651,13 @@ const scenes: Scene[] = [
             line('Приложим линейку к точке ', { m: 'A', c: GOLD }),
             storyStage_(1),
             { t: 'pause', ms: 1500 },
-            line('Это ', { m: 'касательная', c: GGEGE_PALETTE.purple.button }),
+            line('Это ', { m: 'касательная', c: TANGENT }),
             { t: 'ack', label: 'Понял, это касательная' },
             line('В точке ', { m: 'B', c: GOLD }, ' она положе'),
             storyStage_(2),
             { t: 'pause', ms: 1500 },
             { t: 'ack', label: 'Понял, в B положе' },
-            { t: 'remember', title: 'ПРОИЗВОДНАЯ', lines: ['Наклон касательной в точке'] },
+            { t: 'remember', title: 'ПРОИЗВОДНАЯ', lines: ['Производная в точке — это наклон касательной'] },
             sticker(M(20)),
         ],
     },
