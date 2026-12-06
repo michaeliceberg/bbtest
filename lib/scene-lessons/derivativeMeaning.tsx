@@ -5,7 +5,7 @@
 //   наклон на клетках = подъём / шаг вправо (дробью), игры «выбери вторую точку», касательные на волне,
 //   игра «у какой точки производная больше».
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { motion } from 'framer-motion'
 import { Note, type Part, type Scene } from '@/components/geometry/scene-engine'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
@@ -114,7 +114,7 @@ const SlopeZoom = ({ run, rise, stage, fast = false, quest }: { run: number; ris
         })
     }
     const stepRun = 0.22 * f, runEnd = 0.2 * f + Math.max(4, Math.round(run * 5)) * stepRun + 0.1
-    const stepRise = 0.2 * f, riseStart = (quest ? 0.1 : 0.7) * f
+    const stepRise = 0.2 * f, riseStart = (quest ? 0.1 : 0.3) * f
     const riseEnd = riseStart + Math.max(4, Math.round(Math.abs(rise) * 5)) * stepRise + 0.1
     const cand = (key: string, p: Pt, onTap: () => void) => (
         <g key={key} onClick={onTap} style={{ cursor: 'pointer' }}>
@@ -130,9 +130,9 @@ const SlopeZoom = ({ run, rise, stage, fast = false, quest }: { run: number; ris
                 initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: fast ? 0.4 : 0.9 }} />
             {st >= 1 && <g key="run">{dashes(base, corner, GOLD, 0.2 * f, stepRun)}</g>}
             {st >= 2 && <g key="rise">
+                {dashes(corner, top, c, riseStart, stepRise)}
                 <motion.circle cx={X(top[0])} cy={Y(top[1])} r={10} fill={c} stroke="#131D22" strokeWidth={3}
-                    initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...bounce, delay: 0.1 * f }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
-                {dashes(top, corner, c, riseStart, stepRise)}
+                    initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...bounce, delay: riseEnd - 0.1 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
             </g>}
             {runLabel !== null && <ZoomLabel key={`r${runLabel}`} x={(X(base[0]) + X(corner[0])) / 2} y={Y(base[1]) + (rise > 0 ? 28 : -28)} text={runLabel} color={GOLD} delay={quest ? 0 : runEnd} />}
             {riseLabel !== null && <ZoomLabel key={`u${riseLabel}`} x={X(corner[0]) + 16} y={(Y(corner[1]) + Y(top[1])) / 2} text={riseLabel} color={c} delay={quest ? 0 : riseEnd} anchor="start" />}
@@ -179,7 +179,7 @@ const SlopeQuest = ({ run, rise, onDone }: { run: number; rise: number; onDone: 
     const near = (v: number, n = 4) => Array.from(new Set([v - 1, v, v + 1, v + 2, v + 3].filter((x) => x > 0))).slice(0, n)
     const up = Math.abs(rise)
     useEffect(() => {
-        if (phase === 2) { const t = setTimeout(() => setPhase(3), 2800); return () => clearTimeout(t) }
+        if (phase === 2) { const t = setTimeout(() => setPhase(3), 3500); return () => clearTimeout(t) }
         if (phase === 5) { const t = setTimeout(onDone, 900); return () => clearTimeout(t) }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [phase])
@@ -206,8 +206,18 @@ const Mk = ({ c, children }: { c: string; children: React.ReactNode }) => (
     <motion.span className="inline-block rounded-[3px] px-[5px]" style={{ background: c, color: DARK }}
         initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 340, damping: 13 }}>{children}</motion.span>
 )
-type Seg = string | { m: string; c: string }
+type Seg = string | { m: string; c: string } | { u: string; c: string }
 
+// Подчёркивание от руки: волнистая линия дорисовывается под словом
+const HandUnderline = ({ c, children }: { c: string; children: React.ReactNode }) => (
+    <span className="relative inline-block">
+        {children}
+        <svg className="absolute left-0 -bottom-[7px] w-full h-[10px] overflow-visible pointer-events-none" viewBox="0 0 100 10" preserveAspectRatio="none">
+            <motion.path d="M 1 6 C 12 1, 20 9, 32 5 S 52 1, 64 6 S 86 9, 99 3" fill="none" stroke={c} strokeWidth={3.5} strokeLinecap="round" vectorEffect="non-scaling-stroke"
+                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, ease: 'easeInOut', delay: 0.15 }} />
+        </svg>
+    </span>
+)
 // Строка из слов и цветных цифр: части появляются по очереди, цифра — отскоком
 const ColorLine = ({ segs, onDone }: { segs: Seg[]; onDone: () => void }) => {
     const [n, setN] = useState(0)
@@ -219,7 +229,7 @@ const ColorLine = ({ segs, onDone }: { segs: Seg[]; onDone: () => void }) => {
     }, [n])
     return (
         <div className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB] min-h-[36px]">
-            {segs.slice(0, n).map((g, i) => typeof g === 'string' ? <span key={i}>{g}</span> : <Mk key={i} c={g.c}>{g.m}</Mk>)}
+            {segs.slice(0, n).map((g, i) => typeof g === 'string' ? <span key={i}>{g}</span> : 'u' in g ? <HandUnderline key={i} c={g.c}>{g.u}</HandUnderline> : <Mk key={i} c={g.c}>{g.m}</Mk>)}
         </div>
     )
 }
@@ -234,7 +244,7 @@ const FractionEq = ({ run, rise, onDone }: { run: number; rise: number; onDone: 
     const c = triColor(rise)
     useEffect(() => {
         if (n >= 4) { const t = setTimeout(onDone, 900); return () => clearTimeout(t) }
-        const t = setTimeout(() => setN(n + 1), n === 0 ? 200 : 900)
+        const t = setTimeout(() => setN(n + 1), n === 0 ? 1400 : 900)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [n])
@@ -260,6 +270,23 @@ const Sticker = ({ src, onDone, h = 96 }: { src: string; onDone: () => void; h?:
             transition={{ scale: { type: 'spring', stiffness: 300, damping: 12, delay: 0.4 }, rotate: { duration: 1.4, delay: 0.8, repeat: 1 } }} />
     )
 }
+// Рисунок внутри потока (ниже текста): этап меняют отдельные шаги, сам рисунок не перерисовывается
+let storyStage = 0
+const storyListeners = new Set<() => void>()
+const setStoryStage = (n: number) => { storyStage = n; storyListeners.forEach((l) => l()) }
+const subscribeStory = (l: () => void) => { storyListeners.add(l); return () => { storyListeners.delete(l) } }
+const StoryFig = ({ run, rise, onDone }: { run: number; rise: number; onDone: () => void }) => {
+    const stage = useSyncExternalStore(subscribeStory, () => storyStage, () => 0)
+    useEffect(() => { setStoryStage(0); const t = setTimeout(onDone, 1300); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return <SlopeZoom run={run} rise={rise} stage={stage} />
+}
+const StageSet = ({ n, onDone }: { n: number; onDone: () => void }) => {
+    useEffect(() => { setStoryStage(n); const t = setTimeout(onDone, 50); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return null
+}
+// Рисунок появляется ниже и затемняет всё, что выше; сам не бледнеет при следующих «Понял»
+const storyFig = (run: number, rise: number): Part => ({ t: 'custom', keep: true, render: (d) => <StoryFig run={run} rise={rise} onDone={d} /> })
+const storyStage_ = (n: number): Part => ({ t: 'custom', plain: true, render: (d) => <StageSet n={n} onDone={d} /> })
 const line = (...segs: Seg[]): Part => ({ t: 'custom', plain: true, render: (d) => <ColorLine segs={segs} onDone={d} /> })
 const frac = (run: number, rise: number): Part => ({ t: 'custom', plain: true, render: (d) => <FractionEq run={run} rise={rise} onDone={d} /> })
 const sticker = (name: string, h?: number): Part => ({ t: 'custom', plain: true, render: (d) => <Sticker src={name} h={h} onDone={d} /> })
@@ -415,15 +442,16 @@ const scenes: Scene[] = [
         title: 'Наклон', next: 'Понял, наклон = 2', parts: [
             { t: 'say', text: 'Что такое производная? Сейчас покажу' },
             sticker(R(20)),
-            { t: 'fig', node: <SlopeZoom run={1} rise={2} stage={0} /> },
-            { t: 'say', text: 'Вот прямая. Насколько она крутая?' },
-            { t: 'pause', ms: 900 },
-            { t: 'fig', node: <SlopeZoom run={1} rise={2} stage={1} /> },
-            { t: 'pause', ms: 1800 },
+            { t: 'pause', ms: 1200 },
+            storyFig(1, 2),
+            line('Вот прямая. Насколько она ', { u: 'крутая', c: GGEGE_PALETTE.purple.button }, '?'),
+            { t: 'pause', ms: 1000 },
+            storyStage_(1),
+            { t: 'pause', ms: 2400 },
             line('Вправо на ', { m: '1', c: GOLD }),
             { t: 'ack', label: 'Понял, вправо на 1' },
-            { t: 'fig', node: <SlopeZoom run={1} rise={2} stage={2} /> },
-            { t: 'pause', ms: 3200 },
+            storyStage_(2),
+            { t: 'pause', ms: 3600 },
             line('Вверх на ', { m: '2', c: UP }),
             { t: 'ack', label: 'Понял, вверх на 2' },
             frac(1, 2),

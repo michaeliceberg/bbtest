@@ -45,7 +45,7 @@ export type Part =
     // rows: строки системы; slots — ожидаемые значения по номерам слотов; sameRows — строки, порядок которых не важен;
     // any — группы слотов, где порядок не важен (как множители (a − 1)(b − 1)).
     | { t: 'system'; prompt: string; rows: SysRow[]; chips: string[]; slots: string[]; sameRows?: number[]; any?: number[][]; hint: string }
-    | { t: 'custom'; label?: string; plain?: boolean; render: (done: () => void) => React.ReactNode }
+    | { t: 'custom'; label?: string; plain?: boolean; keep?: boolean; render: (done: () => void) => React.ReactNode }
     | { t: 'ack'; label: string }
     // quiz — вопросы прямо под условием; focus у вопроса — какой кусок {{ключ|…}} условия подсветить сейчас
     | { t: 'ege'; num?: number; text: string; quiz?: (ChoiceRound & { focus?: string })[]; focusMode?: EgeFocusMode; start?: string }
@@ -464,7 +464,7 @@ export const SceneRunner = ({ parts, onSettled }: { parts: Part[]; onSettled?: (
                 } })()
                 if (!node) return null
                 // Всё, что было до последней нажатой кнопки-подтверждения, бледнеет: ребёнок смотрит только на новое.
-                return <div key={i} className="w-full flex flex-col items-center gap-4 transition-opacity duration-500" style={{ opacity: i < dimBefore ? 0.3 : 1 }}>{node}</div>
+                return <div key={i} className="w-full flex flex-col items-center gap-4 transition-opacity duration-500" style={{ opacity: i < dimBefore && !(p.t === 'custom' && p.keep) ? 0.3 : 1 }}>{node}</div>
             })}
         </>
     )
