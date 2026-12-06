@@ -24,7 +24,7 @@ const FONT = { fontFamily: 'var(--font-nunito), sans-serif' }
 const fmt = (n: number) => String(n).replace('-', '−').replace('.', ',')
 
 // ===== Сетка (мелкая: клеток много, цифры читаются) =====
-const C = 22, COLS = 12, ROWS = 10
+const C = 48, COLS = 4, ROWS = 7
 const GW = COLS * C, GH = ROWS * C
 const gx = (x: number) => x * C
 const gy = (y: number) => GH - y * C
@@ -43,13 +43,13 @@ const lineEnds = (base: Pt, k: number, cols = COLS, rows = ROWS): [Pt, Pt] => {
 }
 
 const Grid = ({ children }: { children: React.ReactNode }) => (
-    <svg viewBox={`-14 -10 ${GW + 28} ${GH + 26}`} className="w-full max-w-[380px] select-none overflow-visible">
+    <svg viewBox={`-14 -10 ${GW + 28} ${GH + 26}`} className="w-full max-w-[270px] select-none overflow-visible">
         {Array.from({ length: COLS + 1 }, (_, i) => <line key={`v${i}`} x1={gx(i)} y1={0} x2={gx(i)} y2={GH} stroke="#26333B" strokeWidth={1} />)}
         {Array.from({ length: ROWS + 1 }, (_, i) => <line key={`h${i}`} x1={0} y1={gy(i)} x2={GW} y2={gy(i)} stroke="#26333B" strokeWidth={1} />)}
         {children}
     </svg>
 )
-const Dot = ({ p, color, r = 5.5 }: { p: Pt; color: string; r?: number }) => (
+const Dot = ({ p, color, r = 8.5 }: { p: Pt; color: string; r?: number }) => (
     <motion.circle cx={gx(p[0])} cy={gy(p[1])} r={r} fill={color} stroke="#131D22" strokeWidth={2.5}
         initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
 )
@@ -59,7 +59,7 @@ const DrawLine = ({ a, b, color, width = 4, dash, delay = 0 }: { a: Pt; b: Pt; c
         initial={dash ? { opacity: 0 } : { pathLength: 0 }} animate={dash ? { opacity: 1 } : { pathLength: 1 }} transition={{ duration: dash ? 0.4 : 0.8, delay }} />
 )
 const SvgLabel = ({ x, y, text, color, anchor = 'middle' }: { x: number; y: number; text: string; color: string; anchor?: 'start' | 'middle' | 'end' }) => (
-    <motion.text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={15} fontWeight={900} fill={color}
+    <motion.text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={22} fontWeight={900} fill={color}
         style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
         initial={{ opacity: 0, scale: 2.5 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 12, delay: 0.5 }}>{text}</motion.text>
 )
@@ -74,8 +74,8 @@ const Triangle = ({ base, tri }: { base: Pt; tri: Tri }) => {
         <g>
             <DrawLine a={base} b={corner} color={GOLD} width={3.5} dash delay={0.2} />
             <DrawLine a={corner} b={top} color={c} width={3.5} dash delay={0.5} />
-            <SvgLabel x={(gx(base[0]) + gx(corner[0])) / 2} y={gy(base[1]) + (up ? 13 : -13)} text={fmt(tri.run)} color={GOLD} />
-            <SvgLabel x={gx(corner[0]) + 9} y={(gy(corner[1]) + gy(top[1])) / 2} text={fmt(Math.abs(tri.rise))} color={c} anchor="start" />
+            <SvgLabel x={(gx(base[0]) + gx(corner[0])) / 2} y={gy(base[1]) + (up ? 20 : -20)} text={fmt(tri.run)} color={GOLD} />
+            <SvgLabel x={gx(corner[0]) + 13} y={(gy(corner[1]) + gy(top[1])) / 2} text={fmt(Math.abs(tri.rise))} color={c} anchor="start" />
             <Dot p={top} color={c} />
         </g>
     )
@@ -198,13 +198,13 @@ const SlopeQuest = ({ run, rise, onDone }: { run: number; rise: number; onDone: 
             <SlopeZoom run={run} rise={rise} stage={0} quest={{
                 phase,
                 runLabel: runVal !== null ? fmt(runVal) : phase >= 3 ? '?' : null,
-                riseLabel: riseVal !== null ? fmt(up) : phase >= 4 ? '?' : null,
+                riseLabel: riseVal !== null ? fmt(rise) : phase >= 4 ? '?' : null,
                 onBase: () => { if (phase === 0) { playJustClick(); setPhase(1) } },
                 onTop: () => { if (phase === 1) { playJustClick(); setPhase(2) } },
             }} />
-            {phase === 3 && <><div className="text-lg font-black text-[#F2F7FB]">Сколько клеток вправо?</div>
+            {phase === 3 && <><div className="text-lg font-black text-[#F2F7FB]">Сколько клеток <Mk c={GOLD}>вправо</Mk>?</div>
                 <NumButtons key="run" options={near(run)} correct={run} onRight={() => { setRunVal(run); setTimeout(() => setPhase(4), 900) }} /></>}
-            {phase === 4 && <><div className="text-lg font-black text-[#F2F7FB]">{rise > 0 ? 'Сколько клеток вверх?' : 'Сколько клеток вниз?'}</div>
+            {phase === 4 && <><div className={rise > 0 ? 'text-lg font-black text-[#F2F7FB]' : 'text-2xl font-black text-[#F2F7FB]'}>Сколько клеток <Mk c={triColor(rise)}>{rise > 0 ? 'вверх' : 'ВНИЗ'}</Mk>?</div>
                 <NumButtons key="up" options={near(up - 1)} correct={up} onRight={() => { setRiseVal(up); setPhase(5) }} /></>}
         </div>
     )
@@ -426,13 +426,13 @@ const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => 
                 {round.prompt} {rounds.length > 1 && <span className="text-sm font-bold text-[#5C6B73]">{r + 1}/{rounds.length}</span>}
             </motion.div>
             <Grid>
-                <line x1={gx(col)} y1={0} x2={gx(col)} y2={GH} stroke={color} strokeOpacity={0.25} strokeWidth={9} />
+                <line x1={gx(col)} y1={0} x2={gx(col)} y2={GH} stroke={color} strokeOpacity={0.25} strokeWidth={14} />
                 {picked !== null && (() => { const [a, b] = lineEnds(round.base, round.k); return <DrawLine a={a} b={b} color={LINE} width={4} /> })()}
                 {picked !== null && <Triangle base={round.base} tri={{ run: 1, rise: round.k }} />}
                 {picked === null && heights.map((y) => (
                     <g key={y} onClick={() => tap(y)} style={{ cursor: 'pointer' }}>
-                        <circle cx={gx(col)} cy={gy(y)} r={11} fill="transparent" />
-                        <circle cx={gx(col)} cy={gy(y)} r={bad === y ? 7 : 5} fill={bad === y ? DOWN : '#3A464E'} stroke={bad === y ? DOWN : '#8FA3AE'} strokeWidth={2} />
+                        <circle cx={gx(col)} cy={gy(y)} r={22} fill="transparent" />
+                        <circle cx={gx(col)} cy={gy(y)} r={bad === y ? 10 : 7.5} fill={bad === y ? DOWN : '#3A464E'} stroke={bad === y ? DOWN : '#8FA3AE'} strokeWidth={2} />
                     </g>
                 ))}
                 <Dot p={round.base} color={GOLD} />
@@ -587,8 +587,8 @@ const scenes: Scene[] = [
             { t: 'say', text: 'Но это изи. Первая точка стоит' },
             {
                 t: 'custom', label: 'Построй сам', render: (done) => <PickSlopeGame onDone={done} rounds={[
-                    { k: 5, base: BASE, prompt: 'Выбери точку: наклон 5', ok: 'Вправо 1, вверх 5. Наклон 5' },
-                    { k: 4, base: BASE, prompt: 'Теперь наклон 4', ok: 'Вправо 1, вверх 4. Наклон 4' },
+                    { k: 5, base: [1, 1], prompt: 'Выбери точку: наклон 5', ok: 'Вправо 1, вверх 5. Наклон 5' },
+                    { k: 4, base: [1, 1], prompt: 'Теперь наклон 4', ok: 'Вправо 1, вверх 4. Наклон 4' },
                 ]} />,
             },
             { t: 'say', text: 'Это матан первого курса физтеха' },
@@ -601,10 +601,13 @@ const scenes: Scene[] = [
             { t: 'say', text: 'А если вниз? Как с горки' },
             { t: 'say', text: 'Найдём наклон:' },
             { t: 'custom', label: 'Найди наклон', render: (done) => <SlopeQuest run={1} rise={-2} onDone={done} /> },
+            { t: 'pause', ms: 600 },
+            line('Вниз — значит ', { m: 'минус', c: DOWN }),
+            { t: 'pause', ms: 900 },
             { t: 'custom', label: 'Собери наклон', render: (done) => <SlopeFractionGame run={1} rise={-2} onDone={done} /> },
             {
                 t: 'custom', label: 'Построй сам', render: (done) => <PickSlopeGame onDone={done} rounds={[
-                    { k: -3, base: [2, 7], prompt: 'Выбери точку: наклон −3', ok: 'Вправо 1, вниз 3. Наклон −3' },
+                    { k: -3, base: [1, 5], prompt: 'Выбери точку: наклон −3', ok: 'Вправо 1, вниз 3. Наклон −3' },
                 ]} />,
             },
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['Вверх: плюс', 'Вниз: минус', 'Ровно: ноль'] },
