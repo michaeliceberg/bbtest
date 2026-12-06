@@ -329,7 +329,8 @@ const SlopeFractionGame = ({ run, rise, onDone }: { run: number; rise: number; o
 }
 
 
-// Прямая качается вокруг точки: наклон 2 → 3 → 2 → 3, подпись едет вдоль прямой
+// Прямая качается вокруг точки: наклон 2 → 3 → 2 → 3. Клетки на месте: шаг вправо 1 (жёлтый), подъём — синий пунктир с точкой,
+// которая едет вверх на 2 или 3 клетки; подпись «наклон N» — вдоль прямой.
 const TiltDemo = ({ onDone }: { onDone: () => void }) => {
     const deg = (k: number) => (Math.atan(k) * 180) / Math.PI
     const rot = useMotionValue(deg(2))
@@ -339,29 +340,42 @@ const TiltDemo = ({ onDone }: { onDone: () => void }) => {
     useEffect(() => {
         const timers: ReturnType<typeof setTimeout>[] = []
         const tilt = (k: number) => { animate(rot, deg(k), { type: 'spring', stiffness: 110, damping: 7 }); timers.push(setTimeout(() => setLabel(k), 700)) }
-        timers.push(setTimeout(() => tilt(3), 1600))
-        timers.push(setTimeout(() => tilt(2), 4200))
-        timers.push(setTimeout(() => tilt(3), 6600))
-        timers.push(setTimeout(onDone, 9200))
+        timers.push(setTimeout(() => tilt(3), 2000))
+        timers.push(setTimeout(() => tilt(2), 4800))
+        timers.push(setTimeout(() => tilt(3), 7200))
+        timers.push(setTimeout(onDone, 10000))
         return () => timers.forEach(clearTimeout)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
-    const L = 210
+    const S = 56, cols = 4, rows = 5
+    const bx = S, by = (rows - 1) * S          // точка вращения: клетка (1, 1)
+    const kEff = Math.tan((angle * Math.PI) / 180)
+    const topY = by - S * kEff                 // верхняя точка над углом (x = 2 клетки)
     return (
-        <svg viewBox="0 0 320 230" className="w-full max-w-[340px] select-none overflow-visible">
-            <line x1={40} y1={205} x2={300} y2={205} stroke="#26333B" strokeWidth={2} />
-            <g transform={`translate(55 205)`}>
-                <line x1={0} y1={0} x2={170} y2={0} stroke={GOLD} strokeWidth={3} strokeDasharray="5 6" strokeLinecap="round" opacity={0.7} />
-                <g transform={`rotate(${-angle})`}>
-                    <line x1={-30} y1={0} x2={L} y2={0} stroke={LINE} strokeWidth={5} strokeLinecap="round" />
-                    <g transform="translate(112 -16)">
-                        <text x={-4} y={0} textAnchor="end" fontSize={22} fontWeight={900} fill={LINE} style={FONT}>наклон</text>
-                        <motion.text key={label} x={6} y={0} fontSize={26} fontWeight={900} fill={UP} style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
-                            initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{label}</motion.text>
-                    </g>
+        <svg viewBox={`-12 -12 ${cols * S + 24} ${rows * S + 24}`} className="w-full max-w-[300px] select-none overflow-visible">
+            <defs><clipPath id="tilt-clip"><rect x={0} y={0} width={cols * S} height={rows * S} /></clipPath></defs>
+            {Array.from({ length: cols + 1 }, (_, i) => <line key={`v${i}`} x1={i * S} y1={0} x2={i * S} y2={rows * S} stroke="#26333B" strokeWidth={1.5} />)}
+            {Array.from({ length: rows + 1 }, (_, i) => <line key={`h${i}`} x1={0} y1={i * S} x2={cols * S} y2={i * S} stroke="#26333B" strokeWidth={1.5} />)}
+            <g clipPath="url(#tilt-clip)">
+                <g transform={`translate(${bx} ${by}) rotate(${-angle})`}>
+                    <line x1={-60} y1={0} x2={400} y2={0} stroke={LINE} strokeWidth={5} strokeLinecap="round" />
                 </g>
-                <circle cx={0} cy={0} r={9} fill={GOLD} stroke="#131D22" strokeWidth={3} />
             </g>
+            <line x1={bx} y1={by} x2={bx + S} y2={by} stroke={GOLD} strokeWidth={6} strokeDasharray="7 9" strokeLinecap="round" />
+            <text x={bx + S / 2} y={by + 26} textAnchor="middle" fontSize={26} fontWeight={900} fill={GOLD} style={FONT}>1</text>
+            <line x1={bx + S} y1={by} x2={bx + S} y2={topY} stroke={UP} strokeWidth={6} strokeDasharray="7 9" strokeLinecap="round" />
+            <circle cx={bx + S} cy={topY} r={9} fill={UP} stroke="#131D22" strokeWidth={3} />
+            <motion.text key={label} x={bx + S + 16} y={(by + topY) / 2} dominantBaseline="central" fontSize={30} fontWeight={900} fill={UP}
+                style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
+                initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{label}</motion.text>
+            <g transform={`translate(${bx} ${by}) rotate(${-angle})`}>
+                <g transform="translate(135 -18)">
+                    <text x={0} y={0} textAnchor="end" fontSize={20} fontWeight={900} fill={LINE} style={FONT}>наклон</text>
+                    <motion.text key={`n${label}`} x={8} y={0} fontSize={24} fontWeight={900} fill={UP} style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
+                        initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{label}</motion.text>
+                </g>
+            </g>
+            <circle cx={bx} cy={by} r={9} fill={GOLD} stroke="#131D22" strokeWidth={3} />
         </svg>
     )
 }
@@ -563,18 +577,17 @@ const scenes: Scene[] = [
         title: 'Теперь сам', next: 'Больше — круче', parts: [
             { t: 'say', text: 'Дальше несложно. Всё получится' },
             sticker('/diff-catdogs/easy-12.webp'),
-            { t: 'say', text: 'Найдём тут наклон:' },
+            { t: 'say', text: 'Найдём тут наклон:', keep: true },
             { t: 'custom', label: 'Найди наклон', render: (done) => <SlopeQuest run={1} rise={3} onDone={done} /> },
             { t: 'custom', label: 'Собери наклон', render: (done) => <SlopeFractionGame run={1} rise={3} onDone={done} /> },
             { t: 'custom', label: 'Наклоны', render: (done) => <TiltDemo onDone={done} /> },
-            { t: 'say', text: 'Больше число — круче' },
+            { t: 'say', text: 'Больше число — круче наклон' },
             sticker(R(15)),
         ],
     },
     {
         title: 'Полтора', next: 'Наклон бывает дробным', parts: [
-            { t: 'say', text: 'А тут два шага вправо' },
-            { t: 'say', text: 'Найдём наклон:' },
+            { t: 'say', text: 'Найдём наклон:', keep: true },
             { t: 'custom', label: 'Найди наклон', render: (done) => <SlopeQuest run={2} rise={3} onDone={done} /> },
             { t: 'custom', label: 'Собери наклон', render: (done) => <SlopeFractionGame run={2} rise={3} onDone={done} /> },
             { t: 'say', text: 'Наклон 1,5. Меньше 2, но больше 1' },
@@ -599,7 +612,7 @@ const scenes: Scene[] = [
     {
         title: 'Вниз', next: 'Вниз — минус', parts: [
             { t: 'say', text: 'А если вниз? Как с горки' },
-            { t: 'say', text: 'Найдём наклон:' },
+            { t: 'say', text: 'Найдём наклон:', keep: true },
             { t: 'custom', label: 'Найди наклон', render: (done) => <SlopeQuest run={1} rise={-2} onDone={done} /> },
             { t: 'pause', ms: 600 },
             line('Вниз — значит ', { m: 'минус', c: DOWN }),

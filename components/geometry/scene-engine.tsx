@@ -35,7 +35,7 @@ export type Tok = string | { s: number } | { frac: [Tok[], Tok[]] } | { sqrt: To
 export type SysRow = Tok[]
 export type Part =
     | { t: 'fig'; node: React.ReactNode }
-    | { t: 'say'; text: string; big?: boolean }
+    | { t: 'say'; text: string; big?: boolean; keep?: boolean }
     | { t: 'pause'; ms: number }
     | { t: 'card'; title: string; tex: string }
     | { t: 'calc'; tex: string }
@@ -464,7 +464,7 @@ export const SceneRunner = ({ parts, onSettled }: { parts: Part[]; onSettled?: (
                 } })()
                 if (!node) return null
                 // Всё, что было до последней нажатой кнопки-подтверждения, бледнеет: ребёнок смотрит только на новое.
-                return <div key={i} className="w-full flex flex-col items-center gap-4 transition-opacity duration-500" style={{ opacity: i < dimBefore && !(p.t === 'custom' && p.keep) ? 0.3 : 1 }}>{node}</div>
+                return <div key={i} className="w-full flex flex-col items-center gap-4 transition-opacity duration-500" style={{ opacity: i < dimBefore && !((p.t === 'custom' && p.keep) || (p.t === 'say' && p.keep && dimBefore === lastGame && reached <= lastGame)) ? 0.3 : 1 }}>{node}</div>
             })}
         </>
     )
