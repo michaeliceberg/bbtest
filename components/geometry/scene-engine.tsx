@@ -422,6 +422,9 @@ export const SceneRunner = ({ parts, onSettled }: { parts: Part[]; onSettled?: (
         if (t === 'choice' || t === 'build' || t === 'system' || (t === 'custom' && !(parts[i] as { plain?: boolean }).plain) || (parts[i] as { quiz?: unknown }).quiz) lastGame = i
     }
     const dimBefore = Math.max(lastAck, lastGame)
+    // строка с keep остаётся яркой, пока не закончилась ближайшая за ней игра
+    const isGamePart = (q: Part) => q.t === 'choice' || q.t === 'build' || q.t === 'system' || (q.t === 'custom' && !q.plain) || !!(q as { quiz?: unknown }).quiz
+    const stillInGame = (i: number) => { for (let j = i + 1; j < parts.length; j++) if (isGamePart(parts[j])) return reached <= j; return false }
     let fig: React.ReactNode = null
     for (let i = 0; i <= Math.min(reached, parts.length - 1); i++) { const p = parts[i]; if (p.t === 'fig') fig = p.node }
     return (
@@ -464,7 +467,7 @@ export const SceneRunner = ({ parts, onSettled }: { parts: Part[]; onSettled?: (
                 } })()
                 if (!node) return null
                 // Всё, что было до последней нажатой кнопки-подтверждения, бледнеет: ребёнок смотрит только на новое.
-                return <div key={i} className="w-full flex flex-col items-center gap-4 transition-opacity duration-500" style={{ opacity: i < dimBefore && !((p.t === 'custom' && p.keep) || (p.t === 'say' && p.keep && dimBefore === lastGame && reached <= lastGame)) ? 0.3 : 1 }}>{node}</div>
+                return <div key={i} className="w-full flex flex-col items-center gap-4 transition-opacity duration-500" style={{ opacity: i < dimBefore && !((p.t === 'custom' && p.keep) || (p.t === 'say' && p.keep && stillInGame(i))) ? 0.3 : 1 }}>{node}</div>
             })}
         </>
     )

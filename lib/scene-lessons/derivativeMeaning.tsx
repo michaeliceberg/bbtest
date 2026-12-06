@@ -274,12 +274,12 @@ const FractionEq = ({ run, rise, onDone }: { run: number; rise: number; onDone: 
 }
 
 
-const Slot = ({ val, color, active }: { val: number | null; color: string; active: boolean }) => val !== null
+const Slot = ({ val, color, active, word }: { val: number | null; color: string; active: boolean; word?: string }) => val !== null
     ? <Num bg={color}>{fmt(val)}</Num>
-    : <span className="inline-flex h-[44px] w-[52px] items-center justify-center rounded-md border-[3px] border-dashed text-2xl"
-        style={{ borderColor: color, color, opacity: active ? 1 : 0.35 }}>?</span>
+    : <span className={`inline-flex h-[44px] ${word ? 'min-w-[96px] px-2 text-xl' : 'w-[52px] text-2xl'} items-center justify-center rounded-md border-[3px] border-dashed`}
+        style={{ borderColor: color, color, opacity: active ? 1 : 0.35 }}>{word ?? '?'}</span>
 // «Собери наклон:» — числитель синий (красный вниз), знаменатель жёлтый; подсказка цветом пустого места, готовые цифры остаются цветными
-const SlopeFractionGame = ({ run, rise, onDone }: { run: number; rise: number; onDone: () => void }) => {
+const SlopeFractionGame = ({ run, rise, onDone, hints = false }: { run: number; rise: number; onDone: () => void; hints?: boolean }) => {
     const [top, setTop] = useState<number | null>(null)
     const [bot, setBot] = useState<number | null>(null)
     const [bad, setBad] = useState<number | null>(null)
@@ -307,9 +307,9 @@ const SlopeFractionGame = ({ run, rise, onDone }: { run: number; rise: number; o
                 <motion.div className="flex items-center justify-center gap-3 text-3xl md:text-4xl font-black text-[#F2F7FB]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                     <span>наклон =</span>
                     <div className="flex flex-col items-center gap-1 min-w-[56px]">
-                        <Slot val={top} color={c} active={top === null} />
+                        <Slot val={top} color={c} active={top === null} word={hints ? (rise > 0 ? 'вверх' : 'вниз') : undefined} />
                         <div className="h-[3px] w-full rounded bg-[#F2F7FB]" />
-                        <Slot val={bot} color={GOLD} active={top !== null && bot === null} />
+                        <Slot val={bot} color={GOLD} active={top !== null && bot === null} word={hints ? 'вправо' : undefined} />
                     </div>
                     <div className="min-w-[90px] h-[44px] flex items-center">{done && <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>= {fmt(rise / run)}</motion.span>}</div>
                 </motion.div>
@@ -337,15 +337,15 @@ const TiltDemo = ({ onDone }: { onDone: () => void }) => {
     const deg = (k: number) => (Math.atan(k) * 180) / Math.PI
     const rot = useMotionValue(deg(2))
     const [angle, setAngle] = useState(deg(2))
-    const [label, setLabel] = useState(2)
+    const [label, setLabel] = useState<number | null>(2)
     useEffect(() => rot.on('change', setAngle), [rot])
     useEffect(() => {
         const timers: ReturnType<typeof setTimeout>[] = []
-        const tilt = (k: number) => { animate(rot, deg(k), { type: 'spring', stiffness: 110, damping: 7 }); timers.push(setTimeout(() => setLabel(k), 700)) }
+        const tilt = (k: number) => { setLabel(null); animate(rot, deg(k), { type: 'spring', stiffness: 110, damping: 7 }).then(() => setLabel(k)) }
         timers.push(setTimeout(() => tilt(3), 2000))
-        timers.push(setTimeout(() => tilt(2), 4800))
-        timers.push(setTimeout(() => tilt(3), 7200))
-        timers.push(setTimeout(onDone, 10000))
+        timers.push(setTimeout(() => tilt(2), 5600))
+        timers.push(setTimeout(() => tilt(3), 9200))
+        timers.push(setTimeout(onDone, 13200))
         return () => timers.forEach(clearTimeout)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
@@ -367,14 +367,14 @@ const TiltDemo = ({ onDone }: { onDone: () => void }) => {
             <text x={bx + S / 2} y={by + 26} textAnchor="middle" fontSize={26} fontWeight={900} fill={GOLD} style={FONT}>1</text>
             <line x1={bx + S} y1={by} x2={bx + S} y2={topY} stroke={UP} strokeWidth={6} strokeDasharray="7 9" strokeLinecap="round" />
             <circle cx={bx + S} cy={topY} r={9} fill={UP} stroke="#131D22" strokeWidth={3} />
-            <motion.text key={label} x={bx + S + 16} y={(by + topY) / 2} dominantBaseline="central" fontSize={30} fontWeight={900} fill={UP}
+            {label !== null && <motion.text key={label} x={bx + S + 16} y={(by + topY) / 2} dominantBaseline="central" fontSize={30} fontWeight={900} fill={UP}
                 style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
-                initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{label}</motion.text>
+                initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{label}</motion.text>}
             <g transform={`translate(${bx} ${by}) rotate(${-angle})`}>
                 <g transform="translate(135 -18)">
                     <text x={0} y={0} textAnchor="end" fontSize={20} fontWeight={900} fill={LINE} style={FONT}>наклон</text>
-                    <motion.text key={`n${label}`} x={8} y={0} fontSize={24} fontWeight={900} fill={UP} style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
-                        initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{label}</motion.text>
+                    {label !== null && <motion.text key={`n${label}`} x={8} y={0} fontSize={24} fontWeight={900} fill={UP} style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
+                        initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{label}</motion.text>}
                 </g>
             </g>
             <circle cx={bx} cy={by} r={9} fill={GOLD} stroke="#131D22" strokeWidth={3} />
@@ -438,11 +438,12 @@ const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => 
     const badRise = bad !== null ? bad - round.base[1] : 0
     return (
         <div className="w-full flex flex-col items-center gap-2">
-            <TrialDifficulty n={r + 1} total={rounds.length}><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
-            <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB]">
+            <TrialDifficulty n={r + 1} total={rounds.length} noLamp figure={
+                <div className="w-full flex flex-col items-center gap-2">
+                    <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB]">
                 {round.prompt} <span className="text-3xl md:text-4xl"><HandUnderline c={GGEGE_PALETTE.purple.button}>{round.goal}</HandUnderline></span>
             </motion.div>
-            <Grid>
+                    <Grid>
                 <line x1={gx(col)} y1={0} x2={gx(col)} y2={GH} stroke={color} strokeOpacity={0.25} strokeWidth={14} />
                 {picked !== null && (() => { const [a, b] = lineEnds(round.base, round.k); return <DrawLine a={a} b={b} color={LINE} width={4} /> })()}
                 {picked !== null && <Triangle base={round.base} tri={{ run: 1, rise: round.k }} />}
@@ -454,6 +455,8 @@ const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => 
                 ))}
                 <Dot p={round.base} color={GOLD} />
             </Grid>
+                </div>
+            }><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
             {picked !== null
                 ? <Note ok>{round.ok}</Note>
                 : bad !== null && <Note ok={false}>{badRise === 0 ? 'Тут ровно: наклон 0. А нужен другой' : `Тут ${badRise > 0 ? 'вверх' : 'вниз'} на ${Math.abs(badRise)}. А нужно на ${Math.abs(round.k)}`}</Note>}
@@ -540,11 +543,12 @@ const CompareGame = ({ rounds, onDone }: { rounds: CmpRound[]; onDone: () => voi
     const val = (x: number) => (Math.round(df(x) * 10) / 10).toString().replace('.', ',')
     return (
         <div className="w-full flex flex-col items-center gap-2">
-            <TrialDifficulty n={r + 1} total={rounds.length}><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
-            <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB]">
+            <TrialDifficulty n={r + 1} total={rounds.length} noLamp figure={
+                <div className="w-full flex flex-col items-center gap-2">
+                    <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB]">
                 {round.order ? 'Нажми точки от МЕНЬШЕЙ производной к БОЛЬШЕЙ' : 'У какой точки производная БОЛЬШЕ?'}
             </motion.div>
-            <Wave>
+                    <Wave>
                 {drawn && round.xs.map((x, i) => <Tangent key={`${r}-${x}`} x={x} delay={i * 0.25} len={46} />)}
                 {round.xs.map((x, i) => {
                     const n = seq.indexOf(x)
@@ -552,6 +556,8 @@ const CompareGame = ({ rounds, onDone }: { rounds: CmpRound[]; onDone: () => voi
                         onClick={() => tap(x)} ring={bad === x ? DOWN : n >= 0 ? OK : undefined} />
                 })}
             </Wave>
+                </div>
+            }><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
             {!drawn
                 ? <button type="button" onClick={() => { setDrawn(true); playJustClick() }}
                     className="rounded-xl border-2 border-b-4 active:border-b-0 border-[#C07C2B] bg-[#F09B38] px-5 py-2.5 font-black text-[#151F24]">Провести касательные</button>
@@ -589,7 +595,7 @@ const scenes: Scene[] = [
             sticker('/diff-catdogs/easy-12.webp'),
             { t: 'say', text: 'Найдём тут наклон:', keep: true },
             { t: 'custom', label: 'Найди наклон', render: (done) => <SlopeQuest run={1} rise={3} onDone={done} /> },
-            { t: 'custom', label: 'Собери наклон', render: (done) => <SlopeFractionGame run={1} rise={3} onDone={done} /> },
+            { t: 'custom', label: 'Собери наклон', render: (done) => <SlopeFractionGame run={1} rise={3} onDone={done} hints /> },
             { t: 'custom', label: 'Наклоны', render: (done) => <TiltDemo onDone={done} /> },
             { t: 'say', text: 'Больше число — круче наклон' },
             sticker(R(15)),

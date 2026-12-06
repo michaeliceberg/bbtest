@@ -223,8 +223,8 @@ const DEFAULT_LAYOUT: DifficultyLayout = 'center'
 // figure — рисунок задания: тогда счётчик над рисунком слева, а сложность столбиком справа от него.
 // n — номер задания с 1; level задаёт уровень вручную; dessert — «Кто теперь шарит?», всегда изи;
 // show=false — сложность скрыта, но место за ней остаётся (рисунок не прыгает).
-export const TrialDifficulty = ({ n, total, level, dessert, children, figure, show = true, layout = DEFAULT_LAYOUT }: {
-    n: number; total: number; level?: DifficultyLevel; dessert?: boolean; children?: React.ReactNode; figure?: React.ReactNode; show?: boolean; layout?: DifficultyLayout
+export const TrialDifficulty = ({ n, total, level, dessert, children, figure, show = true, layout = DEFAULT_LAYOUT, noLamp = false }: {
+    n: number; total: number; level?: DifficultyLevel; dessert?: boolean; children?: React.ReactNode; figure?: React.ReactNode; show?: boolean; layout?: DifficultyLayout; noLamp?: boolean
 }) => {
     const value = level ?? (dessert ? 1 : trialLevel(n, total))
     const hidden = show ? undefined : 'invisible'
@@ -235,12 +235,12 @@ export const TrialDifficulty = ({ n, total, level, dessert, children, figure, sh
         <div className="w-full flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">{children}</div>
             <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><CompactBadge level={value} play={entered} /></Swap></FlyIn>
-            <HintLamp className={hidden} />
+            {!noLamp && <HintLamp className={hidden} />}
         </div>
     )
     const counter = <div className={cn('transition-opacity duration-500', !entered && 'opacity-0', hidden)}>{children}</div>
     // лампочка — у правого края, над столбиком сложности, на уровне счётчика
-    const lamp = <HintLamp className={hidden} />
+    const lamp = noLamp ? null : <HintLamp className={hidden} />
     const badge = <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><DifficultyBadge level={value} variant="bars" play={entered} /></Swap></FlyIn>
     // пока сложности нет, рисунок стоит посередине (сдвиг на полширины значка), потом уезжает влево
     const drawing = (
