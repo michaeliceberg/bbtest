@@ -33,11 +33,11 @@ type Tri = { run: number; rise: number }
 const triColor = (rise: number) => (rise > 0 ? UP : DOWN)
 
 // Прямая через base с наклоном k, обрезанная по сетке
-const lineEnds = (base: Pt, k: number): [Pt, Pt] => {
+const lineEnds = (base: Pt, k: number, cols = COLS, rows = ROWS): [Pt, Pt] => {
     const ts: number[] = []
-    for (const x of [0, COLS]) ts.push(x - base[0])
-    if (k !== 0) for (const y of [0, ROWS]) ts.push((y - base[1]) / k)
-    const ins = ts.map((t) => [base[0] + t, base[1] + k * t] as Pt).filter(([x, y]) => x >= -1e-6 && x <= COLS + 1e-6 && y >= -1e-6 && y <= ROWS + 1e-6)
+    for (const x of [0, cols]) ts.push(x - base[0])
+    if (k !== 0) for (const y of [0, rows]) ts.push((y - base[1]) / k)
+    const ins = ts.map((t) => [base[0] + t, base[1] + k * t] as Pt).filter(([x, y]) => x >= -1e-6 && x <= cols + 1e-6 && y >= -1e-6 && y <= rows + 1e-6)
     ins.sort((a, b) => a[0] - b[0])
     return [ins[0], ins[ins.length - 1]]
 }
@@ -81,15 +81,55 @@ const Triangle = ({ base, tri }: { base: Pt; tri: Tri }) => {
     )
 }
 
-// Картинка: одна белая прямая + треугольник (прошлые рисунки не оставляем)
-const SlopeFig = ({ base, k, tri }: { base: Pt; k: number; tri?: Tri }) => {
-    const [a, b] = lineEnds(base, k)
+// Крупная сетка только вокруг нужных клеток; этапы: 0 — прямая, 1 — шаг вправо, 2 — подъём/спуск.
+// Пунктир рисуется кусочками «чик-чик-чик», число подпрыгивает после него. fast — для вопросов (без долгой раскладки).
+const bounce = { type: 'spring', stiffness: 320, damping: 11 } as const
+const ZoomLabel = ({ x, y, text, color, delay, anchor = 'middle' }: { x: number; y: number; text: string; color: string; delay: number; anchor?: 'start' | 'middle' }) => (
+    <motion.text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={30} fontWeight={900} fill={color}
+        style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
+        initial={{ opacity: 0, scale: 3.2 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay }}>{text}</motion.text>
+)
+const SlopeZoom = ({ run, rise, stage, fast = false }: { run: number; rise: number; stage: number; fast?: boolean }) => {
+    const cols = run + 3, rows = Math.abs(rise) + 3
+    const base: Pt = [1, rise > 0 ? 1 : Math.abs(rise) + 1]
+    const corner: Pt = [base[0] + run, base[1]]
+    const top: Pt = [base[0] + run, base[1] + rise]
+    const S = Math.min(80, 340 / cols, 340 / rows)
+    const X = (x: number) => x * S, Y = (y: number) => (rows - y) * S
+    const c = triColor(rise)
+    const f = fast ? 0.25 : 1
+    const [la, lb] = lineEnds(base, rise / run, cols, rows)
+    // пунктир кусочками от a к b
+    const dashes = (a: Pt, b: Pt, color: string, t0: number, step: number) => {
+        const n = Math.max(4, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * 5))
+        return Array.from({ length: n }, (_, i) => {
+            const p0 = i / n, p1 = (i + 0.58) / n
+            return <motion.line key={i} x1={X(a[0] + (b[0] - a[0]) * p0)} y1={Y(a[1] + (b[1] - a[1]) * p0)} x2={X(a[0] + (b[0] - a[0]) * p1)} y2={Y(a[1] + (b[1] - a[1]) * p1)}
+                stroke={color} strokeWidth={6} strokeLinecap="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.12, delay: t0 + i * step }} />
+        })
+    }
+    const stepRun = 0.22 * f, runEnd = 0.2 * f + Math.max(4, Math.round(run * 5)) * stepRun + 0.1
+    const stepRise = 0.2 * f, riseStart = 0.7 * f
+    const riseEnd = riseStart + Math.max(4, Math.round(Math.abs(rise) * 5)) * stepRise + 0.1
     return (
-        <Grid>
-            <DrawLine a={a} b={b} color={LINE} width={4} />
-            {tri && <Triangle key={`${tri.run}-${tri.rise}`} base={base} tri={tri} />}
-            <Dot p={base} color={GOLD} />
-        </Grid>
+        <svg viewBox={`-10 -10 ${cols * S + 20} ${rows * S + 20}`} className="w-full max-w-[340px] select-none overflow-visible">
+            {Array.from({ length: cols + 1 }, (_, i) => <line key={`v${i}`} x1={X(i)} y1={0} x2={X(i)} y2={rows * S} stroke="#26333B" strokeWidth={1.5} />)}
+            {Array.from({ length: rows + 1 }, (_, i) => <line key={`h${i}`} x1={0} y1={Y(i)} x2={cols * S} y2={Y(i)} stroke="#26333B" strokeWidth={1.5} />)}
+            <motion.path d={`M ${X(la[0])} ${Y(la[1])} L ${X(lb[0])} ${Y(lb[1])}`} stroke={LINE} strokeWidth={5} strokeLinecap="round" fill="none"
+                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: fast ? 0.4 : 0.9 }} />
+            {stage >= 1 && <g key="run">
+                {dashes(base, corner, GOLD, 0.2 * f, stepRun)}
+                <ZoomLabel x={(X(base[0]) + X(corner[0])) / 2} y={Y(base[1]) + (rise > 0 ? 28 : -28)} text={fmt(run)} color={GOLD} delay={runEnd} />
+            </g>}
+            {stage >= 2 && <g key="rise">
+                <motion.circle cx={X(top[0])} cy={Y(top[1])} r={10} fill={c} stroke="#131D22" strokeWidth={3}
+                    initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...bounce, delay: 0.1 * f }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+                {dashes(top, corner, c, riseStart, stepRise)}
+                <ZoomLabel x={X(corner[0]) + 16} y={(Y(corner[1]) + Y(top[1])) / 2} text={fmt(Math.abs(rise))} color={c} delay={riseEnd} anchor="start" />
+            </g>}
+            <motion.circle cx={X(base[0])} cy={Y(base[1])} r={10} fill={GOLD} stroke="#131D22" strokeWidth={3}
+                initial={{ scale: 0 }} animate={{ scale: 1 }} transition={bounce} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+        </svg>
     )
 }
 
@@ -101,41 +141,45 @@ const Mk = ({ c, children }: { c: string; children: React.ReactNode }) => (
 )
 type Seg = string | { m: string; c: string }
 
-// Объяснение одной строкой + дробью: «Вправо на [1], вверх на [2]» → наклон = 2 / 1 = 2
-const ExplainSlope = ({ run, rise, withText = true, onDone }: { run: number; rise: number; withText?: boolean; onDone: () => void }) => {
-    const [n, setN] = useState(0)    // 0 слова → 1 «вправо на» → 2 число → 3 «вверх на» → 4 число → 5 «наклон =» → 6 числитель → 7 знаменатель → 8 результат
-    const c = triColor(rise)
-    const start = withText ? 0 : 4
+// Строка из слов и цветных цифр: части появляются по очереди, цифра — отскоком
+const ColorLine = ({ segs, onDone }: { segs: Seg[]; onDone: () => void }) => {
+    const [n, setN] = useState(0)
     useEffect(() => {
-        if (n < start) { setN(start); return }
-        if (n >= 8) { const t = setTimeout(onDone, 900); return () => clearTimeout(t) }
-        const t = setTimeout(() => setN(n + 1), n < 4 ? 450 : 650)
+        if (n >= segs.length) { const t = setTimeout(onDone, 700); return () => clearTimeout(t) }
+        const t = setTimeout(() => setN(n + 1), n === 0 ? 150 : 600)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [n])
     return (
-        <div className="w-full flex flex-col items-center gap-3">
-            {withText && (
-                <div className="text-lg md:text-xl font-black text-[#F2F7FB] min-h-[32px] text-center">
-                    {n >= 1 && <span>Вправо на </span>}
-                    {n >= 2 && <Mk c={GOLD}>{fmt(run)}</Mk>}
-                    {n >= 3 && <span>{rise > 0 ? ', вверх' : ', вниз'} на </span>}
-                    {n >= 4 && <Mk c={c}>{fmt(Math.abs(rise))}</Mk>}
-                </div>
-            )}
-            <div className="flex items-center justify-center gap-3 text-2xl md:text-3xl font-black text-[#F2F7FB]">
-                <motion.span animate={{ opacity: n >= 5 ? 1 : 0 }}>наклон =</motion.span>
-                <div className="flex flex-col items-center gap-0.5">
-                    <motion.div animate={{ opacity: n >= 6 ? 1 : 0, scale: n >= 6 ? 1 : 2 }} transition={{ type: 'spring', stiffness: 340, damping: 13 }}>
-                        <span className="inline-block rounded-[3px] px-[7px]" style={{ background: c, color: DARK }}>{fmt(rise)}</span>
-                    </motion.div>
-                    <motion.div className="h-[3px] w-full rounded bg-[#F2F7FB]" animate={{ opacity: n >= 6 ? 1 : 0 }} />
-                    <motion.div animate={{ opacity: n >= 7 ? 1 : 0, scale: n >= 7 ? 1 : 2 }} transition={{ type: 'spring', stiffness: 340, damping: 13 }}>
-                        <span className="inline-block rounded-[3px] px-[7px]" style={{ background: GOLD, color: DARK }}>{fmt(run)}</span>
-                    </motion.div>
-                </div>
-                <motion.span animate={{ opacity: n >= 8 ? 1 : 0, scale: n >= 8 ? 1 : 0.6 }} transition={{ type: 'spring', stiffness: 340, damping: 13 }}>= {fmt(rise / run)}</motion.span>
+        <div className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB] min-h-[36px]">
+            {segs.slice(0, n).map((g, i) => typeof g === 'string' ? <span key={i}>{g}</span> : <Mk key={i} c={g.c}>{g.m}</Mk>)}
+        </div>
+    )
+}
+
+// Дробь «наклон = подъём / шаг вправо = результат»: части появляются по одной, место под них держим заранее
+const FractionEq = ({ run, rise, onDone }: { run: number; rise: number; onDone: () => void }) => {
+    const [n, setN] = useState(0)
+    const c = triColor(rise)
+    useEffect(() => {
+        if (n >= 4) { const t = setTimeout(onDone, 900); return () => clearTimeout(t) }
+        const t = setTimeout(() => setN(n + 1), n === 0 ? 200 : 900)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [n])
+    const Num = ({ bg, children }: { bg: string; children: React.ReactNode }) => (
+        <motion.span className="inline-block rounded-[3px] px-[8px]" style={{ background: bg, color: DARK }}
+            initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{children}</motion.span>
+    )
+    return (
+        <div className="flex items-center justify-center gap-3 text-3xl md:text-4xl font-black text-[#F2F7FB]">
+            <span>наклон =</span>
+            <div className="flex flex-col items-center gap-1 min-w-[56px]">
+                <div className="h-[44px] flex items-center">{n >= 1 && <Num bg={c}>{fmt(rise)}</Num>}</div>
+                <div className="h-[3px] w-full rounded bg-[#F2F7FB]" />
+                <div className="h-[44px] flex items-center">{n >= 2 && <Num bg={GOLD}>{fmt(run)}</Num>}</div>
             </div>
+            <div className="min-w-[90px] h-[44px] flex items-center">{n >= 3 && <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>= {fmt(rise / run)}</motion.span>}</div>
         </div>
     )
 }
@@ -149,7 +193,8 @@ const Sticker = ({ src, onDone, h = 96 }: { src: string; onDone: () => void; h?:
             transition={{ scale: { type: 'spring', stiffness: 300, damping: 12, delay: 0.4 }, rotate: { duration: 1.4, delay: 0.8, repeat: 1 } }} />
     )
 }
-const explain = (run: number, rise: number, withText = true): Part => ({ t: 'custom', plain: true, render: (d) => <ExplainSlope run={run} rise={rise} withText={withText} onDone={d} /> })
+const line = (...segs: Seg[]): Part => ({ t: 'custom', plain: true, render: (d) => <ColorLine segs={segs} onDone={d} /> })
+const frac = (run: number, rise: number): Part => ({ t: 'custom', plain: true, render: (d) => <FractionEq run={run} rise={rise} onDone={d} /> })
 const sticker = (name: string, h?: number): Part => ({ t: 'custom', plain: true, render: (d) => <Sticker src={name} h={h} onDone={d} /> })
 const R = (n: number) => `/answer-meme-right/${n}.webp`
 const M = (n: number) => `/more-memes/meme-${n}.webp`
@@ -300,13 +345,21 @@ const Q = (correct: string, options: string[], hint: string, ok: string) => ({
 })
 const scenes: Scene[] = [
     {
-        title: 'Наклон', next: 'Наклон = 2', parts: [
+        title: 'Наклон', next: 'Понял, наклон = 2', parts: [
             { t: 'say', text: 'Что такое производная? Сейчас покажу' },
             sticker(R(20)),
-            { t: 'fig', node: <SlopeFig base={BASE} k={2} /> },
+            { t: 'fig', node: <SlopeZoom run={1} rise={2} stage={0} /> },
             { t: 'say', text: 'Вот прямая. Насколько она крутая?' },
-            { t: 'fig', node: <SlopeFig base={BASE} k={2} tri={{ run: 1, rise: 2 }} /> },
-            explain(1, 2),
+            { t: 'pause', ms: 900 },
+            { t: 'fig', node: <SlopeZoom run={1} rise={2} stage={1} /> },
+            { t: 'pause', ms: 1800 },
+            line('Вправо на ', { m: '1', c: GOLD }),
+            { t: 'ack', label: 'Понял, вправо на 1' },
+            { t: 'fig', node: <SlopeZoom run={1} rise={2} stage={2} /> },
+            { t: 'pause', ms: 3200 },
+            line('Вверх на ', { m: '2', c: UP }),
+            { t: 'ack', label: 'Понял, вверх на 2' },
+            frac(1, 2),
             { t: 'ack', label: 'Понял, наклон = 2' },
         ],
     },
@@ -314,9 +367,10 @@ const scenes: Scene[] = [
         title: 'Теперь сам', next: 'Больше — круче', parts: [
             { t: 'say', text: 'Дальше несложно. Всё получится' },
             sticker('/diff-catdogs/easy-12.webp'),
-            { t: 'fig', node: <SlopeFig base={BASE} k={3} tri={{ run: 1, rise: 3 }} /> },
+            { t: 'fig', node: <SlopeZoom run={1} rise={3} stage={2} fast /> },
+            { t: 'pause', ms: 1800 },
             Q('$3$', ['$3$', '$1$', '$4$', '$2$'], 'Подъём делим на шаг вправо', '3 : 1 = 3'),
-            explain(1, 3, false),
+            frac(1, 3),
             { t: 'say', text: 'Было 2, стало 3. Круче' },
             sticker(R(15)),
             { t: 'ack', label: 'Больше число — круче' },
@@ -324,9 +378,10 @@ const scenes: Scene[] = [
     },
     {
         title: 'Полтора', next: 'Наклон 1,5', parts: [
-            { t: 'fig', node: <SlopeFig base={BASE} k={1.5} tri={{ run: 2, rise: 3 }} /> },
+            { t: 'fig', node: <SlopeZoom run={2} rise={3} stage={2} fast /> },
+            { t: 'pause', ms: 1800 },
             Q('$1{,}5$', ['$1{,}5$', '$3$', '$2$', '$5$'], 'Подъём 3 делим на 2 клетки', '3 : 2 = 1,5'),
-            explain(2, 3, false),
+            frac(2, 3),
             { t: 'ack', label: 'Наклон может быть дробным' },
         ],
     },
@@ -349,9 +404,11 @@ const scenes: Scene[] = [
     },
     {
         title: 'Вниз', next: 'Вниз — минус', parts: [
-            { t: 'fig', node: <SlopeFig base={[2, 7]} k={-2} tri={{ run: 1, rise: -2 }} /> },
             { t: 'say', text: 'А если вниз? Как с горки' },
-            explain(1, -2),
+            { t: 'fig', node: <SlopeZoom run={1} rise={-2} stage={2} /> },
+            { t: 'pause', ms: 3200 },
+            line('Вправо на ', { m: '1', c: GOLD }, ', вниз на ', { m: '2', c: DOWN }),
+            frac(1, -2),
             {
                 t: 'custom', label: 'Построй сам', render: (done) => <PickSlopeGame onDone={done} rounds={[
                     { k: -3, base: [2, 7], prompt: 'Выбери точку: наклон −3', ok: 'Вправо 1, вниз 3. Наклон −3' },
@@ -395,7 +452,7 @@ const T = (text: string, options: string[], answer: string, hint: string) => ({ 
 
 export const DERIV_MEANING: SceneLesson = {
     question: 'Что такое производная',
-    mascot: 'Наклон — это производная',
+    mascot: 'Производная — это наклон касательной',
     last: 'Наклоны мои',
     scenes,
     trials: [
