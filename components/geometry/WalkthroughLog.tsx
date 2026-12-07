@@ -13,6 +13,7 @@
 // цитата с оранжевой пометкой "Условие" рядом. Если диаграмма меняется —
 // рисуется НОВый экземпляр ниже, старый не трогается.
 
+import { MemeClip, pickMemeClip, REMEMBER_CLIPS, type ClipName } from '@/components/meme-clip'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import dynamic from 'next/dynamic'
@@ -1145,18 +1146,20 @@ export const DiagramBlock = ({ children, onSettled }: { children: React.ReactNod
 
 // ===== Плашка «ЗАПОМНИ!» (общая для всех step-by-step, 2026-10-13) =====
 // Золотая плашка в стиле «Урок» на /trainer (класс .lesson-pill: градиент + пробегающий блик),
-// справа — случайный стикер из public/remember-stickers/ (выбираем после монтирования, чтобы
+// справа — случайный ролик-мем (components/meme-clip) или стикер (выбираем после монтирования, чтобы
 // сервер и браузер не разошлись). title — надпись на плашке, children — тело под ней (если нужно).
 export const REMEMBER_STICKERS = ['/remember-stickers/rock.webp', '/remember-stickers/kid.webp']
 
 export const RememberPlate = ({ title = 'ЗАПОМНИ!', children, sticker: fixedSticker, flipSticker }: { title?: React.ReactNode; children?: React.ReactNode; sticker?: string; flipSticker?: boolean }) => {
     const [sticker, setSticker] = useState<string | null>(fixedSticker ?? null)
     const [autoFlip, setAutoFlip] = useState(false)
+    const [clip, setClip] = useState<ClipName | null>(null)
     // Иногда к плашке «ЗАПОМНИ» подключается Га-Га («Внимание! Это важно»)
     useEffect(() => { if (Math.random() < 0.4) showGaga('rule', { delayMs: 700 }) }, [])
     useEffect(() => {
         if (fixedSticker !== undefined) return
-        // половина — один из двух стикеров (rock, kid), половина — удивлённые мемы public/more-memes, лицом к плашке (влево)
+        // половина — ролики-мемы; остальное — стикеры rock/kid и удивлённые мемы public/more-memes, все лицом к плашке (влево)
+        if (Math.random() < 0.5) { setClip(pickMemeClip(REMEMBER_CLIPS)); return }
         if (Math.random() < 0.5) { setSticker(REMEMBER_STICKERS[Math.floor(Math.random() * REMEMBER_STICKERS.length)]); setAutoFlip(false); return }
         const m = pickMoreMeme('wow')
         setSticker(m.src); setAutoFlip(memeFlip(m, 'left'))
@@ -1182,6 +1185,12 @@ export const RememberPlate = ({ title = 'ЗАПОМНИ!', children, sticker: fi
                 )}
             </div>
             <div className="w-24 h-24 md:w-28 md:h-28 shrink-0 flex items-center justify-center" style={{ transform: (flipSticker ?? autoFlip) ? 'scaleX(-1)' : undefined }}>
+                {clip && stickerOn && (
+                    <motion.div key={clip} className="w-full h-full" initial={{ x: 90, scale: 0.4, opacity: 0, rotate: -12 }} animate={{ x: 0, scale: 1, opacity: 1, rotate: 0 }}
+                        transition={{ type: 'spring', stiffness: 320, damping: 14 }}>
+                        <MemeClip name={clip} className="w-full h-full" />
+                    </motion.div>
+                )}
                 {shown && stickerOn && (
                     <motion.img key={shown} src={shown} alt="" draggable={false}
                         initial={{ x: 90, scale: 0.4, opacity: 0, rotate: -12 }} animate={{ x: 0, scale: 1, opacity: 1, rotate: 0 }}

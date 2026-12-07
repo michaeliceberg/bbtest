@@ -17,6 +17,7 @@ import {
     ANGLE, ANGLE_STYLE, AngleArc, bounce, DARK, DIM_CURVE, FONT, GOLD, HandUnderline, Horizon, Mk, TANGENT, TANGENT_STYLE, Tangent,
     Plot, PlotPoint, WX, WY, type AngleStyle, type Curve, type TangentStyle,
 } from '@/components/geometry/plot-kit'
+import { clipPart } from '@/components/meme-clip'
 import type { SceneLesson } from './types'
 
 const UP = GGEGE_PALETTE.blue.button     // подъём
@@ -398,7 +399,6 @@ const line = (...segs: Seg[]): Part => ({ t: 'custom', plain: true, render: (d) 
 const frac = (run: number, rise: number): Part => ({ t: 'custom', plain: true, render: (d) => <FractionEq run={run} rise={rise} onDone={d} /> })
 const sticker = (name: string, h?: number): Part => ({ t: 'custom', plain: true, render: (d) => <Sticker src={name} h={h} onDone={d} /> })
 const R = (n: number) => `/answer-meme-right/${n}.webp`
-const M = (n: number) => `/more-memes/meme-${n}.webp`
 
 // ===== Игра: выбери вторую точку, чтобы наклон был k =====
 type PickRound = { k: number; base: Pt; prompt: string; goal: string; ok: string }
@@ -801,7 +801,7 @@ const scenes: Scene[] = [
             { t: 'custom', label: 'Собери наклон', render: (done) => <SlopeFractionGame run={1} rise={3} onDone={done} hints /> },
             { t: 'custom', label: 'Наклоны', render: (done) => <TiltDemo onDone={done} /> },
             { t: 'say', text: 'Больше число — круче наклон' },
-            sticker(R(15)),
+            clipPart('gosling-hand'),
         ],
     },
     {
@@ -824,7 +824,7 @@ const scenes: Scene[] = [
                 ]} />,
             },
             { t: 'say', text: 'Наклоны ты уже строишь сам' },
-            sticker(R(10)),
+            clipPart('dicaprio-glass'),
         ],
     },
     {
@@ -878,7 +878,7 @@ const scenes: Scene[] = [
             line('Это же наш ', { u: 'наклон', c: TANGENT }, ': вверх на вправо'),
             { t: 'ack', label: 'Понял, тангенс это вверх делить на вправо' },
             { t: 'remember', title: 'ПРОИЗВОДНАЯ', lines: ['Производная в точке: тангенс угла наклона касательной', 'Тангенс: вверх делить на вправо', 'Идёт вниз: со знаком минус'] },
-            sticker(M(20)),
+            clipPart('bigbang'),
         ],
     },
     {
@@ -917,7 +917,7 @@ const scenes: Scene[] = [
                 ]} />,
             },
             { t: 'say', text: 'График производной в ЕГЭ №9 больше не страшен' },
-            sticker(R(9)),
+            clipPart('dicaprio-django'),
         ],
     },
 ]
