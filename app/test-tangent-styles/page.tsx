@@ -1,10 +1,18 @@
 'use client'
 
-// Варианты, как отделить касательную от белой кривой (урок «Что такое производная»).
-// Выбранный вариант задаётся константами TANGENT_STYLE и DIM_CURVE в lib/scene-lessons/derivativeMeaning.tsx.
-import { TangentPreview, TANGENT_STYLE, type TangentStyle } from '@/lib/scene-lessons/derivativeMeaning'
+// Варианты касательной и угла наклона (урок «Что такое производная»).
+// Выбранные задаются константами TANGENT_STYLE, ANGLE_STYLE и DIM_CURVE в lib/scene-lessons/derivativeMeaning.tsx.
+import { ANGLE_STYLE, TangentPreview, TANGENT_STYLE, type AngleStyle, type TangentStyle } from '@/lib/scene-lessons/derivativeMeaning'
 
-const VARIANTS: [TangentStyle, string][] = [
+const ANGLES: [AngleStyle, string][] = [
+    ['plain', 'А. Как было: дуга и буква'],
+    ['sticker', 'Б. Буква-стикер'],
+    ['fill', 'В. Бледная заливка и стикер'],
+    ['hatch', 'Г. Штриховка и стикер'],
+    ['casing', 'Д. Кайма у дуги и буквы'],
+    ['outline', 'Е. Кайма только у буквы'],
+]
+const TANGENTS: [TangentStyle, string][] = [
     ['plain', '1. Как было: фиолетовая линия'],
     ['casing', '2. С тёмной каймой'],
     ['shadow', '3. С тенью'],
@@ -13,16 +21,21 @@ const VARIANTS: [TangentStyle, string][] = [
     ['thin', '6. Тонкая оранжевая'],
 ]
 
+const Card = ({ title, current, children }: { title: string; current: boolean; children: React.ReactNode }) => (
+    <div className="w-full max-w-[360px] rounded-2xl border-2 p-3" style={{ borderColor: current ? '#A1D151' : '#2A363D' }}>
+        <div className="mb-2 text-center font-black text-[#F2F7FB]">{title}{current ? ' (сейчас в уроке)' : ''}</div>
+        <div className="flex justify-center">{children}</div>
+    </div>
+)
+
 export default function Page() {
     return (
         <div className="min-h-screen bg-[#161F23] p-4">
             <div className="mx-auto flex max-w-[960px] flex-wrap justify-center gap-4">
-                {VARIANTS.map(([v, title]) => (
-                    <div key={v} className="w-full max-w-[360px] rounded-2xl border-2 p-3" style={{ borderColor: v === TANGENT_STYLE ? '#A1D151' : '#2A363D' }}>
-                        <div className="mb-2 text-center font-black text-[#F2F7FB]">{title}{v === TANGENT_STYLE ? ' (сейчас в уроке)' : ''}</div>
-                        <div className="flex justify-center"><TangentPreview variant={v} /></div>
-                    </div>
-                ))}
+                <h2 className="w-full text-center text-2xl font-black text-[#F2F7FB]">Угол наклона</h2>
+                {ANGLES.map(([v, title]) => <Card key={v} title={title} current={v === ANGLE_STYLE}><TangentPreview angle={v} /></Card>)}
+                <h2 className="w-full pt-4 text-center text-2xl font-black text-[#F2F7FB]">Касательная</h2>
+                {TANGENTS.map(([v, title]) => <Card key={v} title={title} current={v === TANGENT_STYLE}><TangentPreview variant={v} /></Card>)}
             </div>
         </div>
     )
