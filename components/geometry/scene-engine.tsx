@@ -30,7 +30,8 @@ export const SLOT_COL = GGEGE_PALETTE.purple.button
 const OK = '#A1D151'
 const BAD = '#DC605B'
 
-export type ChoiceRound = { prompt: string; options: string[]; correct: string; hint: string; ok?: string }
+// view — вопрос с оформлением (подчёркивание от руки и т.п.) вместо строки prompt
+export type ChoiceRound = { prompt: string; options: string[]; correct: string; hint: string; ok?: string; view?: React.ReactNode }
 export type Tok = string | { s: number } | { frac: [Tok[], Tok[]] } | { sqrt: Tok[] }
 export type SysRow = Tok[]
 export type Part =
@@ -206,9 +207,9 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
             )}
             <motion.div key={r} ref={promptRef} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
                 className="w-full text-center text-2xl md:text-3xl font-black text-[#F2F7FB]">
-                <L>{done && filled ? filled : round.prompt}</L>
+                {round.view ?? <L>{done && filled ? filled : round.prompt}</L>}
             </motion.div>
-            {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.options.length === 2 || long ? 'grid-cols-2' : 'grid-cols-3')}>
+            {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.options.length === 2 || round.options.length === 4 || long ? 'grid-cols-2' : 'grid-cols-3')}>
                 {order.map((o) => {
                     const isWrong = wrong.includes(o), isRight = done && o === round.correct
                     return (

@@ -4,7 +4,7 @@
 // (logNegative.tsx: FlipDemo / RootDemo): вступление печатными строками, маркер и качающаяся стрелка на нужном месте,
 // кнопка, потом копия справа и число летит по параболе. Все числа белые, цвет только у маркера.
 //   DropDemo: (c·tⁿ)′ → степень-копия спускается вниз налево, умножается на число, сама степень −1;
-//   DerivBuild: ученик сам собирает ответ по этапам (число впереди → новая степень);
+//   BuildSeries: ученик сам собирает ответ по этапам (число впереди → новая степень), сначала без числа, потом с ним;
 //   PolyDerivative: фигурная скобка под слагаемым едет вправо, производная каждого — выбором.
 // Всё идёт строго по очереди: текст печатается → пауза → маркер → следующая строка → кнопка.
 
@@ -13,7 +13,11 @@ import { Check } from 'lucide-react'
 import { animate, motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion'
 import { PlainMath } from '@/components/geometry/plain-math'
 import 'katex/dist/katex.min.css'
-import { ChoiceGame, Note, type Scene } from '@/components/geometry/scene-engine'
+import { ChoiceGame, Note, type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
+import { TrialDifficulty, type DifficultyLevel } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
+import { HandUnderline } from '@/components/geometry/plot-kit'
+import { clipPart } from '@/components/meme-clip'
 import { CORRECT_COLOR, walkthroughButtonClass, walkthroughButtonStyle } from '@/components/geometry/WalkthroughLog'
 import { Typewriter } from '@/components/geometry/Typewriter'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
@@ -284,31 +288,61 @@ const slotBox = (child: React.ReactNode, small?: boolean) => (
 const qMark = (
     <span className="animate-slot-label" style={{ ['--slot-c' as string]: GGEGE_PALETTE.purple.button } as React.CSSProperties}>?</span>
 )
-type BuildProps = { c: number; n: number; coefOpts: string[]; expOpts: string[]; hint1: string; hint2: string; onDone: () => void }
-export const DerivBuild = ({ c, n, coefOpts, expOpts, hint1, hint2, onDone }: BuildProps) => {
+type BuildTask = { c: number; n: number; coefOpts: string[]; expOpts: string[]; hint1: string; hint2: string; level: DifficultyLevel }
+const DerivBuild = ({ c, n, coefOpts, expOpts, hint1, hint2, onDone }: Omit<BuildTask, 'level'> & { onDone: () => void }) => {
     const [stage, setStage] = useState<0 | 1 | 2>(0) // что уже стоит в ответе
-    const [step, setStep] = useState<0 | 1>(0)       // какой вопрос на экране
     const hasC = c !== 1
     return (
         <div className="w-full flex flex-col gap-3">
-            <div className="flex items-center justify-center gap-2 font-black text-[#F2F7FB] text-[34px] min-h-[110px] whitespace-nowrap">
+            <div className="flex items-center justify-center gap-2 font-black text-[#F2F7FB] text-[34px] min-h-[100px] whitespace-nowrap">
                 <span className="inline-flex items-center">
                     <span>(</span>{hasC && <span>{c}</span>}<span className="italic">t</span><Sup>{n}</Sup><span>)′ =</span>
                 </span>
                 {stage === 0 ? slotBox(qMark) : <motion.span className="inline-block" initial={{ scale: 0.3, y: -24, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={POP}>{n * c}</motion.span>}
                 <span className="inline-flex items-start">
                     <span className="italic">t</span>
-                    <Sup>{stage < 2 ? slotBox(stage === 0 ? <span className="opacity-30">?</span> : qMark, true) : (
+                    {/* пока выбираем число, место под степень бледное: смотрим только на первый пропуск */}
+                    <Sup>{stage === 0 ? <span className="inline-block opacity-30 grayscale">{slotBox('?', true)}</span> : stage === 1 ? slotBox(qMark, true) : (
                         <motion.span className="inline-block" initial={{ scale: 3 }} animate={{ scale: 1 }} transition={POP}>{n - 1}</motion.span>
                     )}</Sup>
                 </span>
             </div>
-            {step === 0 && <ChoiceGame key="s0" onPick={() => setStage(1)} onDone={() => setStep(1)} rounds={[
-                { prompt: 'Что встанет перед t?', options: coefOpts, correct: String(n * c), hint: hint1 },
-            ]} />}
-            {step === 1 && <ChoiceGame key="s1" onPick={() => setStage(2)} onDone={() => setTimeout(onDone, 300)} rounds={[
-                { prompt: 'Какая теперь степень?', options: expOpts, correct: String(n - 1), hint: hint2 },
-            ]} />}
+            {/* один ChoiceGame на два шага: верный вариант не встаёт на то же место */}
+            <ChoiceGame onPick={(r) => setStage(r === 0 ? 1 : 2)} onDone={onDone} rounds={[
+                { prompt: 'Что встанет перед t?', view: <>Что встанет <HandUnderline c={GGEGE_PALETTE.purple.button}>перед t</HandUnderline>?</>, options: coefOpts, correct: String(n * c), hint: hint1 },
+                { prompt: 'Какая теперь степень?', view: <>Какая теперь <HandUnderline c={GGEGE_PALETTE.purple.button}>степень</HandUnderline>?</>, options: expOpts, correct: String(n - 1), hint: hint2 },
+            ]} />
+        </div>
+    )
+}
+
+// Серия сборок по общему шаблону упражнений: счётчик слева, сложность и лампочка справа
+const NEXT_TASK_MS = 700
+const BuildSeries = ({ tasks, onDone }: { tasks: BuildTask[]; onDone: () => void }) => {
+    const [i, setI] = useState(0)
+    const timer = useRef<ReturnType<typeof setTimeout>>()
+    useEffect(() => () => clearTimeout(timer.current), [])
+    const { level, ...task } = tasks[i]
+    const next = () => {
+        timer.current = setTimeout(() => (i + 1 >= tasks.length ? onDone() : setI(i + 1)), NEXT_TASK_MS)
+    }
+    return (
+        <div className="w-full flex flex-col gap-2">
+            <TrialDifficulty n={i + 1} total={tasks.length} level={level}><TrialCounter n={i + 1} total={tasks.length} /></TrialDifficulty>
+            <motion.div key={i} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+                <DerivBuild {...task} onDone={next} />
+            </motion.div>
+        </div>
+    )
+}
+
+// Несколько вопросов подряд: тот же счётчик и сложность над ChoiceGame
+const ChoiceSeries = ({ rounds, onDone }: { rounds: ChoiceRound[]; onDone: () => void }) => {
+    const [r, setR] = useState(0)
+    return (
+        <div className="w-full flex flex-col gap-2">
+            <TrialDifficulty n={r + 1} total={rounds.length}><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
+            <ChoiceGame rounds={rounds} onRound={setR} onDone={onDone} />
         </div>
     )
 }
@@ -342,10 +376,10 @@ const ScaryLine = ({ onDone }: { onDone: () => void }) => {
 type Term = { sign: '+' | '−' | ''; c: number; n: number }
 const TermView = ({ t, tight }: { t: Term; tight?: boolean }) => (
     <span className="inline-flex items-baseline whitespace-nowrap">
-        {t.sign && <span className={cn('text-[#8FA3AE]', tight ? 'mr-0.5' : 'mx-1.5')}>{t.sign}</span>}
+        {t.sign && <span className={cn('text-[#8FA3AE]', tight ? 'mr-0.5' : 'mx-0.5 md:mx-1.5')}>{t.sign}</span>}
         {(t.c !== 1 || t.n === 0) && <span>{t.c}</span>}
         {t.n > 0 && <span className="italic">t</span>}
-        {t.n > 1 && <Sup className="self-auto align-super">{t.n}</Sup>}
+        {t.n > 1 && <Sup className="relative -top-[0.65em] self-auto">{t.n}</Sup>}
     </span>
 )
 // '$-36t^2$' → { sign: '−', c: 36, n: 2 } — варианты рисуем тем же шрифтом, что и сам пример
@@ -388,8 +422,9 @@ export const PolyDerivative = ({ steps, onDone, finish }: { steps: PolyStep[]; o
     // Варианты порядка в steps[i].options перемешивает вызывающий (верный не первым).
     return (
         <div className="w-full flex flex-col items-center gap-3">
+            <TrialDifficulty n={Math.min(i + 1, steps.length)} total={steps.length}><TrialCounter n={Math.min(i + 1, steps.length)} total={steps.length} /></TrialDifficulty>
             <div className="w-full overflow-x-auto overflow-y-hidden">
-                <div className="mx-auto w-max flex items-start pt-1 font-bold text-[24px] md:text-[30px] text-[#F2F7FB]">
+                <div className="mx-auto w-max flex items-start pt-1 font-bold text-[20px] md:text-[30px] text-[#F2F7FB]">
                     <div className="flex flex-col items-center">
                         <span className="mr-1 h-[1.6em] leading-[1.6em]">(</span>
                         <span className="h-8" />
@@ -460,8 +495,23 @@ export const PolyDerivative = ({ steps, onDone, finish }: { steps: PolyStep[]; o
 
 const drop = (c: number, n: number, label: string, intro = false, lines?: [Seg[], Seg[]], auto = false) =>
     ({ t: 'custom' as const, render: (done: () => void) => <DropDemo c={c} n={n} label={label} intro={intro} lines={lines} auto={auto} onDone={done} /> })
-const build = (c: number, n: number, coefOpts: string[], expOpts: string[], hint1: string, hint2: string) =>
-    ({ t: 'custom' as const, render: (done: () => void) => <DerivBuild c={c} n={n} coefOpts={coefOpts} expOpts={expOpts} hint1={hint1} hint2={hint2} onDone={done} /> })
+const buildSeries = (tasks: BuildTask[]): Part =>
+    ({ t: 'custom', render: (done) => <BuildSeries tasks={tasks} onDone={done} /> })
+const series = (rounds: ChoiceRound[]): Part =>
+    ({ t: 'custom', render: (done) => <ChoiceSeries rounds={rounds} onDone={done} /> })
+
+// Сначала без числа впереди: только спустить степень и уменьшить на 1
+const PLAIN_TASKS: BuildTask[] = [
+    { c: 1, n: 4, coefOpts: ['4', '3', '1'], expOpts: ['3', '4', '5'], hint1: 'Степень спускается вниз налево', hint2: 'Степень уменьшается на 1: $4 - 1$', level: 1 },
+    { c: 1, n: 7, coefOpts: ['7', '6', '1'], expOpts: ['6', '7', '8'], hint1: 'Перед $t$ встаёт сама степень', hint2: 'Степень уменьшается на 1: $7 - 1$', level: 1 },
+    { c: 1, n: 9, coefOpts: ['9', '8', '10'], expOpts: ['8', '9', '10'], hint1: 'Перед $t$ встаёт сама степень', hint2: 'Степень уменьшается на 1: $9 - 1$', level: 1 },
+]
+// Потом с числом: степень ещё и умножается
+const COEF_TASKS: BuildTask[] = [
+    { c: 3, n: 4, coefOpts: ['12', '7', '4'], expOpts: ['3', '4', '5'], hint1: 'Степень умножается на число: $4 \\cdot 3$', hint2: 'Степень уменьшается на 1: $4 - 1$', level: 2 },
+    { c: 5, n: 3, coefOpts: ['15', '8', '5'], expOpts: ['2', '3', '4'], hint1: 'Степень умножается на число: $3 \\cdot 5$', hint2: 'Степень уменьшается на 1: $3 - 1$', level: 2 },
+    { c: 8, n: 7, coefOpts: ['56', '15', '54'], expOpts: ['6', '7', '8'], hint1: 'Степень умножается на число: $7 \\cdot 8$', hint2: 'Степень уменьшается на 1: $7 - 1$', level: 3 },
+]
 
 // Порядок вариантов перемешивает движок; здесь верный — первым для удобства автора
 const POLY: PolyStep[] = [
@@ -496,6 +546,14 @@ const scenes: Scene[] = [
         ],
     },
     {
+        title: 'Собери сам', next: 'Степень спускать умею', parts: [
+            { t: 'say', text: 'Теперь собери сам' },
+            buildSeries(PLAIN_TASKS),
+            { t: 'say', text: 'Первая серия твоя' },
+            clipPart('clapping'),
+        ],
+    },
+    {
         title: 'С числом впереди', next: 'Умножаем на число', parts: [
             { t: 'say', text: 'А если впереди есть число?' },
             { t: 'pause', ms: 600 },
@@ -504,25 +562,21 @@ const scenes: Scene[] = [
                 [{ t: 'И ' }, { t: 'умножается на число', c: KEY }, { t: ' впереди' }],
             ]),
             { t: 'ack', label: 'Понял, степень умножается на число' },
-            { t: 'say', text: 'Теперь собери сам' },
-            build(3, 4, ['3', '4', '7', '12'], ['3', '4', '5'], 'Степень умножается на число: $4 \\cdot 3$', 'Степень уменьшается на 1: $4 - 1$'),
-            build(5, 3, ['8', '15', '5', '3'], ['2', '3', '4'], 'Степень умножается на число: $3 \\cdot 5$', 'Степень уменьшается на 1: $3 - 1$'),
-            build(2, 7, ['14', '9', '2', '7'], ['6', '7', '8'], 'Степень умножается на число: $7 \\cdot 2$', 'Степень уменьшается на 1: $7 - 1$'),
+            { t: 'say', text: 'Собери, теперь с числом' },
+            buildSeries(COEF_TASKS),
             { t: 'remember', title: 'ЗАПОМНИ', lines: ["$(4t^6)' = 24 \\cdot t^5$", 'Шестёрка спускается и умножается на 4', 'А степень становится на 1 меньше'] },
         ],
     },
     {
         title: 'Разминка', next: 'Разогрелся', parts: [
             { t: 'say', text: 'Разомнёмся' },
-            {
-                t: 'choice', rounds: [
-                    { prompt: "$(t^5)' = ?$", options: ['$5t^4$', '$t^4$', '$5t^5$'], correct: '$5t^4$', hint: '5 спускается вниз, степень $5 - 1$', ok: '$5t^4$' },
-                    { prompt: "$(2t^3)' = ?$", options: ['$6t^2$', '$2t^2$', '$6t^3$'], correct: '$6t^2$', hint: '$3 \\cdot 2 = 6$, степень $3 - 1 = 2$', ok: '$6t^2$' },
-                    { prompt: "$(3t^4)' = ?$", options: ['$12t^3$', '$7t^3$', '$12t^4$'], correct: '$12t^3$', hint: 'Умножаем, а не складываем: $4 \\cdot 3$', ok: '$12t^3$' },
-                    { prompt: 'Степень спустилась вниз налево. Что делаем с той, что осталась?', options: ['Уменьшаем на 1', 'Объявляем в розыск', 'Сдаём в бюро находок', 'Делаем вид, что так и было'], correct: 'Уменьшаем на 1', hint: 'Розыск не поможет. Степень уменьшается на 1', ok: 'Минус один, и порядок' },
-                    { prompt: "$(t^7)' = ?$", options: ['$7t^6$', '$6t^7$', '$7t^8$'], correct: '$7t^6$', hint: 'Степень УМЕНЬШАЕТСЯ на 1, а не растёт', ok: '$7t^6$. ¡Muy bien!' },
-                ],
-            },
+            series([
+                { prompt: "$(t^5)' = ?$", options: ['$5t^4$', '$t^4$', '$5t^5$'], correct: '$5t^4$', hint: '5 спускается вниз, степень $5 - 1$', ok: '$5t^4$' },
+                { prompt: "$(2t^3)' = ?$", options: ['$6t^2$', '$2t^2$', '$6t^3$'], correct: '$6t^2$', hint: '$3 \\cdot 2 = 6$, степень $3 - 1 = 2$', ok: '$6t^2$' },
+                { prompt: "$(3t^4)' = ?$", options: ['$12t^3$', '$7t^3$', '$12t^4$'], correct: '$12t^3$', hint: 'Умножаем, а не складываем: $4 \\cdot 3$', ok: '$12t^3$' },
+                { prompt: 'Степень спустилась вниз налево. Что делаем с той, что осталась?', options: ['Уменьшаем на 1', 'Объявляем в розыск', 'Сдаём в бюро находок', 'Делаем вид, что так и было'], correct: 'Уменьшаем на 1', hint: 'Розыск не поможет. Степень уменьшается на 1', ok: 'Минус один, и порядок' },
+                { prompt: "$(t^7)' = ?$", options: ['$7t^6$', '$6t^7$', '$7t^8$'], correct: '$7t^6$', hint: 'Степень УМЕНЬШАЕТСЯ на 1, а не растёт', ok: '$7t^6$. ¡Muy bien!' },
+            ]),
         ],
     },
     {
@@ -545,12 +599,10 @@ const scenes: Scene[] = [
             ]),
             { t: 'ack', label: 'Понял, t просто исчезает' },
             { t: 'remember', title: 'ЛАЙФХАК', lines: ["$(k \\cdot t)' = k$", "Просто стираем $t$: $(7t)' = 7$"] },
-            {
-                t: 'choice', label: 'Стираем t', rounds: [
-                    { prompt: "$(6t)' = ?$", options: ['$6$', '$6t$', '$0$'], correct: '$6$', hint: 'Стираем $t$, остаётся число', ok: '$6$' },
-                    { prompt: "$(-9t)' = ?$", options: ['$-9$', '$9$', '$-9t$'], correct: '$-9$', hint: 'Минус остаётся, $t$ стираем', ok: '$-9$' },
-                ],
-            },
+            series([
+                { prompt: "$(6t)' = ?$", options: ['$6$', '$6t$', '$0$'], correct: '$6$', hint: 'Стираем $t$, остаётся число', ok: '$6$' },
+                { prompt: "$(-9t)' = ?$", options: ['$-9$', '$9$', '$-9t$'], correct: '$-9$', hint: 'Минус остаётся, $t$ стираем', ok: '$-9$' },
+            ]),
         ],
     },
     {
@@ -565,13 +617,11 @@ const scenes: Scene[] = [
             { t: 'ack', label: 'Понял, у числа производная 0' },
             { t: 'say', text: 'Число не меняется никогда, как Команданте на посту' },
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['Производная числа $= 0$', "$(10)' = 0, (-3)' = 0$"] },
-            {
-                t: 'choice', label: 'Числа', rounds: [
-                    { prompt: "$(25)' = ?$", options: ['$0$', '$25$', '$1$'], correct: '$0$', hint: 'Число без $t$ не меняется', ok: '$0$' },
-                    { prompt: "$(-4)' = ?$", options: ['$0$', '$-4$', '$4$'], correct: '$0$', hint: 'Любое число даёт 0', ok: '$0$' },
-                    { prompt: 'Число решило стать переменной и сменить имя. Что с производной?', options: ['Всё равно ноль', 'Станет единицей', 'Уйдёт в отпуск', 'Сменит имя тоже'], correct: 'Всё равно ноль', hint: 'Число остаётся числом', ok: 'Паспорт не поможет, ноль' },
-                ],
-            },
+            series([
+                { prompt: "$(25)' = ?$", options: ['$0$', '$25$', '$1$'], correct: '$0$', hint: 'Число без $t$ не меняется', ok: '$0$' },
+                { prompt: "$(-4)' = ?$", options: ['$0$', '$-4$', '$4$'], correct: '$0$', hint: 'Любое число даёт 0', ok: '$0$' },
+                { prompt: 'Число решило стать переменной и сменить имя. Что с производной?', options: ['Всё равно ноль', 'Станет единицей', 'Уйдёт в отпуск', 'Сменит имя тоже'], correct: 'Всё равно ноль', hint: 'Число остаётся числом', ok: 'Паспорт не поможет, ноль' },
+            ]),
         ],
     },
     {
