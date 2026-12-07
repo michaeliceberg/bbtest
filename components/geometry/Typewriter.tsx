@@ -44,6 +44,8 @@ type Props = {
     cursor?: boolean
     // Во сколько раз медленнее печатать (1 — обычно).
     slow?: number
+    // Своя отрисовка напечатанной части (например, крупные показатели степеней).
+    format?: (typed: string) => ReactNode
 }
 
 // Каждая мысль — с новой строки: после «.», «?», «!» или «…», если дальше начинается новое предложение (заглавная
@@ -57,7 +59,7 @@ export const withBreaks = (t: string): ReactNode => {
     return lines.map((l, i) => <Fragment key={i}>{i > 0 && <br />}{l}</Fragment>)
 }
 
-export const Typewriter = ({ text, onDone, className, startDelay = 0, cursor = true, slow = 1 }: Props) => {
+export const Typewriter = ({ text, onDone, className, startDelay = 0, cursor = true, slow = 1, format = withBreaks }: Props) => {
     const [shown, setShown] = useState(0)
     const onDoneRef = useRef(onDone)
     onDoneRef.current = onDone
@@ -92,7 +94,7 @@ export const Typewriter = ({ text, onDone, className, startDelay = 0, cursor = t
     const done = shown >= text.length
     return (
         <span className={className}>
-            {withBreaks(text.slice(0, shown))}
+            {format(text.slice(0, shown))}
             {cursor && !done && (
                 <span className="inline-block w-[2px] h-[1em] align-middle ml-[1px] bg-current animate-pulse" />
             )}

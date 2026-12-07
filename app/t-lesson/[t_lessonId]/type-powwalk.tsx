@@ -8,7 +8,7 @@
 // Затем «Проверим себя» — 4 задания на aᵐ · aⁿ = aᵐ⁺ⁿ.
 // Цвета: показатель — фиолетовый (ключевое), скобки групп — бирюзовая и синяя, общая — фиолетовая. Оранжевый не используем.
 
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WalkProgress } from '@/store/use-walk-progress'
 import { motion } from 'framer-motion'
 import type { QuestionType } from './page'
@@ -20,7 +20,7 @@ import {
     AdminSceneMap, MAP_INTRO_COLOR, RememberPlate, MAP_PRACTICE_COLOR, type AdminMapEntry, FieryFeedbackBanner } from '@/components/geometry/WalkthroughLog'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
-import { Typewriter } from '@/components/geometry/Typewriter'
+import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 import { TrialDifficulty } from '@/components/difficulty-badge'
@@ -46,6 +46,22 @@ const MUTED = '#9AA7B0'
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
 const sup = (n: number) => String(n).split('').map((d) => SUP[Number(d)]).join('')
 
+// Юникодные степени («7⁵», «aᵐ⁺ⁿ») на телефоне почти не видно — рисуем их крупным поднятым показателем.
+const SUP_PLAIN: Record<string, string> = { ...Object.fromEntries(SUP.split('').map((c, i) => [c, String(i)])), '⁻': '−', '⁺': '+', 'ᵐ': 'm', 'ⁿ': 'n' }
+const SUP_RE = new RegExp(`([${Object.keys(SUP_PLAIN).join('')}]+)`)
+const rich = (text: string, color?: string): React.ReactNode => {
+    const parts = text.split(SUP_RE)
+    if (parts.length === 1) return withBreaks(text)
+    // общий span: внутри flex-контейнера (плашка похвалы) куски не должны разъезжаться
+    return (
+        <span>
+            {parts.map((part, i) => i % 2
+                ? <span key={i} className="relative -top-[0.42em] text-[0.74em] font-black leading-none ml-[0.04em]" style={{ color }}>{part.split('').map((c) => SUP_PLAIN[c]).join('')}</span>
+                : <Fragment key={i}>{withBreaks(part)}</Fragment>)}
+        </span>
+    )
+}
+
 const bounceIn = { initial: { y: -46, scale: 0.3, opacity: 0 }, animate: { y: 0, scale: 1, opacity: 1 }, transition: { type: 'spring' as const, stiffness: 420, damping: 13 } }
 const popIn = { initial: { scale: 3.2, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { type: 'spring' as const, stiffness: 380, damping: 12 } }
 
@@ -53,19 +69,38 @@ const popIn = { initial: { scale: 3.2, opacity: 0 }, animate: { scale: 1, opacit
 const Pow = ({ base, exp, className, expColor = EXP_COLOR }: { base: React.ReactNode; exp: React.ReactNode; className?: string; expColor?: string }) => (
     <span className={cn('inline-flex items-start font-black', className)} style={{ color: TEXT }}>
         <span>{base}</span>
-        <span className="text-[0.55em] leading-none -mt-[0.05em] ml-[0.04em]" style={{ color: expColor }}>{exp}</span>
+        <span className="text-[0.66em] leading-none -mt-[0.12em] ml-[0.06em]" style={{ color: expColor }}>{exp}</span>
     </span>
 )
 
 // Фигурная скобка снизу: тянется на ширину группы, рисуется «пером».
-const Brace = ({ color, show = true }: { color: string; show?: boolean }) => (
-    <svg viewBox="0 0 100 18" preserveAspectRatio="none" className="w-full h-4 overflow-visible">
-        <motion.path d="M2 1 C2 9 5 10 12 10 L43 10 C48 10 50 12 50 17 C50 12 52 10 57 10 L88 10 C95 10 98 9 98 1"
-            fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"
-            initial={{ pathLength: 0, opacity: 1 }} animate={{ pathLength: 1, opacity: show ? 1 : 0 }}
-            transition={{ pathLength: { duration: 0.7, ease: 'easeInOut' }, opacity: { duration: 0.4 } }} />
-    </svg>
-)
+// Путь строим в настоящих пикселях по измеренной ширине. Растягивать готовый SVG с non-scaling-stroke нельзя:
+// пунктир pathLength тогда считается в других единицах, и скобка обрывается справа, когда группа растёт.
+const Brace = ({ color, show = true }: { color: string; show?: boolean }) => {
+    const ref = useRef<HTMLDivElement>(null)
+    const [w, setW] = useState(0)
+    useLayoutEffect(() => {
+        const el = ref.current
+        if (!el) return
+        setW(el.offsetWidth)
+        const ro = new ResizeObserver(() => setW(el.offsetWidth))
+        ro.observe(el)
+        return () => ro.disconnect()
+    }, [])
+    const mid = w / 2, end = w - 2, c = Math.max(0, Math.min(11, (w - 4) / 4))
+    return (
+        <div ref={ref} className="w-full h-4">
+            {w > 0 && (
+                <svg width={w} height={18} className="block overflow-visible">
+                    <motion.path d={`M2 1 C2 8 ${2 + c * 0.4} 10 ${2 + c} 10 L${mid - c} 10 C${mid - c * 0.3} 10 ${mid} 12 ${mid} 17 C${mid} 12 ${mid + c * 0.3} 10 ${mid + c} 10 L${end - c} 10 C${end - c * 0.4} 10 ${end} 8 ${end} 1`}
+                        fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"
+                        initial={{ pathLength: 0, opacity: 1 }} animate={{ pathLength: 1, opacity: show ? 1 : 0 }}
+                        transition={{ pathLength: { duration: 0.7, ease: 'easeInOut' }, opacity: { duration: 0.4 } }} />
+                </svg>
+            )}
+        </div>
+    )
+}
 
 // Ряд множителей a · a · … с (необязательной) скобкой и числом под ней. Новые множители падают сверху с отскоком.
 const FactorGroup = ({ base, shown, braceOn, braceShow = true, braceColor, label, labelColor, size = 'text-3xl md:text-4xl' }: {
@@ -91,7 +126,7 @@ const FactorGroup = ({ base, shown, braceOn, braceShow = true, braceColor, label
 
 const TypedBig = ({ text, onDone, readMs = 400, small }: { text: string; onDone?: () => void; readMs?: number; small?: boolean }) => (
     <div className={cn('w-full text-center font-black text-[#F2F7FB]', small ? 'text-lg md:text-xl' : 'text-2xl md:text-3xl')}>
-        <Typewriter text={text} onDone={() => setTimeout(() => onDone?.(), readMs)} />
+        <Typewriter text={text} format={(t) => rich(t, EXP_COLOR)} onDone={() => setTimeout(() => onDone?.(), readMs)} />
     </div>
 )
 
@@ -202,7 +237,7 @@ const CollectorScene = ({ onSettled }: SceneProps) => {
         if (v === r.n) win()
         else { setWrong((w) => [...w, v]); fail(v === r.base * r.n ? `${pickWrongTryPhrase()} Это ${r.base}·${r.n}, а нам нужно посчитать, сколько раз стоит ${r.base}.` : `${pickWrongTryPhrase()} Посчитай множители под скобкой.`) }
     }
-    const prompt = r.kind === 'build' ? `Собери ${r.base}${sup(r.exp)}` : `Сколько тут ${BASE_WORD[r.base]}? Запиши степенью`
+    const prompt = r.kind === 'build' ? 'Собери' : 'Запиши степенью'
     return (
         <>
             <div className="w-full flex items-center gap-3" aria-hidden>
@@ -213,11 +248,14 @@ const CollectorScene = ({ onSettled }: SceneProps) => {
             <TrialDifficulty n={ri + 1} total={ROUNDS.length}>
 <div className="relative w-full flex items-center justify-center min-h-9">
                 <TrialCounter n={ri + 1} total={ROUNDS.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                <p className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center px-16">
+                <p className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center pl-16 pr-1">
                     <Typewriter key={`p-${ri}`} text={prompt} onDone={() => setTyped(true)} />
                 </p>
             </div>
 </TrialDifficulty>
+            {r.kind === 'build' && (
+                <motion.div key={`goal-${ri}`} className="w-full flex justify-center" {...popIn}><Pow base={r.base} exp={r.exp} className="text-6xl" /></motion.div>
+            )}
             <div key={`fig-${ri}`} className="w-full flex flex-col items-center gap-1 min-h-[110px] justify-center">
                 {r.kind === 'build' ? (
                     <div className="flex items-start gap-3">
@@ -247,25 +285,12 @@ const CollectorScene = ({ onSettled }: SceneProps) => {
                 </div>
             )}
             {!done && typed && r.kind === 'count' && (
-                <div className="drop-in-options grid grid-cols-2 gap-3 w-full">
-                    {r.options.map((v) => {
-                        const isWrong = wrong.includes(v)
-                        return (
-                            <button key={v} type="button" disabled={isWrong} onClick={() => pick(v)}
-                                className={cn('min-h-[60px] rounded-xl border-2 border-b-4 text-3xl transition-colors flex items-center justify-center',
-                                    isWrong ? 'border-[#DC605B] bg-[#DC605B22]' : 'border-[#3A464E] bg-[#161F23] hover:border-[#4A90D9]')}>
-                                <Pow base={r.base} exp={v} />
-                            </button>
-                        )
-                    })}
-                </div>
+                <OptionGrid key={ri} options={r.options} correct={r.n} wrong={wrong} onPick={pick} render={(v) => <Pow base={r.base} exp={v} />} />
             )}
-            {flash && !done && <div className="rounded-xl px-4 py-2 font-bold w-full text-center" style={{ backgroundColor: hexToRgba(WRONG_COLOR, 0.13), color: WRONG_COLOR }}>{flash}</div>}
+            {flash && !done && <FlashBad text={flash} />}
             {done && (
                 <>
-                    <FieryFeedbackBanner>
-                        {CORRECT_FEEDBACK_PHRASES[ri % CORRECT_FEEDBACK_PHRASES.length]} {r.kind === 'build' ? `${r.base}${sup(r.exp)} — это ${r.exp} ${BASE_WORD[r.base]}` : `${r.base}${sup(r.n)}`}
-                    </FieryFeedbackBanner>
+                    <FlashOk text={<>{CORRECT_FEEDBACK_PHRASES[ri % CORRECT_FEEDBACK_PHRASES.length]} {rich(r.kind === 'build' ? `${r.base}${sup(r.exp)} — это ${r.exp} ${BASE_WORD[r.base]}` : `${r.base}${sup(r.n)}`)}</>} />
                     <LocalAnswerConfetti />
                     {ri + 1 < ROUNDS.length && <ReplyButton onClick={nextRound}>{ri === 2 ? 'А теперь наоборот' : 'Ещё!'}</ReplyButton>}
                 </>
@@ -347,21 +372,8 @@ const ProductScene = ({ onSettled }: SceneProps) => {
             )}
             {phase === 5 && <ReplyButton onClick={() => go(6)}>Дальше дальше!</ReplyButton>}
             {phase >= 9 && <TypedBig small text="Сколько теперь пятёрок?" onDone={() => go(10)} />}
-            {phase === 11 && (
-                <div className="drop-in-options grid grid-cols-2 gap-3 w-full">
-                    {[8, 6, 4, 2].map((v) => {
-                        const isWrong = wrong.includes(v)
-                        return (
-                            <button key={v} type="button" disabled={isWrong} onClick={() => pick(v)}
-                                className={cn('min-h-[60px] rounded-xl border-2 border-b-4 text-2xl font-black transition-colors',
-                                    isWrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]' : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB] hover:border-[#4A90D9]')}>
-                                {v}
-                            </button>
-                        )
-                    })}
-                </div>
-            )}
-            {phase === 11 && flash && <div className="rounded-xl px-4 py-2 font-bold w-full text-center" style={{ backgroundColor: hexToRgba(WRONG_COLOR, 0.13), color: WRONG_COLOR }}>{flash}</div>}
+            {phase === 11 && <OptionGrid options={[8, 6, 4, 2]} correct={6} wrong={wrong} onPick={pick} />}
+            {phase === 11 && flash && <FlashBad text={flash} />}
             {phase >= 12 && <LocalAnswerConfetti />}
             {phase >= 14 && (
                 <RememberPlate>
@@ -382,7 +394,7 @@ const ProductScene = ({ onSettled }: SceneProps) => {
 const PowPow = ({ base, inner, outer, className }: { base: React.ReactNode; inner: React.ReactNode; outer: React.ReactNode; className?: string }) => (
     <span className={cn('inline-flex items-start font-black', className)} style={{ color: TEXT }}>
         <span>(</span><Pow base={base} exp={inner} /><span>)</span>
-        <span className="text-[0.55em] leading-none -mt-[0.05em] ml-[0.04em]" style={{ color: B_COLOR }}>{outer}</span>
+        <span className="text-[0.66em] leading-none -mt-[0.12em] ml-[0.06em]" style={{ color: B_COLOR }}>{outer}</span>
     </span>
 )
 
@@ -417,22 +429,33 @@ const BlockRow = ({ base, n, shown, braceOn, label, labelColor = B_COLOR, size =
     </div>
 )
 
-const OptionGrid = ({ options, wrong, onPick, render }: { options: (number | string)[]; wrong: (number | string)[]; onPick: (v: number | string) => void; render?: (v: number | string) => React.ReactNode }) => (
-    <div className="drop-in-options grid grid-cols-2 gap-3 w-full">
-        {options.map((v) => {
-            const isWrong = wrong.includes(v)
-            return (
-                <button key={String(v)} type="button" disabled={isWrong} onClick={() => onPick(v)}
-                    className={cn('min-h-[60px] rounded-xl border-2 border-b-4 text-2xl font-black transition-colors flex items-center justify-center px-2',
-                        isWrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]' : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB] hover:border-[#4A90D9]')}>
-                    {render ? render(v) : v}
-                </button>
-            )
-        })}
-    </div>
-)
-const FlashBad = ({ text }: { text: string }) => <div className="rounded-xl px-4 py-2 font-bold w-full text-center" style={{ backgroundColor: hexToRgba(WRONG_COLOR, 0.13), color: WRONG_COLOR }}>{text}</div>
-const FlashOk = ({ text }: { text: React.ReactNode }) => <FieryFeedbackBanner>{text}</FieryFeedbackBanner>
+// Варианты перемешиваются при каждом появлении сетки; верный не встаёт на то же место, что в прошлом задании.
+let lastCorrectPos = -1
+const shuffleOptions = (options: Opt[], correct: Opt) => {
+    let next = options
+    do { next = [...options].sort(() => Math.random() - 0.5) } while (next.indexOf(correct) === lastCorrectPos)
+    lastCorrectPos = next.indexOf(correct)
+    return next
+}
+const OptionGrid = <T extends Opt>({ options, correct, wrong, onPick, render }: { options: T[]; correct: T; wrong: Opt[]; onPick: (v: T) => void; render?: (v: T) => React.ReactNode }) => {
+    const [order] = useState(() => shuffleOptions(options, correct) as T[])
+    return (
+        <div className="drop-in-options grid grid-cols-2 gap-3 w-full">
+            {order.map((v) => {
+                const isWrong = wrong.includes(v)
+                return (
+                    <button key={String(v)} type="button" disabled={isWrong} onClick={() => onPick(v)}
+                        className={cn('min-h-[64px] rounded-xl border-2 border-b-4 text-3xl font-black transition-colors flex items-center justify-center px-2',
+                            isWrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]' : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB] hover:border-[#4A90D9]')}>
+                        {render ? render(v) : typeof v === 'string' ? <span>{rich(v, EXP_COLOR)}</span> : v}
+                    </button>
+                )
+            })}
+        </div>
+    )
+}
+const FlashBad = ({ text }: { text: string }) => <div className="rounded-xl px-4 py-2 font-bold w-full text-center" style={{ backgroundColor: hexToRgba(WRONG_COLOR, 0.13), color: WRONG_COLOR }}>{rich(text)}</div>
+const FlashOk = ({ text }: { text: React.ReactNode }) => <FieryFeedbackBanner><span className="text-center">{text}</span></FieryFeedbackBanner>
 const badTry = (hint: string) => { playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return `${pickWrongTryPhrase()} ${hint}` }
 
 // Сцена 0 урока 2: (5²)⁴ — четыре блока 5·5
@@ -476,7 +499,7 @@ const PowerOfPowerScene = ({ onSettled }: SceneProps) => {
                 </DiagramBlock>
             )}
             {phase >= 5 && <TypedBig small text="Сколько всего пятёрок?" onDone={() => go(6)} />}
-            {phase === 6 && <OptionGrid options={[6, 8, 16, 7]} wrong={wrong} onPick={pick} />}
+            {phase === 6 && <OptionGrid options={[6, 8, 16, 7]} correct={8} wrong={wrong} onPick={pick} />}
             {phase === 6 && flash && <FlashBad text={flash} />}
             {phase >= 7 && <LocalAnswerConfetti />}
             {phase >= 9 && (
@@ -486,7 +509,7 @@ const PowerOfPowerScene = ({ onSettled }: SceneProps) => {
                         <div className="mt-2 text-2xl md:text-3xl flex items-center justify-center gap-2">
                             <PowPow base="a" inner="m" outer="n" /><span style={{ color: MUTED }}>=</span><Pow base="a" exp="m·n" />
                         </div>
-                        <div className="mt-2 text-sm font-bold" style={{ color: MUTED }}>А при aᵐ · aⁿ — складываем. Не путай 😉</div>
+                        <div className="mt-2 text-sm font-bold" style={{ color: MUTED }}>{rich('А при aᵐ · aⁿ — складываем. Не путай 😉', EXP_COLOR)}</div>
                     </div>
                 </RememberPlate>
             )}
@@ -508,10 +531,10 @@ const BLOCK_ROUNDS: BlockRound[] = [
 ]
 const pp = (code: string, base: number | string) => { const [i, o] = code.split(','); return <PowPow base={base} inner={i} outer={o} className="text-2xl md:text-3xl" /> }
 const BLOCK_PROMPT: Record<BlockRound['kind'], string> = {
-    build: 'Собери (3³)²: сколько блоков 3·3·3?',
-    write: 'Запиши это степенью в степени',
-    impostor: 'Найди самозванца 🕵️ Все равны 2¹², кроме одного',
-    trap: 'Ловушка! Где ровно 6 пятёрок?',
+    build: 'Собери',
+    write: 'Запиши степенью',
+    impostor: 'Кто самозванец? 🕵️',
+    trap: 'Где 6 пятёрок?',
 }
 
 const BlockGameScene = ({ onSettled }: SceneProps) => {
@@ -548,11 +571,14 @@ const BlockGameScene = ({ onSettled }: SceneProps) => {
             <TrialDifficulty n={ri + 1} total={BLOCK_ROUNDS.length}>
 <div className="relative w-full flex items-center justify-center min-h-9">
                 <TrialCounter n={ri + 1} total={BLOCK_ROUNDS.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                <p className="text-lg md:text-xl font-black text-[#F2F7FB] text-center px-16">
-                    <Typewriter key={`p-${ri}`} text={BLOCK_PROMPT[r.kind]} onDone={() => setTyped(true)} />
+                <p className="text-lg md:text-xl font-black text-[#F2F7FB] text-center pl-16 pr-1">
+                    <Typewriter key={`p-${ri}`} text={BLOCK_PROMPT[r.kind]} format={(t) => rich(t, EXP_COLOR)} onDone={() => setTyped(true)} />
                 </p>
             </div>
 </TrialDifficulty>
+            {r.kind === 'build' && !done && (
+                <motion.div key={`goal-${ri}`} className="w-full flex justify-center" {...popIn}><PowPow base={r.base} inner={r.inner} outer={r.outer} className="text-5xl" /></motion.div>
+            )}
             <div key={`fig-${ri}`} className="w-full flex flex-col items-center gap-2 min-h-[100px] justify-center">
                 {r.kind === 'build' && (
                     <>
@@ -561,7 +587,12 @@ const BlockGameScene = ({ onSettled }: SceneProps) => {
                     </>
                 )}
                 {r.kind === 'write' && <BlockRow base={r.base} n={r.inner} shown={r.outer} braceOn label={done ? <PowPow base="2" inner="4" outer="3" /> : '?'} size="text-lg md:text-2xl" />}
-                {r.kind === 'impostor' && <motion.div className="text-5xl" {...popIn}><Pow base="2" exp="12" /></motion.div>}
+                {r.kind === 'impostor' && (
+                    <>
+                        <motion.div className="text-6xl" {...popIn}><Pow base="2" exp="12" /></motion.div>
+                        <div className="text-base font-bold" style={{ color: MUTED }}>Все равны этому, кроме одного</div>
+                    </>
+                )}
                 {r.kind === 'trap' && <div className="text-base font-bold" style={{ color: MUTED }}>Одна из них хитрая 👀</div>}
             </div>
             {!done && typed && r.kind === 'build' && (
@@ -576,7 +607,7 @@ const BlockGameScene = ({ onSettled }: SceneProps) => {
                 </div>
             )}
             {!done && typed && r.kind !== 'build' && (
-                <OptionGrid options={r.options} wrong={wrong} onPick={pick}
+                <OptionGrid key={ri} options={r.options} correct={r.kind === 'write' ? `${r.inner},${r.outer}` : r.kind === 'impostor' ? r.impostor : r.correct} wrong={wrong} onPick={pick}
                     render={(v) => r.kind === 'trap'
                         ? (v === 'pp' ? <PowPow base="5" inner="2" outer="3" className="text-3xl" /> : <span className="inline-flex items-center gap-1 text-3xl"><Pow base="5" exp="2" /><span style={{ color: MUTED }}>·</span><Pow base="5" exp="3" /></span>)
                         : pp(String(v), r.kind === 'write' ? r.base : 2)} />
@@ -584,7 +615,7 @@ const BlockGameScene = ({ onSettled }: SceneProps) => {
             {flash && !done && <FlashBad text={flash} />}
             {done && (
                 <>
-                    <FlashOk text={<>{CORRECT_FEEDBACK_PHRASES[(ri + 5) % CORRECT_FEEDBACK_PHRASES.length]} {r.kind === 'impostor' ? '(2¹⁰)² = 2²⁰ — самозванец пойман!' : r.kind === 'trap' ? '(5²)³ = 5⁶, а 5² · 5³ = 5⁵' : r.kind === 'write' ? '(2⁴)³ = 2¹²' : '2 блока по 3 = 3⁶'}</>} />
+                    <FlashOk text={<>{CORRECT_FEEDBACK_PHRASES[(ri + 5) % CORRECT_FEEDBACK_PHRASES.length]} {rich(r.kind === 'impostor' ? '(2¹⁰)² = 2²⁰ — самозванец пойман!' : r.kind === 'trap' ? '(5²)³ = 5⁶, а 5² · 5³ = 5⁵' : r.kind === 'write' ? '(2⁴)³ = 2¹²' : '2 блока по 3 = 3⁶')}</>} />
                     <LocalAnswerConfetti />
                     {ri + 1 < BLOCK_ROUNDS.length && <ReplyButton onClick={next}>{ri === 2 ? 'Давай ловушку!' : 'Ещё!'}</ReplyButton>}
                 </>
@@ -605,11 +636,11 @@ const ExpTxt = (v: Opt) => String(v).replace(/-/g, '−')
 // «1/5³» → дробь; иначе текст как есть
 const FracTxt = ({ v, className }: { v: Opt; className?: string }) => {
     const t = String(v)
-    if (!t.includes('/')) return <span className={cn('font-black', className)}>{t}</span>
+    if (!t.includes('/')) return <span className={cn('font-black', className)}>{rich(t, EXP_COLOR)}</span>
     const [a, b] = t.split('/')
     return (
         <span className={cn('inline-flex flex-col items-center font-black leading-none', className)}>
-            <span>{a}</span><span className="h-[3px] w-full rounded-full my-1 bg-current" /><span>{b}</span>
+            <span>{rich(a, EXP_COLOR)}</span><span className="h-[3px] w-full rounded-full my-1 bg-current" /><span className="pt-1">{rich(b, EXP_COLOR)}</span>
         </span>
     )
 }
@@ -691,7 +722,7 @@ const makeCutScene = (c: CutCfg) => {
                 )}
                 {phase >= 3 && <TypedBig small text="Сокращалка: тапни пятёрку сверху и пятёрку снизу — пара сгорит 🔥" />}
                 {phase >= 4 && <TypedBig small text={c.question} onDone={() => go(5)} />}
-                {phase === 5 && <OptionGrid options={c.options} wrong={wrong} onPick={pick} render={c.render} />}
+                {phase === 5 && <OptionGrid options={c.options} correct={c.correct} wrong={wrong} onPick={pick} render={c.render} />}
                 {phase === 5 && flash && <FlashBad text={flash} />}
                 {phase >= 6 && <FlashOk text={c.ok} />}
                 {phase >= 6 && <LocalAnswerConfetti />}
@@ -706,7 +737,7 @@ const CutScene = makeCutScene({
     intro: 'А что если ДЕЛИТЬ? ✂️', top: 5, bot: 2, result: <Pow base="5" exp="3" />,
     question: 'Сколько пятёрок осталось?', options: [7, 3, 10, 2], correct: 3,
     hint: (v) => v === 7 ? '5 + 2 = 7 — это было бы умножение. Тут мы сократили.' : 'Посчитай невычеркнутые пятёрки сверху.',
-    ok: '3 пятёрки → 5³',
+    ok: <>{rich('3 пятёрки → 5³')}</>,
     plate: <>При делении показатели <span style={{ color: WRONG_COLOR }}>ВЫЧИТАЮТСЯ</span>
         <div className="mt-2 text-2xl md:text-3xl flex items-center justify-center gap-2">
             <Pow base="a" exp="m" /><span style={{ color: MUTED }}>:</span><Pow base="a" exp="n" /><span style={{ color: MUTED }}>=</span><Pow base="a" exp="m−n" />
@@ -719,7 +750,7 @@ const ZeroCutScene = makeCutScene({
     result: <><Pow base="5" exp="0" /><span className="font-black" style={{ color: MUTED }}>=</span><span className="font-black" style={{ color: OK_COLOR }}>1</span></>,
     question: 'Всё сгорело 🔥 А чему равно 25 : 25?', options: [0, 1, 25, 5], correct: 1,
     hint: (v) => v === 0 ? 'Не 0! Число, делённое само на себя, — это 1.' : '25 : 25 — сколько раз 25 помещается в 25?',
-    ok: <>25 : 25 = 1. А по правилу 5²⁻² = 5⁰. Значит 5⁰ = 1!</>,
+    ok: <>{rich('25 : 25 = 1. А по правилу 5²⁻² = 5⁰. Значит 5⁰ = 1!')}</>,
     plate: <>Любое число в степени <span style={{ color: EXP_COLOR }}>0</span> = 1
         <div className="mt-2 text-2xl md:text-3xl flex items-center justify-center gap-2">
             <Pow base="a" exp="0" /><span style={{ color: MUTED }}>=</span><span>1</span>
@@ -730,9 +761,9 @@ const NegCutScene = makeCutScene({
     intro: 'А если снизу БОЛЬШЕ? 😳', top: 2, bot: 5,
     result: <><Pow base="5" exp="−3" /><span className="font-black" style={{ color: MUTED }}>=</span><FracTxt v="1/5³" className="text-4xl" /></>,
     question: 'Пятёрки остались ВНИЗУ. Что получилось?', options: ['5³', '1/5³', '0', '−5³'], correct: '1/5³',
-    render: (v) => <FracTxt v={v} className={String(v).includes('/') ? 'text-xl' : ''} />,
+    render: (v) => <FracTxt v={v} className={String(v).includes('/') ? 'text-2xl py-2' : ''} />,
     hint: (v) => v === '−5³' ? 'Минус в показателе — это не минус перед числом. Число просто уезжает вниз.' : v === '5³' ? 'Посмотри: оставшиеся пятёрки — снизу дроби.' : 'Что-то же осталось — три пятёрки внизу.',
-    ok: <>Внизу 5³ → это 1/5³. А по правилу 5²⁻⁵ = 5⁻³!</>,
+    ok: <>{rich('Внизу 5³ → это 1/5³. А по правилу 5²⁻⁵ = 5⁻³!')}</>,
     plate: <>Минус в показателе — число уезжает <span style={{ color: B_COLOR }}>ВНИЗ</span> дроби
         <div className="mt-2 text-2xl md:text-3xl flex items-center justify-center gap-2">
             <Pow base="a" exp="−n" /><span style={{ color: MUTED }}>=</span><FracTxt v="1/aⁿ" className="text-2xl" />
@@ -768,17 +799,17 @@ const makeQuizRounds = (title: string, color: string, rounds: QRound[], moreLabe
                 <TrialDifficulty n={ri + 1} total={rounds.length}>
 <div className="relative w-full flex items-center justify-center min-h-9">
                     <TrialCounter n={ri + 1} total={rounds.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                    <p className="text-lg md:text-xl font-black text-[#F2F7FB] text-center px-16">
-                        <Typewriter key={`p-${ri}`} text={r.prompt} onDone={() => setTyped(true)} />
+                    <p className="text-lg md:text-xl font-black text-[#F2F7FB] text-center pl-16 pr-1">
+                        <Typewriter key={`p-${ri}`} text={r.prompt} format={(t) => rich(t, EXP_COLOR)} onDone={() => setTyped(true)} />
                     </p>
                 </div>
 </TrialDifficulty>
                 <motion.div key={`fig-${ri}`} className="w-full flex items-center justify-center min-h-[90px] text-5xl md:text-6xl" {...popIn}>{r.fig}</motion.div>
-                {!done && typed && <OptionGrid options={r.options} wrong={wrong} onPick={pick} render={r.frac ? (v) => <FracTxt v={v} className={String(v).includes('/') ? 'text-xl' : ''} /> : undefined} />}
+                {!done && typed && <OptionGrid key={ri} options={r.options} correct={r.correct} wrong={wrong} onPick={pick} render={r.frac ? (v) => <FracTxt v={v} className={String(v).includes('/') ? 'text-2xl py-2' : ''} /> : undefined} />}
                 {flash && !done && <FlashBad text={flash} />}
                 {done && (
                     <>
-                        <FlashOk text={`${CORRECT_FEEDBACK_PHRASES[(ri + 2) % CORRECT_FEEDBACK_PHRASES.length]} ${r.ok}`} />
+                        <FlashOk text={<>{CORRECT_FEEDBACK_PHRASES[(ri + 2) % CORRECT_FEEDBACK_PHRASES.length]} {rich(r.ok)}</>} />
                         <LocalAnswerConfetti />
                         {ri + 1 < rounds.length && <ReplyButton onClick={() => { setRi(ri + 1); setDone(false); setTyped(false); setWrong([]); setFlash(null) }}>{moreLabel}</ReplyButton>}
                     </>
@@ -955,7 +986,7 @@ export const TypePowWalk = ({ question, onAnswer, onComplete, isAdmin = false }:
                         <TrialDifficulty n={trialIndex + 1} total={TRIALS.length}>
 <div className="relative w-full flex items-center justify-center min-h-9">
                             <TrialCounter n={trialIndex + 1} total={TRIALS.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                            <p className="text-base md:text-lg font-bold text-[#F2F7FB] text-center px-16">
+                            <p className="text-base md:text-lg font-bold text-[#F2F7FB] text-center pl-16 pr-1">
                                 <Typewriter key={`q-${trialIndex}`} text="Какой будет показатель?" onDone={() => setTyped(true)} />
                             </p>
                         </div>
@@ -965,21 +996,8 @@ export const TypePowWalk = ({ question, onAnswer, onComplete, isAdmin = false }:
                             <span className="font-black" style={{ color: MUTED }}>=</span>
                             <Pow base={trial.base} exp={checked ? <motion.span key="ans" className="inline-block" style={{ color: OK_COLOR }} {...popIn}>{ExpTxt(trial.ans)}</motion.span> : '?'} />
                         </motion.div>
-                        {!checked && typed && (
-                            <div key={`opts-${trialIndex}`} className="drop-in-options grid grid-cols-2 gap-3 w-full">
-                                {trial.options.map((v) => {
-                                    const isWrong = wrongTried.includes(v)
-                                    return (
-                                        <button key={v} type="button" disabled={isWrong} onClick={() => answer(v)}
-                                            className={cn('min-h-[60px] rounded-xl border-2 border-b-4 text-2xl font-black transition-colors',
-                                                isWrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]' : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB] hover:border-[#4A90D9]')}>
-                                            {ExpTxt(v)}
-                                        </button>
-                                    )
-                                })}
-                            </div>
-                        )}
-                        {!checked && wrongFlash && <div className="rounded-xl px-4 py-2 font-bold w-full text-center" style={{ backgroundColor: hexToRgba(WRONG_COLOR, 0.13), color: WRONG_COLOR }}>{wrongFlash}</div>}
+                        {!checked && typed && <OptionGrid key={`opts-${trialIndex}`} options={trial.options} correct={trial.ans} wrong={wrongTried} onPick={answer} render={ExpTxt} />}
+                        {!checked && wrongFlash && <FlashBad text={wrongFlash} />}
                         {checked && (
                             <FieryFeedbackBanner>
                                 {CORRECT_FEEDBACK_PHRASES[(trialIndex + 3) % CORRECT_FEEDBACK_PHRASES.length]}
