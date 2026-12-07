@@ -4,8 +4,8 @@
 //   0. «Что такое 2³?» — из 2³ по очереди падают три двойки 2 · 2 · 2, под ними фигурная скобка и «3», потом = 8.
 //   1. «Собиралки»: собери степень кнопками «+ ·7» / «− ·7» (7⁵, 3⁴, 10³) и запиши произведение степенью.
 //   2. «Тогдааааа:» 5² · 5⁴ — две пятёрки под своей скобкой, четыре под своей, потом одна общая скобка: сколько пятёрок?
-//      → 5⁶, плашка «показатели складываются».
-// Затем «Проверим себя» — 4 задания на aᵐ · aⁿ = aᵐ⁺ⁿ.
+//      → 5⁶, плашка «степени складываются».
+// Затем «Проверим себя» — 4 задания на умножение степеней.
 // Цвета: показатель — фиолетовый (ключевое), скобки групп — бирюзовая и синяя, общая — фиолетовая. Оранжевый не используем.
 
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -46,7 +46,7 @@ const MUTED = '#9AA7B0'
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
 const sup = (n: number) => String(n).split('').map((d) => SUP[Number(d)]).join('')
 
-// Юникодные степени («7⁵», «aᵐ⁺ⁿ») на телефоне почти не видно — рисуем их крупным поднятым показателем.
+// Юникодные степени («7⁵», «2³⁺⁴») на телефоне почти не видно — рисуем их крупным поднятым показателем.
 const SUP_PLAIN: Record<string, string> = { ...Object.fromEntries(SUP.split('').map((c, i) => [c, String(i)])), '⁻': '−', '⁺': '+', 'ᵐ': 'm', 'ⁿ': 'n' }
 const SUP_RE = new RegExp(`([${Object.keys(SUP_PLAIN).join('')}]+)`)
 const rich = (text: string, color?: string): React.ReactNode => {
@@ -380,9 +380,9 @@ const ProductScene = ({ onSettled }: SceneProps) => {
             {phase >= 14 && (
                 <RememberPlate>
                     <div className="text-center font-black text-lg md:text-xl text-[#F2F7FB]">
-                        При умножении показатели <span style={{ color: EXP_COLOR }}>СКЛАДЫВАЮТСЯ</span>
+                        При умножении степени <span style={{ color: EXP_COLOR }}>СКЛАДЫВАЮТСЯ</span>
                         <div className="mt-2 text-2xl md:text-3xl flex items-center justify-center gap-2">
-                            <Pow base="a" exp="m" /><span style={{ color: MUTED }}>·</span><Pow base="a" exp="n" /><span style={{ color: MUTED }}>=</span><Pow base="a" exp="m+n" />
+                            <Pow base="2" exp="3" /><span style={{ color: MUTED }}>·</span><Pow base="2" exp="4" /><span style={{ color: MUTED }}>=</span><Pow base="2" exp="3+4" />
                         </div>
                     </div>
                 </RememberPlate>
@@ -507,11 +507,11 @@ const PowerOfPowerScene = ({ onSettled }: SceneProps) => {
             {phase >= 9 && (
                 <RememberPlate>
                     <div className="text-center font-black text-lg md:text-xl text-[#F2F7FB]">
-                        Степень в степени: показатели <span style={{ color: B_COLOR }}>ПЕРЕМНОЖАЮТСЯ</span>
+                        Степень в степени: степени <span style={{ color: B_COLOR }}>ПЕРЕМНОЖАЮТСЯ</span>
                         <div className="mt-2 text-2xl md:text-3xl flex items-center justify-center gap-2">
-                            <PowPow base="a" inner="m" outer="n" /><span style={{ color: MUTED }}>=</span><Pow base="a" exp="m·n" />
+                            <PowPow base="2" inner="3" outer="4" /><span style={{ color: MUTED }}>=</span><Pow base="2" exp="3·4" />
                         </div>
-                        <div className="mt-2 text-sm font-bold" style={{ color: MUTED }}>{rich('А при aᵐ · aⁿ — складываем. Не путай 😉', EXP_COLOR)}</div>
+                        <div className="mt-2 text-sm font-bold" style={{ color: MUTED }}>{rich('А при 2³ · 2⁴ складываем. Не путай 😉', EXP_COLOR)}</div>
                     </div>
                 </RememberPlate>
             )}
@@ -740,9 +740,9 @@ const CutScene = makeCutScene({
     question: 'Сколько пятёрок осталось?', options: [7, 3, 10, 2], correct: 3,
     hint: (v) => v === 7 ? '5 + 2 = 7 — это было бы умножение. Тут мы сократили.' : 'Посчитай невычеркнутые пятёрки сверху.',
     ok: <>{rich('3 пятёрки → 5³')}</>,
-    plate: <>При делении показатели <span style={{ color: WRONG_COLOR }}>ВЫЧИТАЮТСЯ</span>
+    plate: <>При делении степени <span style={{ color: WRONG_COLOR }}>ВЫЧИТАЮТСЯ</span>
         <div className="mt-2 text-2xl md:text-3xl flex items-center justify-center gap-2">
-            <Pow base="a" exp="m" /><span style={{ color: MUTED }}>:</span><Pow base="a" exp="n" /><span style={{ color: MUTED }}>=</span><Pow base="a" exp="m−n" />
+            <Pow base="2" exp="7" /><span style={{ color: MUTED }}>:</span><Pow base="2" exp="4" /><span style={{ color: MUTED }}>=</span><Pow base="2" exp="7−4" />
         </div></>,
 })
 
@@ -755,9 +755,8 @@ const ZeroCutScene = makeCutScene({
     ok: <>{rich('25 : 25 = 1. А по правилу 5²⁻² = 5⁰. Значит 5⁰ = 1!')}</>,
     plate: <>Любое число в степени <span style={{ color: EXP_COLOR }}>0</span> = 1
         <div className="mt-2 text-2xl md:text-3xl flex items-center justify-center gap-2">
-            <Pow base="a" exp="0" /><span style={{ color: MUTED }}>=</span><span>1</span>
-        </div>
-        <div className="mt-1 text-sm font-bold" style={{ color: MUTED }}>(a ≠ 0)</div></>,
+            <Pow base="7" exp="0" /><span style={{ color: MUTED }}>=</span><span>1</span>
+        </div></>,
 })
 const NegCutScene = makeCutScene({
     intro: 'А если снизу БОЛЬШЕ? 😳', top: 2, bot: 5,
@@ -768,7 +767,7 @@ const NegCutScene = makeCutScene({
     ok: <>{rich('Внизу 5³ → это 1/5³. А по правилу 5²⁻⁵ = 5⁻³!')}</>,
     plate: <>Минус в показателе — число уезжает <span style={{ color: B_COLOR }}>ВНИЗ</span> дроби
         <div className="mt-2 text-2xl md:text-3xl flex items-center justify-center gap-2">
-            <Pow base="a" exp="−n" /><span style={{ color: MUTED }}>=</span><FracTxt v="1/aⁿ" className="text-2xl" />
+            <Pow base="2" exp="−3" /><span style={{ color: MUTED }}>=</span><FracTxt v="1/2³" className="text-2xl" />
         </div></>,
 })
 
