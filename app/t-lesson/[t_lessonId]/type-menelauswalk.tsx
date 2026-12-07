@@ -1010,7 +1010,7 @@ export const TypeMenelausWalk = ({ onAnswer, onComplete, isAdmin = false }: Prop
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Тренировка</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
-                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length}>
+                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} big>
 <div className="w-full flex items-center justify-between">
                             <TrialCounter n={trialIndex + 1} total={TRIALS.length} />
                             <span className="px-3 h-9 flex items-center rounded-full border-2 text-sm font-black"

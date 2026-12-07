@@ -662,10 +662,10 @@ export const LogChainWalk = ({ cfg, onAnswer, onComplete, isAdmin = false }: { c
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
-                                <TrialDifficulty n={i + 1} total={total} dessert={i === total - 1}>
-<div className="relative w-full flex items-center justify-center">
-                                    <TrialCounter n={i + 1} total={total} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                                    <p className="text-base md:text-lg text-[#F2F7FB] text-center px-14">
+                                <TrialDifficulty n={i + 1} total={total} dessert={i === total - 1} big>
+<div className="w-full flex flex-col items-center gap-3">
+                                    <TrialCounter n={i + 1} total={total} className="self-start" />
+                                    <p className="text-base md:text-lg text-[#F2F7FB] text-center">
                                         {extra ? extra.question : (isDone || !isCurrent ? 'Собрали ответ' : stage < 0 ? cfg.throwPrompt : cfg.stagePrompts[stage])}
                                     </p>
                                 </div>

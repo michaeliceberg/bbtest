@@ -970,10 +970,10 @@ export const TypeLogWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & {
                     return (
                         <SceneWrapper key={`trial-${i}`} innerRef={sceneRef(`trial-${i}`)} active={isSceneActive(`trial-${i}`)}>
                         <Fragment key={`trial-${i}-${nonceFor(`trial-${i}`)}`}>
-                            <TrialDifficulty n={i + 1} total={trials.length}>
-<div className="flex items-start gap-3 w-full">
-                                <TrialCounter n={i + 1} total={trials.length} />
-                                <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">
+                            <TrialDifficulty n={i + 1} total={trials.length} big>
+<div className="w-full flex flex-col items-center gap-3">
+                                <TrialCounter n={i + 1} total={trials.length} className="self-start" />
+                                <p className="w-full text-center text-base md:text-lg text-[#F2F7FB]">
                                     {isDone || !isCurrent ? 'Собрали логарифм' : baseDone ? 'Что под логарифмом?' : 'Какое основание?'}
                                 </p>
                             </div>

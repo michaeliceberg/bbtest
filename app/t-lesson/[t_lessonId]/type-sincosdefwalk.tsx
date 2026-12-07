@@ -666,7 +666,7 @@ export const TypeSinCosDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Pro
         return (
             <SceneWrapper key={`trial-${i}`} innerRef={sceneRef(`trial-${i}`)} active={isSceneActive(`trial-${i}`)}>
             <div key={`trial-${i}-${replayNonceFor(`trial-${i}`)}`} className="w-full flex flex-col gap-3">
-                <TrialDifficulty n={localIdx + 1} total={TRIALS_PER_BLOCK} figure={<div className="w-full flex justify-center">
+                <TrialDifficulty big n={localIdx + 1} total={TRIALS_PER_BLOCK} figure={<div className="w-full flex justify-center">
                     <div className="w-full max-w-[340px] [&_svg]:max-h-[30vh]">
                         <DiagramBlock>
                             <RightTriangleDiagram

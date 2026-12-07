@@ -852,7 +852,6 @@ export const DERIV_BASIC: SceneLesson = {
     mascot: 'Производная — это фокус',
     last: 'Производные мои!',
     plainMath: true,
-    sideDifficulty: true,
     scenes,
     trials: [
         T("$(t^6)' = ?$", ['$6t^5$', '$t^5$', '$6t^6$', '$5t^6$'], '$6t^5$', 'Степень спускается и уменьшается на 1'),

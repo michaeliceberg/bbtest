@@ -1558,7 +1558,7 @@ export const ConceptQuizPhase = ({ onDone, items = CONCEPT_QUIZ, onStep }: { onD
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
-                                <TrialDifficulty n={i + 1} total={items.length} dessert={qq.allCorrect} figure={qq.renderFigure && <div className="w-full max-w-[320px] mx-auto">{qq.renderFigure()}</div>}>
+                                <TrialDifficulty big n={i + 1} total={items.length} dessert={qq.allCorrect} figure={qq.renderFigure && <div className="w-full max-w-[320px] mx-auto">{qq.renderFigure()}</div>}>
 <div className="relative w-full flex items-center gap-2">
                                     <TrialCounter n={i + 1} total={items.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
                                     <p className={cn(

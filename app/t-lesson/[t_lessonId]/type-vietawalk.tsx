@@ -1906,10 +1906,10 @@ export const TypeVietaWalk = ({ onAnswer, onComplete, isAdmin = false }: Props &
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
-                                <TrialDifficulty n={i + 1} total={trials.length} dessert={t.allCorrect}>
-<div className="relative w-full flex items-center justify-center min-h-9">
-                                    <TrialCounter n={i + 1} total={trials.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                                    <p className="text-base md:text-lg text-[#F2F7FB] text-center px-16">{t.prompt}</p>
+                                <TrialDifficulty n={i + 1} total={trials.length} dessert={t.allCorrect} big>
+<div className="w-full flex flex-col items-center gap-3">
+                                    <TrialCounter n={i + 1} total={trials.length} className="self-start" />
+                                    <p className="text-base md:text-lg text-[#F2F7FB] text-center">{t.prompt}</p>
                                 </div>
 </TrialDifficulty>
                                 {t.eq && <Eq {...t.eq} colors size="text-2xl md:text-3xl" />}

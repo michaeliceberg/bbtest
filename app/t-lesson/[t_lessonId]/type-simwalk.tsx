@@ -976,10 +976,10 @@ export const TypeSimWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
         return (
             <SceneWrapper key={key} innerRef={sceneRef(key)} active={isSceneActive(key)}>
                 <div key={`${key}-${replayNonceFor(key)}`} className="w-full flex flex-col gap-3">
-                    <TrialDifficulty n={i + 1} total={TRIAL_COUNT}>
-<div className="flex items-center gap-3 w-full">
-                        <TrialCounter n={i + 1} total={TRIAL_COUNT} />
-                        <p className="flex-1 text-base md:text-lg text-[#F2F7FB]">{t.prompt}</p>
+                    <TrialDifficulty n={i + 1} total={TRIAL_COUNT} big>
+<div className="w-full flex flex-col items-center gap-3">
+                        <TrialCounter n={i + 1} total={TRIAL_COUNT} className="self-start" />
+                        <p className="w-full text-center text-base md:text-lg text-[#F2F7FB]">{t.prompt}</p>
                     </div>
 </TrialDifficulty>
                     {t.legend && <div className="w-full text-center text-base md:text-lg font-bold" style={{ color: YEL }}>{t.legend}</div>}

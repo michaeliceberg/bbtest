@@ -760,10 +760,10 @@ export const TypePropWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & 
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
-                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length}>
-<div className="relative w-full flex items-center justify-center min-h-9">
-                            <TrialCounter n={trialIndex + 1} total={TRIALS.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                            <p className="text-base md:text-lg font-bold text-[#F2F7FB] text-center px-16">
+                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} big>
+<div className="w-full flex flex-col items-center gap-3">
+                            <TrialCounter n={trialIndex + 1} total={TRIALS.length} className="self-start" />
+                            <p className="text-base md:text-lg font-bold text-[#F2F7FB] text-center">
                                 <Typewriter key={`q-${trialIndex}`} text="Чему равно " onDone={() => setTyped(true)} />
                                 {typed && (
                                     <motion.span key={`qt-${trialIndex}`} className="inline-block" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}

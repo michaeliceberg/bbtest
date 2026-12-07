@@ -1018,7 +1018,7 @@ export const TypeLineWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & 
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
-                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} figure={<div className="w-full max-w-[280px] mx-auto">
+                        <TrialDifficulty big n={trialIndex + 1} total={TRIALS.length} figure={<div className="w-full max-w-[280px] mx-auto">
                             <Grid numbers lines={[{ k: trial.k, b: trial.b, color: checked ? OK_COLOR : NEUTRAL }]} />
                         </div>}>
 <div className="relative w-full flex items-center justify-center min-h-9">

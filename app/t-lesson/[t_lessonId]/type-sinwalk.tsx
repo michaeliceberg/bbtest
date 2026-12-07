@@ -784,7 +784,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                     COLOR) — по прямой просьбе пользователя ВЗАМЕН старого
                     текстовыделителя (HighlightWord), единственного места в
                     этом разборе, где он использовался. */}
-                <TrialDifficulty n={i + 1} total={trialConfigs.length} figure={<DiagramBlock>
+                <TrialDifficulty big n={i + 1} total={trialConfigs.length} figure={<DiagramBlock>
                     <RightTriangleDiagram
                         rotationDeg={cfg.rotationDeg}
                         mirror={cfg.mirror}

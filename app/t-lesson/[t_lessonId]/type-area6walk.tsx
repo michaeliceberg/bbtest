@@ -974,18 +974,18 @@ export const TypeArea6Walk = ({ question, onAnswer, onComplete, isAdmin = false 
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
-                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length}>
+                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} big>
 <div className="w-full flex items-center justify-between">
                             <TrialCounter n={trialIndex + 1} total={TRIALS.length} />
                             <span className="px-3 h-9 flex items-center rounded-full border-2 text-sm font-black"
                                 style={{ borderColor: 'rgba(232,182,54,0.7)', color: '#F2C35B' }}>{t.tag}</span>
                         </div>
-</TrialDifficulty>
                         <p className="w-full text-lg md:text-xl font-bold text-[#F2F7FB] text-center min-h-[3.5rem]">
                             {qShow || checked
                                 ? <Typewriter key={`q-${trialIndex}`} text={t.text} onDone={() => setQTyped(true)} />
                                 : ' '}
                         </p>
+                        </TrialDifficulty>
                         {!checked && qTyped && (
                             <div key={`opts-${trialIndex}`} className="drop-in-options grid grid-cols-2 gap-3 w-full">
                                 {t.options.map((v) => {

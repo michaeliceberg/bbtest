@@ -158,6 +158,35 @@ export const DifficultyBadge = ({ level, variant = 'squares', play, big }: { lev
     )
 }
 
+// Неразрывная формула шире колонки слева от котика — уменьшаем целиком, чтобы не вылезала
+const FitBox = ({ children, className }: { children: React.ReactNode; className?: string }) => {
+    const box = useRef<HTMLDivElement>(null)
+    const inner = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        const b = box.current, el = inner.current
+        if (!b || !el) return
+        const fit = () => {
+            el.style.setProperty('zoom', '1')
+            // по самому широкому элементу: отцентрованное вылезает в обе стороны, и scrollWidth колонки это не видит
+            let need = el.scrollWidth
+            el.querySelectorAll<HTMLElement>('*').forEach((n) => {
+                // скрытая MathML-копия формулы KaTeX широкая, но её не видно
+                if (!n.closest('.katex-mathml')) need = Math.max(need, n.offsetWidth || 0, n.scrollWidth || 0)
+            })
+            const have = b.clientWidth
+            if (need > have + 1 && have > 0) el.style.setProperty('zoom', String(have / need))
+        }
+        fit()
+        // содержимое печатается и меняется — следим и за ним, и за шириной колонки
+        const ro = new ResizeObserver(fit)
+        ro.observe(b)
+        const mo = new MutationObserver(fit)
+        mo.observe(el, { childList: true, subtree: true, characterData: true })
+        return () => { ro.disconnect(); mo.disconnect() }
+    }, [])
+    return <div ref={box} className={cn('min-w-0', className)}><div ref={inner} className="w-full">{children}</div></div>
+}
+
 // Уровень по месту задания в серии (серии идут от простого к сложному): начало — изи, середина — норм, конец — хард.
 export const trialLevel = (n: number, total: number): DifficultyLevel =>
     Math.min(3, Math.max(1, 1 + Math.floor(((n - 1) * 3) / Math.max(1, total)))) as DifficultyLevel
@@ -231,6 +260,16 @@ export const TrialDifficulty = ({ n, total, level, dessert, children, figure, sh
     const withFigure = figure !== undefined
     // рисунку даём нарисоваться по центру, строке-счётчику столько времени не нужно
     const entered = useEntrance(show, withFigure ? 1100 : 450)
+    // крупный котик столбиком справа от задания (финальная тренировка разборов)
+    if (!withFigure && big) return (
+        <div className="w-full grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
+            <FitBox>{children}</FitBox>
+            <div className="flex flex-col items-end gap-2">
+                {!noLamp && <HintLamp className={hidden} />}
+                <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><DifficultyBadge level={value} variant="bars" play={entered} big /></Swap></FlyIn>
+            </div>
+        </div>
+    )
     if (!withFigure) return (
         <div className="w-full flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">{children}</div>
@@ -245,7 +284,7 @@ export const TrialDifficulty = ({ n, total, level, dessert, children, figure, sh
     // пока сложности нет, рисунок стоит посередине (сдвиг на полширины значка), потом уезжает влево
     const drawing = (
         <div className={cn('origin-top transition-transform duration-700 ease-[cubic-bezier(0.34,1.4,0.64,1)]', !entered && (big ? 'translate-x-[56px] md:translate-x-[72px]' : 'translate-x-[36px] scale-[1.07] md:translate-x-[56px]'))}>
-            {figure}
+            {big ? <FitBox>{figure}</FitBox> : figure}
         </div>
     )
     if (layout === 'header') return (

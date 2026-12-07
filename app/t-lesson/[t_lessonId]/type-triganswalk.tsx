@@ -1291,10 +1291,10 @@ export const TypeTrigAnsWalk = ({ onAnswer, onComplete }: Props) => {
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
-                                <TrialDifficulty n={num.n} total={num.total}>
-<div className="relative w-full flex items-center justify-center min-h-9">
-                                    <TrialCounter n={num.n} total={num.total} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                                    <div className="text-[#F2F7FB] text-center px-16">{t.prompt}</div>
+                                <TrialDifficulty n={num.n} total={num.total} big>
+<div className="w-full flex flex-col items-center gap-3">
+                                    <TrialCounter n={num.n} total={num.total} className="self-start" />
+                                    <div className="text-[#F2F7FB] text-center">{t.prompt}</div>
                                 </div>
 </TrialDifficulty>
                                 {t.askWrite && <p className="text-sm text-[#9AA7B0] text-center -mt-2">Запиши ответ:</p>}

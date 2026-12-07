@@ -821,7 +821,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                     return (
                         <SceneWrapper key={`step-${i}`} innerRef={sceneRef(`step-${i}`)} active={isSceneActive(`step-${i}`)}>
                             <Fragment key={`step-${i}-${nonceFor(`step-${i}`)}`}>
-                                <TrialDifficulty n={i} total={4}>
+                                <TrialDifficulty n={i} total={4} big>
 <QuizCounter n={i} total={4} />
 </TrialDifficulty>
                                 <DiagramBlock>

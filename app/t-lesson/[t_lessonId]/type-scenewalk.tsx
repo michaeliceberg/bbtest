@@ -146,12 +146,12 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
     // три варианта — в один ряд (длинные — столбиком, но не «два сверху, один снизу»), два и четыре — по два
     const cols = t.options.length === 3 ? (optLen > 11 ? 'grid-cols-1' : 'grid-cols-3') : optLen > (t.options.length === 4 ? 12 : 9) ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2'
     // сложность столбиком справа от задания (у задания с рисунком она и так справа — от рисунка)
-    const side = !!lesson.sideDifficulty && !t.figure
+    const side = !t.figure
     // формула без слов — это само задание, пишем крупно; короткую — ещё крупнее
     const formula = /^\$[^$]*\$$/.test(t.text) ? t.text.replace(/\$|\\[a-z]+|[{}^\s]/g, '').length : null
     const qSize = !side || formula === null ? 'text-lg md:text-xl' : formula <= 9 ? 'text-4xl md:text-5xl' : 'text-2xl md:text-4xl'
     const questionNode = (
-        <div ref={qRef} className={cn('w-full font-bold text-[#F2F7FB] text-center min-h-[3.5rem]', qSize, side && 'flex items-center justify-center')}>
+        <div ref={qRef} className={cn('w-full font-bold text-[#F2F7FB] text-center min-h-[3.5rem]', qSize, side && 'flex flex-col items-center justify-center')}>
             {(qShow || checked) && (t.text.includes('$')
                 ? <motion.div key={`q-${trialIndex}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} onAnimationComplete={() => setQTyped(true)}><MathText>{checked && !t.allCorrect ? (fillAnswer(t.text, t.answer) ?? t.text) : t.text}</MathText></motion.div>
                 : <Typewriter key={`q-${trialIndex}`} text={t.text} onDone={() => setQTyped(true)} />)}
@@ -178,7 +178,7 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
                             <span className="text-xs font-bold uppercase tracking-wide text-[#5C6B73]">Проверим себя</span>
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
-                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} level={t.level} dessert={t.allCorrect} noLamp={t.noHint} big={side}
+                        <TrialDifficulty n={trialIndex + 1} total={TRIALS.length} level={t.level} dessert={t.allCorrect} noLamp={t.noHint} big
                             figure={side ? questionNode : t.figure ? <div key={`fig-${trialIndex}`} className="mx-auto w-full max-w-[230px]">{t.figure}</div> : undefined}>
                             <div className="w-full flex items-center justify-between">
                                 <TrialCounter n={trialIndex + 1} total={TRIALS.length} />

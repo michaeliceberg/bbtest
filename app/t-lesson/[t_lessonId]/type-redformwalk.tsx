@@ -1256,10 +1256,10 @@ export const TypeRedFormWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
                             <div className="flex-1 h-px bg-[#3A464E]" />
                         </div>
                     )}
-                    <TrialDifficulty n={i + 1} total={TRIAL_COUNT}>
-<div className="relative w-full flex items-center justify-center min-h-9">
-                        <TrialCounter n={i + 1} total={TRIAL_COUNT} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                        <p className="text-base md:text-lg text-[#F2F7FB] text-center px-16">Во что превратится функция?</p>
+                    <TrialDifficulty n={i + 1} total={TRIAL_COUNT} big>
+<div className="w-full flex flex-col items-center gap-3">
+                        <TrialCounter n={i + 1} total={TRIAL_COUNT} className="self-start" />
+                        <p className="text-base md:text-lg text-[#F2F7FB] text-center">Во что превратится функция?</p>
                     </div>
 </TrialDifficulty>
                     <TrialFormula t={t} result={isDone ? answerOf(t) : null} />

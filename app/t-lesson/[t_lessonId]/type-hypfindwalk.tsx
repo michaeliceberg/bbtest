@@ -449,7 +449,7 @@ export const TypeHypFindWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
         return (
             <SceneWrapper key={key} innerRef={sceneRef(key)} active={isSceneActive(key)}>
                 <div key={`${key}-${replayNonceFor(key)}`} className="w-full flex flex-col gap-3">
-                    <TrialDifficulty n={i + 1} total={HYP_TRIAL_COUNT} figure={<DiagramFrame maxW={380}>
+                    <TrialDifficulty big n={i + 1} total={HYP_TRIAL_COUNT} figure={<DiagramFrame maxW={380}>
                         <RightTriangleDiagram
                             compact
                             rotationDeg={t.rotationDeg}

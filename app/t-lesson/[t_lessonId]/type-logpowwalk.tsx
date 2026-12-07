@@ -591,9 +591,9 @@ export const TypeLogPowWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                                 относительно ОСТАВШЕГОСЯ места (после бейджа),
                                 а не всей строки, и визуально съезжал вправо —
                                 баг, найденный пользователем. */}
-                            <TrialDifficulty n={i + 1} total={trials.length}>
-<div className="relative w-full flex items-center justify-center">
-                                <TrialCounter n={i + 1} total={trials.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
+                            <TrialDifficulty n={i + 1} total={trials.length} big>
+<div className="w-full flex flex-col items-center gap-3">
+                                <TrialCounter n={i + 1} total={trials.length} className="self-start" />
                                 <p className="text-base md:text-lg text-[#F2F7FB] text-center">
                                     {isDone || !isCurrent ? 'Собрали ответ' : POW_STAGE_PROMPTS[stage]}
                                 </p>

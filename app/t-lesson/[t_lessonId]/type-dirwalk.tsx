@@ -1024,12 +1024,11 @@ const ConceptQuizPhase = ({ onDone }: { onDone: (hadMistake: boolean) => void })
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
-                                <TrialDifficulty n={i + 1} total={CONCEPT_QUIZ.length} dessert={qq.allCorrect}>
-<div className="relative w-full flex items-center gap-2">
-                                    <TrialCounter n={i + 1} total={CONCEPT_QUIZ.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
+                                <TrialDifficulty n={i + 1} total={CONCEPT_QUIZ.length} dessert={qq.allCorrect} big>
+<div className="w-full flex flex-col items-center gap-3">
+                                    <TrialCounter n={i + 1} total={CONCEPT_QUIZ.length} className="self-start" />
                                     <p className={cn(
-                                        'flex-1 min-w-0 pl-16 text-base md:text-lg text-[#F2F7FB] text-center font-bold',
-                                        qq.renderImage ? 'pr-1' : 'pr-16',
+                                        'w-full text-base md:text-lg text-[#F2F7FB] text-center font-bold',
                                     )}>
                                         {qq.renderPrompt()}
                                     </p>
