@@ -823,7 +823,7 @@ const makeQuizRounds = (title: string, color: string, rounds: QRound[], moreLabe
 
 const ZeroGameScene = makeQuizRounds('Нулевик 0️⃣', EXP_COLOR, [
     { prompt: 'Огромное число в нулевой степени', fig: <Pow base="9 999 999" exp="0" className="text-4xl md:text-5xl" />, options: [0, 1, 9999999, '∞'], correct: 1, hint: 'Неважно, какое число — в степени 0 всегда 1.', ok: 'Хоть миллиард — в нулевой степени будет 1' },
-    { prompt: 'А с буквой? (x ≠ 0)', fig: <Pow base="x" exp="0" />, options: ['x', '0', '1', 'x²'], correct: '1', hint: 'x⁰ — это как 5⁰: всегда 1.', ok: 'x⁰ = 1' },
+    { prompt: 'А если число с минусом?', fig: <Pow base="(−8)" exp="0" />, options: ['−8', '0', '1', '−1'], correct: '1', hint: 'Даже с минусом: всё число в степени 0 даёт 1.', ok: '(−8)⁰ = 1' },
     { prompt: 'Сложим два нуля в степени', fig: <span className="inline-flex items-center gap-2"><Pow base="5" exp="0" /><span style={{ color: MUTED }}>+</span><Pow base="5" exp="0" /></span>, options: [2, 10, 0, 1], correct: 2, hint: '5⁰ = 1, значит 1 + 1.', ok: '1 + 1 = 2' },
     { prompt: 'Ловушка! Умножение', fig: <span className="inline-flex items-center gap-2"><Pow base="5" exp="0" /><span style={{ color: MUTED }}>·</span><Pow base="5" exp="3" /></span>, options: ['5⁰', '5³', '0', '1'], correct: '5³', hint: 'Складываем показатели: 0 + 3. Или 1 · 5³.', ok: '5⁰ · 5³ = 1 · 5³ = 5³' },
 ])
@@ -843,12 +843,12 @@ const TRIALS_BASIC: Trial[] = [
     { left: <><Pow base="10" exp="3" /><M>·</M><Pow base="10" exp="3" /></>, base: '10', ans: 6, options: [9, 6, 3, 100], hint: '3 + 3, а не 3 · 3.' },
     // 2⁴ · 2: у одиночной двойки показатель 1
     { left: <><Pow base="2" exp="4" /><M>·</M><span className="font-black">2</span></>, base: '2', ans: 5, options: [4, 8, 5, 6], hint: 'Одна двойка — это 2¹. Значит 4 + 1.' },
-    { left: <><Pow base="a" exp="5" /><M>·</M><Pow base="a" exp="7" /></>, base: 'a', ans: 12, options: [35, 12, 2, 13], hint: '5 + 7 — складываем, не умножаем.' },
+    { left: <><Pow base="6" exp="5" /><M>·</M><Pow base="6" exp="7" /></>, base: '6', ans: 12, options: [35, 12, 2, 13], hint: '5 + 7 — складываем, не умножаем.' },
 ]
 const TRIALS_POWPOW: Trial[] = [
     { left: <PowPow base="2" inner="3" outer="4" />, base: '2', ans: 12, options: [7, 12, 64, 81], hint: 'Степень в степени — перемножаем: 3 · 4.' },
     { left: <><Pow base="7" exp="9" /><M>:</M><Pow base="7" exp="4" /></>, base: '7', ans: 5, options: [13, 5, 36, 2], hint: 'Делим — вычитаем: 9 − 4.' },
-    { left: <PowPow base="a" inner="5" outer="2" />, base: 'a', ans: 10, options: [7, 10, 25, 3], hint: '5 · 2 = 10.' },
+    { left: <PowPow base="4" inner="5" outer="2" />, base: '4', ans: 10, options: [7, 10, 25, 3], hint: '5 · 2 = 10.' },
     // 3⁸ : 3⁷ = 3¹ — показатель 1
     { left: <><Pow base="3" exp="8" /><M>:</M><Pow base="3" exp="7" /></>, base: '3', ans: 1, options: [1, 15, 0, 2], hint: '8 − 7 = 1. А 3¹ = 3.' },
     { left: <><PowPow base="10" inner="2" outer="3" /><M>·</M><span className="font-black">10</span></>, base: '10', ans: 7, options: [7, 6, 9, 12], hint: 'Сначала (10²)³ = 10⁶, потом · 10¹: 6 + 1.' },
