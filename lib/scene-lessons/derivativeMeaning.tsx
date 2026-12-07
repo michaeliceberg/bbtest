@@ -5,7 +5,7 @@
 //   наклон на клетках = подъём / шаг вправо (дробью), игры «выбери вторую точку», касательные на волне,
 //   игра «у какой точки производная больше».
 
-import { useEffect, useId, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { animate, motion, useMotionValue } from 'framer-motion'
 import { Note, type Part, type Scene } from '@/components/geometry/scene-engine'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
@@ -13,16 +13,17 @@ import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { TrialDifficulty } from '@/components/difficulty-badge'
 import { TrialCounter } from '@/components/trial-counter'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
+import {
+    ANGLE, ANGLE_STYLE, AngleArc, bounce, DARK, DIM_CURVE, FONT, GOLD, HandUnderline, Horizon, Mk, TANGENT, TANGENT_STYLE, Tangent,
+    Plot, PlotPoint, WX, WY, type AngleStyle, type Curve, type TangentStyle,
+} from '@/components/geometry/plot-kit'
 import type { SceneLesson } from './types'
 
 const UP = GGEGE_PALETTE.blue.button     // подъём
 const DOWN = '#DC605B'                   // спуск
 const LINE = '#F2F7FB'                   // сама прямая — белая, чтобы не путать с синим подъёмом
 const FLAT = '#9AA7B0'
-const GOLD = '#F2C35B'                   // шаг вправо
 const OK = '#A1D151'
-const DARK = '#10181C'
-const FONT = { fontFamily: 'var(--font-nunito), sans-serif' }
 const fmt = (n: number) => String(n).replace('-', '−').replace('.', ',')
 
 // ===== Сетка (мелкая: клеток много, цифры читаются) =====
@@ -85,7 +86,6 @@ const Triangle = ({ base, tri }: { base: Pt; tri: Tri }) => {
 
 // Крупная сетка только вокруг нужных клеток; этапы: 0 — прямая, 1 — шаг вправо, 2 — подъём/спуск.
 // Пунктир рисуется кусочками «чик-чик-чик», число подпрыгивает после него. fast — для вопросов (без долгой раскладки).
-const bounce = { type: 'spring', stiffness: 320, damping: 11 } as const
 const ZoomLabel = ({ x, y, text, color, delay, anchor = 'middle' }: { x: number; y: number; text: string; color: string; delay: number; anchor?: 'start' | 'middle' }) => {
     const sway = text === '?'
     return (
@@ -214,23 +214,8 @@ const SlopeQuest = ({ run, rise, onDone }: { run: number; rise: number; onDone: 
 }
 
 // ===== Цветные слова вместо абзацев =====
-// Маркер (текстовыделение 2.0): сплошной цвет, тёмная цифра
-const Mk = ({ c, children }: { c: string; children: React.ReactNode }) => (
-    <motion.span className="inline-block rounded-[3px] px-[5px]" style={{ background: c, color: DARK }}
-        initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 340, damping: 13 }}>{children}</motion.span>
-)
 type Seg = string | { m: string; c: string } | { u: string; c: string }
 
-// Подчёркивание от руки: волнистая линия дорисовывается под словом
-const HandUnderline = ({ c, children }: { c: string; children: React.ReactNode }) => (
-    <span className="relative inline-block whitespace-nowrap">
-        {children}
-        <svg className="absolute left-0 -bottom-[7px] w-full h-[10px] overflow-visible pointer-events-none" viewBox="0 0 100 10" preserveAspectRatio="none">
-            <motion.path d="M 1 6 C 12 1, 20 9, 32 5 S 52 1, 64 6 S 86 9, 99 3" fill="none" stroke={c} strokeWidth={3.5} strokeLinecap="round"
-                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, ease: 'easeInOut', delay: 0.15 }} />
-        </svg>
-    </span>
-)
 // Строка из слов и цветных цифр: части появляются по очереди, цифра — отскоком
 const ColorLine = ({ segs, onDone }: { segs: Seg[]; onDone: () => void }) => {
     const [n, setN] = useState(0)
@@ -466,13 +451,6 @@ const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => 
 }
 
 // ===== Кривые и касательные =====
-const TANGENT = GGEGE_PALETTE.purple.button   // касательная и слово «касательная» — одним цветом
-const ANGLE = GGEGE_PALETTE.green.button      // угол наклона
-const WS = 76                                  // клетка: одинаковая по x и y, чтобы угол на экране был настоящим
-const WX = (x: number) => 6 + x * WS
-const WY = (y: number) => 250 - y * WS
-
-type Curve = { f: (x: number) => number; df: (x: number) => number; from?: number; to?: number }
 const HILL: Curve = { f: (x) => 3 - 0.6 * (x - 2.2) ** 2, df: (x) => -1.2 * (x - 2.2) }
 const BOWL: Curve = { f: (x) => 0.3 + 0.22 * x ** 2, df: (x) => 0.44 * x, to: 3.6 }
 const STEP: Curve = { f: (x) => 0.3 + 2.6 / (1 + Math.exp(-3 * (x - 2.1))), df: (x) => { const q = 1 / (1 + Math.exp(-3 * (x - 2.1))); return 7.8 * q * (1 - q) } }
@@ -481,108 +459,11 @@ const CUP: Curve = { f: (x) => 0.3 + 0.9 * (x - 2.1) ** 2, df: (x) => 1.8 * (x -
 const EASE: Curve = { f: (x) => 3.1 - 3 * Math.exp(-0.75 * x), df: (x) => 2.25 * Math.exp(-0.75 * x) }   // разгон гаснет
 const BOOST: Curve = { f: (x) => 0.25 + 0.12 * Math.exp(0.8 * x), df: (x) => 0.096 * Math.exp(0.8 * x), to: 3.95 }
 
-const curvePath = ({ f, from = 0, to = 4.2 }: Curve) => Array.from({ length: 121 }, (_, i) => {
-    const x = from + (i / 120) * (to - from)
-    return `${i ? 'L' : 'M'} ${WX(x).toFixed(1)} ${WY(f(x)).toFixed(1)}`
-}).join(' ')
-
-// Как отличить касательную от белой кривой. Варианты — на /test-tangent-styles, рабочий задаётся здесь
-export type TangentStyle = 'plain' | 'casing' | 'shadow' | 'dashed' | 'band' | 'thin'
-export const TANGENT_STYLE: TangentStyle = 'casing'
-export const DIM_CURVE = true   // кривая слегка бледнеет, когда проведена касательная
-
-const Tangent = ({ curve, x, len = 66, delay = 0, variant = TANGENT_STYLE }: { curve: Curve; x: number; len?: number; delay?: number; variant?: TangentStyle }) => {
-    const k = curve.df(x), n = Math.hypot(1, k)
-    const ux = len / n, uy = (-k * len) / n
-    const px = WX(x), py = WY(curve.f(x))
-    const d = `M ${px - ux} ${py - uy} L ${px + ux} ${py + uy}`
-    const stroke = (color: string, width: number, extra?: { opacity?: number; shift?: number }) => (
-        <motion.path d={d} stroke={color} strokeWidth={width} strokeOpacity={extra?.opacity ?? 1} strokeLinecap="round" fill="none"
-            transform={extra?.shift ? `translate(${extra.shift} ${extra.shift})` : undefined}
-            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, delay }} />
-    )
-    if (variant === 'casing') return <g>{stroke('#10181C', 13)}{stroke(TANGENT, 6)}</g>
-    if (variant === 'shadow') return <g>{stroke('#000000', 7, { opacity: 0.55, shift: 5 })}{stroke(TANGENT, 6)}</g>
-    if (variant === 'band') return <g>{stroke(TANGENT, 18, { opacity: 0.32 })}{stroke(TANGENT, 3)}</g>
-    if (variant === 'thin') return <g>{stroke(GGEGE_PALETTE.orange.button, 3)}</g>
-    if (variant === 'dashed') return <motion.path d={d} stroke={TANGENT} strokeWidth={6} strokeDasharray="11 11" strokeLinecap="round" fill="none"
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay }} />
-    return <g>{stroke(TANGENT, 5)}</g>
-}
-
-// Оформление угла. Варианты — на /test-tangent-styles, рабочий задаётся здесь
-// Выбран 'clean' (заливка и буква с каймой, без стикера): чище на чертежах с несколькими углами. Запасной — 'fill' (заливка и стикер).
-export type AngleStyle = 'plain' | 'sticker' | 'fill' | 'hatch' | 'casing' | 'outline' | 'clean'
-export const ANGLE_STYLE: AngleStyle = 'clean'
-
-// Дуга угла между горизонталью и прямой + буква. На чертеже дуга с заливкой (part='arc') идёт нижним слоем, под касательной,
-// а буква (part='label') — верхним.
-function AngleArc({ px, py, slope, r = 30, gap = 17, label, delay = 0, variant = ANGLE_STYLE, part }: { px: number; py: number; slope: number; r?: number; gap?: number; label: string; delay?: number; variant?: AngleStyle; part?: 'arc' | 'label' }) {
-    const hatch = `hatch${useId().replace(/:/g, '')}`
-    const a = Math.atan(slope)
-    const sweep = slope > 0 ? 0 : 1
-    const arc = `M ${px + r} ${py} A ${r} ${r} 0 0 ${sweep} ${px + r * Math.cos(a)} ${py - r * Math.sin(a)}`
-    const lx = px + (r + gap) * Math.cos(a / 2), ly = py - (r + gap) * Math.sin(a / 2)
-    const sticker = variant === 'sticker' || variant === 'fill' || variant === 'hatch'   // буква на цветной плашке — линии под ней не мешают
-    const stroke = (color: string, width: number) => (
-        <motion.path d={arc} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round"
-            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, delay }} />
-    )
-    return (
-        <g>
-            {part !== 'label' && <g>
-                {variant === 'hatch' && <defs><pattern id={hatch} width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1={0} y1={0} x2={0} y2={7} stroke={ANGLE} strokeWidth={3} /></pattern></defs>}
-                {(variant === 'fill' || variant === 'hatch' || variant === 'clean') && <motion.path d={`M ${px} ${py} L ${arc.slice(2)} Z`} fill={variant === 'hatch' ? `url(#${hatch})` : ANGLE}
-                    initial={{ opacity: 0 }} animate={{ opacity: variant === 'hatch' ? 0.8 : 0.35 }} transition={{ duration: 0.4, delay: delay + 0.4 }} />}
-                {variant === 'casing' && stroke(DARK, 12)}
-                {stroke(ANGLE, 5)}
-            </g>}
-            {part !== 'arc' && <motion.g style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-                    initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: delay + 0.6 }}>
-                    {sticker && <rect x={lx - 13} y={ly - 15} width={26} height={30} rx={4} fill={ANGLE} />}
-                    <text x={lx} y={ly - 1} textAnchor="middle" dominantBaseline="central" fontSize={24} fontWeight={900} fill={sticker ? DARK : ANGLE} style={FONT}
-                        {...(variant === 'casing' || variant === 'outline' || variant === 'clean' ? { stroke: DARK, strokeWidth: 7, paintOrder: 'stroke' } : {})}>{label}</text>
-                </motion.g>}
-        </g>
-    )
-}
-// Горизонтальный пунктир из точки вправо
-const Horizon = ({ curve, x, len = 84 }: { curve: Curve; x: number; len?: number }) => (
-    <motion.line x1={WX(x)} y1={WY(curve.f(x))} x2={WX(x) + len} y2={WY(curve.f(x))} stroke={GOLD} strokeWidth={4} strokeDasharray="8 8" strokeLinecap="round"
-        initial={{ opacity: 0, x2: WX(x) }} animate={{ opacity: 1, x2: WX(x) + len }} transition={{ duration: 0.8 }} />
-)
-
-const Wave = ({ curve, dim, children }: { curve: Curve; dim?: boolean; children: React.ReactNode }) => (
-    <svg viewBox="-4 -8 338 266" className="w-full max-w-[340px] select-none overflow-visible">
-        <line x1={0} y1={WY(0)} x2={330} y2={WY(0)} stroke="#3A464E" strokeWidth={2} />
-        <path d={curvePath(curve)} stroke="#F2F7FB" strokeWidth={4.5} fill="none" strokeLinecap="round" style={{ opacity: dim ? 0.55 : 1, transition: 'opacity .5s' }} />
-        {children}
-    </svg>
-)
-// Подпись точки — сбоку от касательной (сверху слева), чтобы линия её не перечёркивала
-const WavePoint = ({ curve, x, label, color = GOLD, onClick, ring, pulse, delay = 0 }: { curve: Curve; x: number; label?: string; color?: string; onClick?: () => void; ring?: string; pulse?: boolean; delay?: number }) => {
-    const a = Math.atan(curve.df(x))
-    const px = WX(x), py = WY(curve.f(x))
-    const box = { transformBox: 'fill-box', transformOrigin: 'center' } as const
-    return (
-        <g onClick={onClick} style={onClick ? { cursor: 'pointer' } : undefined}>
-            <circle cx={px} cy={py} r={26} fill="transparent" />
-            {pulse && <motion.circle cx={px} cy={py} r={13} fill="none" stroke={GOLD} strokeWidth={3} style={box}
-                initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: [0.8, 2], opacity: [0.9, 0] }} transition={{ duration: 1.1, repeat: Infinity, repeatDelay: 0.3, delay }} />}
-            {ring && <circle cx={px} cy={py} r={15} fill="none" stroke={ring} strokeWidth={3} />}
-            <motion.circle cx={px} cy={py} r={9} fill={color} stroke="#131D22" strokeWidth={3} style={box}
-                animate={pulse ? { scale: [1, 1.7, 1, 1.35, 1] } : { scale: 1 }}
-                transition={pulse ? { duration: 1.1, repeat: Infinity, repeatDelay: 0.3, delay } : { duration: 0.2 }} />
-            {label && <text x={px - 27 * Math.sin(a)} y={py - 27 * Math.cos(a)} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={900} fill={color} style={FONT}>{label}</text>}
-        </g>
-    )
-}
-
 // Точки на горке: в A тангенс ровно 2, в B угол заметно меньше
 const XA = 2.2 - 2 / 1.2, XB = 1.6
 // Рисунок касательных: 1 — касательная в A, 2 — горизонталь, 3 — угол, 4 — касательная в B, 5 — горизонталь и угол в B
 const HillPicture = ({ stage, variant, angle }: { stage: number; variant?: TangentStyle; angle?: AngleStyle }) => (
-    <Wave curve={HILL} dim={DIM_CURVE && stage >= 1}>
+    <Plot curve={HILL} dim={DIM_CURVE && stage >= 1}>
         {stage >= 3 && <AngleArc part="arc" px={WX(XA)} py={WY(HILL.f(XA))} slope={HILL.df(XA)} label="α" variant={angle} />}
         {stage >= 5 && <AngleArc part="arc" px={WX(XB)} py={WY(HILL.f(XB))} slope={HILL.df(XB)} label="β" r={36} delay={0.9} variant={angle} />}
         {stage >= 2 && <Horizon curve={HILL} x={XA} />}
@@ -591,9 +472,9 @@ const HillPicture = ({ stage, variant, angle }: { stage: number; variant?: Tange
         {stage >= 4 && <Tangent curve={HILL} x={XB} len={54} variant={variant} />}
         {stage >= 3 && <AngleArc part="label" px={WX(XA)} py={WY(HILL.f(XA))} slope={HILL.df(XA)} label="α" variant={angle} />}
         {stage >= 5 && <AngleArc part="label" px={WX(XB)} py={WY(HILL.f(XB))} slope={HILL.df(XB)} label="β" r={36} delay={0.9} variant={angle} />}
-        <WavePoint curve={HILL} x={XA} label="A" />
-        <WavePoint curve={HILL} x={XB} label="B" />
-    </Wave>
+        <PlotPoint curve={HILL} x={XA} label="A" />
+        <PlotPoint curve={HILL} x={XB} label="B" />
+    </Plot>
 )
 export const TangentPreview = ({ variant, angle }: { variant?: TangentStyle; angle?: AngleStyle }) => <HillPicture stage={5} variant={variant} angle={angle} />
 
@@ -612,6 +493,106 @@ const WaveSet = ({ n, onDone }: { n: number; onDone: () => void }) => {
 }
 const storyWave = (): Part => ({ t: 'custom', keep: true, render: (d) => <StoryWave onDone={d} /> })
 const waveStage_ = (n: number): Part => ({ t: 'custom', plain: true, render: (d) => <WaveSet n={n} onDone={d} /> })
+
+// ===== Знак производной: вверх плюс, вниз минус, вершина и дно — ноль =====
+const SIGN: Curve = { f: (x) => 1.6 + 1.1 * Math.sin(1.9 * x), df: (x) => 2.09 * Math.cos(1.9 * x), to: 3.9 }
+const X_UP = 0.22, X_TOP = Math.PI / 3.8, X_DOWN = 1.65, X_LOW = (3 * Math.PI) / 3.8
+let signStage = 0
+const signListeners = new Set<() => void>()
+const setSignStage = (n: number) => { signStage = n; signListeners.forEach((l) => l()) }
+const subscribeSign = (l: () => void) => { signListeners.add(l); return () => { signListeners.delete(l) } }
+const SignStory = ({ onDone }: { onDone: () => void }) => {
+    const stage = useSyncExternalStore(subscribeSign, () => signStage, () => 0)
+    useEffect(() => { setSignStage(0); const t = setTimeout(onDone, 1200); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <Plot curve={SIGN} dim={DIM_CURVE && stage >= 1}>
+            {stage >= 1 && <><Tangent curve={SIGN} x={X_UP} len={46} /><PlotPoint curve={SIGN} x={X_UP} color={UP} /></>}
+            {stage >= 2 && <><Tangent curve={SIGN} x={X_DOWN} len={52} /><PlotPoint curve={SIGN} x={X_DOWN} color={DOWN} /></>}
+            {stage >= 3 && <><Tangent curve={SIGN} x={X_TOP} len={42} /><PlotPoint curve={SIGN} x={X_TOP} /></>}
+            {stage >= 3 && <><Tangent curve={SIGN} x={X_LOW} len={42} delay={0.9} /><PlotPoint curve={SIGN} x={X_LOW} /></>}
+        </Plot>
+    )
+}
+const SignSet = ({ n, onDone }: { n: number; onDone: () => void }) => {
+    useEffect(() => { setSignStage(n); const t = setTimeout(onDone, 50); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return null
+}
+const signStory = (): Part => ({ t: 'custom', keep: true, render: (d) => <SignStory onDone={d} /> })
+const signStage_ = (n: number): Part => ({ t: 'custom', plain: true, render: (d) => <SignSet n={n} onDone={d} /> })
+
+type Sign = '> 0' | '< 0' | '= 0'
+const SIGN_WHY: Record<Sign, string> = { '> 0': 'Касательная идёт вверх: производная > 0', '< 0': 'Касательная идёт вниз: производная < 0', '= 0': 'Касательная ровная: производная = 0' }
+const signOf = (k: number): Sign => (Math.abs(k) < 0.05 ? '= 0' : k > 0 ? '> 0' : '< 0')
+const SignGame = ({ rounds, onDone }: { rounds: { curve: Curve; x: number }[]; onDone: () => void }) => {
+    const [r, setR] = useState(0)
+    const [bad, setBad] = useState<Sign[]>([])
+    const [ok, setOk] = useState(false)
+    // порядок кнопок — случайный, верный не на том же месте, что в прошлом раунде
+    const [orders] = useState(() => {
+        let prev = -1
+        return rounds.map((round) => {
+            const right = signOf(round.curve.df(round.x))
+            const o: Sign[] = ['> 0', '< 0', '= 0']
+            do { for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]] } } while (o.indexOf(right) === prev)
+            prev = o.indexOf(right)
+            return o
+        })
+    })
+    const round = rounds[r]
+    const right = signOf(round.curve.df(round.x))
+    const tap = (v: Sign) => {
+        if (ok || bad.includes(v)) return
+        if (v !== right) { setBad([...bad, v]); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return }
+        setOk(true); playJustClick(); showAnswerMeme(true)
+        setTimeout(() => {
+            if (r + 1 >= rounds.length) { onDone(); return }
+            setR(r + 1); setBad([]); setOk(false)
+        }, 2200)
+    }
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <TrialDifficulty n={r + 1} total={rounds.length} noLamp figure={
+                <div className="w-full flex flex-col items-center gap-2">
+                    <motion.div key={`q${r}`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB]">
+                        Какая тут <HandUnderline c={TANGENT}>производная</HandUnderline>?
+                    </motion.div>
+                    <Plot key={`w${r}`} curve={round.curve} dim={DIM_CURVE}>
+                        <Tangent curve={round.curve} x={round.x} delay={0.3} />
+                        <PlotPoint curve={round.curve} x={round.x} />
+                    </Plot>
+                </div>
+            }><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
+            <div key={`o${r}`} className="drop-in-options grid grid-cols-3 gap-2 w-full max-w-[360px]">
+                {orders[r].map((v) => {
+                    const isBad = bad.includes(v), isOk = ok && v === right
+                    return (
+                        <button key={v} type="button" onClick={() => tap(v)} disabled={isBad}
+                            className="rounded-xl border-2 border-b-4 active:border-b-0 py-3 text-2xl font-black text-[#F2F7FB]"
+                            style={{ background: isOk ? '#2B3F1E' : isBad ? '#3A1F1E' : '#1F2C32', borderColor: isOk ? OK : isBad ? DOWN : '#37464F', opacity: isBad ? 0.6 : 1 }}>{v}</button>
+                    )
+                })}
+            </div>
+            {ok && <Note ok>{SIGN_WHY[right]}</Note>}
+            {!ok && bad.length > 0 && <Note ok={false}>Смотри на касательную: вверх, вниз или ровно?</Note>}
+        </div>
+    )
+}
+// Рисунок задания тренировки: кривая, точка и касательная в ней
+const TanFig = ({ curve, x }: { curve: Curve; x: number }) => (
+    <Plot curve={curve} dim={DIM_CURVE}>
+        <Tangent curve={curve} x={x} len={72} delay={0.3} />
+        <PlotPoint curve={curve} x={x} />
+    </Plot>
+)
+// Две прямые для вопроса «какая круче»: A с наклоном 2, B с наклоном −5 (пропорции настоящие)
+const TwoLines = () => (
+    <svg viewBox="0 0 230 200" className="w-full select-none">
+        <line x1={20} y1={150} x2={80} y2={30} stroke={LINE} strokeWidth={5} strokeLinecap="round" />
+        <line x1={150} y1={20} x2={176} y2={150} stroke={LINE} strokeWidth={5} strokeLinecap="round" />
+        <text x={50} y={185} textAnchor="middle" fontSize={24} fontWeight={900} fill={GOLD} style={FONT}>A: 2</text>
+        <text x={163} y={185} textAnchor="middle" fontSize={24} fontWeight={900} fill={GOLD} style={FONT}>B: −5</text>
+    </svg>
+)
 
 // ===== Тангенс: сразу ответить или сначала напомнить =====
 const WordFrac = ({ top, bottom, topColor, bottomColor }: { top: string; bottom: string; topColor?: string; bottomColor?: string }) => (
@@ -769,15 +750,15 @@ const CompareGame = ({ rounds, onDone }: { rounds: CmpRound[]; onDone: () => voi
                             ? <>Нажми по порядку: от слабого наклона к <HandUnderline c={TANGENT}>крутому</HandUnderline></>
                             : <>В какой точке касательная идёт <Mk c={UP}>вверх</Mk> <HandUnderline c={TANGENT}>круче</HandUnderline>?</>}
                     </motion.div>
-                    <Wave key={`w${r}`} curve={round.curve} dim={DIM_CURVE && drawn}>
+                    <Plot key={`w${r}`} curve={round.curve} dim={DIM_CURVE && drawn}>
                         {drawn && round.xs.map((x, i) => <Tangent key={x} curve={round.curve} x={x} delay={i * 0.4} />)}
                         {round.xs.map((x, i) => {
                             const n = seq.indexOf(x)
-                            return <WavePoint key={x} curve={round.curve} x={x} label={round.order && n >= 0 ? `${LETTERS[i]}·${n + 1}` : LETTERS[i]}
+                            return <PlotPoint key={x} curve={round.curve} x={x} label={round.order && n >= 0 ? `${LETTERS[i]}·${n + 1}` : LETTERS[i]}
                                 onClick={() => tap(x)} ring={bad === x ? DOWN : n >= 0 ? OK : undefined}
                                 pulse={ready && !ok && n < 0} delay={i * 0.25} />
                         })}
-                    </Wave>
+                    </Plot>
                 </div>
             }><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
             {!drawn
@@ -901,6 +882,31 @@ const scenes: Scene[] = [
         ],
     },
     {
+        title: 'Плюс, минус, ноль', next: 'Знак производной вижу', parts: [
+            { t: 'say', text: 'А какой у производной знак?' },
+            { t: 'pause', ms: 800 },
+            signStory(),
+            signStage_(1),
+            { t: 'pause', ms: 1300 },
+            line('Идём вверх: производная ', { m: '> 0', c: UP }),
+            { t: 'ack', label: 'Понял, вверх это плюс' },
+            signStage_(2),
+            { t: 'pause', ms: 1300 },
+            line('Идём вниз: производная ', { m: '< 0', c: DOWN }),
+            { t: 'ack', label: 'Понял, вниз это минус' },
+            signStage_(3),
+            { t: 'pause', ms: 2200 },
+            line('Вершина и дно: производная ', { m: '= 0', c: GOLD }),
+            { t: 'ack', label: 'Понял, ровно это ноль' },
+            {
+                t: 'custom', label: 'Знак производной', render: (done) => <SignGame onDone={done} rounds={[
+                    { curve: HILL, x: 2.2 }, { curve: HILL, x: 3.3 }, { curve: BOWL, x: 2.8 },
+                    { curve: CUP, x: 2.1 }, { curve: CUP, x: 1 }, { curve: STEP, x: 2.1 },
+                ]} />,
+            },
+        ],
+    },
+    {
         title: 'Где больше?', next: 'Наклоны чую глазами', parts: [
             { t: 'say', text: 'Теперь на глаз' },
             {
@@ -916,7 +922,8 @@ const scenes: Scene[] = [
     },
 ]
 
-const T = (text: string, options: string[], answer: string, hint: string, figure?: React.ReactNode) => ({ tag: 'Наклон', text, options, answer, hint, figure, noHint: true })
+// hideTag: плашку темы над заданием в этом уроке не показываем (название темы остаётся только в админской карте)
+const T = (text: string, options: string[], answer: string, hint: string, figure?: React.ReactNode) => ({ tag: 'Наклон', hideTag: true, text, options, answer, hint, figure, noHint: true })
 
 export const DERIV_MEANING: SceneLesson = {
     question: 'Что такое производная',
@@ -927,10 +934,10 @@ export const DERIV_MEANING: SceneLesson = {
         T('Какой наклон?', ['$4$', '$1$', '$-4$'], '$4$', 'Подъём делим на шаг вправо', <SlopeZoom run={1} rise={4} stage={2} fast />),
         T('Какой наклон?', ['$-3$', '$3$', '$-6$'], '$-3$', 'Вниз — минус. $6 : 2 = 3$', <SlopeZoom run={2} rise={-6} stage={2} fast />),
         T('Какой наклон?', ['$0{,}5$', '$2$', '$1$'], '$0{,}5$', '$1 : 2 = 0{,}5$', <SlopeZoom run={2} rise={1} stage={2} fast />),
-        T('Линия совсем ровная, как скучный урок. Какой наклон?', ['$0$', '$1$', '$-1$', 'Ложусь спать'], '$0$', 'Ровно — ни вверх, ни вниз'),
-        T('Касательная идёт вниз. Производная в этой точке…', ['$< 0$', '$> 0$', '$= 0$'], '$< 0$', 'Вниз — это минус'),
-        T('На вершине горки касательная горизонтальна. Производная…', ['$= 0$', '$> 0$', '$< 0$'], '$= 0$', 'Ровная линия — наклон 0'),
-        T('У какой прямой наклон больше: 2 или −5?', ['$2$', '$-5$'], '$2$', 'Плюс всегда больше минуса, хоть −5 и круче'),
-        { tag: 'Десерт', text: 'Кто теперь шарит в наклонах?', options: ['Я', 'Конечно, я', 'Несомненно, я', 'Кто же ещё, как не я'], answer: 'Я', hint: '', allCorrect: true, noHint: true },
+        T('Касательная ровная, как скучный урок. Какой наклон?', ['$0$', '$1$', '$-1$', 'Ложусь спать'], '$0$', 'Ровно — ни вверх, ни вниз', <TanFig curve={CUP} x={2.1} />),
+        T('Производная в этой точке…', ['$< 0$', '$> 0$', '$= 0$'], '$< 0$', 'Касательная идёт вниз — это минус', <TanFig curve={HILL} x={3.2} />),
+        T('Точка на вершине горки. Производная…', ['$= 0$', '$> 0$', '$< 0$'], '$= 0$', 'Ровная касательная — наклон 0', <TanFig curve={HILL} x={2.2} />),
+        T('Какая прямая круче?', ['B', 'A', 'Равны'], 'B', 'Круче там, где число без минуса больше: 5 против 2', <TwoLines />),
+        { tag: 'Десерт', hideTag: true, text: 'Куда катишься после урока?', options: ['Скольжу вверх к 100 баллам', 'Моя производная больше нуля', 'Лечу по касательной в вуз', 'Качусь на дно, но красиво'], answer: 'Скольжу вверх к 100 баллам', hint: '', allCorrect: true, noHint: true },
     ],
 }

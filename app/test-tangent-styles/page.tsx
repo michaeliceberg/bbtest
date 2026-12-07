@@ -1,8 +1,9 @@
 'use client'
 
 // Варианты касательной и угла наклона (урок «Что такое производная»).
-// Выбранные задаются константами TANGENT_STYLE, ANGLE_STYLE и DIM_CURVE в lib/scene-lessons/derivativeMeaning.tsx.
-import { ANGLE_STYLE, TangentPreview, TANGENT_STYLE, type AngleStyle, type TangentStyle } from '@/lib/scene-lessons/derivativeMeaning'
+// Выбранные задаются константами TANGENT_STYLE, ANGLE_STYLE и DIM_CURVE в components/geometry/plot-kit.tsx.
+import { ANGLE_STYLE, TANGENT_STYLE, type AngleStyle, type TangentStyle } from '@/components/geometry/plot-kit'
+import { TangentPreview } from '@/lib/scene-lessons/derivativeMeaning'
 
 const ANGLES: [AngleStyle, string][] = [
     ['clean', 'Ж. Заливка и буква с каймой'],

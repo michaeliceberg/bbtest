@@ -142,7 +142,9 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
     ]
 
     const t = TRIALS[trialIndex]
-    const long = t.options.some((o) => o.replace(/\$|\\[a-z]+|[{}]/g, '').length > 9)
+    const optLen = Math.max(...t.options.map((o) => o.replace(/\$|\\[a-z]+|[{}]/g, '').length))
+    // три варианта — в один ряд (длинные — столбиком, но не «два сверху, один снизу»), два и четыре — по два
+    const cols = t.options.length === 3 ? (optLen > 11 ? 'grid-cols-1' : 'grid-cols-3') : optLen > (t.options.length === 4 ? 12 : 9) ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2'
     return (
         <PlainMathCtx.Provider value={!!lesson.plainMath}>
         <div className="scene-tex w-full max-w-2xl mx-auto flex flex-col items-center gap-4">
@@ -168,8 +170,8 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
                             figure={t.figure ? <div key={`fig-${trialIndex}`} className="mx-auto w-full max-w-[230px]">{t.figure}</div> : undefined}>
 <div className="w-full flex items-center justify-between">
                             <TrialCounter n={trialIndex + 1} total={TRIALS.length} />
-                            <span className="px-3 h-9 flex items-center rounded-full border-2 text-sm font-black"
-                                style={{ borderColor: 'rgba(232,182,54,0.7)', color: '#F2C35B' }}>{t.tag}</span>
+                            {!t.hideTag && <span className="px-3 h-9 flex items-center rounded-full border-2 text-sm font-black"
+                                style={{ borderColor: 'rgba(232,182,54,0.7)', color: '#F2C35B' }}>{t.tag}</span>}
                         </div>
 </TrialDifficulty>
                         <div ref={qRef} className="w-full text-lg md:text-xl font-bold text-[#F2F7FB] text-center min-h-[3.5rem]">
@@ -178,7 +180,7 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
                                 : <Typewriter key={`q-${trialIndex}`} text={t.text} onDone={() => setQTyped(true)} />)}
                         </div>
                         {!checked && qTyped && trialOpts.length > 0 && (
-                            <div key={`opts-${trialIndex}`} className={cn('drop-in-options grid gap-3 w-full', long ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2')}>
+                            <div key={`opts-${trialIndex}`} className={cn('drop-in-options grid gap-3 w-full', cols)}>
                                 {trialOpts.map((v) => {
                                     const isWrong = wrongTried.includes(v)
                                     return (
