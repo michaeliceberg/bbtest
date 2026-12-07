@@ -509,7 +509,7 @@ export const PolyDerivative = ({ steps, onDone, finish }: { steps: PolyStep[]; o
         <div className="w-full flex flex-col items-center gap-3">
             <TrialDifficulty n={Math.min(i + 1, steps.length)} total={steps.length}><TrialCounter n={Math.min(i + 1, steps.length)} total={steps.length} /></TrialDifficulty>
             <div className="w-full overflow-x-auto overflow-y-hidden">
-                <div className="mx-auto w-max flex items-start pt-1 font-bold text-[20px] md:text-[30px] text-[#F2F7FB]">
+                <div className="mx-auto w-max flex items-start pt-1 font-bold text-[22px] md:text-[30px] text-[#F2F7FB]">
                     <div className="flex flex-col items-center">
                         <span className="mr-1 h-[1.6em] leading-[1.6em]">(</span>
                         <span className="h-8" />
@@ -844,13 +844,15 @@ const scenes: Scene[] = [
     },
 ]
 
-const T = (text: string, options: string[], answer: string, hint: string, tag = 'Производная') => ({ tag, text, options, answer, hint })
+// плашку темы показываем только там, где она что-то говорит («Подвох», «Как в ЕГЭ»): «Производная» и так весь урок
+const T = (text: string, options: string[], answer: string, hint: string, tag?: string) => ({ tag: tag ?? 'Производная', hideTag: !tag, text, options, answer, hint })
 
 export const DERIV_BASIC: SceneLesson = {
     question: 'Как считать производную',
     mascot: 'Производная — это фокус',
     last: 'Производные мои!',
     plainMath: true,
+    sideDifficulty: true,
     scenes,
     trials: [
         T("$(t^6)' = ?$", ['$6t^5$', '$t^5$', '$6t^6$', '$5t^6$'], '$6t^5$', 'Степень спускается и уменьшается на 1'),

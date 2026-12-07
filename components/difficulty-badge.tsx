@@ -117,7 +117,7 @@ const Bars = ({ level, big, play = true }: { level: DifficultyLevel; big?: boole
     )
 }
 
-export const DifficultyBadge = ({ level, variant = 'squares', play }: { level: DifficultyLevel; variant?: DifficultyVariant; play?: boolean }) => {
+export const DifficultyBadge = ({ level, variant = 'squares', play, big }: { level: DifficultyLevel; variant?: DifficultyVariant; play?: boolean; big?: boolean }) => {
     const color = DIFF_COLORS[level]
     if (variant === 'pill') {
         // Компактно в одну строку: слово + черепки, без картинки.
@@ -132,9 +132,9 @@ export const DifficultyBadge = ({ level, variant = 'squares', play }: { level: D
     if (variant === 'bars') {
         // Без рамки и разделителя: «Сложность» → стикер → столбики. Стоит справа сверху (absolute), условие не сдвигает.
         return (
-            <div className="shrink-0 w-[64px] md:w-[104px] flex flex-col items-center gap-1.5">
-                <span className="text-[9px] md:text-xs font-black uppercase text-[#9AA7B0]">Сложность</span>
-                <Pic level={level} size="w-14 h-14 md:w-24 md:h-24" />
+            <div className={cn('shrink-0 flex flex-col items-center gap-1.5', big ? 'w-[104px] md:w-[136px]' : 'w-[64px] md:w-[104px]')}>
+                <span className={cn('font-black uppercase text-[#9AA7B0]', big ? 'text-[11px] md:text-xs' : 'text-[9px] md:text-xs')}>Сложность</span>
+                <Pic level={level} size={big ? 'w-[104px] h-[104px] md:w-32 md:h-32' : 'w-14 h-14 md:w-24 md:h-24'} />
                 <Bars level={level} big play={play} />
             </div>
         )
@@ -223,8 +223,8 @@ const DEFAULT_LAYOUT: DifficultyLayout = 'center'
 // figure — рисунок задания: тогда счётчик над рисунком слева, а сложность столбиком справа от него.
 // n — номер задания с 1; level задаёт уровень вручную; dessert — последний вопрос-десерт урока, всегда изи;
 // show=false — сложность скрыта, но место за ней остаётся (рисунок не прыгает).
-export const TrialDifficulty = ({ n, total, level, dessert, children, figure, show = true, layout = DEFAULT_LAYOUT, noLamp = false }: {
-    n: number; total: number; level?: DifficultyLevel; dessert?: boolean; children?: React.ReactNode; figure?: React.ReactNode; show?: boolean; layout?: DifficultyLayout; noLamp?: boolean
+export const TrialDifficulty = ({ n, total, level, dessert, children, figure, show = true, layout = DEFAULT_LAYOUT, noLamp = false, big = false }: {
+    n: number; total: number; level?: DifficultyLevel; dessert?: boolean; children?: React.ReactNode; figure?: React.ReactNode; show?: boolean; layout?: DifficultyLayout; noLamp?: boolean; big?: boolean
 }) => {
     const value = level ?? (dessert ? 1 : trialLevel(n, total))
     const hidden = show ? undefined : 'invisible'
@@ -241,10 +241,10 @@ export const TrialDifficulty = ({ n, total, level, dessert, children, figure, sh
     const counter = <div className={cn('transition-opacity duration-500', !entered && 'opacity-0', hidden)}>{children}</div>
     // лампочка — у правого края, над столбиком сложности, на уровне счётчика
     const lamp = noLamp ? null : <HintLamp className={hidden} />
-    const badge = <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><DifficultyBadge level={value} variant="bars" play={entered} /></Swap></FlyIn>
+    const badge = <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><DifficultyBadge level={value} variant="bars" play={entered} big={big} /></Swap></FlyIn>
     // пока сложности нет, рисунок стоит посередине (сдвиг на полширины значка), потом уезжает влево
     const drawing = (
-        <div className={cn('origin-top transition-transform duration-700 ease-[cubic-bezier(0.34,1.4,0.64,1)]', !entered && 'translate-x-[36px] scale-[1.07] md:translate-x-[56px]')}>
+        <div className={cn('origin-top transition-transform duration-700 ease-[cubic-bezier(0.34,1.4,0.64,1)]', !entered && (big ? 'translate-x-[56px] md:translate-x-[72px]' : 'translate-x-[36px] scale-[1.07] md:translate-x-[56px]'))}>
             {figure}
         </div>
     )
