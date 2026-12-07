@@ -5,6 +5,7 @@
 import { ANGLE_STYLE, TangentPreview, TANGENT_STYLE, type AngleStyle, type TangentStyle } from '@/lib/scene-lessons/derivativeMeaning'
 
 const ANGLES: [AngleStyle, string][] = [
+    ['clean', 'Ж. Заливка и буква с каймой'],
     ['plain', 'А. Как было: дуга и буква'],
     ['sticker', 'Б. Буква-стикер'],
     ['fill', 'В. Бледная заливка и стикер'],

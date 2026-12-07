@@ -138,9 +138,9 @@ const SlopeZoom = ({ run, rise, stage, fast = false, quest, lineColor = LINE, an
         <svg viewBox={`-10 -10 ${cols * S + 20} ${rows * S + 20}`} className="w-full max-w-[340px] select-none overflow-visible">
             {Array.from({ length: cols + 1 }, (_, i) => <line key={`v${i}`} x1={X(i)} y1={0} x2={X(i)} y2={rows * S} stroke="#26333B" strokeWidth={1.5} />)}
             {Array.from({ length: rows + 1 }, (_, i) => <line key={`h${i}`} x1={0} y1={Y(i)} x2={cols * S} y2={Y(i)} stroke="#26333B" strokeWidth={1.5} />)}
+            {angle && <AngleArc px={X(base[0])} py={Y(base[1])} slope={rise / run} r={30} gap={24} label="α" delay={1} />}
             <motion.path d={`M ${X(la[0])} ${Y(la[1])} L ${X(lb[0])} ${Y(lb[1])}`} stroke={lineColor} strokeWidth={5} strokeLinecap="round" fill="none"
                 initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: fast ? 0.4 : 0.9 }} />
-            {angle && <AngleArc px={X(base[0])} py={Y(base[1])} slope={rise / run} r={30} gap={24} label="α" delay={1} />}
             {st >= 1 && <g key="run">{dashes(base, corner, GOLD, 0.2 * f, stepRun)}</g>}
             {st >= 2 && <g key="rise">
                 {dashes(corner, top, c, riseStart, stepRise)}
@@ -511,11 +511,13 @@ const Tangent = ({ curve, x, len = 66, delay = 0, variant = TANGENT_STYLE }: { c
 }
 
 // Оформление угла. Варианты — на /test-tangent-styles, рабочий задаётся здесь
-export type AngleStyle = 'plain' | 'sticker' | 'fill' | 'hatch' | 'casing' | 'outline'
-export const ANGLE_STYLE: AngleStyle = 'fill'
+// Выбран 'clean' (заливка и буква с каймой, без стикера): чище на чертежах с несколькими углами. Запасной — 'fill' (заливка и стикер).
+export type AngleStyle = 'plain' | 'sticker' | 'fill' | 'hatch' | 'casing' | 'outline' | 'clean'
+export const ANGLE_STYLE: AngleStyle = 'clean'
 
-// Дуга угла между горизонталью и прямой + буква
-function AngleArc({ px, py, slope, r = 30, gap = 17, label, delay = 0, variant = ANGLE_STYLE }: { px: number; py: number; slope: number; r?: number; gap?: number; label: string; delay?: number; variant?: AngleStyle }) {
+// Дуга угла между горизонталью и прямой + буква. На чертеже дуга с заливкой (part='arc') идёт нижним слоем, под касательной,
+// а буква (part='label') — верхним.
+function AngleArc({ px, py, slope, r = 30, gap = 17, label, delay = 0, variant = ANGLE_STYLE, part }: { px: number; py: number; slope: number; r?: number; gap?: number; label: string; delay?: number; variant?: AngleStyle; part?: 'arc' | 'label' }) {
     const hatch = `hatch${useId().replace(/:/g, '')}`
     const a = Math.atan(slope)
     const sweep = slope > 0 ? 0 : 1
@@ -528,17 +530,19 @@ function AngleArc({ px, py, slope, r = 30, gap = 17, label, delay = 0, variant =
     )
     return (
         <g>
-            {variant === 'hatch' && <defs><pattern id={hatch} width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1={0} y1={0} x2={0} y2={7} stroke={ANGLE} strokeWidth={3} /></pattern></defs>}
-            {(variant === 'fill' || variant === 'hatch') && <motion.path d={`M ${px} ${py} L ${arc.slice(2)} Z`} fill={variant === 'hatch' ? `url(#${hatch})` : ANGLE}
-                initial={{ opacity: 0 }} animate={{ opacity: variant === 'hatch' ? 0.8 : 0.35 }} transition={{ duration: 0.4, delay: delay + 0.4 }} />}
-            {variant === 'casing' && stroke(DARK, 12)}
-            {stroke(ANGLE, 5)}
-            <motion.g style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-                initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: delay + 0.6 }}>
-                {sticker && <rect x={lx - 13} y={ly - 15} width={26} height={30} rx={4} fill={ANGLE} />}
-                <text x={lx} y={ly - 1} textAnchor="middle" dominantBaseline="central" fontSize={24} fontWeight={900} fill={sticker ? DARK : ANGLE} style={FONT}
-                    {...(variant === 'casing' || variant === 'outline' ? { stroke: DARK, strokeWidth: 7, paintOrder: 'stroke' } : {})}>{label}</text>
-            </motion.g>
+            {part !== 'label' && <g>
+                {variant === 'hatch' && <defs><pattern id={hatch} width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1={0} y1={0} x2={0} y2={7} stroke={ANGLE} strokeWidth={3} /></pattern></defs>}
+                {(variant === 'fill' || variant === 'hatch' || variant === 'clean') && <motion.path d={`M ${px} ${py} L ${arc.slice(2)} Z`} fill={variant === 'hatch' ? `url(#${hatch})` : ANGLE}
+                    initial={{ opacity: 0 }} animate={{ opacity: variant === 'hatch' ? 0.8 : 0.35 }} transition={{ duration: 0.4, delay: delay + 0.4 }} />}
+                {variant === 'casing' && stroke(DARK, 12)}
+                {stroke(ANGLE, 5)}
+            </g>}
+            {part !== 'arc' && <motion.g style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                    initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: delay + 0.6 }}>
+                    {sticker && <rect x={lx - 13} y={ly - 15} width={26} height={30} rx={4} fill={ANGLE} />}
+                    <text x={lx} y={ly - 1} textAnchor="middle" dominantBaseline="central" fontSize={24} fontWeight={900} fill={sticker ? DARK : ANGLE} style={FONT}
+                        {...(variant === 'casing' || variant === 'outline' || variant === 'clean' ? { stroke: DARK, strokeWidth: 7, paintOrder: 'stroke' } : {})}>{label}</text>
+                </motion.g>}
         </g>
     )
 }
@@ -579,12 +583,14 @@ const XA = 2.2 - 2 / 1.2, XB = 1.6
 // Рисунок касательных: 1 — касательная в A, 2 — горизонталь, 3 — угол, 4 — касательная в B, 5 — горизонталь и угол в B
 const HillPicture = ({ stage, variant, angle }: { stage: number; variant?: TangentStyle; angle?: AngleStyle }) => (
     <Wave curve={HILL} dim={DIM_CURVE && stage >= 1}>
+        {stage >= 3 && <AngleArc part="arc" px={WX(XA)} py={WY(HILL.f(XA))} slope={HILL.df(XA)} label="α" variant={angle} />}
+        {stage >= 5 && <AngleArc part="arc" px={WX(XB)} py={WY(HILL.f(XB))} slope={HILL.df(XB)} label="β" r={36} delay={0.9} variant={angle} />}
         {stage >= 2 && <Horizon curve={HILL} x={XA} />}
         {stage >= 5 && <Horizon curve={HILL} x={XB} />}
         {stage >= 1 && <Tangent curve={HILL} x={XA} len={68} variant={variant} />}
         {stage >= 4 && <Tangent curve={HILL} x={XB} len={54} variant={variant} />}
-        {stage >= 3 && <AngleArc px={WX(XA)} py={WY(HILL.f(XA))} slope={HILL.df(XA)} label="α" variant={angle} />}
-        {stage >= 5 && <AngleArc px={WX(XB)} py={WY(HILL.f(XB))} slope={HILL.df(XB)} label="β" r={36} delay={0.9} variant={angle} />}
+        {stage >= 3 && <AngleArc part="label" px={WX(XA)} py={WY(HILL.f(XA))} slope={HILL.df(XA)} label="α" variant={angle} />}
+        {stage >= 5 && <AngleArc part="label" px={WX(XB)} py={WY(HILL.f(XB))} slope={HILL.df(XB)} label="β" r={36} delay={0.9} variant={angle} />}
         <WavePoint curve={HILL} x={XA} label="A" />
         <WavePoint curve={HILL} x={XB} label="B" />
     </Wave>
@@ -631,9 +637,9 @@ const TanReminder = ({ onBack }: { onBack: () => void }) => {
     return (
         <div className="w-full flex flex-col items-center gap-3">
             <svg viewBox="0 0 320 200" className="w-full max-w-[320px] select-none overflow-visible">
+                {n >= 1 && <AngleArc px={30} py={160} slope={0.65} r={40} label="α" />}
                 <path d="M 30 160 L 230 160 L 230 30 Z" fill="none" stroke={LINE} strokeWidth={4} strokeLinejoin="round" />
                 <path d="M 212 160 L 212 142 L 230 142" fill="none" stroke={FLAT} strokeWidth={3} />
-                {n >= 1 && <AngleArc px={30} py={160} slope={0.65} r={40} label="α" />}
                 {n >= 2 && <g>{leg('M 230 160 L 230 30', UP)}{label(276, 86, 'напротив', UP)}{label(276, 108, 'угла', UP)}</g>}
                 {n >= 3 && <g>{leg('M 30 160 L 230 160', GOLD)}{label(130, 185, 'рядом с углом', GOLD)}</g>}
             </svg>
