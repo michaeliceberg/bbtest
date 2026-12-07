@@ -304,6 +304,7 @@ const ProductScene = ({ onSettled }: SceneProps) => {
     const { phase, go, after } = usePhase()
     const [aShown, setAShown] = useState(0)
     const [bShown, setBShown] = useState(0)
+    const [seenB, setSeenB] = useState(false)
     const [wrong, setWrong] = useState<number[]>([])
     const [flash, setFlash] = useState<string | null>(null)
     const dropFactors = (total: number, set: (n: number) => void, then: () => void) => {
@@ -311,12 +312,12 @@ const ProductScene = ({ onSettled }: SceneProps) => {
         const id = setInterval(() => { n += 1; set(n); if (n >= total) { clearInterval(id); then() } }, 500)
         return () => clearInterval(id)
     }
-    // 2: две пятёрки → 3: скобка → 4: «2» → 5: кнопка «Дальше дальше!»
+    // 2: две пятёрки → 3: скобка → 4: «2» → 5: кнопка «Вижу 2 пятёрки»
     useEffect(() => {
         if (phase === 2) return dropFactors(2, setAShown, () => after(400, 3))
         if (phase === 3) { const t = setTimeout(() => go(4), 800); return () => clearTimeout(t) }
         if (phase === 4) { const t = setTimeout(() => go(5), 700); return () => clearTimeout(t) }
-        // 6: четыре пятёрки → 7: скобка → 8: «4» → 9: вопрос
+        // 6: четыре пятёрки → 7: скобка → 8: «4» → 9: кнопка «Вижу ещё 4 пятёрки» → вопрос
         if (phase === 6) return dropFactors(4, setBShown, () => after(400, 7))
         if (phase === 7) { const t = setTimeout(() => go(8), 800); return () => clearTimeout(t) }
         if (phase === 8) { const t = setTimeout(() => go(9), 900); return () => clearTimeout(t) }
@@ -370,8 +371,9 @@ const ProductScene = ({ onSettled }: SceneProps) => {
                     </div>
                 </DiagramBlock>
             )}
-            {phase === 5 && <ReplyButton onClick={() => go(6)}>Дальше дальше!</ReplyButton>}
-            {phase >= 9 && <TypedBig small text="Сколько теперь пятёрок?" onDone={() => go(10)} />}
+            {phase === 5 && <ReplyButton onClick={() => go(6)}>Вижу 2 пятёрки</ReplyButton>}
+            {phase === 9 && !seenB && <ReplyButton onClick={() => setSeenB(true)}>Вижу ещё 4 пятёрки</ReplyButton>}
+            {seenB && <TypedBig small text="Сколько всего получилось пятёрок?" onDone={() => go(10)} />}
             {phase === 11 && <OptionGrid options={[8, 6, 4, 2]} correct={6} wrong={wrong} onPick={pick} />}
             {phase === 11 && flash && <FlashBad text={flash} />}
             {phase >= 12 && <LocalAnswerConfetti />}
