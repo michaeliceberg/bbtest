@@ -14,6 +14,8 @@ import { PwaInstallBanner } from '@/components/pwa-install-banner'
 import { AchievementClaimInit } from '@/components/achievement-claim-init'
 import { countUnclaimedAchievements } from '@/lib/achievements'
 import { JanitorHire } from '@/components/janitor-hire'
+import { PizzaSurprise } from '@/components/pizza-surprise'
+import { getMyLegend } from '@/lib/pizzaLegends'
 
 import 'katex/dist/katex.min.css'
 
@@ -113,6 +115,10 @@ const MainLayout = async ({ children }: Props) => {
 
     const achievementsToClaim = await countUnclaimedAchievements(userId).catch(() => 0)
 
+    // настоящая пицца выиграна, а сюрприз ещё не открыт
+    const pizzaCode = userProgressRow?.dodoPromoCode
+    const pizzaLegend = await getMyLegend(userId, pizzaCode).catch(() => null)
+
     // Котик в ангаре (только ЕГЭ Математика — там задачник открывается ангаром): мыши грабят / котик голодный
     const catAlert = activeCourseTitle?.includes('ЕГЭ Математика') && !learnLocked
         ? await getCatStatus(userId).then(catAlertOf).catch(() => null)
@@ -154,6 +160,9 @@ const MainLayout = async ({ children }: Props) => {
             {/* первый вход: гусь устраивается дворником и выбирает стартовый образ */}
             {userProgressRow && !userProgressRow.janitorHiredAt && <JanitorHire />}
             {learnDone && <LearnUnlockCelebration subject={learnSubject} />}
+            {pizzaLegend && !pizzaLegend.seen && pizzaCode && userProgressRow && (
+                <PizzaSurprise number={pizzaLegend.number} name={userProgressRow.userName} code={pizzaCode} validUntil={pizzaLegend.validUntil} />
+            )}
         </>
     )
 }

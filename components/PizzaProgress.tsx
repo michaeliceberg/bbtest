@@ -13,6 +13,7 @@
 
 import { useRef } from 'react'
 import { motion, useAnimationControls } from 'framer-motion'
+import Link from 'next/link'
 import { MAX_PIZZA_SLICES } from '@/lib/caseRewards'
 
 // ВРЕМЕННО: заглушка для просмотра оформления (взята из dodo_promo_codes, не назначена).
@@ -92,6 +93,9 @@ export const PizzaProgress = ({ collected, size = 140, cozy = false, dodoPromoCo
 				>
 					{dodoPromoCode ?? PREVIEW_PROMO_CODE}
 				</span>
+				<Link href="/pizza-hall" onClick={(e) => e.stopPropagation()} className="self-start text-sm font-black text-yellow-300 underline underline-offset-2">
+					Зал славы пиццы
+				</Link>
 				{eighths > 0 && !isComplete && (
 					<span className="text-sm font-bold text-yellow-300/80">
 						+ {eighths === 4 ? '½' : eighths === 2 ? '¼' : eighths === 6 ? '¾' : `${eighths}/8`} кусочка в копилке

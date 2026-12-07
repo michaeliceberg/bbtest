@@ -32,6 +32,9 @@ export default async function AdminLayout({
           разделы админки доступны по прямой ссылке /admin/challenges, /admin/t-challenges). */}
       <nav className="bg-[#161F23] border-b border-[#3A464E] px-4 py-3 flex items-center justify-between">
         <h1 className="text-lg font-bold text-white">Админка</h1>
+        <a href="/admin/pizza" className="ml-auto px-3 py-2 rounded text-[#9AA7B0] text-sm hover:bg-[#232F34] transition">
+          Фото пиццы
+        </a>
         <a href="/trainer" className="px-3 py-2 rounded text-[#9AA7B0] text-sm hover:bg-[#232F34] transition">
           ← В приложение
         </a>

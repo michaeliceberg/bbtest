@@ -156,6 +156,9 @@ const AccountPage = async () => {
                     )}
                 </Link>
             </div>
+            <Link href="/pizza-hall" className="rounded-xl border-2 border-[#F2C35B]/60 bg-[#2A1F12] p-3 text-center text-sm font-black text-[#F2C35B] hover:border-[#F2C35B]">
+                Зал славы пиццы ›
+            </Link>
 
             <StreakFreezeCard freezes={userProgress.streakFreezes} gems={userProgress.gems} />
             <GagaVoiceToggle />

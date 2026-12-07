@@ -71,6 +71,7 @@ const Purse = ({ kind, value }: { kind: Money; value: number }) => (
 
 const PriceTag = ({ item }: { item: WardrobeItem }) => {
     if (item.price === 'free') return null
+    if (item.price === 'pizza') return <span className="inline-flex items-center gap-1 text-[#FFB25A]"><Lock className="h-3.5 w-3.5" />за пиццу</span>
     if (item.price === 'case') return <span className="inline-flex items-center gap-1 text-[#D6A8FF]"><Lock className="h-3.5 w-3.5" />кейс</span>
     if ('level' in item.price) return <span className="inline-flex items-center gap-1 text-[#FFD66B]"><Lock className="h-3.5 w-3.5" />ур. {item.price.level}</span>
     const kind: Money = 'coins' in item.price ? 'coins' : 'gems'
@@ -293,7 +294,7 @@ export const Wardrobe = ({ avatar, owned: ownedInit, points: pointsInit, gems: g
                 {tab === 'extra' && <TrophyLink />}
                 <div key={tab} className="grid grid-cols-3 gap-2.5">
                     {items.map((x) => {
-                        const mine = isMine(x), worn = isWorn(x), secret = !mine && !!levelOf(x), locked = secret || (!mine && x.price === 'case')
+                        const mine = isMine(x), worn = isWorn(x), secret = !mine && (!!levelOf(x) || x.price === 'pizza'), locked = secret || (!mine && x.price === 'case')
                         const rare = typeof x.price === 'object' && 'gems' in x.price, career = !!levelOf(x)
                         return (
                             <button key={x.id} type="button" onClick={() => tap(x)}

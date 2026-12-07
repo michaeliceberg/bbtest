@@ -9,6 +9,8 @@ import { avatarUrl } from '@/lib/avatar'
 import { BACKDROPS, DEFAULT_BACKDROP, backdropByKey } from '@/lib/avatar-backdrops'
 import { CAREER_GEAR } from '@/lib/careerGear'
 
+export const PIZZA_HAT = 'pizzalegend'
+
 export type Slot = 'clothes' | 'hat' | 'face' | 'hair' | 'beak' | 'extra' | 'bg'
 // фон есть всегда и хранится отдельно, остальные места могут быть пустыми
 export type WornSlot = Exclude<Slot, 'bg'>
@@ -23,7 +25,7 @@ export const SLOT_TABS: { slot: Slot; title: string; code: string }[] = [
 ]
 
 // level — вещь профессии: не продаётся, открывается с уровнем (lib/careerGear.ts)
-export type Price = { coins: number } | { gems: number } | { level: number } | 'case' | 'free'
+export type Price = { coins: number } | { gems: number } | { level: number } | 'case' | 'free' | 'pizza'
 export type WardrobeItem = { id: string; slot: Slot; name: string; price: Price }
 
 // [группа, название, сколько вариантов (0 — один файл без номера), цена]
@@ -50,6 +52,8 @@ const GROUPS: Record<WornSlot, Group[]> = {
         ['wizard', 'Колпак волшебника', 3, { gems: 100 }],
         ['crown', 'Корона', 3, 'case'],
         ['halo', 'Нимб', 3, 'case'],
+        // секретная вещь легенды пиццы: выдаётся за одобренное фото (actions/pizza-legend.ts)
+        [PIZZA_HAT, 'Колпак легенды пиццы', 0, 'pizza'],
     ],
     face: [
         ['round', 'Круглые очки', 0, { coins: 300 }],
