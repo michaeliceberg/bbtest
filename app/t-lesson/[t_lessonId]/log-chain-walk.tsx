@@ -476,12 +476,7 @@ export type ChainWalkConfig = {
     throwPrompt?: string
     throwOptions?: [string, string][]   // по паре на задание: верный первым, шуточный вторым
     joke: ChoiceExtra
-}
-
-const DESSERT: ChoiceExtra = {
-    question: 'Кто теперь шарит в теме?',
-    options: ['Я', 'Конечно, я', 'Несомненно, я', 'Кто же ещё, как не я'],
-    correct: ['Я', 'Конечно, я', 'Несомненно, я', 'Кто же ещё, как не я'],
+    dessert: ChoiceExtra               // свой вопрос под тему; correct = все варианты
 }
 
 const NUM_TRIALS = 4
@@ -493,7 +488,7 @@ export const LogChainWalk = ({ cfg, onAnswer, onComplete, isAdmin = false }: { c
     const [stepReady, setStepReady] = useState(false)
     const [advancing, setAdvancing] = useState(false)
     const [trials] = useState<NumTrial[]>(() => makeTrials(NUM_TRIALS, cfg.answer))
-    const extras = [cfg.joke, DESSERT]
+    const extras = [cfg.joke, cfg.dessert]
     const total = NUM_TRIALS + extras.length
     const [trialIndex, setTrialIndex] = useState(0)
     const [checked, setChecked] = useState(false)

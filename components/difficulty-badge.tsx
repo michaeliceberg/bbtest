@@ -221,7 +221,7 @@ const DEFAULT_LAYOUT: DifficultyLayout = 'center'
 
 // «Сложность» у задания тренировки. children — счётчик (и всё, что должно стоять в одной строке со сложностью);
 // figure — рисунок задания: тогда счётчик над рисунком слева, а сложность столбиком справа от него.
-// n — номер задания с 1; level задаёт уровень вручную; dessert — «Кто теперь шарит?», всегда изи;
+// n — номер задания с 1; level задаёт уровень вручную; dessert — последний вопрос-десерт урока, всегда изи;
 // show=false — сложность скрыта, но место за ней остаётся (рисунок не прыгает).
 export const TrialDifficulty = ({ n, total, level, dessert, children, figure, show = true, layout = DEFAULT_LAYOUT, noLamp = false }: {
     n: number; total: number; level?: DifficultyLevel; dessert?: boolean; children?: React.ReactNode; figure?: React.ReactNode; show?: boolean; layout?: DifficultyLayout; noLamp?: boolean

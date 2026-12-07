@@ -14,8 +14,7 @@ export const Fig = ({ tex }: { tex: string }) => (
     <div className="w-full text-center text-3xl md:text-4xl font-black text-[#F2F7FB] py-1"><MathText>{`$${tex}$`}</MathText></div>
 )
 
-// Десерт в конце урока (правило 13b): любой вариант верный
-export const dessert = (topic: string): SceneTrial => ({
-    tag: 'Десерт', text: `Кто теперь шарит в ${topic}?`,
-    options: ['Я', 'Конечно, я', 'Несомненно, я', 'Кто же ещё, как не я'], answer: 'Я', hint: '', allCorrect: true,
+// Десерт в конце урока (правило 13b): вопрос и варианты свои у каждого урока, любой вариант верный
+export const dessert = (text: string, options: string[]): SceneTrial => ({
+    tag: 'Десерт', text, options, answer: options[0], hint: '', allCorrect: true,
 })

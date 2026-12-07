@@ -1754,6 +1754,7 @@ type ConceptQuizItem = {
     renderPrompt: () => React.ReactNode
     renderOptions: () => React.ReactNode[]
     correct: number
+    allCorrect?: boolean
     feedback: string
 }
 
@@ -1818,11 +1819,12 @@ const CONCEPT_QUIZ: ConceptQuizItem[] = [
         feedback: 'НЕ ЛЮБИТ МЕНЯТЬСЯ! Теперь ты точно не забудешь 🧠',
     },
     {
-        // Бонус — для хорошего настроения: единственный вариант ответа.
-        renderPrompt: () => <>Бонус! Кто молодец? 😎</>,
-        renderOptions: () => ['Я молодец! 🎉'],
+        // Десерт: любой вариант верный.
+        renderPrompt: () => <>Поток изменился. Что изменилось в тебе?</>,
+        renderOptions: () => ['Индуцировалась уверенность', 'Пошёл ток знаний', 'Фарадей бы лайкнул', 'Теперь меняюсь без паники'],
         correct: 0,
-        feedback: 'Конечно ты! Закон Фарадея покорён 🏆',
+        allCorrect: true,
+        feedback: 'Закон Фарадея покорён',
     },
 ]
 
@@ -1895,9 +1897,11 @@ const ConceptQuizPhase = ({ onDone }: { onDone: (hadMistake: boolean) => void })
         setWrongFlash(null)
     }
 
+    const [picked, setPicked] = useState<Record<number, number>>({})   // что выбрано в десерте
     const handlePick = (i: number, k: number) => {
         if (checked || wrongTried.includes(k)) return
-        if (k === CONCEPT_QUIZ[i].correct) {
+        if (CONCEPT_QUIZ[i].allCorrect || k === CONCEPT_QUIZ[i].correct) {
+            setPicked((p) => ({ ...p, [i]: k }))
             registerCombo(wrongTried.length === 0)
             showAnswerMeme(true)
             setChecked(true)
@@ -1947,7 +1951,7 @@ const ConceptQuizPhase = ({ onDone }: { onDone: (hadMistake: boolean) => void })
                                         <div className="flex-1 h-px bg-[#3A464E]" />
                                     </div>
                                 )}
-                                <TrialDifficulty n={i + 1} total={CONCEPT_QUIZ.length}>
+                                <TrialDifficulty n={i + 1} total={CONCEPT_QUIZ.length} dessert={qq.allCorrect}>
 <div className="relative w-full flex items-center justify-center">
                                     <TrialCounter n={i + 1} total={CONCEPT_QUIZ.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
                                     <p className="w-full px-16 text-base md:text-lg text-[#F2F7FB] text-center font-bold">
@@ -1983,7 +1987,7 @@ const ConceptQuizPhase = ({ onDone }: { onDone: (hadMistake: boolean) => void })
                                     <>
                                         <div className="grid grid-cols-1 gap-3">
                                             {opts.map((opt, oi) => {
-                                                const isCorrectOpt = oi === qq.correct
+                                                const isCorrectOpt = oi === (qq.allCorrect ? picked[i] : qq.correct)
                                                 const isWrongTriedOpt = isCurrent && wrongTried.includes(oi)
                                                 return (
                                                     <QuizAnswerButton

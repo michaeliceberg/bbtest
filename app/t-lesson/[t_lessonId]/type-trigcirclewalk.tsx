@@ -1314,7 +1314,7 @@ const SinScene = ({ onSettled }: SceneProps) => {
 }
 
 // ===== Квиз =====
-type ChoiceTrial = { kind: 'choice'; prompt: React.ReactNode; options: string[]; correct: string; hint: string; circle?: { at: number; axis: Axis; v: 1 | 0 | -1 } }
+type ChoiceTrial = { kind: 'choice'; prompt: React.ReactNode; options: string[]; correct: string; hint: string; allCorrect?: boolean; circle?: { at: number; axis: Axis; v: 1 | 0 | -1 } }
 type ClickTrial = { kind: 'click'; prompt: React.ReactNode; target: number; hint: string }
 type AxisTrial = { kind: 'axis'; prompt: React.ReactNode; target: Axis; hint: string }
 type Trial = ChoiceTrial | ClickTrial | AxisTrial
@@ -1337,7 +1337,7 @@ const makeTrials = (): Trial[] => [
     { kind: 'choice', prompt: <>Чему равен<br /><span className="whitespace-nowrap"><Fn f="sin" s="3π/2" />?</span></>, options: shuffle(['−1', '1', '0']), correct: '−1', hint: '3 шага по π/2 вверх — и мы внизу. Синус там −1.', circle: { at: (3 * PI) / 2, axis: 'sin', v: -1 } },
     { kind: 'choice', prompt: <>Чему равен<br /><span className="whitespace-nowrap"><Fn f="cos" s="2π" />?</span></>, options: shuffle(['1', '0', '−1']), correct: '1', hint: '2π — полный круг, вернулись в домик. Косинус там 1.', circle: { at: 2 * PI, axis: 'cos', v: 1 } },
     { kind: 'choice', prompt: <>Чему равен<br /><span className="whitespace-nowrap"><Fn f="sin" s="5π/2" />?</span></>, options: shuffle(['1', '0', '−1']), correct: '1', hint: 'Круг и ещё π/2 — мы наверху. Синус там 1.', circle: { at: (5 * PI) / 2, axis: 'sin', v: 1 } },
-    { kind: 'choice', prompt: <>Бонус! Кто теперь шарит в окружности? 😎</>, options: ['Я 😎'], correct: 'Я 😎', hint: 'Без вариантов — ты! Оси, домик, плюс-минус, π и синусы — всё твоё 🏠' },
+    { kind: 'choice', prompt: <>Куда идёшь по кругу?</>, options: ['Только вверх, по синусу', 'В домик, пить чай', 'Полный круг за баллами', 'Против часовой, как легенда'], correct: 'Только вверх, по синусу', allCorrect: true, hint: '' },
 ]
 
 const pickTrialFeedback = (i: number) => CORRECT_FEEDBACK_PHRASES[(i * 5 + 3) % CORRECT_FEEDBACK_PHRASES.length]
@@ -1393,6 +1393,7 @@ export const TypeTrigCircleWalk = ({ onAnswer, onComplete, isAdmin = false }: Pr
     const [trialNextLabel, setTrialNextLabel] = useState('Дальше')
     useEffect(() => { setIntroNextLabel(FIXED_NEXT_LABELS.get(SCENES[step]) ?? pickFun()) }, [step])
 
+    const [dessertPick, setDessertPick] = useState('')
     const answer = (ok: boolean, key: string, joke?: string) => {
         if (checked || wrongTried.includes(key)) return
         if (ok) {
@@ -1532,13 +1533,13 @@ export const TypeTrigCircleWalk = ({ onAnswer, onComplete, isAdmin = false }: Pr
                 <div className={cn('drop-in-options grid gap-3', t.options.length === 1 ? 'grid-cols-1' : t.options.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
                     {t.options.map((o) => {
                         const isWrong = isCurrent && wrongTried.includes(o)
-                        const state = isDone && o === t.correct ? 'correct' : isWrong ? 'wrong' : 'idle'
+                        const state = isDone && o === (t.allCorrect ? dessertPick : t.correct) ? 'correct' : isWrong ? 'wrong' : 'idle'
                         return (
                             <button
                                 key={o}
                                 type="button"
                                 disabled={isDone || isWrong}
-                                onClick={isDone ? undefined : () => answer(o === t.correct, o)}
+                                onClick={isDone ? undefined : () => { if (t.allCorrect) setDessertPick(o); answer(!!t.allCorrect || o === t.correct, o) }}
                                 className={cn(
                                     'flex min-h-[64px] items-center justify-center py-3 px-3 rounded-xl border-2 text-xl md:text-2xl font-extrabold text-center transition-colors',
                                     state === 'correct' && 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]',
