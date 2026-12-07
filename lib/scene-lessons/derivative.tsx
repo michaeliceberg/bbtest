@@ -13,7 +13,7 @@ import { Check } from 'lucide-react'
 import { animate, motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion'
 import { PlainMath } from '@/components/geometry/plain-math'
 import 'katex/dist/katex.min.css'
-import { ChoiceGame, Note, type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
+import { ChoiceGame, Note, SceneRunner, type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
 import { TrialDifficulty, type DifficultyLevel } from '@/components/difficulty-badge'
 import { TrialCounter } from '@/components/trial-counter'
 import { HandUnderline } from '@/components/geometry/plot-kit'
@@ -347,6 +347,90 @@ const ChoiceSeries = ({ rounds, onDone }: { rounds: ChoiceRound[]; onDone: () =>
     )
 }
 
+// ===== Быстрое стирание t: (17t)′ → копия справа → t зачёркивается и падает, остаётся число =====
+// Шаги строки: 0 — только пример, 1 — копия «17t», 2 — t зачёркнута, 3 — t упала
+const ERASE_AT = [500, 1100, 1900]
+const EraseRow = ({ num, onDone }: { num: number; onDone: () => void }) => {
+    const [step, setStep] = useState(0)
+    useEffect(() => {
+        const ts = ERASE_AT.map((ms, i) => setTimeout(() => { setStep(i + 1); if (i === 2) playJustClick() }, ms))
+        ts.push(setTimeout(onDone, 3000))
+        return () => ts.forEach(clearTimeout)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+    return (
+        <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3 font-black text-[#F2F7FB] text-[34px] md:text-5xl h-[64px] whitespace-nowrap">
+            <span className="justify-self-end">({num}<span className="italic">t</span>)′</span>
+            <span>=</span>
+            <motion.span className="inline-flex justify-self-start" initial={false} animate={{ opacity: step >= 1 ? 1 : 0, scale: step >= 1 ? 1 : 0.4 }} transition={SPRING}>
+                <span>{num}</span>
+                <motion.span className="relative inline-block rounded-[4px] px-[3px] italic" style={{ backgroundColor: step >= 1 && step < 3 ? WARN : 'transparent' }}
+                    initial={false} animate={step >= 3 ? { y: 48, rotate: 40, opacity: 0 } : { y: 0, rotate: 0, opacity: 1 }} transition={{ duration: 0.7, ease: 'easeIn' }}>
+                    t
+                    <motion.span className="absolute left-0 top-1/2 h-[4px] w-full origin-left rounded-full" style={{ backgroundColor: GGEGE_PALETTE.orange.button }}
+                        initial={{ scaleX: 0 }} animate={{ scaleX: step >= 2 ? 1 : 0 }} transition={{ duration: 0.35 }} />
+                </motion.span>
+            </motion.span>
+        </div>
+    )
+}
+// Строки идут по одной: следующая появляется, когда в прошлой t уже стёрта
+const EraseT = ({ nums, onDone }: { nums: number[]; onDone: () => void }) => {
+    const [shown, setShown] = useState(1)
+    return (
+        <div className="w-full flex flex-col gap-3">
+            {nums.slice(0, shown).map((num, i) => (
+                <EraseRow key={num} num={num} onDone={() => (i + 1 < nums.length ? setShown(i + 2) : onDone())} />
+            ))}
+        </div>
+    )
+}
+
+// ===== Производная числа: примеры появляются по одному, у каждого выпрыгивает ноль =====
+const ZERO_NUMS = ['10', '15', '−20', '1 000 000 000']
+const ZERO_STEP_MS = 1300
+const ZeroRows = ({ onDone }: { onDone: () => void }) => {
+    const [step, setStep] = useState(0) // чётный шаг — пример, нечётный — его ноль
+    useEffect(() => {
+        const finished = step >= ZERO_NUMS.length * 2 - 1
+        const t = setTimeout(() => (finished ? onDone() : setStep(step + 1)), step % 2 ? ZERO_STEP_MS : 600)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [step])
+    return (
+        <div className="w-full flex flex-col items-center gap-2 font-black text-[#F2F7FB] text-[28px] md:text-4xl">
+            {ZERO_NUMS.map((num, i) => (
+                <div key={num} className="flex items-center gap-3 whitespace-nowrap transition-opacity duration-300" style={{ opacity: step >= i * 2 ? 1 : 0 }}>
+                    <span>({num})′ =</span>
+                    <motion.span className="inline-block" initial={false} animate={step >= i * 2 + 1 ? { scale: 1, opacity: 1 } : { scale: 3, opacity: 0 }} transition={POP}>0</motion.span>
+                </div>
+            ))}
+        </div>
+    )
+}
+
+// Развилка: объяснение «почему ноль» по желанию, можно сразу идти дальше
+const WhyBranch = ({ parts, onDone }: { parts: Part[]; onDone: () => void }) => {
+    const [pick, setPick] = useState<'why' | 'skip' | null>(null)
+    const choose = (v: 'why' | 'skip') => {
+        playJustClick(); setPick(v)
+        if (v === 'skip') onDone()
+    }
+    if (pick === 'why') return (
+        <div className="w-full flex flex-col items-center gap-4">
+            <SceneRunner parts={parts} onSettled={onDone} />
+        </div>
+    )
+    if (pick === 'skip') return null
+    return (
+        <div className="drop-in-options w-full flex flex-col gap-3">
+            <button type="button" className={cn(walkthroughButtonClass(true), 'w-full flex-none')} style={walkthroughButtonStyle(true)} onClick={() => choose('why')}>Объясни, почему ноль</button>
+            <button type="button" onClick={() => choose('skip')}
+                className="min-h-[56px] w-full rounded-xl border-2 border-b-4 active:border-b-0 border-[#3A464E] bg-[#161F23] text-lg font-black text-[#F2F7FB]">Верю, идём дальше</button>
+        </div>
+    )
+}
+
 // «Производная звучит страшно» + стикер персонажа в ужасе
 const ScaryLine = ({ onDone }: { onDone: () => void }) => {
     const [typed, setTyped] = useState(false)
@@ -530,6 +614,16 @@ const POLY2: PolyStep[] = [
 
 const EGE_TEXT = 'Материальная точка движется по закону\n{{law|x(t) = t³ − 6t² + 2t + 5}}\n(x — путь в метрах, t — время в секундах)\nНайдите {{what|скорость}} точки (в м/с)\nв момент времени {{moment|t = 4 с}}'
 
+// Душное объяснение «почему ноль» — только по кнопке
+const WHY_ZERO: Part[] = [
+    { t: 'say', text: 'Хитрость: $10 = 10 \\cdot t^0$, ведь $t^0 = 1$' },
+    drop(10, 0, 'Спустить степень', true, [
+        [{ t: 'Спрятанная ' }, { t: 'степень 0', c: KEY }],
+        [{ t: 'Она спускается, и ' }, { t: 'всё умножается на 0', c: KEY }],
+    ]),
+    { t: 'ack', label: 'Понял, поэтому ноль' },
+]
+
 const scenes: Scene[] = [
     {
         title: 'Степень спускается', next: 'Вижу фокус', parts: [
@@ -598,7 +692,10 @@ const scenes: Scene[] = [
                 [{ t: 'Она спускается, и ' }, { t: 't исчезает', c: KEY }],
             ]),
             { t: 'ack', label: 'Понял, t просто исчезает' },
-            { t: 'remember', title: 'ЛАЙФХАК', lines: ["$(k \\cdot t)' = k$", "Просто стираем $t$: $(7t)' = 7$"] },
+            { t: 'say', text: 'А теперь быстро: стираем t' },
+            { t: 'custom', render: (done) => <EraseT nums={[17, 45]} onDone={done} /> },
+            { t: 'ack', label: 'Понял, стёр t и готово' },
+            { t: 'remember', title: 'ЛАЙФХАК', lines: ["$(7t)' = 7$"] },
             series([
                 { prompt: "$(6t)' = ?$", options: ['$6$', '$6t$', '$0$'], correct: '$6$', hint: 'Стираем $t$, остаётся число', ok: '$6$' },
                 { prompt: "$(-9t)' = ?$", options: ['$-9$', '$9$', '$-9t$'], correct: '$-9$', hint: 'Минус остаётся, $t$ стираем', ok: '$-9$' },
@@ -607,15 +704,13 @@ const scenes: Scene[] = [
     },
     {
         title: 'Просто число', next: 'Ноль понял', parts: [
-            { t: 'say', text: 'А производная от числа 10?' },
+            { t: 'say', text: 'А производная от числа?' },
             { t: 'pause', ms: 500 },
-            { t: 'say', text: 'Хитрость: $10 = 10 \\cdot t^0$, ведь $t^0 = 1$' },
-            drop(10, 0, 'Спустить степень', true, [
-                [{ t: 'Спрятанная ' }, { t: 'степень 0', c: KEY }],
-                [{ t: 'Она спускается, и ' }, { t: 'всё умножается на 0', c: KEY }],
-            ]),
-            { t: 'ack', label: 'Понял, у числа производная 0' },
+            { t: 'say', text: 'У любого числа она равна нулю' },
+            { t: 'custom', plain: true, render: (done) => <ZeroRows onDone={done} /> },
+            { t: 'ack', label: 'Понял, у числа всегда 0' },
             { t: 'say', text: 'Число не меняется никогда, как Команданте на посту' },
+            { t: 'custom', render: (done) => <WhyBranch parts={WHY_ZERO} onDone={done} /> },
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['Производная числа $= 0$', "$(10)' = 0, (-3)' = 0$"] },
             series([
                 { prompt: "$(25)' = ?$", options: ['$0$', '$25$', '$1$'], correct: '$0$', hint: 'Число без $t$ не меняется', ok: '$0$' },
