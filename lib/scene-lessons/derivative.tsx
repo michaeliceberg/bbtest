@@ -11,9 +11,10 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { animate, motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion'
-import { PlainMath } from '@/components/geometry/plain-math'
+import { PlainMath, SUP_STYLE } from '@/components/geometry/plain-math'
+import { EgeTaskCard } from '@/components/geometry/ege-task-card'
 import 'katex/dist/katex.min.css'
-import { ChoiceGame, Note, SceneRunner, type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
+import { AckButton, ChoiceGame, Note, SceneRunner, type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
 import { TrialDifficulty, type DifficultyLevel } from '@/components/difficulty-badge'
 import { TrialCounter } from '@/components/trial-counter'
 import { HandUnderline } from '@/components/geometry/plot-kit'
@@ -612,7 +613,111 @@ const POLY2: PolyStep[] = [
     { term: { sign: '−', c: 8, n: 0 }, options: ['$-8$', '$8$', '$0$', '$-8t$'], correct: '$0$', hint: 'Число само по себе — ноль', result: null },
 ]
 
-const EGE_TEXT = 'Материальная точка движется по закону\n{{law|x(t) = t³ − 6t² + 2t + 5}}\n(x — путь в метрах, t — время в секундах)\nНайдите {{what|скорость}} точки (в м/с)\nв момент времени {{moment|t = 4 с}}'
+const EGE_TEXT = 'Материальная точка движется по закону\n{{law|x(t) = t³ − 6t² + 2t + 5}}\n(x — координата в метрах, t — время в секундах)\nНайдите {{what|скорость}} точки (в м/с)\nв момент времени {{moment|t = 4 с}}'
+
+// ===== Задача ЕГЭ: решение растёт столбиком — формула скорости, потом t = 4, потом подстановка и счёт по строкам =====
+const SPEED_FOCUS_MS = 900
+const SPEED_OPTIONS_MS = 1900
+const SPEED_LINE_MS = 1500
+// маркер на подставляемой четвёрке
+const Four = () => <span className="rounded-[3px] px-[3px] text-[#10181C]" style={{ backgroundColor: GGEGE_PALETTE.blue.button }}>4</span>
+
+const SPEED_ASK: (ChoiceRound & { focus: string })[] = [
+    { focus: 'what', prompt: 'Скорость — это ... координаты', options: ['производная', 'сама функция', 'обратная функция'], correct: 'производная', hint: 'Скорость — это производная координаты по времени', ok: 'Скорость — производная координаты' },
+    { focus: 'law', prompt: "$(t^3 - 6t^2 + 2t + 5)' = ?$", options: ['$3t^2 - 12t + 2$', '$3t^2 - 6t + 2$', '$3t^2 - 12t + 2 + 5$', '$t^2 - 12t + 2$'], correct: '$3t^2 - 12t + 2$', hint: 'По слагаемым: $3t^2$, $-12t$, $2$, а пятёрка даёт 0', ok: 'Формула скорости готова' },
+]
+const SPEED_LAST: ChoiceRound = { prompt: 'Сколько получилось?', options: ['$2$', '$-2$', '$98$', '$50$'], correct: '$2$', hint: '$48 - 48$ — это 0, и ещё 2', ok: 'Скорость найдена' }
+
+// Строка решения: слева «v(4)», знаки «=» стоят друг под другом
+const SolveRow = ({ left, children }: { left?: React.ReactNode; children: React.ReactNode }) => (
+    <motion.div className="contents" initial="from" animate="to">
+        <motion.span className="justify-self-end" variants={{ from: { opacity: 0, y: -10 }, to: { opacity: 1, y: 0 } }}>{left}</motion.span>
+        <motion.span variants={{ from: { opacity: 0, y: -10 }, to: { opacity: 1, y: 0 } }}>=</motion.span>
+        <motion.span className="justify-self-start" variants={{ from: { opacity: 0, y: -10 }, to: { opacity: 1, y: 0 } }}>{children}</motion.span>
+    </motion.div>
+)
+const T_ = () => <span className="italic">t</span>
+const SpeedFormula = () => <PlainMath>{'$3t^2 - 12t + 2$'}</PlainMath>
+
+type SpeedPhase = 'typing' | 'start' | 'what' | 'law' | 'formula' | 'moment' | 'count' | 'answer' | 'done'
+const EgeSpeed = ({ onDone }: { onDone: () => void }) => {
+    const [phase, setPhase] = useState<SpeedPhase>('typing')
+    const [focusOn, setFocusOn] = useState(false)
+    // сколько строк подстановки уже на экране: 1 — «t = 4», 2 — подстановка, 3 — квадрат посчитан, 4 — умножили
+    const [line, setLine] = useState(0)
+    const end = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        setFocusOn(false)
+        const t = setTimeout(() => setFocusOn(true), SPEED_FOCUS_MS)
+        return () => clearTimeout(t)
+    }, [phase === 'what', phase === 'law', phase === 'moment']) // eslint-disable-line react-hooks/exhaustive-deps
+    // строки идут по одной с паузой
+    useEffect(() => {
+        const target = phase === 'moment' ? 2 : phase === 'count' ? 4 : 0
+        if (line >= target) {
+            if (phase !== 'count') return
+            const t = setTimeout(() => setPhase('answer'), SPEED_LINE_MS)
+            return () => clearTimeout(t)
+        }
+        const t = setTimeout(() => setLine((l) => l + 1), SPEED_LINE_MS)
+        return () => clearTimeout(t)
+    }, [phase, line])
+    // новое всегда видно: подводим низ решения в экран
+    useEffect(() => {
+        if (phase === 'typing' || phase === 'start') return
+        const t = setTimeout(() => end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 350)
+        return () => clearTimeout(t)
+    }, [phase, line])
+
+    const focus = !focusOn ? null : phase === 'what' ? 'what' : phase === 'law' ? 'law' : phase === 'moment' ? 'moment' : null
+    const solving = phase === 'moment' || phase === 'count' || phase === 'answer' || phase === 'done'
+    return (
+        <div className="w-full flex flex-col items-center gap-4">
+            <EgeTaskCard num={9} text={EGE_TEXT} typed focus={focus} onTyped={() => setPhase('start')} />
+            {phase === 'start' && <AckButton label="Найти скорость" onDone={() => setPhase('what')} />}
+            {phase === 'what' && <ChoiceGame key="what" rounds={[SPEED_ASK[0]]} optionsDelay={SPEED_OPTIONS_MS} onDone={() => setPhase('law')} />}
+            {phase === 'law' && (
+                <>
+                    <div className="text-center text-xl font-black text-[#F2F7FB]"><PlainMath>{"Скорость $v(t) = x'(t)$"}</PlainMath></div>
+                    <ChoiceGame key="law" rounds={[SPEED_ASK[1]]} optionsDelay={SPEED_OPTIONS_MS} onDone={() => setPhase('formula')} />
+                </>
+            )}
+            {(phase === 'formula' || solving) && (
+                <div className="grid grid-cols-[auto_auto_auto] items-baseline justify-center gap-x-2 gap-y-3 whitespace-nowrap text-[22px] md:text-3xl font-black text-[#F2F7FB]">
+                    <SolveRow left={<><span className="italic">v</span>(<T_ />)</>}><SpeedFormula /></SolveRow>
+                    {line >= 1 && <SolveRow left={<T_ />}><Four /></SolveRow>}
+                    {line >= 2 && (
+                        <SolveRow left={<><span className="italic">v</span>(<Four />)</>}>
+                            3 · <Four /><span style={SUP_STYLE}>2</span> − 12 · <Four /> + 2
+                        </SolveRow>
+                    )}
+                    {line >= 3 && <SolveRow>3 · 16 − 48 + 2</SolveRow>}
+                    {line >= 4 && <SolveRow>48 − 48 + 2</SolveRow>}
+                    {(phase === 'answer' || phase === 'done') && (
+                        <SolveRow>{phase === 'done'
+                            ? <motion.span className="inline-block" style={{ color: CORRECT_COLOR }} initial={{ scale: 3 }} animate={{ scale: 1 }} transition={POP}>2</motion.span>
+                            : slotBox(qMark, true)}</SolveRow>
+                    )}
+                </div>
+            )}
+            {phase === 'formula' && <After ms={900}><AckButton label="Формула скорости есть" onDone={() => setPhase('moment')} /></After>}
+            {phase === 'moment' && line >= 2 && <After ms={900}><AckButton label="Подставил, считаем" onDone={() => setPhase('count')} /></After>}
+            {(phase === 'answer' || phase === 'done') && <ChoiceGame key="last" rounds={[SPEED_LAST]} onDone={() => { setPhase('done'); onDone() }} />}
+            {phase === 'done' && <div className="text-2xl font-black text-[#F2F7FB]">Ответ: 2</div>}
+            <div ref={end} className="h-px w-full scroll-mb-6" />
+        </div>
+    )
+}
+
+// Появляется после паузы
+const After = ({ ms, children }: { ms: number; children: React.ReactNode }) => {
+    const [on, setOn] = useState(false)
+    useEffect(() => {
+        const t = setTimeout(() => setOn(true), ms)
+        return () => clearTimeout(t)
+    }, [ms])
+    return on ? <>{children}</> : null
+}
 
 // Душное объяснение «почему ноль» — только по кнопке
 const WHY_ZERO: Part[] = [
@@ -734,14 +839,7 @@ const scenes: Scene[] = [
         title: 'Как в ЕГЭ', next: 'Решил как в ЕГЭ', parts: [
             { t: 'say', text: 'Производная в ЕГЭ — это скорость' },
             { t: 'pause', ms: 500 },
-            {
-                t: 'ege', num: 9, text: EGE_TEXT, start: 'Найти скорость',
-                quiz: [
-                    { focus: 'what', prompt: 'Скорость — это ... положения', options: ['производная', 'сама функция', 'обратная функция'], correct: 'производная', hint: 'Скорость — это производная пути по времени', ok: 'v = x′' },
-                    { focus: 'law', prompt: "$(t^3 - 6t^2 + 2t + 5)' = ?$", options: ['$3t^2 - 12t + 2$', '$3t^2 - 6t + 2$', '$3t^2 - 12t + 2 + 5$', '$t^2 - 12t + 2$'], correct: '$3t^2 - 12t + 2$', hint: 'По слагаемым: $3t^2$, $-12t$, $2$, а пятёрка даёт 0', ok: '$v = 3t^2 - 12t + 2$' },
-                    { focus: 'moment', prompt: '$t = 4$: $3 \\cdot 16 - 12 \\cdot 4 + 2 = \\ ?$', options: ['$2$', '$-2$', '$98$', '$50$'], correct: '$2$', hint: '$48 - 48 + 2$', ok: 'Ответ: 2' },
-                ],
-            },
+            { t: 'custom', render: (done) => <EgeSpeed onDone={done} /> },
         ],
     },
 ]

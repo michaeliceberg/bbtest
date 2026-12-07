@@ -94,7 +94,7 @@ export const CalcLine = ({ tex }: { tex: string }) => (
 export const GameLabel = (_: { children: React.ReactNode }) => null
 
 // Кнопка-подтверждение тезиса: ученик нажимает «Понял…», и только тогда открывается следующий шаг.
-const AckButton = ({ label, onDone }: { label: string; onDone: () => void }) => {
+export const AckButton = ({ label, onDone }: { label: string; onDone: () => void }) => {
     const [gone, setGone] = useState(false)
     if (gone) return null
     return (
