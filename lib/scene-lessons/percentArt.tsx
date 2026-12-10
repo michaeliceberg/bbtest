@@ -161,6 +161,14 @@ const Burst = ({ color }: { color: string }) => (
     </motion.svg>
 )
 
+// Обводка ответа «от руки»
+const Circle = () => (
+    <svg viewBox="0 0 100 60" preserveAspectRatio="none" className="pointer-events-none absolute -inset-x-1 -inset-y-1 h-[calc(100%+8px)] w-[calc(100%+8px)] overflow-visible" aria-hidden>
+        <motion.path d="M 50 4 C 80 3, 97 13, 97 30 C 97 48, 78 57, 49 57 C 20 57, 3 47, 3 30 C 3 13, 24 4, 58 5" fill="none" stroke={OK} strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke"
+            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, delay: 0.5, ease: 'easeInOut' }} />
+    </svg>
+)
+
 // Разбор «сколько теперь стоит»: цена спускается → «было 100%» → стикер бьёт и остаётся 70 → снизу сотых →
 // «Вижу, осталось 70%» → «·» → «=» → «считаем…» → ответ обводится тут же справа → кнопка.
 export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; price: string; p: number; result: string; onDone: () => void }) => {
@@ -254,13 +262,7 @@ export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; 
                     <div className="relative" style={{ color: OK }}>
                         <div className="relative px-3 py-2">
                             <Appear show={s >= 12}>{result}</Appear>
-                            {/* обводим ответ */}
-                            {s >= 12 && (
-                                <svg viewBox="0 0 100 60" preserveAspectRatio="none" className="pointer-events-none absolute -inset-x-1 -inset-y-1 h-[calc(100%+8px)] w-[calc(100%+8px)] overflow-visible" aria-hidden>
-                                    <motion.path d="M 50 4 C 80 3, 97 13, 97 30 C 97 48, 78 57, 49 57 C 20 57, 3 47, 3 30 C 3 13, 24 4, 58 5" fill="none" stroke={OK} strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke"
-                                        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, delay: 0.5, ease: 'easeInOut' }} />
-                                </svg>
-                            )}
+                            {s >= 12 && <Circle />}
                         </div>
                         {s >= 9 && s < 12 && (
                             <span className="absolute inset-0 flex items-center justify-center gap-1.5">
@@ -355,7 +357,7 @@ export const HitGame = ({ sales, onDone }: { sales: number[]; onDone: () => void
     )
 }
 
-export type MultRound = { item: ItemName; price: string; p: number; k: string; wrong: string[] }
+export type MultRound = { item: ItemName; price: string; p: number; k: string; wrong: string[]; result: string }
 // Всё строится по очереди: товар и цена → скидка → «=» → «?» → цена спускается → «·» → три кнопки → вопрос.
 const MULT_AT = [200, 1100, 1800, 2300, 3100, 3900, 4400, 5500]
 const MultCard = ({ round, onSolved }: { round: MultRound; onSolved: (firstTry: boolean) => void }) => {
@@ -363,18 +365,22 @@ const MultCard = ({ round, onSolved }: { round: MultRound; onSolved: (firstTry: 
     const [step, setStep] = useState(0)   // 1–4 верхний ряд, 5 цена внизу, 6 «·», 7 кнопки, 8 вопрос
     const [bad, setBad] = useState<string[]>([])
     const [ok, setOk] = useState(false)
-    const done = useRef<ReturnType<typeof setTimeout>>()
+    const [calc, setCalc] = useState(0)   // после верного ответа: 1 «=», 2–4 точки, 5 новая цена
+    const done = useRef<ReturnType<typeof setTimeout>[]>([])
     // порядок случайный: карточка монтируется только на клиенте
     const [options] = useState(() => [round.k, ...round.wrong].map((o) => [Math.random(), o] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]))
     useEffect(() => {
         const t = MULT_AT.map((ms, i) => setTimeout(() => setStep(i + 1), ms))
-        return () => { t.forEach(clearTimeout); clearTimeout(done.current) }
+        const after = done.current
+        return () => [...t, ...after].forEach(clearTimeout)
     }, [])
     const pick = (o: string) => {
         if (ok || bad.includes(o)) return
         if (o !== round.k) { setBad([...bad, o]); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return }
         setOk(true); showAnswerMeme(true)
-        done.current = setTimeout(() => onSolved(bad.length === 0), 1700)
+        const first = bad.length === 0
+        done.current.push(...[700, 1200, 1600, 2000, 2900].map((ms, i) => setTimeout(() => setCalc(i + 1), ms)),
+            setTimeout(() => onSolved(first), 5600))
     }
     return (
         <div className="w-full flex flex-col items-center gap-3">
@@ -384,12 +390,13 @@ const MultCard = ({ round, onSolved }: { round: MultRound; onSolved: (firstTry: 
             {/* цена и «·» — напротив средней кнопки */}
             <div className="relative grid h-[172px] w-full grid-cols-3 items-center justify-items-center text-2xl font-black text-[#F2F7FB] sm:text-3xl">
                 <div className="whitespace-nowrap">{step >= 5 && <Drop from={priceRef}>{round.price}</Drop>}</div>
-                <div className="flex h-full w-full max-w-[96px] flex-col gap-2">
+                <div className="flex h-full w-full max-w-[84px] flex-col gap-2">
                     {step >= 7 && options.map((o, i) => {
                         const wrong = bad.includes(o), right = ok && o === round.k
                         return (
-                            <motion.div key={o} initial={{ y: -70, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-                                transition={{ type: 'spring', stiffness: 300, damping: 14, delay: i * 0.25 }}>
+                            // после верного ответа лишние тают, а верный встаёт в середину: «3000 · 0,8»
+                            <motion.div key={o} initial={{ y: -70, opacity: 0 }} animate={{ y: ok && right ? (1 - i) * 60 : 0, opacity: ok && !right ? 0 : 1 }}
+                                transition={{ type: 'spring', stiffness: 300, damping: 18, delay: ok ? 0.2 : i * 0.25 }}>
                                 <button type="button" disabled={wrong || ok} onClick={() => pick(o)}
                                     className={cn('w-full min-h-[52px] rounded-xl border-2 border-b-4 active:border-b-0 text-2xl font-black',
                                         right ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]'
@@ -402,6 +409,19 @@ const MultCard = ({ round, onSolved }: { round: MultRound; onSolved: (firstTry: 
                     })}
                 </div>
                 <span className="absolute left-1/3 top-1/2 -translate-x-1/2 -translate-y-1/2"><Appear show={step >= 6}>·</Appear></span>
+                <span className="absolute left-2/3 top-1/2 -translate-x-1/2 -translate-y-1/2"><Appear show={calc >= 1}>=</Appear></span>
+                <div className="relative whitespace-nowrap px-2 py-2" style={{ color: OK }}>
+                    <Appear show={calc >= 5}>{round.result}</Appear>
+                    {calc >= 5 && <Circle />}
+                    {calc >= 2 && calc < 5 && (
+                        <span className="absolute inset-0 flex items-center justify-center gap-1.5">
+                            {[2, 3, 4].map((n) => (
+                                <motion.span key={n} className="h-2.5 w-2.5 rounded-full bg-[#F2F7FB]" initial={false}
+                                    animate={{ scale: calc >= n ? 1 : 0, y: calc === n ? [0, -9, 0] : 0 }} transition={{ duration: 0.35 }} />
+                            ))}
+                        </span>
+                    )}
+                </div>
             </div>
         </div>
     )

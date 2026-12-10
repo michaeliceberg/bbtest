@@ -71,9 +71,9 @@ const SCENES: Scene[] = [
         title: 'На что умножаем?', next: 'Скидки щёлкаю', parts: [
             {
                 t: 'custom', label: 'На что умножаем?', render: (done) => <MultGame onDone={done} rounds={[
-                    { item: 'bag', price: '3000', p: 20, k: '0,8', wrong: ['0,2', '1,2'] },
-                    { item: 'phones', price: '4000', p: 40, k: '0,6', wrong: ['0,4', '1,4'] },
-                    { item: 'phone', price: '20 000', p: 25, k: '0,75', wrong: ['0,25', '1,25'] },
+                    { item: 'bag', price: '3000', p: 20, k: '0,8', wrong: ['0,2', '1,2'], result: '2400' },
+                    { item: 'phones', price: '4000', p: 40, k: '0,6', wrong: ['0,4', '1,4'], result: '2400' },
+                    { item: 'phone', price: '20 000', p: 25, k: '0,75', wrong: ['0,25', '1,25'], result: '15 000' },
                 ]} />,
             },
         ],
