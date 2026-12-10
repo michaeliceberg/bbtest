@@ -38,7 +38,6 @@ const scenes: Scene[] = [
             { t: 'say', text: 'a и b — влюблённая парочка' },
             sticker('/diff-catdogs/easy-12.webp'),
             wallDemo,
-            { t: 'ack', label: 'Понял, рядом любовь и плюс' },
         ],
     },
     {

@@ -115,7 +115,7 @@ const Rule = ({ together, full }: { together: boolean; full?: boolean }) => {
     const c = together ? PLUS : MINUS
     const word = <Mk c={c}>{together ? 'вместе' : 'раздельно'}</Mk>
     return full
-        ? <span>Если {word}, то <span style={{ color: c }}>{together ? 'знак плюс вайб' : 'минус вайб'}</span></span>
+        ? <span>Если они {word}, то <Mk c={c}>{together ? '+' : '−'}</Mk> вайб</span>
         : <span>Они {word}</span>
 }
 const RuleLine = ({ children }: { children: React.ReactNode }) => (
