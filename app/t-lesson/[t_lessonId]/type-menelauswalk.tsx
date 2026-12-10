@@ -41,6 +41,7 @@ const LINE = '#F2F7FB'
 const V_COLOR = GGEGE_PALETTE.purple.button // вершина
 const P_COLOR = GGEGE_PALETTE.teal.button   // точка
 const WRONG = '#DC605B'
+const SEL = '#A1D151'                      // выбранная точка: ярко-зелёная с галочкой
 const FR_COLORS = [GGEGE_PALETTE.blue.button, GGEGE_PALETTE.raspberry.button, GGEGE_PALETTE.green.button]
 const LEFT_FILL = GGEGE_PALETTE.blue.button
 const RIGHT_FILL = GGEGE_PALETTE.raspberry.button
@@ -204,8 +205,9 @@ type FigureProps = {
     dimLabels?: string[]   // ключи подписей длин, которые стали бледными (число улетело в дробь)
     pickedP?: Id[]   // выбранные учеником точки (зелёные)
     hits?: Partial<Record<Id, number>>   // сколько раз верно нажали на точку: новый hit — сильный отскок
+    pickMode?: boolean   // идёт выбор: невыбранные точки и буквы бледные
 }
-const Figure = ({ wide, sideLabel, lettersFor, arcs = [], twords = {}, fill, fillPulse, onPickTri, vertices = [], points = [], words, letters, legs = [], instantLegs = 0, lengths = [], onPick, flash, current, picked = [], pickedP = [], hits = {}, rot = 0, dimLabels = [] }: FigureProps) => {
+const Figure = ({ wide, sideLabel, lettersFor, arcs = [], twords = {}, fill, fillPulse, onPickTri, vertices = [], points = [], words, letters, legs = [], instantLegs = 0, lengths = [], onPick, flash, current, picked = [], pickedP = [], hits = {}, pickMode, rot = 0, dimLabels = [] }: FigureProps) => {
     const P = rotPts(rot)
     const triFill = (which: 'left' | 'right') => {
         const t = which === 'left' ? LEFT : RIGHT
@@ -238,13 +240,26 @@ const Figure = ({ wide, sideLabel, lettersFor, arcs = [], twords = {}, fill, fil
                 if (!isV && !isP && !onPick && !picked.includes(id) && !pickedP.includes(id)) return null
                 const p = P[id]
                 const fl = flash?.id === id ? flash : null
-                const color = fl && !fl.ok ? WRONG : isV || picked.includes(id) ? V_COLOR : isP || pickedP.includes(id) ? P_COLOR : '#8FA3AE'
+                const sel = picked.includes(id) || pickedP.includes(id) || current === id   // нажата учеником
+                const color = fl && !fl.ok ? WRONG : sel ? SEL : isV ? V_COLOR : isP ? P_COLOR : '#8FA3AE'
                 return (
-                    <g key={id} style={{ pointerEvents: 'none' }}>
-                        {current === id && (
-                            <circle cx={p.x} cy={p.y} r={13} fill="none" stroke={LINE} strokeWidth={2.5} className="animate-sel-pulse" />
+                    <g key={id} style={{ pointerEvents: 'none' }} data-sel={sel ? id : undefined}>
+                        {sel ? (
+                            // выбрана: вспышка-волна, крупный зелёный кружок с галочкой и ровное кольцо (не мигает)
+                            <g key={`s${id}-${hits[id] ?? 0}`} transform={`translate(${p.x} ${p.y})`}>
+                                <motion.circle r={14} fill="none" stroke={SEL} strokeWidth={5} initial={{ scale: 0.4, opacity: 1 }}
+                                    animate={{ scale: 3, opacity: 0 }} transition={{ duration: 0.7, ease: 'easeOut' }} />
+                                <motion.g initial={{ scale: 0.2 }} animate={{ scale: [0.2, 1.9, 0.8, 1.2, 1] }} transition={{ duration: 0.6, ease: 'easeOut' }}>
+                                    <circle r={17} fill="rgba(161,209,81,0.22)" stroke={SEL} strokeWidth={2.5} />
+                                    <circle r={11} fill={color} stroke="#131D22" strokeWidth={2} />
+                                    <path d="M -5 0.5 L -1.5 4 L 5.5 -3.5" fill="none" stroke="#10181C" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+                                </motion.g>
+                            </g>
+                        ) : (
+                            <g opacity={pickMode && !fl ? 0.5 : 1}>
+                                <Pop key={`d${id}-${isV ? 1 : isP ? 2 : 0}`} p={p}><circle r={isV ? 7.5 : pickMode ? 7 : 6} fill={color} stroke="#131D22" strokeWidth={2} /></Pop>
+                            </g>
                         )}
-                        <Pop key={`d${id}-${isV || picked.includes(id) ? 1 : isP || pickedP.includes(id) ? 2 : 0}-${hits[id] ?? 0}`} p={p} strong={(hits[id] ?? 0) > 0}><circle r={isV || picked.includes(id) ? 7.5 : 6} fill={color} stroke="#131D22" strokeWidth={2} /></Pop>
                     </g>
                 )
             })}
@@ -259,11 +274,16 @@ const Figure = ({ wide, sideLabel, lettersFor, arcs = [], twords = {}, fill, fil
             {letters && IDS.map((id) => {
                 if (lettersFor && !lettersFor.includes(id)) return null
                 const p = P[id], o = (wide ? LETTER_OFF_WIDE : LETTER_OFF)[id]
-                const isV = vertices.includes(id) || picked.includes(id)
-                const isPt = points.includes(id) || pickedP.includes(id)
-                return <Pop key={`l${id}-${isV ? 1 : isPt ? 2 : 0}-${hits[id] ?? 0}`} p={{ x: p.x + o.x, y: p.y + o.y }} strong={(hits[id] ?? 0) > 0}>
-                    <Txt p={{ x: 0, y: 0 }} size={19} color={isV ? '#D9B8FF' : isPt ? '#9FE5C9' : LINE}>{id}</Txt>
-                </Pop>
+                const sel = picked.includes(id) || pickedP.includes(id) || current === id
+                const isV = vertices.includes(id)
+                const isPt = points.includes(id)
+                // выбранная буква отъезжает дальше от крупного кружка
+                const k = sel ? 1.45 : 1
+                return <g key={`l${id}`} opacity={pickMode && !sel ? 0.4 : 1}>
+                    <Pop key={`l${id}-${sel ? 3 : isV ? 1 : isPt ? 2 : 0}-${hits[id] ?? 0}`} p={{ x: p.x + o.x * k, y: p.y + o.y * k }} strong={(hits[id] ?? 0) > 0}>
+                        <Txt p={{ x: 0, y: 0 }} size={sel ? 25 : 19} color={sel ? SEL : isV ? '#D9B8FF' : isPt ? '#9FE5C9' : LINE}>{id}</Txt>
+                    </Pop>
+                </g>
             })}
             {IDS.map((id) => {
                 const n = twords[id]
@@ -762,7 +782,6 @@ const PathTrial = ({ trial, onMistake, onSolved }: { trial: Trial; onMistake: ()
     const [pointsTyped, setPointsTyped] = useState(!trial.pickFirst)
     const [walkTyped, setWalkTyped] = useState(!trial.pickFirst)
     const [path, setPath] = useState<Id[]>([])
-    const [fromClicked, setFromClicked] = useState(false)
     const [anim, setAnim] = useState<null | 'arc' | 'label' | 'fly'>(null)
     const [filled, setFilled] = useState(0)          // сколько шагов уже перенесено в дробь
     const [fly, setFly] = useState<{ from: Pt; to: Pt } | null>(null)
@@ -781,7 +800,6 @@ const PathTrial = ({ trial, onMistake, onSolved }: { trial: Trial; onMistake: ()
     const walking = !pickingV && !pickingP
     const legsDone = Math.max(0, path.length - 1)
     const leg = Math.max(0, path.length - 1)
-    const stage: 'from' | 'to' = fromClicked ? 'to' : 'from'
     const lettersMode = !trial.lens
     const P = rotPts(trial.rot ?? 0)
     const plans = planArcs(trial.tri, path, P, trial.lens ? 16 : 0)
@@ -795,12 +813,14 @@ const PathTrial = ({ trial, onMistake, onSolved }: { trial: Trial; onMistake: ()
         const t1 = setTimeout(() => setTplOn(true), 500), t2 = setTimeout(() => setSpellOn(true), 1700)
         return () => { clearTimeout(t1); clearTimeout(t2) }
     }, [walking, walkTyped])
-    // слово «куда» в заклинании отскакивает не сразу после клика, а через паузу
+    // в заклинании сначала подсвечено «откуда» (где стоим), через паузу — «куда»
     useEffect(() => {
-        if (anim || !fromClicked) { setTplStage(anim ? 'to' : 'from'); return }
-        const t = setTimeout(() => setTplStage('to'), 700)
+        if (anim) { setTplStage('to'); return }
+        setTplStage('from')
+        if (path.length === 0) return
+        const t = setTimeout(() => setTplStage('to'), 900)
         return () => clearTimeout(t)
-    }, [fromClicked, anim])
+    }, [path.length, anim])
 
     const flashFor = (id: Id, ok: boolean) => { setFlash({ id, ok }); setTimeout(() => setFlash((f) => (f?.id === id ? null : f)), 700) }
     const miss = (id: Id, text: string) => {
@@ -864,17 +884,14 @@ const PathTrial = ({ trial, onMistake, onSolved }: { trial: Trial; onMistake: ()
         if (!walkTyped || !spellOn) return
         if (path.length === 0) {
             if (!tri.vertices.includes(id)) { miss(id, 'Начинаем с ВЕРШИНЫ 🟣'); return }
-            setMsg(null); hit(id); setPath([id]); setFromClicked(true); return
+            setMsg(null); hit(id); setPath([id]); return
         }
-        if (!fromClicked) {
-            const last = path[path.length - 1]
-            if (id !== last) { miss(id, `Сначала снова нажми на ${last}: от неё идём дальше`); return }
-            setMsg(null); hit(id); setFromClicked(true); return
-        }
+        // нажали туда, где уже стоим: это не ошибка, просто подпрыгнет
+        if (id === path[path.length - 1]) { setMsg(null); hit(id); return }
         const err = checkStep(tri, path, id)
         if (err) { miss(id, err); return }
         setMsg(null); hit(id)
-        setPath([...path, id]); setFromClicked(false); setAnim('arc')
+        setPath([...path, id]); setAnim('arc')
     }
     const arcs: ArcSpec[] = plans.map((pl, i) => ({
         from: path[i], to: path[i + 1], color: FR_COLORS[Math.floor(i / 2)], bend: pl.bend, pts: P,
@@ -895,7 +912,8 @@ const PathTrial = ({ trial, onMistake, onSolved }: { trial: Trial; onMistake: ()
                     picked={pickingV || pickingP ? pickedV : []} pickedP={pickingV || pickingP ? pickedP : []}
                     letters={lettersMode} lengths={trial.labels} arcs={arcs} sideLabel={sideLabel}
                     onPick={typed && !done && !anim ? click : undefined} flash={flash} hits={hits}
-                    current={walking && path.length > 0 && !done && !anim ? path[path.length - 1] : null} />
+                    current={walking && path.length > 0 && !done ? path[path.length - 1] : null}
+                    pickMode={trial.pickFirst && !walking} />
             </Center>
             {(pickingV || !trial.pickFirst) && (
                 <TypedRich small parts={trial.intro} readMs={250}
@@ -912,6 +930,12 @@ const PathTrial = ({ trial, onMistake, onSolved }: { trial: Trial; onMistake: ()
             )}
             {showWalkUI && tplOn && !trial.noHint && <TrialTemplate leg={Math.min(5, tplLeg)} stage={tplStage} />}
             {showWalkUI && spellOn && <Spell big slots={slotsOf(path.slice(0, filled + 1), trial.lens)} showOne={done} />}
+            {showWalkUI && spellOn && !done && !anim && !msg && path.length > 0 && (
+                <motion.div key={`here${path.length}`} className="w-full text-center font-black text-lg text-[#F2F7FB]" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 14 }}>
+                    Ты в <span className="text-[#A1D151]">{lettersMode ? path[path.length - 1] : 'зелёной точке'}</span>. Жми, куда дальше 👆
+                </motion.div>
+            )}
             {msg && !done && <div className="rounded-xl px-4 py-2 font-bold w-full text-center bg-[#DC605B22] text-[#DC605B]">{msg}</div>}
             {done && trial.lens && (
                 <motion.div className="w-full text-center font-bold text-base md:text-lg text-[#8FA3AE]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
