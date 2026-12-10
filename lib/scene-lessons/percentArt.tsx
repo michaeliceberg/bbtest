@@ -206,10 +206,17 @@ export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; 
                 <div className="relative mt-6 grid h-[130px] w-full grid-cols-3 items-center justify-items-center text-2xl font-black text-[#F2F7FB] sm:text-3xl">
                     <Drop from={priceRef}>{price}</Drop>
                     <div className="relative flex h-full w-full flex-col items-center justify-center">
-                        <Appear show={s >= 2 && !hit} className="absolute top-0 text-sm font-bold text-[#8A99A3]">было</Appear>
-                        {/* число трясётся от удара; потом под ним дорисовывается черта и 100 */}
+                        {/* число трясётся от удара; потом плавно поднимается, а под ним дорисовывается черта и 100.
+                            Место под черту и 100 занято заранее, чтобы ничего не дёргалось */}
                         <motion.div className="relative flex flex-col items-center gap-1 leading-none"
                             animate={hit ? { x: [0, -9, 9, -6, 6, -2, 0], scaleY: [0.6, 1.25, 0.9, 1] } : {}} transition={{ duration: 0.55 }}>
+                            <motion.div className="relative" initial={false} animate={{ y: s >= 5 ? 0 : 21 }} transition={{ duration: 0.65, ease: 'easeInOut' }}>
+                            <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap text-sm font-bold text-[#8A99A3]">
+                                <motion.span key={hit ? 'left' : 'was'} className="inline-block" initial={{ scale: 0.2, opacity: 0 }}
+                                    animate={{ scale: s >= 2 ? 1 : 0.2, opacity: s >= 2 ? 1 : 0 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}>
+                                    {hit ? 'осталось' : 'было'}
+                                </motion.span>
+                            </span>
                             <Appear show={s >= 2}>
                                 <motion.span key={hit ? 'new' : 'old'} className="relative inline-block text-3xl sm:text-4xl" style={{ color: hit ? color : undefined }}
                                     initial={hit ? { scale: 2.2 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 11 }}>
@@ -220,10 +227,13 @@ export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; 
                                         transition={{ duration: 0.9, times: [0, 0.35, 1], ease: 'easeInOut' }}>%</motion.span>
                                 </motion.span>
                             </Appear>
+                            </motion.div>
+                            {s < 5 ? <span className="block h-[4px] w-[64px]" /> : null}
+                            {s < 5 ? <span className="invisible inline-block text-3xl sm:text-4xl">100</span> : null}
                             {s >= 5 && (
                                 <>
-                                    <motion.span className="block h-[4px] w-[64px] rounded-full bg-[#F2F7FB]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.3, delay: 0.2 }} />
-                                    <motion.span className="inline-block text-3xl sm:text-4xl" initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10, delay: 0.8 }}>100</motion.span>
+                                    <motion.span className="block h-[4px] w-[64px] rounded-full bg-[#F2F7FB]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.3, delay: 0.65 }} />
+                                    <motion.span className="inline-block text-3xl sm:text-4xl" initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10, delay: 0.85 }}>100</motion.span>
                                 </>
                             )}
                         </motion.div>
@@ -276,7 +286,7 @@ export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; 
 
 // Игра «бей скидкой»: было 100% → жмёшь на скидку → бам, осталось 80% → «умножаем на 0,8»
 const HitRound = ({ p, onDone }: { p: number; onDone: () => void }) => {
-    const [s, setS] = useState(0)   // 0 ждём нажатия, 1 стикер летит, 2 удар, 3 «умножаем на»
+    const [s, setS] = useState(0)   // 0 ждём нажатия, 1 стикер летит, 2 удар, 3 «значит», 4 стикер «· 0,8»
     const tagRef = useRef<HTMLDivElement>(null)
     const timers = useRef<ReturnType<typeof setTimeout>[]>([])
     useEffect(() => { const all = timers.current; return () => all.forEach(clearTimeout) }, [])
@@ -288,15 +298,16 @@ const HitRound = ({ p, onDone }: { p: number; onDone: () => void }) => {
         playJustClick(); setS(1)
         const later = (ms: number, f: () => void) => { timers.current.push(setTimeout(f, ms)) }
         later(HIT_MS, () => { setS(2); playSound(CHEST_DROP_SOUND, 0.25) })
-        later(HIT_MS + 1100, () => { setS(3); showAnswerMeme(true) })
-        later(HIT_MS + 2300, onDone)
+        later(HIT_MS + 1100, () => setS(3))
+        later(HIT_MS + 1800, () => { setS(4); showAnswerMeme(true) })
+        later(HIT_MS + 3000, onDone)
     }
     const hit = s >= 2
     const caption = 'text-sm font-bold text-[#8A99A3] leading-none'
     const bounce = { initial: { scale: 0.2, y: -10 }, animate: { scale: 1, y: 0 }, transition: { type: 'spring' as const, stiffness: 380, damping: 10 } }
     return (
         <motion.div className="w-full flex flex-col items-center gap-2" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-            <div className="grid w-full grid-cols-2 items-start justify-items-center text-3xl font-black text-[#F2F7FB] sm:text-4xl">
+            <div className="grid w-full grid-cols-3 items-start justify-items-center text-3xl font-black text-[#F2F7FB] sm:text-4xl">
                 <div className="relative flex flex-col items-center gap-1.5 leading-none">
                     <motion.span key={hit ? 'left' : 'was'} className={cn('inline-block', caption)} {...(hit ? bounce : {})}>{hit ? 'осталось' : 'было'}</motion.span>
                     <motion.div className="flex h-[46px] items-center" animate={hit ? { x: [0, -9, 9, -6, 6, -2, 0], scaleY: [0.6, 1.25, 0.9, 1] } : {}} transition={{ duration: 0.55 }}>
@@ -308,13 +319,19 @@ const HitRound = ({ p, onDone }: { p: number; onDone: () => void }) => {
                     {hit && <Burst color={SALE} />}
                     {(s === 1 || s === 2) && <Hit from={tagRef} tag={tag} />}
                 </div>
-                {s < 3 ? (
+                <div className="flex flex-col items-center gap-1.5 leading-none">
+                    <span className={cn(caption, 'invisible')}>было</span>
+                    <div className="flex h-[46px] items-center">
+                        {s >= 3 && <motion.span className="text-lg font-black text-[#8A99A3]" {...bounce}>значит</motion.span>}
+                    </div>
+                </div>
+                {s < 4 ? (
                     <div ref={tagRef} className={cn(s > 0 && 'invisible')}>
                         <button type="button" onClick={tap} aria-label={`Скидка ${p}%`} className="animate-slot-hop block"><TagView tag={tag} /></button>
                     </div>
                 ) : (
                     <div className="flex flex-col items-center gap-1.5 leading-none">
-                        <span className={caption}>умножаем</span>
+                        <span className={cn(caption, 'invisible')}>было</span>
                         <motion.span className="flex h-[46px] items-center whitespace-nowrap rounded-xl px-3 text-[#10181C]" style={{ background: SALE }} {...bounce}>· {k}</motion.span>
                     </div>
                 )}

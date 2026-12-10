@@ -60,7 +60,7 @@ const picture = (item: ItemName, price: string, tag: Tag): Part =>
 // ===== Сцены =====
 const SCENES: Scene[] = [
     {
-        title: 'Скидка', next: 'Скидки бью!', parts: [
+        title: 'Скидка', next: 'Шарю в скидках', parts: [
             demo('sneaker', '5000', -30, '3500'),
             { t: 'pause', ms: 600 },
             { t: 'custom', label: 'Бей скидкой', render: (done) => <HitGame sales={[20, 10, 35]} onDone={done} /> },
