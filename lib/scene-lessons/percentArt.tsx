@@ -1,7 +1,7 @@
 'use client'
 
 // Картинки и мини-демо урока «Кредиты, банки, проценты»: товар → скидка/наценка → новая цена.
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useWalkthroughCombo, walkthroughButtonClass, walkthroughButtonStyle } from '@/components/geometry/WalkthroughLog'
 import { CHEST_DROP_SOUND, WRONG_ANSWER_SOUND, playJustClick, playSound } from '@/lib/sound'
@@ -224,7 +224,7 @@ export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; 
                             <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap text-sm font-bold text-[#8A99A3]">
                                 <motion.span key={hit ? 'left' : 'was'} className="inline-block" initial={{ scale: 0.2, opacity: 0 }}
                                     animate={{ scale: s >= 2 ? 1 : 0.2, opacity: s >= 2 ? 1 : 0 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}>
-                                    {hit ? 'осталось' : 'было'}
+                                    {hit ? (sale ? 'осталось' : 'стало') : 'было'}
                                 </motion.span>
                             </span>
                             <Appear show={s >= 2}>
@@ -280,7 +280,7 @@ export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; 
             {shown >= 3 && (s === 0 || s === 6 || s === 14) && (
                 <motion.div className="w-full flex" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: s ? 0.2 : 0.5 }}>
                     <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={s === 14 ? third : s ? second : first}>
-                        {s === 14 ? `Новая цена ${result}` : s ? `Вижу, ${sale ? 'осталось' : 'стало'} ${left}%` : 'Сколько теперь стоит?'}
+                        {s === 14 ? (sale ? `Новая цена ${result}` : `Вижу, цена увеличилась ${result}`) : s ? `Вижу, ${sale ? 'осталось' : 'стало'} ${left}%` : 'Сколько теперь стоит?'}
                     </button>
                 </motion.div>
             )}
@@ -288,14 +288,16 @@ export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; 
     )
 }
 
-// Игра «бей скидкой»: было 100% → жмёшь на скидку → бам, осталось 80% → «умножаем на 0,8»
+// Игра «бей стикером»: было 100% → жмёшь на скидку (наценку) → бам, осталось 80% (стало 120%) → «значит · 0,8». p со знаком.
 const HitRound = ({ p, onDone }: { p: number; onDone: () => void }) => {
     const [s, setS] = useState(0)   // 0 ждём нажатия, 1 стикер летит, 2 удар, 3 «значит», 4 стикер «· 0,8»
     const tagRef = useRef<HTMLDivElement>(null)
     const timers = useRef<ReturnType<typeof setTimeout>[]>([])
     useEffect(() => { const all = timers.current; return () => all.forEach(clearTimeout) }, [])
-    const tag: Tag = { kind: 'sale', text: `−${p}%` }
-    const left = 100 - p
+    const sale = p < 0
+    const color = sale ? SALE : MARKUP
+    const tag: Tag = { kind: sale ? 'sale' : 'markup', text: `${sale ? '−' : '+'}${Math.abs(p)}%` }
+    const left = 100 + p
     const k = String(left / 100).replace('.', ',')
     const tap = () => {
         if (s) return
@@ -313,14 +315,14 @@ const HitRound = ({ p, onDone }: { p: number; onDone: () => void }) => {
         <motion.div className="w-full flex flex-col items-center gap-2" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
             <div className="grid w-full grid-cols-3 items-start justify-items-center text-3xl font-black text-[#F2F7FB] sm:text-4xl">
                 <div className="relative flex flex-col items-center gap-1.5 leading-none">
-                    <motion.span key={hit ? 'left' : 'was'} className={cn('inline-block', caption)} {...(hit ? bounce : {})}>{hit ? 'осталось' : 'было'}</motion.span>
+                    <motion.span key={hit ? 'left' : 'was'} className={cn('inline-block', caption)} {...(hit ? bounce : {})}>{hit ? (sale ? 'осталось' : 'стало') : 'было'}</motion.span>
                     <motion.div className="flex h-[46px] items-center" animate={hit ? { x: [0, -9, 9, -6, 6, -2, 0], scaleY: [0.6, 1.25, 0.9, 1] } : {}} transition={{ duration: 0.55 }}>
-                        <motion.span key={hit ? 'new' : 'old'} className="inline-block" style={{ color: hit ? SALE : undefined }}
+                        <motion.span key={hit ? 'new' : 'old'} className="inline-block" style={{ color: hit ? color : undefined }}
                             initial={hit ? { scale: 2.2 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 11 }}>
                             {hit ? left : 100}%
                         </motion.span>
                     </motion.div>
-                    {hit && <Burst color={SALE} />}
+                    {hit && <Burst color={color} />}
                     {(s === 1 || s === 2) && <Hit from={tagRef} tag={tag} />}
                 </div>
                 <div className="flex flex-col items-center gap-1.5 leading-none">
@@ -331,33 +333,33 @@ const HitRound = ({ p, onDone }: { p: number; onDone: () => void }) => {
                 </div>
                 {s < 4 ? (
                     <div ref={tagRef} className={cn(s > 0 && 'invisible')}>
-                        <button type="button" onClick={tap} aria-label={`Скидка ${p}%`} className="animate-slot-hop block"><TagView tag={tag} /></button>
+                        <button type="button" onClick={tap} aria-label={tag.text} className="animate-slot-hop block"><TagView tag={tag} /></button>
                     </div>
                 ) : (
                     <div className="flex flex-col items-center gap-1.5 leading-none">
                         <span className={cn(caption, 'invisible')}>было</span>
-                        <motion.span className="flex h-[46px] items-center whitespace-nowrap rounded-xl px-3 text-[#10181C]" style={{ background: SALE }} {...bounce}>· {k}</motion.span>
+                        <motion.span className="flex h-[46px] items-center whitespace-nowrap rounded-xl px-3 text-[#10181C]" style={{ background: color }} {...bounce}>· {k}</motion.span>
                     </div>
                 )}
             </div>
-            {s === 0 && <span className="text-base font-bold text-[#8A99A3]">Жми на скидку</span>}
+            {s === 0 && <span className="text-base font-bold text-[#8A99A3]">{sale ? 'Жми на скидку' : 'Жми на наценку'}</span>}
         </motion.div>
     )
 }
-export const HitGame = ({ sales, onDone }: { sales: number[]; onDone: () => void }) => {
+export const HitGame = ({ changes, onDone }: { changes: number[]; onDone: () => void }) => {
     const [n, setN] = useState(0)
     return (
         <div className="w-full flex flex-col items-center gap-4">
-            {sales.slice(0, n + 1).map((p, i) => (
+            {changes.slice(0, n + 1).map((p, i) => (
                 <div key={p} className={cn('w-full transition-opacity duration-500', i < n && 'opacity-40')}>
-                    <HitRound p={p} onDone={() => { if (i + 1 < sales.length) setN(i + 1); else onDone() }} />
+                    <HitRound p={p} onDone={() => { if (i + 1 < changes.length) setN(i + 1); else onDone() }} />
                 </div>
             ))}
         </div>
     )
 }
 
-export type MultRound = { item: ItemName; price: string; p: number; k: string; wrong: string[]; result: string }
+export type MultRound = { item: ItemName; price: string; p: number; k: string; wrong: string[]; result: string; up?: boolean }
 // Всё строится по очереди: товар и цена → скидка → «=» → «?» → цена спускается → «·» → три кнопки → вопрос.
 const MULT_AT = [200, 1100, 1800, 2300, 3100, 3900, 4400, 5500]
 const MultCard = ({ round, onSolved }: { round: MultRound; onSolved: (firstTry: boolean) => void }) => {
@@ -384,7 +386,7 @@ const MultCard = ({ round, onSolved }: { round: MultRound; onSolved: (firstTry: 
     }
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <PriceRow item={round.item} price={round.price} tag={{ kind: 'sale', text: `−${round.p}%` }} priceRef={priceRef} shown={Math.min(step, 4)} />
+            <PriceRow item={round.item} price={round.price} tag={{ kind: round.up ? 'markup' : 'sale', text: `${round.up ? '+' : '−'}${round.p}%` }} priceRef={priceRef} shown={Math.min(step, 4)} />
             <motion.div className="mt-2 text-xl md:text-2xl font-black text-[#F2F7FB]" initial={false}
                 animate={{ opacity: step >= 8 ? 1 : 0, scale: step >= 8 ? 1 : 0.5 }} transition={pop}>На что умножаем?</motion.div>
             {/* цена и «·» — напротив средней кнопки */}
@@ -441,34 +443,131 @@ export const MultGame = ({ rounds, onDone }: { rounds: MultRound[]; onDone: () =
 }
 
 export type ChainStep = { button: string; op: string; value: string }
-// Цепочка «было → действие → стало»: каждое нажатие добавляет одно звено вниз.
+const ChainRow = ({ from, op, value, valueRef, onDone }: { from: React.RefObject<HTMLElement>; op: string; value: string; valueRef: React.RefObject<HTMLSpanElement>; onDone: () => void }) => {
+    const [s, setS] = useState(0)   // 1 стикер, 2 «=», 3–5 точки, 6 ответ
+    const doneRef = useRef(onDone)
+    doneRef.current = onDone
+    useEffect(() => {
+        const t = [600, 1100, 1500, 1900, 2300, 3100].map((ms, i) => setTimeout(() => setS(i + 1), ms))
+        t.push(setTimeout(() => doneRef.current(), 4200))
+        return () => t.forEach(clearTimeout)
+    }, [])
+    const k = Number(op.replace(/[^\d,]/g, '').replace(',', '.'))
+    const color = op.startsWith('−') ? BLUE : k < 1 ? SALE : MARKUP
+    return (
+        <div className="relative grid h-[56px] w-full grid-cols-3 items-center justify-items-center text-xl sm:text-3xl">
+            <div className="whitespace-nowrap"><Drop from={from}>{value && from.current?.textContent}</Drop></div>
+            <div><Appear show={s >= 1}><span className="block whitespace-nowrap rounded-xl px-2 py-1 text-[#10181C]" style={{ background: color }}>{op}</span></Appear></div>
+            <span className="absolute left-2/3 top-1/2 -translate-x-1/2 -translate-y-1/2"><Appear show={s >= 2}>=</Appear></span>
+            <div className="relative whitespace-nowrap px-2 py-1.5" style={{ color: OK }}>
+                <Appear show={s >= 6}><span ref={valueRef}>{value}</span></Appear>
+                {s >= 6 && <Circle />}
+                {s >= 3 && s < 6 && (
+                    <span className="absolute inset-0 flex items-center justify-center gap-1.5">
+                        {[3, 4, 5].map((n) => (
+                            <motion.span key={n} className="h-2.5 w-2.5 rounded-full bg-[#F2F7FB]" initial={false}
+                                animate={{ scale: s >= n ? 1 : 0, y: s === n ? [0, -9, 0] : 0 }} transition={{ duration: 0.35 }} />
+                        ))}
+                    </span>
+                )}
+            </div>
+        </div>
+    )
+}
 export const Chain = ({ item, start, steps, onDone }: { item: ItemName; start: string; steps: ChainStep[]; onDone: () => void }) => {
     const [n, setN] = useState(0)
     const [busy, setBusy] = useState(false)
+    const startRef = useRef<HTMLSpanElement>(null)
+    const refs = useRef(steps.map(() => ({ current: null as HTMLSpanElement | null })))
     const go = () => {
         if (busy || n >= steps.length) return
         playJustClick(); setBusy(true); setN(n + 1)
-        setTimeout(() => {
-            setBusy(false)
-            if (n + 1 >= steps.length) { showAnswerMeme(true); setTimeout(onDone, 600) }
-        }, 1200)
+    }
+    const landed = () => {
+        setBusy(false)
+        if (n >= steps.length) { showAnswerMeme(true); onDone() }
     }
     return (
-        <div className="w-full flex flex-col items-center gap-2 font-black text-[#F2F7FB]">
+        <div className="w-full flex flex-col items-center gap-3 font-black text-[#F2F7FB]">
             <Item name={item} />
-            <div className="text-2xl">{start} ₽</div>
+            <div className="text-2xl"><span ref={startRef}>{start}</span> ₽</div>
             {steps.slice(0, n).map((st, i) => (
-                <Fragment key={i}>
-                    <motion.div className="rounded-[6px] px-2 py-0.5 text-lg" style={{ backgroundColor: hexToRgba(BLUE, 0.3) }}
-                        initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={pop}>{st.op}</motion.div>
-                    <motion.div className="text-2xl" initial={{ opacity: 0, y: -16, scale: 0.5 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...pop, delay: 0.5 }}>{st.value} ₽</motion.div>
-                </Fragment>
+                <div key={i} className={cn('w-full transition-opacity duration-500', i < n - 1 && 'opacity-40')}>
+                    <ChainRow from={i ? refs.current[i - 1] : startRef} op={st.op} value={st.value} valueRef={refs.current[i]} onDone={landed} />
+                </div>
             ))}
             {n < steps.length && !busy && (
                 <div className="w-full flex">
                     <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={go}>{steps[n].button}</button>
                 </div>
             )}
+        </div>
+    )
+}
+
+// Вопрос с картинкой: товар → цена → стикер → «=» → цена или «?» → варианты падают → вопрос.
+export type QuizRound = {
+    item: ItemName; price?: string; tag: Tag; result?: string; ask: string
+    options: string[]; hint: string   // верный вариант — первым
+    was?: string                       // старая цена открывается после верного ответа
+}
+const QUIZ_AT = [200, 1100, 1800, 2300, 3100, 4100]
+const QuizCard = ({ round, onSolved }: { round: QuizRound; onSolved: (firstTry: boolean) => void }) => {
+    const [step, setStep] = useState(0)   // 1–4 ряд, 5 варианты, 6 вопрос
+    const [bad, setBad] = useState<string[]>([])
+    const [ok, setOk] = useState(false)
+    const done = useRef<ReturnType<typeof setTimeout>>()
+    const correct = round.options[0]
+    // порядок случайный: карточка монтируется только на клиенте
+    const [options] = useState(() => round.options.map((o) => [Math.random(), o] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]))
+    useEffect(() => {
+        const t = QUIZ_AT.map((ms, i) => setTimeout(() => setStep(i + 1), ms))
+        return () => { t.forEach(clearTimeout); clearTimeout(done.current) }
+    }, [])
+    const pick = (o: string) => {
+        if (ok || bad.includes(o)) return
+        if (o !== correct) { setBad([...bad, o]); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return }
+        setOk(true); showAnswerMeme(true)
+        const first = bad.length === 0
+        done.current = setTimeout(() => onSolved(first), round.was ? 2600 : 1700)
+    }
+    const four = options.length === 4
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <PriceRow item={round.item} price={ok && round.was ? round.was : round.price} tag={round.tag} result={round.result} shown={Math.min(step, 4)} />
+            <motion.div className="mt-2 text-center text-xl md:text-2xl font-black text-[#F2F7FB]" initial={false}
+                animate={{ opacity: step >= 6 ? 1 : 0, scale: step >= 6 ? 1 : 0.5 }} transition={pop}>{round.ask}</motion.div>
+            <div className={cn('w-full gap-2', four ? 'grid min-h-[148px] grid-cols-2 content-start' : 'flex min-h-[172px] max-w-[240px] flex-col')}>
+                {step >= 5 && options.map((o, i) => {
+                    const wrong = bad.includes(o), right = ok && o === correct
+                    return (
+                        <motion.div key={o} className="flex" initial={{ y: -70, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+                            transition={{ type: 'spring', stiffness: 300, damping: 16, delay: i * 0.25 }}>
+                            <button type="button" disabled={wrong || ok} onClick={() => pick(o)}
+                                className={cn('w-full min-h-[52px] rounded-xl border-2 border-b-4 active:border-b-0 px-2 py-1 font-black leading-tight', four ? 'min-h-[68px] text-lg' : 'text-2xl',
+                                    right ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]'
+                                        : wrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]'
+                                            : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB]')}>
+                                {o}
+                            </button>
+                        </motion.div>
+                    )
+                })}
+            </div>
+            {bad.length > 0 && !ok && <div className="w-full rounded-xl bg-[#DC605B22] px-3 py-2 text-center text-base font-bold text-[#DC605B]">{round.hint}</div>}
+        </div>
+    )
+}
+export const QuizGame = ({ rounds, onDone }: { rounds: QuizRound[]; onDone: () => void }) => {
+    const [r, setR] = useState(0)
+    const combo = useWalkthroughCombo()
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <div className="flex w-full items-center justify-between gap-2">
+                <span className="text-sm font-bold text-[#8A99A3]">{rounds.length > 1 ? `${r + 1} из ${rounds.length}` : ''}</span>
+                <HintLamp />
+            </div>
+            <QuizCard key={r} round={rounds[r]} onSolved={(first) => { combo(first); if (r + 1 >= rounds.length) onDone(); else setR(r + 1) }} />
         </div>
     )
 }
