@@ -4,7 +4,7 @@
 //   WallDemo — перекидываешь a и b через единицу и видишь, как меняется знак.
 //   SideGame — настоящие числа: куда прыгает каждое и какой знак.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Heart, HeartCrack } from 'lucide-react'
 import Latex from 'react-latex-next'
@@ -20,7 +20,7 @@ const A_COL = GGEGE_PALETTE.purple.button  // основание
 const B_COL = GGEGE_PALETTE.teal.button    // аргумент
 const PLUS = '#A1D151', MINUS = '#DC605B', GOLD = '#F2C35B'
 
-type Dot = { key: 'a' | 'b'; label: string; x: number | null }   // x = null — ещё не на оси
+type Dot = { key: 'a' | 'b'; label: string; x: number | null; calm?: boolean }   // x = null — ещё не на оси; calm — появиться без прыжка
 const X0 = 30, X1 = 160, AY = 86           // где на оси 0, 1 и сама ось
 // Обычная числовая ось со стрелкой вправо. spots — пустые точки, в одну из которых надо поставить число.
 const Axis = ({ dots, heart, spots, bad, color, onSpot }: {
@@ -41,8 +41,8 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot }: {
             <g transform={`translate(${heart.x} 22)`}>
                 <motion.g key={String(heart.love)} initial={{ scale: 0 }} animate={{ scale: heart.love ? [0, 1.5, 1, 1.18, 1] : [0, 1.4, 1] }} transition={{ duration: 0.8 }}>
                     {heart.love
-                        ? <Heart x={-17} y={-17} width={34} height={34} color="#FF5C7A" fill="#FF5C7A" />
-                        : <HeartCrack x={-17} y={-17} width={34} height={34} color="#8FA3AE" strokeWidth={2.4} />}
+                        ? <Heart x={-17} y={-17} width={34} height={34} color={PLUS} fill={PLUS} />
+                        : <HeartCrack x={-17} y={-17} width={34} height={34} color={MINUS} strokeWidth={2.4} />}
                 </motion.g>
             </g>
         )}
@@ -56,7 +56,7 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot }: {
         {dots.map((d) => d.x === null ? null : (
             <motion.g key={d.key} initial={{ x: d.x, opacity: 0 }} animate={{ x: d.x, opacity: 1 }} transition={{ x: { duration: 0.7, ease: 'easeInOut' } }}>
                 {/* прыжок по дуге: при каждой смене места подпрыгивает */}
-                <motion.g key={d.x} initial={{ y: 0 }} animate={{ y: [0, -40, 0, -7, 0] }} transition={{ duration: 0.95, times: [0, 0.37, 0.74, 0.87, 1] }}>
+                <motion.g key={d.x} initial={{ y: 0 }} animate={{ y: d.calm ? 0 : [0, -40, 0, -7, 0] }} transition={{ duration: 0.95, times: [0, 0.37, 0.74, 0.87, 1] }}>
                     <circle cy={AY} r={9} fill={d.key === 'a' ? A_COL : B_COL} stroke="#131D22" strokeWidth={2.5} />
                     <text y={AY - 26} textAnchor="middle" dominantBaseline="central" fill={d.key === 'a' ? A_COL : B_COL} fontSize={26} fontWeight={900}
                         fontStyle={/[ab]/.test(d.label) ? 'italic' : undefined} style={{ fontFamily: 'var(--font-nunito), sans-serif' }}>{d.label}</text>
@@ -67,9 +67,6 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot }: {
 )
 
 const logTex = (a: string, b: string, tail = '') => `$\\log_{\\color{${A_COL}}{${a}}} {\\color{${B_COL}}{${b}}}${tail}$`
-const BigLog = ({ a, b }: { a: string; b: string }) => (
-    <div className="w-full text-center text-3xl md:text-4xl font-black text-[#F2F7FB]"><Latex>{logTex(a, b)}</Latex></div>
-)
 const Btn = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => (
     <button type="button" onClick={onClick}
         className="rounded-xl border-2 border-b-4 active:border-b-0 border-[#37464F] bg-[#1F2C32] px-3 py-3 text-lg font-black text-[#F2F7FB]">{children}</button>
@@ -90,42 +87,90 @@ const FlipSign = ({ plus }: { plus: boolean }) => (
         </svg>
     </motion.span>
 )
+type Pos = { x: number; y: number }
+// Сначала a и b спускаются из самого логарифма на ось — видно, что это те же самые буквы
 const WallDemo = ({ onDone }: { onDone: () => void }) => {
     const [step, setStep] = useState(0)
     const [settled, setSettled] = useState<number | null>(null)   // на каком шаге числа уже приземлились
+    const [signAt, setSignAt] = useState<number | null>(null)     // знак меняется чуть позже сердечка
+    const [fly, setFly] = useState<{ key: 'a' | 'b'; from: Pos; to: Pos }[] | null>(null)
+    const boxRef = useRef<HTMLDivElement>(null)
+    const axisRef = useRef<HTMLDivElement>(null)
+    const aRef = useRef<HTMLElement>(null), bRef = useRef<HTMLElement>(null)
     const sides = (n: number) => {
         const right = { a: true, b: true }
         for (let i = 0; i < n; i++) right[JUMPS[i].who] = !right[JUMPS[i].who]
         return right
     }
+    const right = sides(step)
+    const x = (w: 'a' | 'b') => (right[w] ? 205 : 70) + (w === 'b' ? 55 : 0)
+    const arrived = settled !== null
+
     useEffect(() => {
-        const t = setTimeout(() => setSettled(step), step === 0 ? 700 : 1100)
+        const t = setTimeout(() => {
+            const box = boxRef.current?.getBoundingClientRect()
+            const svg = axisRef.current?.querySelector('svg')?.getBoundingClientRect()
+            if (!box || !svg) return
+            setFly(([['a', aRef], ['b', bRef]] as const).map(([key, ref]) => {
+                const r = ref.current!.getBoundingClientRect()
+                return {
+                    key,
+                    from: { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top },
+                    to: { x: svg.left - box.left + (x(key) / 320) * svg.width, y: svg.top - box.top + ((AY - 26) / 128) * svg.height },
+                }
+            }))
+        }, 900)
+        const t2 = setTimeout(() => setSettled(0), 2100)
+        return () => { clearTimeout(t); clearTimeout(t2) }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+    useEffect(() => {
+        if (step === 0) return
+        const t = setTimeout(() => setSettled(step), 1100)
         return () => clearTimeout(t)
     }, [step])
     useEffect(() => {
-        if (settled !== JUMPS.length) return
+        if (settled === null) return
+        const t = setTimeout(() => setSignAt(settled), 500)
+        return () => clearTimeout(t)
+    }, [settled])
+    useEffect(() => {
+        if (signAt !== JUMPS.length) return
         const t = setTimeout(onDone, 900)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [settled])
-    const right = sides(step)
-    const x = (w: 'a' | 'b') => (right[w] ? 215 : 55) + (w === 'b' ? 55 : 0)
-    const shown = sides(settled ?? 0)               // знак меняется только после приземления
-    const plus = shown.a === shown.b
+    }, [signAt])
+
+    const shown = sides(signAt ?? 0)
     const together = right.a === right.b
     const landed = settled === step
+    const dot = (key: 'a' | 'b'): Dot => ({ key, label: key, x: arrived ? x(key) : null, calm: step === 0 })
     return (
-        <div className="w-full flex flex-col items-center gap-3">
+        <div ref={boxRef} className="relative w-full flex flex-col items-center gap-3">
             <div className="flex items-center justify-center gap-3 text-4xl md:text-5xl font-black text-[#F2F7FB]">
-                <Latex>{logTex('a', 'b')}</Latex>
-                <FlipSign plus={plus} />
-                <span>0</span>
+                <span className="whitespace-nowrap">
+                    log<sub ref={aRef} className="italic text-[0.7em] align-baseline relative top-[0.3em] px-[2px]" style={{ color: A_COL }}>a</sub>
+                    <i ref={bRef} className="ml-2" style={{ color: B_COL }}>b</i>
+                </span>
+                <span className="inline-flex w-[1.1em] justify-center" style={{ opacity: signAt === null ? 0 : 1 }}><FlipSign plus={shown.a === shown.b} /></span>
+                <span style={{ opacity: signAt === null ? 0 : 1 }}>0</span>
             </div>
-            <Axis dots={[{ key: 'a', label: 'a', x: x('a') }, { key: 'b', label: 'b', x: x('b') }]}
-                heart={landed ? { x: together ? (x('a') + x('b')) / 2 : X1, love: together } : null} />
+            <div ref={axisRef} className="w-full flex justify-center">
+                <Axis dots={[dot('a'), dot('b')]} heart={landed ? { x: together ? (x('a') + x('b')) / 2 : X1, love: together } : null} />
+            </div>
+            <div className="h-[36px] text-2xl font-black">
+                {landed && <Mk key={step} c={together ? PLUS : MINUS}>{together ? 'вместе' : 'раздельно'}</Mk>}
+            </div>
             <div className="min-h-[56px] w-full max-w-[320px] flex flex-col">
-                {landed && step < JUMPS.length && <Btn onClick={() => { playJustClick(); setStep(step + 1) }}>{JUMPS[step].label}</Btn>}
+                {signAt === step && step < JUMPS.length && <Btn onClick={() => { playJustClick(); setStep(step + 1) }}>{JUMPS[step].label}</Btn>}
             </div>
+            {/* буквы, летящие из логарифма на ось */}
+            {!arrived && fly?.map((f) => (
+                <motion.span key={f.key} className="absolute left-0 top-0 w-0 h-0 flex items-center justify-center text-3xl font-black italic pointer-events-none"
+                    style={{ color: f.key === 'a' ? A_COL : B_COL }}
+                    initial={{ x: f.from.x, y: f.from.y, scale: 1 }} animate={{ x: f.to.x, y: f.to.y, scale: [1, 1.7, 1] }}
+                    transition={{ duration: 1, ease: 'easeInOut', delay: f.key === 'b' ? 0.15 : 0 }}>{f.key}</motion.span>
+            ))}
         </div>
     )
 }
