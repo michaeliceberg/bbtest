@@ -10,8 +10,8 @@ import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 
 const BLUE = GGEGE_PALETTE.blue.button
-const SALE = GGEGE_PALETTE.orange.button
-const MARKUP = GGEGE_PALETTE.green.button
+const SALE = GGEGE_PALETTE.green.button
+const MARKUP = GGEGE_PALETTE.orange.button
 const ASK = GGEGE_PALETTE.purple.button
 const OK = '#A1D151'
 const LINE = '#10181C'
@@ -70,11 +70,12 @@ const TagView = ({ tag }: { tag: Tag }) => (
     </div>
 )
 // Пропуск «?»: пунктирный квадратик; когда ответ найден — зеленеет.
-const Slot = ({ value }: { value?: string }) => (
+const Slot = ({ value, from }: { value?: string; from?: React.RefObject<HTMLElement> }) => (
     <span className={cn('inline-flex items-center justify-center min-w-[64px] h-[44px] px-2 rounded-xl border-2 text-xl font-black whitespace-nowrap', !value && 'border-dashed')}
         style={{ borderColor: value ? OK : ASK, backgroundColor: '#161F23', color: value ? OK : '#F2F7FB' }}>
         {value
-            ? <motion.span initial={{ scale: 0.3, y: -20 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 12 }}>{value}</motion.span>
+            ? from ? <Drop from={from}>{value}</Drop>
+                : <motion.span initial={{ scale: 0.3, y: -20 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 12 }}>{value}</motion.span>
             : <span className="animate-slot-label" style={{ ['--slot-c' as string]: ASK } as React.CSSProperties}>?</span>}
     </span>
 )
@@ -86,18 +87,23 @@ const Appear = ({ show, children, className }: { show: boolean; children: React.
 
 // «Товар — скидка — равно — ?». price/result без значения рисуются пропуском.
 // short — без ответа справа (рисунок задания в тренировке узкий).
-export const PriceRow = ({ item, price, tag, result, shown = 3, short, priceRef, tagRef }: { item: ItemName; price?: string; tag: Tag; result?: string; shown?: number; short?: boolean; priceRef?: React.Ref<HTMLSpanElement>; tagRef?: React.Ref<HTMLDivElement> }) => (
-    <div className={cn('grid w-full items-center justify-items-center text-center', short ? 'grid-cols-2' : 'grid-cols-3')}>
+export const PriceRow = ({ item, price, tag, result, shown = 3, short, priceRef, tagRef, resultFrom }: { item: ItemName; price?: string; tag: Tag; result?: string; shown?: number; short?: boolean; priceRef?: React.Ref<HTMLSpanElement>; tagRef?: React.Ref<HTMLDivElement>; resultFrom?: React.RefObject<HTMLElement> }) => (
+    <div className={cn('relative grid w-full items-center justify-items-center text-center', short ? 'grid-cols-2' : 'grid-cols-3')}>
         <Appear show={shown >= 1} className="flex flex-col items-center gap-1">
             <Item name={item} />
             {price ? <span ref={priceRef} className="text-xl font-black text-[#F2F7FB] whitespace-nowrap">{price} ₽</span> : <Slot />}
         </Appear>
         <Appear show={shown >= 2}><div ref={tagRef}><TagView tag={tag} /></div></Appear>
         {!short && (
-            <Appear show={shown >= 3} className="relative flex flex-col items-center gap-1">
-                <span className="absolute -left-4 top-1/2 -translate-y-1/2 text-2xl font-black text-[#8A99A3]">=</span>
-                <Slot value={result && `${result} ₽`} />
-            </Appear>
+            <>
+                {/* «=» ровно посередине между стикером и ответом */}
+                <span className="absolute left-2/3 top-1/2 -translate-x-1/2 -translate-y-1/2 text-2xl font-black text-[#8A99A3]">
+                    <Appear show={shown >= 3}>=</Appear>
+                </span>
+                <Appear show={shown >= 3} className="flex flex-col items-center gap-1">
+                    <Slot value={result && `${result} ₽`} from={resultFrom} />
+                </Appear>
+            </>
         )}
     </div>
 )
@@ -117,6 +123,7 @@ const Drop = ({ from, children }: { from: React.RefObject<HTMLElement>; children
     const { ref, d } = useOffsetFrom(from)
     return (
         <div ref={ref}>
+            {!d && <div className="invisible">{children}</div>}
             {d && (
                 <motion.div initial={{ x: d.x, y: d.y, scale: 0.75 }} animate={{ x: 0, y: 0, scale: 1 }}
                     transition={{ type: 'spring', stiffness: 150, damping: 14 }}>{children}</motion.div>
@@ -152,17 +159,19 @@ const Burst = ({ color }: { color: string }) => (
 )
 
 // Разбор «сколько теперь стоит»: цена спускается → «было 100%» → стикер бьёт и остаётся 70 → снизу сотых →
-// «Вижу, осталось 70%» → умножение и ответ.
+// «Вижу, осталось 70%» → «·» → «=» → «считаем…» → ответ → ответ улетает наверх на место «?» → кнопка.
 export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; price: string; p: number; result: string; onDone: () => void }) => {
     const sale = p < 0
     const left = 100 + p
     const color = sale ? SALE : MARKUP
     const tag: Tag = { kind: sale ? 'sale' : 'markup', text: `${sale ? '−' : '+'}${Math.abs(p)}%` }
     const [shown, setShown] = useState(0) // картинки по очереди
-    // 0 кнопка, 1 цена спускается, 2 «было 100%», 3 стикер летит, 4 удар, 5 «сотых», 6 «Вижу», 7 точка, 8 ответ
+    // 0 кнопка, 1 цена спускается, 2 «было 100%», 3 стикер летит, 4 удар, 5 «сотых», 6 «Вижу», 7 «·», 8 «=»,
+    // 9–11 считаем (точки), 12 ответ, 13 ответ летит наверх, 14 кнопка «Новая цена», 15 готово
     const [s, setS] = useState(0)
     const priceRef = useRef<HTMLSpanElement>(null)
     const tagRef = useRef<HTMLDivElement>(null)
+    const answerRef = useRef<HTMLDivElement>(null)
     const timers = useRef<ReturnType<typeof setTimeout>[]>([])
     const later = (ms: number, f: () => void) => { timers.current.push(setTimeout(f, ms)) }
     useEffect(() => {
@@ -182,13 +191,17 @@ export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; 
     const second = () => {
         if (s !== 6) return
         playJustClick(); setS(7)
-        later(800, () => { setS(8); showAnswerMeme(true) })
-        later(2300, onDone)
+        ;[800, 1600, 2100, 2600, 3400, 4500].forEach((ms, i) => later(ms, () => setS(8 + i)))
+        later(5700, () => { setS(14); showAnswerMeme(true) })
+    }
+    const third = () => {
+        if (s !== 14) return
+        playJustClick(); setS(15); onDone()
     }
     const hit = s >= 4
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <PriceRow item={item} price={price} shown={shown} result={s >= 8 ? result : undefined} tag={tag} priceRef={priceRef} tagRef={tagRef} />
+            <PriceRow item={item} price={price} shown={shown} result={s >= 13 ? result : undefined} resultFrom={answerRef} tag={tag} priceRef={priceRef} tagRef={tagRef} />
             {s >= 1 && (
                 <div className="relative mt-6 grid h-[130px] w-full grid-cols-3 items-center justify-items-center text-2xl font-black text-[#F2F7FB] sm:text-3xl">
                     <Drop from={priceRef}>{price}</Drop>
@@ -222,15 +235,25 @@ export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; 
                         )}
                         {s === 3 || s === 4 ? <Hit from={tagRef} tag={tag} /> : null}
                     </div>
-                    <div style={{ color: OK }}><Appear show={s >= 8}>{result}</Appear></div>
+                    <div className="relative" style={{ color: OK }}>
+                        <div ref={answerRef}><Appear show={s >= 12}>{result}</Appear></div>
+                        {s >= 9 && s < 12 && (
+                            <span className="absolute inset-0 flex items-center justify-center gap-1.5">
+                                {[9, 10, 11].map((n) => (
+                                    <motion.span key={n} className="h-2.5 w-2.5 rounded-full bg-[#F2F7FB]" initial={false}
+                                        animate={{ scale: s >= n ? 1 : 0, y: s === n ? [0, -9, 0] : 0 }} transition={{ duration: 0.35 }} />
+                                ))}
+                            </span>
+                        )}
+                    </div>
                     <span className="absolute left-1/3 top-1/2 -translate-x-1/2 -translate-y-1/2"><Appear show={s >= 7}>·</Appear></span>
                     <span className="absolute left-2/3 top-1/2 -translate-x-1/2 -translate-y-1/2"><Appear show={s >= 8}>=</Appear></span>
                 </div>
             )}
-            {shown >= 3 && (s === 0 || s === 6) && (
+            {shown >= 3 && (s === 0 || s === 6 || s === 14) && (
                 <motion.div className="w-full flex" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: s ? 0.2 : 0.5 }}>
-                    <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={s ? second : first}>
-                        {s ? `Вижу, ${sale ? 'осталось' : 'стало'} ${left}%` : 'Сколько теперь стоит?'}
+                    <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={s === 14 ? third : s ? second : first}>
+                        {s === 14 ? `Новая цена ${result}` : s ? `Вижу, ${sale ? 'осталось' : 'стало'} ${left}%` : 'Сколько теперь стоит?'}
                     </button>
                 </motion.div>
             )}
