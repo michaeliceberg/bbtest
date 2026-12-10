@@ -114,12 +114,14 @@ const Formula = ({ children }: { children: React.ReactNode }) => (
     <div className="flex items-center justify-center gap-3 text-4xl md:text-5xl font-black text-[#F2F7FB]">{children}</div>
 )
 // Главная фраза урока: вместе — больше нуля, раздельно — меньше. full=false — вывод ещё не сделан
-const Rule = ({ together, full }: { together: boolean; full?: boolean }) => {
+// lead — начало первой фразы на этапе с перекидыванием («Когда»), again — буквы снова вместе
+const Rule = ({ together, full, lead = 'Если', again }: { together: boolean; full?: boolean; lead?: string; again?: boolean }) => {
     const c = together ? PLUS : MINUS
     const where = <><Mk c={c}>{together ? 'по одну' : 'по разные'}</Mk> {together ? 'сторону' : 'стороны'} от 1</>
-    return full
-        ? <span><span className="whitespace-nowrap">Если они {where},</span><br />то <Mk c={c}>{together ? '+' : '−'}</Mk> вайб</span>
-        : <span>Они {where}</span>
+    const sign = <Mk c={c}>{together ? '+' : '−'}</Mk>
+    if (!full) return <span><span className="whitespace-nowrap">Они {where}</span><br />значит:</span>
+    if (again) return <span>Ура! Они снова вместе!<br />{sign} вайб</span>
+    return <span><span className="whitespace-nowrap">{lead} они {where},</span><br />то {sign} вайб</span>
 }
 const RuleLine = ({ children }: { children: React.ReactNode }) => (
     <div className="min-h-[72px] text-[17px] min-[400px]:text-xl md:text-2xl font-black text-[#F2F7FB] text-center leading-relaxed">{children}</div>
@@ -326,7 +328,7 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
             <div className="min-h-[28px] text-lg font-black text-[#8FA3AE] text-center">{hintAt === step && !finished.current && hint && (step === 0
                 ? <TypedHint text={hint} onDone={() => setHintTyped(true)} />
                 : <Shine key={hint} text={hint} />)}</div>
-            <RuleLine>{landed && ruleAt === step && <motion.span key={step} className="block" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><Rule together={together} full /></motion.span>}</RuleLine>
+            <RuleLine>{landed && ruleAt === step && <motion.span key={step} className="block" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><Rule together={together} full lead={step === 0 ? 'Когда' : 'Если'} again={together && step > 0} /></motion.span>}</RuleLine>
             <Formula>
                 <LogHtml a="a" b="b" aRef={aRef} bRef={bRef} />
                 {/* знак с нулём впервые выскакивают крупно, уже после правила */}
@@ -363,6 +365,7 @@ const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void 
     const [bad, setBad] = useState<number | null>(null)
     const [badSign, setBadSign] = useState<boolean | null>(null)
     const [ok, setOk] = useState(false)
+    const [told, setTold] = useState(false)        // знак уже встал на место — можно писать вывод
     const [praise, setPraise] = useState('')
     const [intro, setIntro] = useState(0)          // 0 — только логарифм, 1 — ось с точками, 2 — вопрос
     useEffect(() => {
@@ -408,7 +411,7 @@ const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void 
         if (p !== together) { setBadSign(p); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return }
         setBadSign(null); setOk(true); showAnswerMeme(true)
         setPraise(CORRECT_FEEDBACK_PHRASES[Math.floor(Math.random() * CORRECT_FEEDBACK_PHRASES.length)])
-        done.current = setTimeout(onSolved, 2800)
+        done.current = setTimeout(() => { setTold(true); done.current = setTimeout(onSolved, 2800) }, 1700)
     }
     return (
         <div ref={boxRef} className="relative w-full flex flex-col items-center gap-3">
@@ -416,7 +419,11 @@ const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void 
             <motion.div className="w-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
                 <Formula>
                     <LogHtml a={round.a.label} b={round.b.label} aRef={aRef} bRef={bRef} />
-                    <FlipSign plus={ok ? together : tick} />
+                    {/* угадал — знак перестаёт крутиться и крупно подпрыгивает уже в верном положении */}
+                    <motion.span className="inline-flex" initial={false} animate={ok ? { scale: [1, 2.6, 0.85, 1.35, 1] } : { scale: 1 }}
+                        transition={{ duration: 1.2, delay: ok ? 0.35 : 0 }}>
+                        <FlipSign plus={ok ? together : tick} />
+                    </motion.span>
                     <span>0</span>
                 </Formula>
             </motion.div>
@@ -428,17 +435,17 @@ const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void 
                     spots={placing && !flying && intro >= 1 ? [right, wrong].sort((m, n) => m - n) : undefined} bad={bad} color={placed === 0 ? A_COL : B_COL} onSpot={spot} />
             </div>
             {placing && intro >= 2 && <div className="text-xl font-black text-[#F2F7FB] text-center">Где находится <Mk key={placed} c={placed === 0 ? A_COL : B_COL}>{cur.label}</Mk>? Выбери точку</div>}
-            {both && <RuleLine><span key={String(ok)}><Rule together={together} full={ok} /></span></RuleLine>}
+            {both && <RuleLine><span key={String(told)}><Rule together={together} full={told} /></span></RuleLine>}
             {both && !ok && (
                 <div className="drop-in-options grid grid-cols-2 gap-2 w-full max-w-[260px]">
                     {[true, false].map((p) => (
-                        <button key={String(p)} type="button" onClick={() => sign(p)} disabled={badSign === p} aria-label={p ? 'больше' : 'меньше'}
-                            className="rounded-xl border-2 border-b-4 active:border-b-0 py-2 text-4xl font-black text-[#F2F7FB]"
-                            style={{ background: badSign === p ? '#3A1F1E' : '#1F2C32', borderColor: badSign === p ? MINUS : '#37464F', opacity: badSign === p ? 0.6 : 1 }}>{p ? '>' : '<'}</button>
+                        <button key={String(p)} type="button" onClick={() => sign(p)} disabled={badSign === p} aria-label={p ? 'больше нуля' : 'меньше нуля'}
+                            className="rounded-xl border-2 border-b-4 active:border-b-0 py-2 text-3xl font-black text-[#F2F7FB]"
+                            style={{ background: badSign === p ? '#3A1F1E' : '#1F2C32', borderColor: badSign === p ? MINUS : '#37464F', opacity: badSign === p ? 0.6 : 1 }}>{p ? '>0' : '<0'}</button>
                     ))}
                 </div>
             )}
-            {ok && <Note ok>{praise}</Note>}
+            {told && <Note ok>{praise}</Note>}
             {(bad !== null || badSign !== null) && !ok && <Note ok={false}>{placing ? 'Сравни это число с единицей' : 'Посмотри: вместе они или раздельно?'}</Note>}
             {nodes}
         </div>
