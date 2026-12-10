@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { switchCourse } from '@/actions/switch-course'
 import { useSession } from 'next-auth/react'
 import { UnitCardLottie } from '@/components/unit-card-lottie'
-import { PRO_ENABLED } from '@/lib/pro'
+import { PHOTO_TASK_ENABLED, PRO_ENABLED } from '@/lib/pro'
 import { AnimatedLogo } from '@/components/animated-logo'
 import { useCourseSwitchStore } from '@/store/course-switch-store'
 import { COZY, COZY_WOOD_TILE, type UiTheme } from '@/lib/cozyTheme'
@@ -119,7 +119,7 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
     { label: 'Ачивки', href: '/achievements', icon: Trophy },
     // Гардероб — не пункт меню: вход только через аккаунт (components/wardrobe-link.tsx)
     // «Билд на задачу»: фото задачи → какие уроки пройти (lib/photoTask.ts)
-    { label: 'ИИ-помощник', href: '/photo-task', icon: Sparkles },
+    ...(PHOTO_TASK_ENABLED ? [{ label: 'ИИ-помощник', href: '/photo-task', icon: Sparkles }] : []),
     // PRO — не пункт меню, а кнопка справа от аккаунта внизу (components/pro-sidebar-button.tsx)
     // Только админам — статистика (воронка) с телефона.
     ...(isAdmin ? [{ label: 'Админка', href: '/admin/funnel', icon: BarChart3 }] : []),

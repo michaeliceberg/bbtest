@@ -33,10 +33,15 @@ export const hasProFor = (up: { isAdmin?: number | null; proUntil?: Date | strin
     return !!up.proUntil && new Date(up.proUntil).getTime() > Date.now()
 }
 
+// «Сфоткай задачу» (ИИ-помощник) временно скрыт (2026-12-10): Anthropic не принимает запросы с нашего сервера.
+// Убирает пункт меню, закрывает /photo-task (кроме админов) и строки про ИИ на /pro и /pricing. Вернуть — true.
+export const PHOTO_TASK_ENABLED: boolean = false
+
 // Что даёт PRO — показывается на /pro и на публичной странице /pricing. Только то, что реально закрыто замком.
 // icon — ключ иконки (lucide рисует app/(main)/pro/pro-icons.tsx), не эмодзи.
-export const PRO_FEATURES = [
+const ALL_PRO_FEATURES = [
     { icon: 'lessons', title: 'Все уроки тренажёра', text: 'Математика и физика ЕГЭ: каждая тема по шагам. Без подписки открыт первый урок каждой темы.' },
     { icon: 'part2', title: 'Вторая часть задачника', text: 'Задания 14–20 ЕГЭ по математике: уравнения, неравенства, стереометрия, планиметрия, параметр.' },
     { icon: 'ai', title: `ИИ-помощник: ${PRO_AI_PHOTOS_PER_DAY} фото в день`, text: `Сфоткай любую задачу — подскажем, какие уроки пройти. Без подписки — ${FREE_AI_PHOTOS} фото, чтобы попробовать.` },
 ] as const
+export const PRO_FEATURES = ALL_PRO_FEATURES.filter((f) => PHOTO_TASK_ENABLED || f.icon !== 'ai')

@@ -3,7 +3,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Crown } from 'lucide-react'
-import { FREE_AI_PHOTOS, PRO_FEATURES, PRO_PRICE_RUB } from '@/lib/pro'
+import { FREE_AI_PHOTOS, PHOTO_TASK_ENABLED, PRO_FEATURES, PRO_PRICE_RUB } from '@/lib/pro'
 import { REFUND_DAYS, SELLER } from '@/lib/legal'
 
 export const metadata: Metadata = { title: 'Тарифы — ggege' }
@@ -12,7 +12,7 @@ const FREE = [
     'Первый урок каждой темы тренажёра (математика и физика ЕГЭ)',
     'Первая часть задачника ЕГЭ по математике (задания 1–13)',
     'Диагностика и «Мой путь к ЕГЭ» с прогнозом балла',
-    `ИИ-помощник — ${FREE_AI_PHOTOS} фото, чтобы попробовать`,
+    ...(PHOTO_TASK_ENABLED ? [`ИИ-помощник — ${FREE_AI_PHOTOS} фото, чтобы попробовать`] : []),
 ]
 
 export default function PricingPage() {
