@@ -59,15 +59,15 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot, around, onDot, invite, l
         {spots?.map((x) => (
             <g key={x} data-spot={x} style={{ cursor: 'pointer' }} onClick={() => onSpot?.(x)}>
                 <circle cx={x} cy={AY} r={28} fill="transparent" />
-                <circle cx={x} cy={AY} r={11} fill="#131D22" stroke={bad === x ? MINUS : color} strokeWidth={3} />
-                {bad !== x && <circle cx={x} cy={AY} r={17} fill="none" stroke={color} strokeWidth={2} className="animate-sel-pulse" />}
+                <circle cx={x} cy={AY} r={11} fill="#131D22" stroke={bad === x ? MINUS : color} strokeWidth={3} className={bad === x ? undefined : 'spot-bob'} />
             </g>
         ))}
         {live && dots.map((d) => d.x === null ? null : (
             <g key={d.key} transform={`translate(${d.x} 0)`} style={{ pointerEvents: 'none' }}>
-                <circle cy={AY} r={16} fill="none" stroke={d.key === 'a' ? A_COL : B_COL} strokeWidth={2.5} className="animate-sel-pulse" />
+                <g className="spot-bob">
                 <circle cy={AY} r={11} fill={d.key === 'a' ? A_COL : B_COL} stroke="#131D22" strokeWidth={2.5} />
                 <text y={AY - 26} textAnchor="middle" dominantBaseline="central" fill={d.key === 'a' ? A_COL : B_COL} fontSize={26} fontWeight={900} fontStyle="italic">{d.label}</text>
+                </g>
             </g>
         ))}
         {!live && dots.map((d) => d.x === null ? null : (
@@ -77,12 +77,13 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot, around, onDot, invite, l
                     {onDot && (
                         <g data-letter={d.key} style={{ cursor: 'pointer' }} onClick={() => onDot(d.key)}>
                             <circle cy={AY - 16} r={30} fill="transparent" />
-                            {invite && <circle cy={AY} r={16} fill="none" stroke={d.key === 'a' ? A_COL : B_COL} strokeWidth={2.5} className="animate-sel-pulse" />}
                         </g>
                     )}
+                    <g className={invite ? 'spot-bob' : undefined}>
                     <circle cy={AY} r={9} style={{ pointerEvents: 'none' }} fill={d.key === 'a' ? A_COL : B_COL} stroke="#131D22" strokeWidth={2.5} />
                     <text y={AY - 26} style={{ fontFamily: 'var(--font-nunito), sans-serif', pointerEvents: 'none' }} textAnchor="middle" dominantBaseline="central" fill={d.key === 'a' ? A_COL : B_COL} fontSize={26} fontWeight={900}
                         fontStyle={/[ab]/.test(d.label) ? 'italic' : undefined}>{d.label}</text>
+                    </g>
                 </motion.g>
             </motion.g>
         ))}
@@ -287,7 +288,7 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
             <RuleLine>{landed && <span key={step}><Rule together={together} full /></span>}</RuleLine>
             <Formula>
                 <LogHtml a="a" b="b" aRef={aRef} bRef={bRef} />
-                <span className="inline-flex w-[1.1em] justify-center" style={{ opacity: signAt === null ? 0 : 1 }}><FlipSign plus={shownPlus} /></span>
+                <span className={`inline-flex w-[1.1em] justify-center ${signAt === step ? 'sign-nudge' : ''}`} style={{ opacity: signAt === null ? 0 : 1 }}><FlipSign plus={shownPlus} /></span>
                 <span style={{ opacity: signAt === null ? 0 : 1 }}>0</span>
             </Formula>
             {nodes}
@@ -318,6 +319,11 @@ const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void 
     const [badSign, setBadSign] = useState<boolean | null>(null)
     const [ok, setOk] = useState(false)
     const [praise, setPraise] = useState('')
+    const [intro, setIntro] = useState(0)          // 0 — только логарифм, 1 — ось с точками, 2 — вопрос
+    useEffect(() => {
+        const t = [setTimeout(() => setIntro(1), 1000), setTimeout(() => setIntro(2), 1700)]
+        return () => t.forEach(clearTimeout)
+    }, [])
     const done = useRef<ReturnType<typeof setTimeout>>()
     useEffect(() => () => clearTimeout(done.current), [])
     const [tick, setTick] = useState(true)
@@ -341,7 +347,7 @@ const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void 
         const t = setTimeout(() => fly([
             { key: 'a', label: round.a.label, el: aRef.current, x: at.a },
             { key: 'b', label: round.b.label, el: bRef.current, x: at.b },
-        ], () => setPlaced(2)), 1100)
+        ], () => setPlaced(2)), 1900)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
@@ -361,22 +367,22 @@ const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void 
     }
     return (
         <div ref={boxRef} className="relative w-full flex flex-col items-center gap-3">
-            <div ref={axisRef} className="w-full flex justify-center">
-                <Axis dots={[
-                    { key: 'a', label: round.a.label, x: placed >= 1 ? at.a : null, calm: true },
-                    { key: 'b', label: round.b.label, x: placed >= 2 ? at.b : null, calm: true },
-                ]} {...(both ? togetherProps(together, at.a, at.b) : {})}
-                    spots={placing && !flying ? [right, wrong].sort((m, n) => m - n) : undefined} bad={bad} color={placed === 0 ? A_COL : B_COL} onSpot={spot} />
-            </div>
-            {/* под стрелкой логарифм; пока не решили, знак крутится «>» ↔ «<» */}
-            <motion.div className="w-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
+            {/* сначала логарифм; пока не решили, знак крутится «>» ↔ «<» */}
+            <motion.div className="w-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
                 <Formula>
                     <LogHtml a={round.a.label} b={round.b.label} aRef={aRef} bRef={bRef} />
                     <FlipSign plus={ok ? together : tick} />
                     <span>0</span>
                 </Formula>
             </motion.div>
-            {placing && <div className="text-xl font-black text-[#F2F7FB] text-center">Где тут <Mk c={placed === 0 ? A_COL : B_COL}>{cur.label}</Mk>? Жми точку</div>}
+            <div ref={axisRef} className="w-full flex justify-center transition-opacity duration-500" style={{ opacity: intro >= 1 ? 1 : 0 }}>
+                <Axis dots={[
+                    { key: 'a', label: round.a.label, x: placed >= 1 ? at.a : null, calm: true },
+                    { key: 'b', label: round.b.label, x: placed >= 2 ? at.b : null, calm: true },
+                ]} {...(both ? togetherProps(together, at.a, at.b) : {})}
+                    spots={placing && !flying && intro >= 1 ? [right, wrong].sort((m, n) => m - n) : undefined} bad={bad} color={placed === 0 ? A_COL : B_COL} onSpot={spot} />
+            </div>
+            {placing && intro >= 2 && <div className="text-xl font-black text-[#F2F7FB] text-center">Где находится <Mk key={placed} c={placed === 0 ? A_COL : B_COL}>{cur.label}</Mk>? Выбери точку</div>}
             {both && <RuleLine><span key={String(ok)}><Rule together={together} full={ok} /></span></RuleLine>}
             {both && !ok && (
                 <div className="drop-in-options grid grid-cols-2 gap-2 w-full max-w-[260px]">
