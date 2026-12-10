@@ -1,10 +1,10 @@
 'use client'
 
 // Картинки и мини-демо урока «Кредиты, банки, проценты»: товар → скидка/наценка → новая цена.
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { walkthroughButtonClass, walkthroughButtonStyle } from '@/components/geometry/WalkthroughLog'
-import { playJustClick } from '@/lib/sound'
+import { CHEST_DROP_SOUND, playJustClick, playSound } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
@@ -86,13 +86,13 @@ const Appear = ({ show, children, className }: { show: boolean; children: React.
 
 // «Товар — скидка — равно — ?». price/result без значения рисуются пропуском.
 // short — без ответа справа (рисунок задания в тренировке узкий).
-export const PriceRow = ({ item, price, tag, result, shown = 3, short }: { item: ItemName; price?: string; tag: Tag; result?: string; shown?: number; short?: boolean }) => (
+export const PriceRow = ({ item, price, tag, result, shown = 3, short, priceRef, tagRef }: { item: ItemName; price?: string; tag: Tag; result?: string; shown?: number; short?: boolean; priceRef?: React.Ref<HTMLSpanElement>; tagRef?: React.Ref<HTMLDivElement> }) => (
     <div className={cn('grid w-full items-center justify-items-center text-center', short ? 'grid-cols-2' : 'grid-cols-3')}>
         <Appear show={shown >= 1} className="flex flex-col items-center gap-1">
             <Item name={item} />
-            {price ? <span className="text-xl font-black text-[#F2F7FB] whitespace-nowrap">{price} ₽</span> : <Slot />}
+            {price ? <span ref={priceRef} className="text-xl font-black text-[#F2F7FB] whitespace-nowrap">{price} ₽</span> : <Slot />}
         </Appear>
-        <Appear show={shown >= 2}><TagView tag={tag} /></Appear>
+        <Appear show={shown >= 2}><div ref={tagRef}><TagView tag={tag} /></div></Appear>
         {!short && (
             <Appear show={shown >= 3} className="relative flex flex-col items-center gap-1">
                 <span className="absolute -left-4 top-1/2 -translate-y-1/2 text-2xl font-black text-[#8A99A3]">=</span>
@@ -102,63 +102,135 @@ export const PriceRow = ({ item, price, tag, result, shown = 3, short }: { item:
     </div>
 )
 
-const Fraction = ({ top, bottom, showBottom }: { top: string; bottom: string; showBottom: boolean }) => (
-    <span className="inline-flex flex-col items-center gap-1 leading-none">
-        <motion.span initial={{ scale: 0.2, y: -18 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 9 }}>{top}</motion.span>
-        <motion.span className="block h-[4px] w-[64px] rounded-full bg-[#F2F7FB]" initial={false} animate={{ scaleX: showBottom ? 1 : 0 }} transition={{ duration: 0.3 }} />
-        <motion.span initial={false} animate={{ scale: showBottom ? 1 : 0.2, opacity: showBottom ? 1 : 0 }} transition={{ type: 'spring', stiffness: 380, damping: 10 }}>{bottom}</motion.span>
-    </span>
+// Перелёт: элемент стоит на своём месте, а появляется из места from и летит к себе.
+const useOffsetFrom = (from: React.RefObject<HTMLElement>) => {
+    const ref = useRef<HTMLDivElement>(null)
+    const [d, setD] = useState<{ x: number; y: number } | null>(null)
+    useLayoutEffect(() => {
+        const a = from.current?.getBoundingClientRect(), b = ref.current?.getBoundingClientRect()
+        setD(a && b ? { x: a.left + a.width / 2 - b.left - b.width / 2, y: a.top + a.height / 2 - b.top - b.height / 2 } : { x: 0, y: 0 })
+    }, [from])
+    return { ref, d }
+}
+// Цена спускается вниз копией: наверху она остаётся.
+const Drop = ({ from, children }: { from: React.RefObject<HTMLElement>; children: React.ReactNode }) => {
+    const { ref, d } = useOffsetFrom(from)
+    return (
+        <div ref={ref}>
+            {d && (
+                <motion.div initial={{ x: d.x, y: d.y, scale: 0.75 }} animate={{ x: 0, y: 0, scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 150, damping: 14 }}>{children}</motion.div>
+            )}
+        </div>
+    )
+}
+// Стикер скидки (наценки) срывается сверху, замахивается и бьёт по числу, потом отскакивает и тает.
+const HIT_MS = 1000
+const HIT_AT = 0.7 // доля времени, когда стикер касается числа
+const Hit = ({ from, tag }: { from: React.RefObject<HTMLElement>; tag: Tag }) => {
+    const { ref, d } = useOffsetFrom(from)
+    return (
+        <div ref={ref} className="pointer-events-none absolute left-1/2 top-0 z-10 -ml-[42px] w-[84px]">
+            {d && (
+                <motion.div initial={{ x: d.x, y: d.y, scale: 1, rotate: 0, opacity: 1 }}
+                    animate={{ x: [d.x, 0, 0, 26], y: [d.y, -34, 14, -46], scale: [1, 1.45, 0.95, 0.7], rotate: [0, -16, 6, 28], opacity: [1, 1, 1, 0] }}
+                    transition={{ duration: HIT_MS / 1000 / HIT_AT, times: [0, 0.42, HIT_AT, 1], ease: ['easeOut', 'easeIn', 'easeOut'] }}>
+                    <TagView tag={tag} />
+                </motion.div>
+            )}
+        </div>
+    )
+}
+// «Бум» в месте удара: лучи разлетаются из-под числа.
+const Burst = ({ color }: { color: string }) => (
+    <motion.svg viewBox="-50 -50 100 100" className="pointer-events-none absolute left-1/2 top-1/2 -ml-[60px] -mt-[60px] h-[120px] w-[120px]"
+        initial={{ scale: 0.3, opacity: 1 }} animate={{ scale: 1.15, opacity: 0 }} transition={{ duration: 0.7, ease: 'easeOut' }} aria-hidden>
+        {Array.from({ length: 10 }, (_, i) => (
+            <path key={i} d="M0 -28 L0 -46" transform={`rotate(${i * 36 + 18})`} stroke={color} strokeWidth="5" strokeLinecap="round" />
+        ))}
+    </motion.svg>
 )
 
-// Разбор «сколько теперь стоит»: под товаром — цена, под скидкой — 100 − 30 = 70 и дробь, потом умножение и ответ.
+// Разбор «сколько теперь стоит»: цена спускается → «было 100%» → стикер бьёт и остаётся 70 → снизу сотых →
+// «Вижу, осталось 70%» → умножение и ответ.
 export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; price: string; p: number; result: string; onDone: () => void }) => {
     const sale = p < 0
     const left = 100 + p
     const color = sale ? SALE : MARKUP
+    const tag: Tag = { kind: sale ? 'sale' : 'markup', text: `${sale ? '−' : '+'}${Math.abs(p)}%` }
     const [shown, setShown] = useState(0) // картинки по очереди
-    // 0 кнопка, 1 цена, 2 «100 − 30», 3 «= 70», 4 дробь, 5 вторая кнопка, 6 точка, 7 ответ
+    // 0 кнопка, 1 цена спускается, 2 «было 100%», 3 стикер летит, 4 удар, 5 «сотых», 6 «Вижу», 7 точка, 8 ответ
     const [s, setS] = useState(0)
+    const priceRef = useRef<HTMLSpanElement>(null)
+    const tagRef = useRef<HTMLDivElement>(null)
+    const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+    const later = (ms: number, f: () => void) => { timers.current.push(setTimeout(f, ms)) }
     useEffect(() => {
         const t = [300, 900, 1500].map((ms, i) => setTimeout(() => setShown(i + 1), ms))
-        return () => t.forEach(clearTimeout)
+        const all = timers.current
+        return () => [...t, ...all].forEach(clearTimeout)
     }, [])
     const first = () => {
         if (s) return
         playJustClick(); setS(1)
-        ;[900, 1900, 2900, 4100].forEach((ms, i) => setTimeout(() => setS(i + 2), ms))
+        later(1100, () => setS(2))
+        later(2300, () => setS(3))
+        later(2300 + HIT_MS, () => { setS(4); playSound(CHEST_DROP_SOUND, 0.25) })
+        later(4700, () => setS(5))
+        later(5800, () => setS(6))
     }
     const second = () => {
-        if (s !== 5) return
-        playJustClick(); setS(6)
-        setTimeout(() => { setS(7); showAnswerMeme(true) }, 900)
-        setTimeout(onDone, 2300)
+        if (s !== 6) return
+        playJustClick(); setS(7)
+        later(800, () => { setS(8); showAnswerMeme(true) })
+        later(2300, onDone)
     }
-    const sign = sale ? '−' : '+'
+    const hit = s >= 4
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <PriceRow item={item} price={price} shown={shown} result={s >= 7 ? result : undefined}
-                tag={{ kind: sale ? 'sale' : 'markup', text: `${sign}${Math.abs(p)}%` }} />
+            <PriceRow item={item} price={price} shown={shown} result={s >= 8 ? result : undefined} tag={tag} priceRef={priceRef} tagRef={tagRef} />
             {s >= 1 && (
-                <div className="w-full flex flex-col gap-1 font-black text-[#F2F7FB]">
-                    <div className="h-7 text-center text-lg">
-                        <Appear show={s >= 2}>
-                            100% <span style={{ color }}>{sign} {Math.abs(p)}%</span>
-                            {s >= 3 && <motion.span className="inline-block ml-1" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 9 }}>= {left}%</motion.span>}
-                        </Appear>
+                <div className="relative mt-6 grid h-[130px] w-full grid-cols-3 items-center justify-items-center text-2xl font-black text-[#F2F7FB] sm:text-3xl">
+                    <Drop from={priceRef}>{price}</Drop>
+                    <div className="relative flex h-full w-full flex-col items-center justify-center">
+                        <Appear show={s >= 2 && !hit} className="absolute top-0 text-sm font-bold text-[#8A99A3]">было</Appear>
+                        {/* число трясётся от удара; потом под ним дорисовывается черта и 100 */}
+                        <motion.div className="relative flex flex-col items-center gap-1 leading-none"
+                            animate={hit ? { x: [0, -9, 9, -6, 6, -2, 0], scaleY: [0.6, 1.25, 0.9, 1] } : {}} transition={{ duration: 0.55 }}>
+                            <Appear show={s >= 2}>
+                                <motion.span key={hit ? 'new' : 'old'} className="inline-block text-3xl sm:text-4xl" style={{ color: hit ? color : undefined }}
+                                    initial={hit ? { scale: 2.2 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 11 }}>
+                                    {hit ? left : 100}{s < 5 && '%'}
+                                </motion.span>
+                            </Appear>
+                            {s >= 5 && (
+                                <>
+                                    <motion.span className="block h-[4px] w-[64px] rounded-full bg-[#F2F7FB]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.3 }} />
+                                    <motion.span className="inline-block text-3xl sm:text-4xl" initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10, delay: 0.3 }}>100</motion.span>
+                                </>
+                            )}
+                        </motion.div>
+                        {hit && <Burst color={color} />}
+                        {/* отбитые проценты отлетают (наценка — прилетают в число) */}
+                        {hit && s < 6 && (
+                            <motion.span className="absolute left-1/2 top-1/2 -mt-4 whitespace-nowrap text-xl" style={{ color }}
+                                initial={sale ? { x: 0, y: 0, rotate: 0, opacity: 1 } : { x: 56, y: -52, rotate: 24, opacity: 1 }}
+                                animate={sale ? { x: [0, 34, 58], y: [0, -30, 62], rotate: 110, opacity: [1, 1, 0] } : { x: 0, y: 0, rotate: 0, opacity: [1, 1, 0] }}
+                                transition={{ duration: sale ? 1.1 : 0.6, ease: 'easeOut' }}>
+                                {tag.text}
+                            </motion.span>
+                        )}
+                        {s === 3 || s === 4 ? <Hit from={tagRef} tag={tag} /> : null}
                     </div>
-                    <div className="relative grid h-[104px] grid-cols-3 items-center justify-items-center text-2xl sm:text-3xl">
-                        <Appear show>{price}</Appear>
-                        <div>{s >= 4 && <Fraction top={String(left)} bottom="100" showBottom={s >= 5} />}</div>
-                        <div style={{ color: OK }}><Appear show={s >= 7}>{result}</Appear></div>
-                        <span className="absolute left-1/3 top-1/2 -translate-x-1/2 -translate-y-1/2"><Appear show={s >= 6}>·</Appear></span>
-                        <span className="absolute left-2/3 top-1/2 -translate-x-1/2 -translate-y-1/2"><Appear show={s >= 7}>=</Appear></span>
-                    </div>
+                    <div style={{ color: OK }}><Appear show={s >= 8}>{result}</Appear></div>
+                    <span className="absolute left-1/3 top-1/2 -translate-x-1/2 -translate-y-1/2"><Appear show={s >= 7}>·</Appear></span>
+                    <span className="absolute left-2/3 top-1/2 -translate-x-1/2 -translate-y-1/2"><Appear show={s >= 8}>=</Appear></span>
                 </div>
             )}
-            {shown >= 3 && (s === 0 || s === 5) && (
-                <motion.div className="w-full flex" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: s ? 0.9 : 0.5 }}>
+            {shown >= 3 && (s === 0 || s === 6) && (
+                <motion.div className="w-full flex" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: s ? 0.2 : 0.5 }}>
                     <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={s ? second : first}>
-                        {s ? `Умножить на ${left} сотых` : 'Сколько теперь стоят?'}
+                        {s ? `Вижу, ${sale ? 'осталось' : 'стало'} ${left}%` : 'Сколько теперь стоит?'}
                     </button>
                 </motion.div>
             )}

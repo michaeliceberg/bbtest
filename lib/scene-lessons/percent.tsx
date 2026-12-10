@@ -62,7 +62,7 @@ const SCENES: Scene[] = [
     {
         title: 'Скидка', next: 'Скидка — отнимаем от 100', parts: [
             demo('sneaker', '5000', -30, '3500'),
-            { t: 'ack', label: 'Понял, осталось 70%' },
+            { t: 'pause', ms: 600 },
             { t: 'calc', tex: '\\dfrac{70}{100} = 0{,}7' },
             { t: 'ack', label: '70 сотых — это 0,7' },
             clipPart('gosling-hand'),
@@ -108,7 +108,7 @@ const SCENES: Scene[] = [
             { t: 'say', text: 'А если дороже?' },
             { t: 'pause', ms: 600 },
             demo('sneaker', '5000', 30, '6500'),
-            { t: 'ack', label: 'Понял, стало 130%' },
+            { t: 'pause', ms: 600 },
             { t: 'calc', tex: '\\dfrac{130}{100} = 1{,}3' },
             { t: 'ack', label: '130 сотых — это 1,3' },
         ],
