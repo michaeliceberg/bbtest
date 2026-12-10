@@ -16,7 +16,7 @@ import { Mk } from '@/components/geometry/plot-kit'
 import { CORRECT_FEEDBACK_PHRASES } from '@/components/geometry/WalkthroughLog'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
-import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
+import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 
 const A_COL = GGEGE_PALETTE.purple.button  // основание
 const B_COL = GGEGE_PALETTE.teal.button    // аргумент
@@ -197,8 +197,12 @@ const Couple = ({ onDone }: { onDone: () => void }) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
     return (
+        // зайцы в исходнике обрезаны краями кадра: показываем их в круглом окошке, прямые срезы остаются за кругом
         <div className="w-full flex justify-center">
-            <Lottie animationData={coupleAnim} loop={false} onComplete={finish} className="w-48 h-48" />
+            <div className="relative h-[200px] w-[200px] overflow-hidden rounded-full border-4"
+                style={{ borderColor: GGEGE_PALETTE.raspberry.button, backgroundColor: hexToRgba(GGEGE_PALETTE.raspberry.button, 0.22), transform: 'translateZ(0)' }}>
+                <Lottie animationData={coupleAnim} loop={false} onComplete={finish} className="absolute left-1/2 top-1/2 h-[232px] w-[232px] max-w-none -translate-x-[48%] -translate-y-1/2" />
+            </div>
         </div>
     )
 }
