@@ -1,11 +1,16 @@
 'use client'
 
 // components/lesson-label-preview.tsx — живая картинка вместо названия урока на карте тренажёра: вместо слов показываем,
-// о чём урок. Пока готово для двух уроков логарифмов; у остальных остаётся обычное название (previewFor вернёт null).
-// Только transform/opacity, анимации бесконечные и лёгкие (две-три цифры).
+// о чём урок. Логарифмы-разборы нарисованы здесь (по названию), остальные уроки — в lesson-previews-data.ts (по id):
+// примеры из урока и/или маленький рисунок. Новый урок добавляем туда же; без записи останется обычное название.
+// Только transform/opacity; вне экрана анимации стоят.
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
+import Latex from 'react-latex-next'
+import 'katex/dist/katex.min.css'
+import { PREVIEW_BY_ID, type PreviewSpec } from './lesson-previews-data'
+import { PreviewArt } from './lesson-preview-art'
 
 const CYCLE = 2.8
 
@@ -190,13 +195,52 @@ const PREVIEWS: Record<string, () => ReactNode> = {
     'минус и дробь в степенях': () => <NegPowPreview />,
 }
 
-export const hasLessonPreview = (title: string) => norm(title) in PREVIEWS
+const STEP_MS = 1300
+// «?» → ответ → следующий пример. Все варианты лежат друг на друге невидимыми, чтобы ширина не прыгала.
+const Frames = ({ spec, play }: { spec: PreviewSpec; play: boolean }) => {
+    const frames = spec.frames!
+    const [step, setStep] = useState(0)
+    useEffect(() => {
+        if (!play) return
+        const t = setInterval(() => setStep((s) => s + 1), STEP_MS)
+        return () => clearInterval(t)
+    }, [play])
+    const i = Math.floor(step / 2) % frames.length, answered = step % 2 === 1
+    const sep = spec.sep ?? '='
+    return (
+        <span className="inline-grid items-center text-[17px] font-black leading-none">
+            {frames.map(([q, a], k) => (
+                <span key={k} className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 whitespace-nowrap ${k === i ? 'lp-in' : 'invisible'}`} aria-hidden={k !== i}>
+                    <Latex>{q}</Latex>
+                    <span className="opacity-70">{sep}</span>
+                    <span className="inline-grid items-center justify-items-start">
+                        <span key={String(answered && k === i)} className={`col-start-1 row-start-1 ${answered && k === i ? 'lp-pop text-[#F2F7FB]' : 'invisible'}`}><Latex>{a}</Latex></span>
+                        <span className={`col-start-1 row-start-1 rounded-md border-2 border-dashed border-current px-1.5 py-0.5 ${answered && k === i ? 'invisible' : ''}`}>?</span>
+                    </span>
+                </span>
+            ))}
+        </span>
+    )
+}
 
-export const LessonLabelPreview = ({ title, color }: { title: string; color: string }) => {
-    const make = PREVIEWS[norm(title)]
+const specFor = (id: number, title: string): (() => ReactNode) | PreviewSpec | undefined => PREVIEWS[norm(title)] ?? PREVIEW_BY_ID[id]
+
+export const hasLessonPreview = (id: number, title: string) => !!specFor(id, title)
+
+export const LessonLabelPreview = ({ id, title, color }: { id: number; title: string; color: string }) => {
+    const spec = specFor(id, title)
     const outer = useRef<HTMLSpanElement>(null)
     const inner = useRef<HTMLSpanElement>(null)
     const [k, setK] = useState(1)
+    // анимации крутятся только у того, что сейчас на экране (на карте их десятки)
+    const [play, setPlay] = useState(false)
+    useEffect(() => {
+        const o = outer.current
+        if (!o) return
+        const io = new IntersectionObserver(([e]) => setPlay(e.isIntersecting), { rootMargin: '60px' })
+        io.observe(o)
+        return () => io.disconnect()
+    }, [])
     // на узком экране картинка шире доступного места: уменьшаем целиком (transform), а не режем многоточием
     useLayoutEffect(() => {
         const fit = () => {
@@ -207,14 +251,22 @@ export const LessonLabelPreview = ({ title, color }: { title: string; color: str
             setK(avail > 0 && need > avail ? Math.max(0.5, avail / need) : 1)
         }
         fit()
+        // ширина меняется, когда догружаются шрифты формул
+        const ro = new ResizeObserver(fit)
+        if (inner.current) ro.observe(inner.current)
         window.addEventListener('resize', fit)
-        return () => window.removeEventListener('resize', fit)
+        return () => { ro.disconnect(); window.removeEventListener('resize', fit) }
     }, [title])
-    if (!make) return null
+    if (!spec) return null
     return (
-        <span ref={outer} className="block" style={{ color }} aria-label={title} title={title}>
-            <span ref={inner} className="-ml-3 inline-block px-3 py-2" style={{ transform: `scale(${k})`, transformOrigin: 'left center' }}>
-                {make()}
+        <span ref={outer} className="lp block" data-play={play ? 1 : 0} style={{ color }} aria-label={title} title={title}>
+            <span ref={inner} className="-ml-3 inline-block w-max px-3 py-2" style={{ transform: `scale(${k})`, transformOrigin: 'left center' }}>
+                {typeof spec === 'function' ? spec() : (
+                    <span className="flex items-center gap-2.5">
+                        {spec.art && <PreviewArt kind={spec.art} />}
+                        {spec.frames && <Frames spec={spec} play={play} />}
+                    </span>
+                )}
             </span>
         </span>
     )

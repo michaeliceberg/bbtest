@@ -716,19 +716,13 @@ export const StagePath = ({
                                     </div>
                                 )}
                                 <div
-                                    className={cn("text-[15px] font-extrabold leading-tight", !hasLessonPreview(s.title) && "line-clamp-3")}
+                                    className={cn("text-[15px] font-extrabold leading-tight", !hasLessonPreview(s.id, s.title) && "line-clamp-3")}
                                     style={{ color: unlocked ? accent.button : 'rgba(114,131,141,0.75)', textShadow: LABEL_SHADOW }}
                                 >
-                                    {hasLessonPreview(s.title)
-                                        ? <LessonLabelPreview title={s.title} color={unlocked ? accent.button : 'rgba(114,131,141,0.75)'} />
+                                    {hasLessonPreview(s.id, s.title)
+                                        ? <LessonLabelPreview id={s.id} title={s.title} color={unlocked ? accent.button : 'rgba(114,131,141,0.75)'} />
                                         : s.title}
                                 </div>
-                                {/* живая картинка уже показывает то же самое — мелкий повтор не нужен */}
-                                {s.badge && !hasLessonPreview(s.title) && (
-                                    <div className="mt-1 text-[11px] font-semibold leading-tight" style={{ color: unlocked ? hexToRgba(accent.button, 0.75) : 'rgba(114,131,141,0.6)', textShadow: LABEL_SHADOW }}>
-                                        {s.badge.replace(/\s*\n\s*/g, ' ')}
-                                    </div>
-                                )}
                             </div>
                         </div>
                         {i === petIdx && pet && !cheer && (

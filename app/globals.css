@@ -1427,3 +1427,60 @@ body {
 .hint-fx-float { animation: hint-float 3s ease-in-out infinite both }
 .hint-fx-bob { animation: hint-bob 2.8s ease-in-out infinite }
 @media (prefers-reduced-motion: reduce) { [class*='hint-fx-'] { animation: none !important } }
+
+/* Мини-анимации вместо названий уроков на карте тренажёра (components/lesson-preview-art.tsx) */
+.lp[data-play="0"] * { animation-play-state: paused !important; }
+.lp-in { animation: lp-in 0.35s ease-out; }
+.lp-pop { animation: lp-pop 0.45s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.lp-spin { animation: lp-spin 4s linear infinite; }
+.lp-blink { animation: lp-blink 3s ease-in-out infinite both; }
+.lp-step4 { animation: lp-step4 4s linear infinite both; opacity: 0; }
+.lp-fade { animation: lp-fade 3s ease-in-out infinite; }
+.lp-pulse { animation: lp-pulse 1.8s ease-in-out infinite; }
+.lp-grow { animation: lp-grow 2.6s ease-in-out infinite; }
+.lp-draw-y { animation: lp-draw-y 2.8s ease-in-out infinite; }
+.lp-tilt { animation: lp-tilt 3.2s ease-in-out infinite alternate; }
+.lp-swing { animation: lp-swing 2.8s ease-in-out infinite alternate; }
+.lp-ride { animation: lp-ride 3.6s ease-in-out infinite alternate; }
+.lp-bob { animation: lp-bob 1.6s ease-in-out infinite alternate; }
+.lp-juggle { animation: lp-juggle 3.6s ease-in-out infinite; }
+.lp-roll { animation: lp-roll 2.6s ease-in-out infinite; }
+.lp-flip { animation: lp-flip 2.4s ease-in-out infinite; }
+.lp-stack { animation: lp-stack 3s ease-out infinite both; }
+.lp-push { animation: lp-push 2.4s ease-in-out infinite; }
+.lp-fly-x { animation: lp-fly-x 2.4s linear infinite; }
+.lp-fly-y { animation: lp-fly-y 2.4s infinite; }
+.lp-spring { animation: lp-spring 1.4s ease-in-out infinite alternate; }
+.lp-gas-a { animation: lp-gas-a 1.9s linear infinite alternate; }
+.lp-gas-b { animation: lp-gas-b 1.5s linear infinite alternate; }
+.lp-gas-c { animation: lp-gas-c 2.3s linear infinite alternate; }
+.lp-flicker { animation: lp-flicker 0.9s ease-in-out infinite alternate; }
+.lp-attract-l { animation: lp-attract-l 2s ease-in-out infinite alternate; }
+.lp-attract-r { animation: lp-attract-r 2s ease-in-out infinite alternate; }
+@keyframes lp-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes lp-pop { from { opacity: 0; transform: scale(2.2); } }
+@keyframes lp-spin { to { transform: rotate(-360deg); } }
+@keyframes lp-blink { 0%, 100%, 45% { opacity: 0.2; } 10%, 30% { opacity: 1; } }
+@keyframes lp-step4 { 0%, 24% { opacity: 0.55; } 25%, 100% { opacity: 0; } }
+@keyframes lp-fade { 0%, 100% { opacity: 0.1; } 40%, 75% { opacity: 1; } }
+@keyframes lp-pulse { 50% { transform: scale(1.18); } }
+@keyframes lp-grow { 0%, 100% { transform: scale(0.62); } 45%, 75% { transform: scale(1); } }
+@keyframes lp-draw-y { 0%, 100% { transform: scaleY(0); } 35%, 85% { transform: scaleY(1); } }
+@keyframes lp-tilt { from { transform: rotate(22deg); } to { transform: rotate(-38deg); } }
+@keyframes lp-swing { from { transform: rotate(14deg); } to { transform: rotate(-12deg); } }
+@keyframes lp-ride { 0% { transform: translate(-22px, 24px) rotate(-28deg); } 25% { transform: translate(-12px, 9px) rotate(-52deg); } 50% { transform: translate(0, 0) rotate(0); } 75% { transform: translate(12px, 9px) rotate(52deg); } 100% { transform: translate(22px, 24px) rotate(28deg); } }
+@keyframes lp-bob { to { transform: translateY(-4px); } }
+@keyframes lp-juggle { 0%, 15%, 100% { transform: translate(0, 0); } 33% { transform: translate(31px, -44px); } 50%, 70% { transform: translate(60px, -26px); } 85% { transform: translate(31px, -44px); } }
+@keyframes lp-roll { 0%, 35% { transform: rotate(0); } 65%, 100% { transform: rotate(360deg); } }
+@keyframes lp-flip { 0%, 30% { transform: scaleX(1); } 50% { transform: scaleX(0.08); } 70%, 100% { transform: scaleX(1); } }
+@keyframes lp-stack { 0% { opacity: 0; transform: translateY(-14px); } 12%, 85% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }
+@keyframes lp-push { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(22px); } }
+@keyframes lp-fly-x { to { transform: translateX(56px); } }
+@keyframes lp-fly-y { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.33, 0.66, 0.66, 1); } 50% { transform: translateY(-31px); animation-timing-function: cubic-bezier(0.33, 0, 0.66, 0.33); } 100% { transform: translateY(0); } }
+@keyframes lp-spring { from { transform: scaleY(0.72); } to { transform: scaleY(1.08); } }
+@keyframes lp-gas-a { 0% { transform: translate(0, 0); } 50% { transform: translate(22px, 10px); } 100% { transform: translate(6px, 20px); } }
+@keyframes lp-gas-b { 0% { transform: translate(0, 0); } 50% { transform: translate(-18px, -8px); } 100% { transform: translate(8px, -20px); } }
+@keyframes lp-gas-c { 0% { transform: translate(0, 0); } 50% { transform: translate(-6px, 20px); } 100% { transform: translate(-20px, 6px); } }
+@keyframes lp-flicker { from { transform: scale(0.9, 0.94); } to { transform: scale(1.05, 1.08); } }
+@keyframes lp-attract-l { to { transform: translateX(8px); } }
+@keyframes lp-attract-r { to { transform: translateX(-8px); } }
