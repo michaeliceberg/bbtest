@@ -33,7 +33,7 @@ const OK = '#A1D151'
 const BAD = '#DC605B'
 
 // view — вопрос с оформлением (подчёркивание от руки и т.п.) вместо строки prompt
-export type ChoiceRound = { prompt: string; options: string[]; correct: string; hint: string; ok?: string; view?: React.ReactNode }
+export type ChoiceRound = { prompt: string; options: string[]; correct: string; hint: string; ok?: string; view?: React.ReactNode | ((done: boolean) => React.ReactNode) }
 export type Tok = string | { s: number } | { frac: [Tok[], Tok[]] } | { sqrt: Tok[] }
 export type SysRow = Tok[]
 export type Part =
@@ -156,6 +156,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
     const [done, setDone] = useState(false)
     const [praise, setPraise] = useState('')
     const round = rounds[r]
+    const view = typeof round.view === 'function' ? round.view(done) : round.view
     const hasHint = useHasHint()
     // порядок вариантов выбираем после монтирования (случайное — не при серверном рендере)
     const prevPos = useRef<number | null>(null)
@@ -206,7 +207,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
                         <TrialCounter n={r + 1} total={rounds.length} />
                         <motion.div key={r} ref={promptRef} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
                             className="w-full text-center text-2xl md:text-3xl font-black text-[#F2F7FB]">
-                            {round.view ?? <L>{done && filled ? filled : round.prompt}</L>}
+                            {view ?? <L>{done && filled ? filled : round.prompt}</L>}
                         </motion.div>
                     </div>
                 </TrialDifficulty>
@@ -221,7 +222,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
             )}
             <motion.div key={r} ref={promptRef} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
                 className="w-full text-center text-2xl md:text-3xl font-black text-[#F2F7FB]">
-                {round.view ?? <L>{done && filled ? filled : round.prompt}</L>}
+                {view ?? <L>{done && filled ? filled : round.prompt}</L>}
             </motion.div>
             </>)}
             {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.options.length === 2 || round.options.length === 4 || long ? 'grid-cols-2' : 'grid-cols-3')}>

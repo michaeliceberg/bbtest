@@ -1,185 +1,208 @@
 'use client'
 
 // Юнит «Проценты» → урок «Кредиты, банки, проценты» (SCENEWALK, ЕГЭ №10, №11, №13).
-// Главная мысль: +30% — умножаем на 1,3; −20% — умножаем на 0,8. Дальше подвох «+20% и −20%»,
-// вклад (сложные проценты), кредит, обратная задача («сколько было») и «на сколько процентов».
-// Мини-игра PercentBar: полоска «100%» растёт или режется, под ней число и множитель.
+// Мало текста, всё картинками: товар → скидка/наценка → новая цена (percentArt.tsx).
+// Главная мысль: скидка 30% — умножаем на 70 сотых, наценка 30% — на 130 сотых.
+// Потом проверяем с разных сторон и коротко: подвох «+20% и −20%», вклад, кредит, обратные задачи.
 
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Note, type Part, type Scene } from '@/components/geometry/scene-engine'
-import { playJustClick } from '@/lib/sound'
-import { showAnswerMeme } from '@/components/answer-meme-burst'
-import type { SceneLesson } from './types'
+import type { ChoiceRound, Part, Scene } from '@/components/geometry/scene-engine'
+import { clipPart } from '@/components/meme-clip'
+import { Chain, PriceDemo, PriceRow, type ChainStep, type ItemName, type Tag } from './percentArt'
+import { dessert } from './logHelpers'
+import type { SceneLesson, SceneTrial } from './types'
 
-const BLUE = '#53ADEF'
-const GREEN = '#78C93C'
-const RED = '#DC605B'
-const fmt = (n: number) => Math.round(n).toLocaleString('ru-RU')
-const comma = (n: number) => String(n).replace('.', ',')
+const sale = (p: number): Tag => ({ kind: 'sale', text: `−${p}%` })
+const markup = (p: number): Tag => ({ kind: 'markup', text: `+${p}%` })
+const mult = (k: string): Tag => ({ kind: 'mult', text: `· ${k}` })
+const ASK_TAG: Tag = { kind: 'ask', text: '?' }
+const frac = (n: number) => `$\\dfrac{${n}}{100}$`
 
-// ===== Полоска «100%»: жмёшь кнопку — она растёт на p% или теряет p% =====
-const PercentBar = ({ price, p, item, onDone }: { price: number; p: number; item: string; onDone: () => void }) => {
-    const [on, setOn] = useState(false)
-    const up = p > 0
-    const k = 1 + p / 100
-    const tap = () => {
-        if (on) return
-        playJustClick(); setOn(true); showAnswerMeme(true)
-        setTimeout(onDone, 1600)
-    }
-    // ширина: 100% цены = 70% полоски (чтобы влезло +30%)
-    const base = 70
-    return (
-        <div className="w-full flex flex-col items-center gap-3">
-            <div className="text-lg font-black text-[#F2F7FB]">{item} · <span style={{ color: BLUE }}>{fmt(price)} ₽</span></div>
-            <div className="relative w-full max-w-[340px] h-12">
-                {/* 100% */}
-                <motion.div className="absolute left-0 top-0 h-12 rounded-xl flex items-center justify-center font-black text-[#151F24]"
-                    style={{ background: BLUE }} initial={{ width: `${base}%` }}
-                    animate={{ width: !up && on ? `${(base * (100 + p)) / 100 - 1}%` : `${base}%` }} transition={{ type: 'spring', stiffness: 180, damping: 18 }}>
-                    {!up && on ? `${100 + p}%` : '100%'}
-                </motion.div>
-                {up ? (
-                    <motion.div className="absolute top-0 h-12 rounded-xl flex items-center justify-center font-black text-[#151F24] overflow-hidden"
-                        style={{ left: `${base}%`, background: GREEN, originX: 0 }}
-                        initial={{ width: 0 }} animate={{ width: on ? `${(base * p) / 100}%` : 0 }} transition={{ type: 'spring', stiffness: 180, damping: 16 }}>
-                        +{p}%
-                    </motion.div>
-                ) : (
-                    <motion.div className="absolute top-0 h-12 rounded-xl border-2 border-dashed flex items-center justify-center font-black"
-                        style={{ right: `${100 - base}%`, width: `${(base * -p) / 100}%`, borderColor: RED, color: RED, background: '#161F23' }}
-                        initial={{ opacity: 0 }} animate={{ opacity: on ? 1 : 0 }} transition={{ duration: 0.4 }}>
-                        −{-p}%
-                    </motion.div>
-                )}
-            </div>
-            {!on ? (
-                <button type="button" onClick={tap}
-                    className="rounded-xl border-2 border-b-4 active:border-b-0 px-5 py-2.5 font-black text-[#151F24]"
-                    style={{ background: up ? GREEN : RED, borderColor: up ? '#60A12F' : '#A84440' }}>
-                    {up ? `Поднять цену на ${p}% 📈` : `Скидка ${-p}% 📉`}
-                </button>
-            ) : (
-                <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 13 }}
-                    className="text-center">
-                    <div className="text-sm font-bold text-[#9AA7B0]">Было 100%, стало <span style={{ color: up ? GREEN : RED }}>{100 + p}%</span> = <span style={{ color: up ? GREEN : RED }}>{comma(k)}</span></div>
-                    <div className="text-2xl font-black text-[#F2F7FB]">{fmt(price)} · {comma(k)} = <span style={{ color: up ? GREEN : RED }}>{fmt(price * k)} ₽</span></div>
-                </motion.div>
-            )}
+const Q = ({ text }: { text: string }) => <div className="text-xl md:text-2xl font-black text-[#F2F7FB]">{text}</div>
+// Раунд с картинкой: после верного ответа пропуск «?» в ряду заполняется.
+const row = (item: ItemName, price: string | undefined, tag: Tag, ask: string, result?: string) => {
+    const view = (done: boolean) => (
+        <div className="flex flex-col gap-3">
+            <PriceRow item={item} price={price} tag={tag} result={done ? result : undefined} />
+            <Q text={ask} />
         </div>
     )
+    return view
 }
-const bar = (label: string, price: number, p: number, item: string): Part =>
-    ({ t: 'custom', label, render: (done) => <PercentBar price={price} p={p} item={item} onDone={done} /> })
+// Обратные вопросы: новая цена видна сразу, а старая («was») открывается после верного ответа.
+const back = (item: ItemName, tag: Tag, ask: string, now: string, was?: string) => {
+    const view = (done: boolean) => (
+        <div className="flex flex-col gap-3">
+            <PriceRow item={item} price={done ? was : undefined} tag={tag} result={now} />
+            <Q text={ask} />
+        </div>
+    )
+    return view
+}
+const known = (item: ItemName, price: string, tag: Tag, ask: string, now: string) => {
+    const view = () => (
+        <div className="flex flex-col gap-3">
+            <PriceRow item={item} price={price} tag={tag} result={now} />
+            <Q text={ask} />
+        </div>
+    )
+    return view
+}
+const round = (view: ChoiceRound['view'], options: string[], hint: string, prompt: string): ChoiceRound =>
+    ({ view, prompt, options, correct: options[0], hint })
+
+const demo = (item: ItemName, price: string, p: number, result: string): Part =>
+    ({ t: 'custom', render: (done) => <PriceDemo item={item} price={price} p={p} result={result} onDone={done} /> })
+const chain = (item: ItemName, start: string, steps: ChainStep[]): Part =>
+    ({ t: 'custom', render: (done) => <Chain item={item} start={start} steps={steps} onDone={done} /> })
+const picture = (item: ItemName, price: string, tag: Tag): Part =>
+    ({ t: 'fig', node: <div className="w-full"><PriceRow item={item} price={price} tag={tag} /></div> })
 
 // ===== Сцены =====
 const SCENES: Scene[] = [
     {
-        title: 'Подорожали', next: 'Умножаю на 1,3', parts: [
-            { t: 'say', text: '¡Hola, амиго! 👟 Кроссовки мечты стоили 5000 ₽. А потом про них снял видос блогер 📱' },
-            { t: 'say', text: 'Цена выросла на 30%. Подними её сам 👇' },
-            bar('Поднимаем цену', 5000, 30, '👟 Кроссовки'),
-            { t: 'say', text: 'Было 100%, стало 130%. А 130% — это просто 1,3' },
-            { t: 'say', text: 'Поэтому не надо считать 30% отдельно и прибавлять. Сразу умножай на 1,3 😎' },
+        title: 'Скидка', next: 'Скидка — отнимаем от 100', parts: [
+            demo('sneaker', '5000', -30, '3500'),
+            { t: 'ack', label: 'Понял, осталось 70%' },
+            { t: 'calc', tex: '\\dfrac{70}{100} = 0{,}7' },
+            { t: 'ack', label: '70 сотых — это 0,7' },
+            clipPart('gosling-hand'),
         ],
     },
     {
-        title: 'Скидка', next: 'Умножаю на 0,8', parts: [
-            { t: 'say', text: 'Чёрная пятница! 🛍️ На кроссовки за 6500 ₽ скидка 20%' },
-            bar('Режем цену', 6500, -20, '👟 Кроссовки'),
-            { t: 'say', text: 'Было 100%, убрали 20%, осталось 80%. А 80% — это 0,8' },
-            { t: 'calc', tex: '6500 \\cdot 0{,}8 = 5200' },
-        ],
-    },
-    {
-        title: 'Правило', next: 'Правило в кармане', parts: [
-            { t: 'remember', title: 'ЗАПОМНИ!', lines: [
-                'Выросло на 30% → умножаем на $1{,}3$ 📈',
-                'Упало на 20% → умножаем на $0{,}8$ 📉',
-                'Выросло на $p\\%$ → $\\times\\left(1 + \\dfrac{p}{100}\\right)$',
-                'Упало на $p\\%$ → $\\times\\left(1 - \\dfrac{p}{100}\\right)$',
-            ] },
-            { t: 'say', text: 'Мнемоника Команданте: всё начинается со 100% = 1. Плюс — прибавь к единице, минус — отними от единицы 🎯' },
-        ],
-    },
-    {
-        title: 'Множитель-машина', next: 'Машина прокачана', parts: [
-            { t: 'say', text: 'Включаем множитель-машину ⚙️ Называю проценты — выбери, на что умножать' },
+        title: 'На что умножаем?', next: 'Скидки щёлкаю', parts: [
             {
-                t: 'choice', label: 'На что умножаем?', rounds: [
-                    { prompt: 'Цена выросла на 15%', options: ['$1{,}15$', '$0{,}15$', '$0{,}85$'], correct: '$1{,}15$', hint: 'Выросло — к единице ПРИБАВЛЯЕМ: 1 + 0,15 🙃', ok: '100% + 15% = 115% = 1,15' },
-                    { prompt: 'Скидка 40%', options: ['$0{,}6$', '$0{,}4$', '$1{,}4$'], correct: '$0{,}6$', hint: 'После скидки 40% остаётся 60% 🙃', ok: 'Осталось 60% = 0,6' },
-                    { prompt: 'Цена выросла на 7%', options: ['$1{,}07$', '$1{,}7$', '$0{,}93$'], correct: '$1{,}07$', hint: '7% = 0,07, а не 0,7 🙃 (0,7 — это 70%)', ok: '1,07. Ловушку 1,7 обошёл 😎' },
-                    { prompt: 'Цена выросла на 100%', options: ['$2$', '$1{,}1$', '$100$'], correct: '$2$', hint: '100% + 100% = 200% 🙃', ok: 'Выросло на 100% — значит в 2 раза ✌️' },
-                    { prompt: 'Подешевело на 5%', options: ['$0{,}95$', '$0{,}5$', '$1{,}05$'], correct: '$0{,}95$', hint: '100% − 5% = 95% 🙃', ok: 'Осталось 95% = 0,95' },
-                    { prompt: 'Умножили на 1,25. На сколько выросло?', options: ['на 25%', 'на 125%', 'на 1,25%'], correct: 'на 25%', hint: '1,25 = 125%, а было 100% 🙃', ok: '125% − 100% = +25%' },
+                t: 'choice', rounds: [
+                    round(row('bag', '3000', sale(20), 'На что умножаем?', '2400'), [frac(80), frac(20), frac(120)], '100 − 20 = ?', 'Скидка 20%'),
+                    round(row('phones', '4000', sale(40), 'На что умножаем?', '2400'), [frac(60), frac(40), frac(140)], '100 − 40 = ?', 'Скидка 40%'),
+                    round(row('phone', '20 000', sale(25), 'На что умножаем?', '15 000'), ['$0{,}75$', '$0{,}25$', '$1{,}25$'], '100 − 25 = ?', 'Скидка 25%'),
                 ],
             },
+        ],
+    },
+    {
+        title: 'Собери пример', next: 'Сам посчитал', parts: [
+            picture('glove', '800', sale(10)),
+            {
+                t: 'build', prompt: 'Собери пример', hint: 'Сначала 100 − 10',
+                tpl: ['$800 \\cdot$', { frac: [[{ s: 0 }], [{ s: 1 }]] }, '$=$', { s: 2 }],
+                chips: ['720', '10', '90', '110', '100', '80'], slots: ['90', '100', '720'],
+            },
+            // пропуск в картинке заполняется после сборки
+            { t: 'fig', node: <div className="w-full"><PriceRow item="glove" price="800" tag={sale(10)} result="720" /></div> },
+        ],
+    },
+    {
+        title: 'Какая скидка?', next: 'Читаю наоборот', parts: [
+            {
+                t: 'choice', rounds: [
+                    round(row('shirt', '1000', mult('0,6'), 'Какая это скидка?', '600'), ['40%', '60%', '6%'], 'Осталось 60 из 100', 'Умножили на 0,6'),
+                    round(row('bag', '2000', mult('0,75'), 'Какая это скидка?', '1500'), ['25%', '75%', '7,5%'], 'Осталось 75 из 100', 'Умножили на 0,75'),
+                    round(row('phones', '3000', mult('0,9'), 'Какая это скидка?', '2700'), ['10%', '90%', '9%'], '0,9 это 90 из 100', 'Умножили на 0,9'),
+                    round(row('sneaker', '5000', sale(100), 'Что делаем?', '0'), ['Умножаем на 0', 'Плачем от счастья', 'Прячемся под прилавок'], 'Сначала математика, потом эмоции', 'Скидка 100%'),
+                ],
+            },
+        ],
+    },
+    {
+        title: 'Наценка', next: 'Наценка — прибавляем к 100', parts: [
+            { t: 'say', text: 'А если дороже?' },
+            { t: 'pause', ms: 600 },
+            demo('sneaker', '5000', 30, '6500'),
+            { t: 'ack', label: 'Понял, стало 130%' },
+            { t: 'calc', tex: '\\dfrac{130}{100} = 1{,}3' },
+            { t: 'ack', label: '130 сотых — это 1,3' },
+        ],
+    },
+    {
+        title: 'Тренируем наценку', next: 'Наценки тоже мои', parts: [
+            {
+                t: 'choice', rounds: [
+                    round(row('bag', '3000', markup(20), 'На что умножаем?', '3600'), ['$1{,}2$', '$0{,}2$', '$0{,}8$'], '100 + 20 = ?', 'Наценка 20%'),
+                    round(row('glove', '800', markup(7), 'На что умножаем?', '856'), ['$1{,}07$', '$1{,}7$', '$0{,}93$'], '7 сотых это 0,07', 'Наценка 7%'),
+                    round(row('phones', '4000', markup(100), 'На что умножаем?', '8000'), ['$2$', '$1{,}1$', '$100$'], '100 + 100 = 200', 'Наценка 100%'),
+                ],
+            },
+            {
+                t: 'build', prompt: 'Футболка 900 ₽, наценка 10%', hint: 'Сначала 100 + 10',
+                tpl: ['$900 \\cdot$', { frac: [[{ s: 0 }], [{ s: 1 }]] }, '$=$', { s: 2 }],
+                chips: ['100', '90', '990', '110', '810', '10'], slots: ['110', '100', '990'],
+            },
+        ],
+    },
+    {
+        title: 'Скидка или наценка?', next: 'Различаю с закрытыми глазами', parts: [
+            {
+                t: 'choice', rounds: [
+                    round(row('shirt', '1000', mult('1,4'), 'Что это было?', '1400'), ['Наценка 40%', 'Скидка 40%', 'Наценка 14%'], 'Больше 1 — подорожало', 'Умножили на 1,4'),
+                    round(row('phone', '10 000', mult('0,8'), 'Что это было?', '8000'), ['Скидка 20%', 'Наценка 80%', 'Скидка 80%'], 'Меньше 1 — подешевело', 'Умножили на 0,8'),
+                    round(row('sneaker', '2000', mult('1,05'), 'Что это было?', '2100'), ['Наценка 5%', 'Наценка 50%', 'Скидка 5%'], '1,05 это 105 из 100', 'Умножили на 1,05'),
+                ],
+            },
+            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Скидка 30% → $\\cdot\\,0{,}7$', 'Наценка 30% → $\\cdot\\,1{,}3$'] },
         ],
     },
     {
         title: 'Подвох', next: 'Меня не проведёшь', parts: [
-            { t: 'say', text: 'Магазин перед распродажей поднял цену на 20%, а потом дал скидку 20% 🤡' },
+            { t: 'say', text: 'Сначала +20%, потом −20%' },
             {
                 t: 'choice', rounds: [
-                    { prompt: 'Цена вернулась к старой?', options: ['Да, та же', 'Стала меньше', 'Стала больше'], correct: 'Стала меньше', hint: 'Умножь: 1,2 · 0,8 = ? 🙃', ok: '$1{,}2 \\cdot 0{,}8 = 0{,}96$ — на 4% меньше!' },
+                    { prompt: 'Цена вернётся?', options: ['Станет меньше', 'Да, та же', 'Станет больше'], correct: 'Станет меньше', hint: '20% берут уже от новой цены' },
                 ],
             },
-            { t: 'say', text: 'Минус 20% берут уже от БОЛЬШЕЙ цены. Проценты всегда считаются от того, что есть СЕЙЧАС ☝️' },
+            chain('shirt', '1000', [
+                { button: 'Поднять на 20%', op: '· 1,2', value: '1200' },
+                { button: 'А теперь скидка 20%', op: '· 0,8', value: '960' },
+            ]),
+            { t: 'ack', label: '960, а не 1000!' },
         ],
     },
     {
-        title: 'Вклад в банке', next: 'Я почти банкир', parts: [
-            { t: 'say', text: 'Кладёшь в банк 10 000 ₽ под 10% годовых 🏦 Каждый год сумма умножается на 1,1' },
-            {
-                t: 'choice', label: 'Считаем вклад', rounds: [
-                    { prompt: 'Сколько будет через 1 год?', options: ['11 000', '10 100', '20 000'], correct: '11 000', hint: '10 000 · 1,1 🙃', ok: '$10\\,000 \\cdot 1{,}1 = 11\\,000$' },
-                    { prompt: 'А через 2 года?', options: ['12 100', '12 000', '11 100'], correct: '12 100', hint: 'Второй год считаем от 11 000: 11 000 · 1,1 🙃', ok: '$10\\,000 \\cdot 1{,}1^2 = 12\\,100$' },
-                ],
-            },
-            { t: 'say', text: 'Видишь: не 12 000, а 12 100. Проценты капают и на проценты. Это сложные проценты 💸' },
-            { t: 'card', title: 'Через n лет', tex: 'S \\cdot 1{,}1^{\\,n}' },
+        title: 'Вклад', next: 'Я почти банкир', parts: [
+            { t: 'say', text: 'Вклад: +10% каждый год' },
+            chain('bag', '10 000', [
+                { button: 'Прошёл год', op: '· 1,1', value: '11 000' },
+                { button: 'Ещё год', op: '· 1,1', value: '12 100' },
+            ]),
+            { t: 'say', text: 'Проценты капают на проценты' },
+            { t: 'choice', rounds: [{ prompt: 'А ещё через год?', options: ['13 310', '13 100', '13 200'], correct: '13 310', hint: '12 100 · 1,1' }] },
         ],
     },
     {
-        title: 'Кредит', next: 'Кредит мне не страшен', parts: [
-            { t: 'say', text: 'Взял в кредит 100 000 ₽ на игровой комп под 20% годовых 🎮 Банк — не Команданте, он ничего не прощает 😤' },
-            {
-                t: 'choice', label: 'Сколько должен?', rounds: [
-                    { prompt: 'Долг через год (ничего не платил)', options: ['120 000', '102 000', '200 000'], correct: '120 000', hint: '+20% → умножаем на 1,2 🙃', ok: '$100\\,000 \\cdot 1{,}2 = 120\\,000$' },
-                    { prompt: 'Через год вернул 50 000. Сколько остался должен?', options: ['70 000', '50 000', '60 000'], correct: '70 000', hint: '120 000 − 50 000 🙃', ok: 'Осталось 70 000' },
-                    { prompt: 'А ещё через год (снова +20%)?', options: ['84 000', '90 000', '70 000'], correct: '84 000', hint: '70 000 · 1,2 🙃', ok: '$70\\,000 \\cdot 1{,}2 = 84\\,000$. Это и есть задача №13 ЕГЭ 🔥' },
-                ],
-            },
+        title: 'Кредит', next: 'Кредит не страшен', parts: [
+            { t: 'say', text: 'Кредит: долг растёт на 20%' },
+            chain('phone', '100 000', [
+                { button: 'Прошёл год', op: '· 1,2', value: '120 000' },
+                { button: 'Вернуть 50 000', op: '− 50 000', value: '70 000' },
+            ]),
+            { t: 'choice', rounds: [{ prompt: 'Ещё год прошёл. Долг?', options: ['84 000', '90 000', '72 000'], correct: '84 000', hint: '70 000 · 1,2' }] },
         ],
     },
     {
-        title: 'Сколько было?', next: 'Обратно умею', parts: [
-            { t: 'say', text: 'Обратная задача ⏪ После подорожания на 25% наушники стоят 5000 ₽. Сколько стоили раньше?' },
-            { t: 'say', text: 'Было x, умножили на 1,25 — получили 5000. Значит, назад надо ДЕЛИТЬ' },
+        title: 'Сколько было?', next: 'Назад — делим', parts: [
             {
                 t: 'choice', rounds: [
-                    { prompt: '$x = \\dfrac{5000}{1{,}25} = \\ ?$', options: ['4000', '3750', '6250'], correct: '4000', hint: 'Не отнимай 25% от 5000 — дели на 1,25 🙃', ok: '4000 ₽. А 3750 — классическая ловушка!' },
+                    round(back('phones', markup(25), 'Как узнать старую?', '5000'), ['$5000 : 1{,}25$', '$5000 \\cdot 1{,}25$', '$5000 : 25$'], 'Назад идём делением', 'Было неизвестно'),
+                    round(back('phones', markup(25), 'Сколько стоили?', '5000', '4000'), ['4000', '3750', '6250'], '5000 : 1,25', 'Было неизвестно'),
                 ],
             },
-            { t: 'remember', title: 'ЛАЙФХАК', lines: ['Знаешь «было» → УМНОЖАЙ на множитель', 'Знаешь «стало» → ДЕЛИ на множитель'] },
+            { t: 'remember', title: 'ЛАЙФХАК', lines: ['$4000 \\cdot 1{,}25 = 5000$', '$5000 : 1{,}25 = 4000$', 'Вперёд умножаем, назад делим'] },
         ],
     },
     {
         title: 'На сколько процентов?', next: '¡Vamos!', parts: [
-            { t: 'say', text: 'Последний приём 🎯 Подписка стоила 800 ₽, стала 1000 ₽. На сколько процентов подорожала?' },
             {
                 t: 'choice', rounds: [
-                    { prompt: '$\\dfrac{1000}{800} = \\ ?$', options: ['$1{,}25$', '$1{,}2$', '$0{,}8$'], correct: '$1{,}25$', hint: 'Раздели новую цену на старую 🙃', ok: 'Множитель 1,25' },
-                    { prompt: 'Значит, подорожала на…', options: ['25%', '20%', '200%'], correct: '25%', hint: '1,25 = 125%. Отними 100% 🙃', ok: 'На 25%. Подписка, ты чего? 😤' },
+                    round(known('shirt', '800', ASK_TAG, '1000 : 800 = ?', '1000'), ['$1{,}25$', '$1{,}2$', '$0{,}8$'], 'Новую делим на старую', 'Было 800, стало 1000'),
+                    round(known('shirt', '800', mult('1,25'), 'Это наценка…', '1000'), ['25%', '20%', '125%'], '125 из 100, лишних сколько?', 'Умножили на 1,25'),
                 ],
             },
         ],
     },
 ]
 
-const T = (tag: string, text: string, options: string[], answer: string, hint: string) => ({ tag, text, options, answer, hint })
+const T = (tag: string, text: string, options: string[], hint: string, figure?: React.ReactNode): SceneTrial =>
+    ({ tag, text, options, answer: options[0], hint, figure })
+const fig = (item: ItemName, price: string | undefined, tag: Tag) => <PriceRow item={item} price={price} tag={tag} short />
 
 export const PERCENT_BANK: SceneLesson = {
     question: 'Кредиты, банки, проценты',
@@ -187,13 +210,14 @@ export const PERCENT_BANK: SceneLesson = {
     last: 'Я финансовый гений!',
     scenes: SCENES,
     trials: [
-        T('ЕГЭ №11', 'Футболка стоила 1200 ₽. Цену подняли на 15%. Сколько стоит футболка?', ['1380', '1215', '1020'], '1380', '+15% → умножаем на 1,15 🙃'),
-        T('ЕГЭ №11', 'Телефон стоил 30 000 ₽, на распродаже скидка 35%. Сколько он стоит со скидкой?', ['19 500', '10 500', '29 650'], '19 500', 'Остаётся 65% → умножаем на 0,65 🙃'),
-        T('ЕГЭ №11', 'Цену сначала подняли на 10%, потом снизили на 10%. Как изменилась цена?', ['уменьшилась на 1%', 'не изменилась', 'выросла на 1%'], 'уменьшилась на 1%', '$1{,}1 \\cdot 0{,}9 = 0{,}99$ 🙃'),
-        T('ЕГЭ №11', 'После подорожания на 20% торт стоит 900 ₽. Сколько он стоил раньше?', ['750', '720', '1080'], '750', 'Знаешь «стало» → дели на 1,2 🙃'),
-        T('ЕГЭ №11', 'Билет стоил 400 ₽, стал стоить 500 ₽. На сколько процентов подорожал?', ['на 25%', 'на 20%', 'на 100%'], 'на 25%', '$\\dfrac{500}{400} = 1{,}25$ 🙃'),
-        T('ЕГЭ №13', 'Вклад 20 000 ₽ под 10% годовых. Сколько будет на вкладе через 2 года?', ['24 200', '24 000', '22 000'], '24 200', '$20\\,000 \\cdot 1{,}1 \\cdot 1{,}1$ 🙃'),
-        T('ЕГЭ №13', 'Взяли кредит 200 000 ₽ под 10% годовых. Через год вернули 100 000 ₽. Сколько осталось должны?', ['120 000', '100 000', '110 000'], '120 000', '$200\\,000 \\cdot 1{,}1 - 100\\,000$ 🙃'),
-        T('ЕГЭ №10', 'Зарплата выросла на 20%, а потом ещё на 50%. Во сколько раз она выросла за два раза?', ['в 1,8 раза', 'в 1,7 раза', 'в 1,1 раза'], 'в 1,8 раза', '$1{,}2 \\cdot 1{,}5$ 🙃'),
+        T('ЕГЭ №11', 'Новая цена?', ['1380', '1215', '1020'], '1200 · 1,15', fig('shirt', '1200', markup(15))),
+        T('ЕГЭ №11', 'Новая цена?', ['19 500', '10 500', '29 650'], '30 000 · 0,65', fig('phone', '30 000', sale(35))),
+        T('ЕГЭ №11', '+10%, потом −10%. Что с ценой?', ['меньше на 1%', 'не изменилась', 'больше на 1%'], '1,1 · 0,9'),
+        T('ЕГЭ №11', 'Стало 900 ₽. Было?', ['750', '720', '1080'], '900 : 1,2', fig('bag', undefined, markup(20))),
+        T('Шутка', 'Скидка 90%, а денег всё равно нет. Что делаем?', ['Умножаем на 0,1', 'Плачем в примерочной', 'Продаём кота', 'Звоним банкиру-гусю'], 'Сначала посчитаем'),
+        T('ЕГЭ №13', 'Вклад 20 000 ₽, +10% в год. Что через 2 года?', ['24 200', '24 000', '22 000'], '20 000 · 1,1 · 1,1'),
+        T('ЕГЭ №13', 'Кредит 200 000 ₽ под 10%. Через год вернули 100 000. Долг?', ['120 000', '100 000', '110 000'], '200 000 · 1,1 − 100 000'),
+        T('ЕГЭ №10', '+20%, потом ещё +50%. Во сколько раз выросло?', ['в 1,8 раза', 'в 1,7 раза', 'в 1,1 раза'], '1,2 · 1,5'),
+        dessert('Какую скидку берём на лень?', ['Все 100%, лень отменяется', 'Умножаю её на 0', '50%, половина уже побеждена', 'Лучше наценку на мотивацию']),
     ],
 }
