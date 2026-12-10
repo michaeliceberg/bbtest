@@ -254,6 +254,14 @@ const Shine = ({ text }: { text: string }) => {
     )
 }
 
+// Первое задание сначала печатается (чтобы его заметили), потом переливается
+const TypedHint = ({ text, onDone }: { text: string; onDone: () => void }) => {
+    const [typed, setTyped] = useState(false)
+    if (typed) return <Shine text={text} />
+    return <Typewriter text={text} slow={1.4} cursor={false} onDone={() => { setTyped(true); onDone() }}
+        format={(t) => <>{t}<span className="invisible">{text.slice(t.length)}</span></>} />
+}
+
 // Сначала a и b спускаются из самого логарифма на ось — видно, что это те же самые буквы
 const WallDemo = ({ onDone }: { onDone: () => void }) => {
     const [right, setRight] = useState({ a: true, b: true })      // по какую сторону от 1 стоит буква
@@ -264,6 +272,7 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
     const [signAt, setSignAt] = useState<number | null>(null)
     const [hintAt, setHintAt] = useState<number | null>(null)
     const [shownPlus, setShownPlus] = useState(true)
+    const [hintTyped, setHintTyped] = useState(false)            // первое задание допечаталось
     const { boxRef, axisRef, fly, nodes } = useFlyers()
     const aRef = useRef<HTMLElement>(null), bRef = useRef<HTMLElement>(null)
     const finished = useRef(false)
@@ -287,7 +296,8 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
         const t = [
             setTimeout(() => setRuleAt(settled), 500),
             setTimeout(() => { setSignAt(settled); setShownPlus(together) }, 2000),
-            setTimeout(() => setHintAt(settled), 3300),
+            // в первый раз ждём, пока знак дважды подпрыгнет (.sign-nudge: 0.8 с паузы и два круга по 1.8 с)
+            setTimeout(() => setHintAt(settled), settled === 0 ? 6400 : 3300),
         ]
         return () => t.forEach(clearTimeout)
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -311,9 +321,11 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
         <div ref={boxRef} className="relative w-full flex flex-col items-center gap-3">
             <div ref={axisRef} className="w-full flex justify-center">
                 <Axis dots={[dot('a'), dot('b')]} heart={landed ? { x: together ? (x('a') + x('b')) / 2 : X1, love: together } : null}
-                    around={landed && together ? [x('a'), x('b')] : null} onDot={toss} invite={step === 0 && hintAt === 0} />
+                    around={landed && together ? [x('a'), x('b')] : null} onDot={toss} invite={step === 0 && hintTyped} />
             </div>
-            <div className="min-h-[28px] text-lg font-black text-[#8FA3AE] text-center">{hintAt === step && !finished.current && hint && <Shine key={hint} text={hint} />}</div>
+            <div className="min-h-[28px] text-lg font-black text-[#8FA3AE] text-center">{hintAt === step && !finished.current && hint && (step === 0
+                ? <TypedHint text={hint} onDone={() => setHintTyped(true)} />
+                : <Shine key={hint} text={hint} />)}</div>
             <RuleLine>{landed && ruleAt === step && <motion.span key={step} className="block" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><Rule together={together} full /></motion.span>}</RuleLine>
             <Formula>
                 <LogHtml a="a" b="b" aRef={aRef} bRef={bRef} />
