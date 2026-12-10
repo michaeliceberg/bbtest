@@ -23,9 +23,11 @@ const PLUS = '#A1D151', MINUS = '#DC605B', GOLD = '#F2C35B'
 type Dot = { key: 'a' | 'b'; label: string; x: number | null; calm?: boolean }   // x = null — ещё не на оси; calm — появиться без прыжка
 const X0 = 30, X1 = 160, AY = 86           // где на оси 0, 1 и сама ось
 // Обычная числовая ось со стрелкой вправо. spots — пустые точки, в одну из которых надо поставить число.
-const Axis = ({ dots, heart, spots, bad, color, onSpot }: {
+const Axis = ({ dots, heart, spots, bad, color, onSpot, around, onDot, invite }: {
     dots: Dot[]; heart?: { x: number; love: boolean } | null
     spots?: number[]; bad?: number | null; color?: string; onSpot?: (x: number) => void
+    around?: [number, number] | null          // обвести двоих: они вместе
+    onDot?: (key: 'a' | 'b') => void; invite?: boolean
 }) => (
     <svg viewBox="0 0 320 128" className="w-full max-w-[380px] select-none overflow-visible">
         <line x1={4} y1={AY} x2={308} y2={AY} stroke="#F2F7FB" strokeWidth={3} strokeLinecap="round" />
@@ -36,9 +38,13 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot }: {
                 <text x={x as number} y={AY + 32} textAnchor="middle" fill={t === '1' ? GOLD : '#F2F7FB'} fontSize={22} fontWeight={900}>{t}</text>
             </g>
         ))}
+        {around && (
+            <motion.rect key={around.join()} x={Math.min(...around) - 26} y={AY - 50} width={Math.abs(around[1] - around[0]) + 52} height={68} rx={34}
+                fill="rgba(161,209,81,0.14)" stroke={PLUS} strokeWidth={4} initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.6 }} />
+        )}
         {/* настроение парочки: рядом — сердечко, врозь — разбитое */}
         {heart && (
-            <g transform={`translate(${heart.x} 22)`}>
+            <g transform={`translate(${heart.x} 14)`}>
                 <motion.g key={String(heart.love)} initial={{ scale: 0 }} animate={{ scale: heart.love ? [0, 1.5, 1, 1.18, 1] : [0, 1.4, 1] }} transition={{ duration: 0.8 }}>
                     {heart.love
                         ? <Heart x={-17} y={-17} width={34} height={34} color={PLUS} fill={PLUS} />
@@ -57,9 +63,15 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot }: {
             <motion.g key={d.key} initial={{ x: d.x, opacity: 0 }} animate={{ x: d.x, opacity: 1 }} transition={{ x: { duration: 0.7, ease: 'easeInOut' } }}>
                 {/* прыжок по дуге: при каждой смене места подпрыгивает */}
                 <motion.g key={d.x} initial={{ y: 0 }} animate={{ y: d.calm ? 0 : [0, -40, 0, -7, 0] }} transition={{ duration: 0.95, times: [0, 0.37, 0.74, 0.87, 1] }}>
-                    <circle cy={AY} r={9} fill={d.key === 'a' ? A_COL : B_COL} stroke="#131D22" strokeWidth={2.5} />
-                    <text y={AY - 26} textAnchor="middle" dominantBaseline="central" fill={d.key === 'a' ? A_COL : B_COL} fontSize={26} fontWeight={900}
-                        fontStyle={/[ab]/.test(d.label) ? 'italic' : undefined} style={{ fontFamily: 'var(--font-nunito), sans-serif' }}>{d.label}</text>
+                    {onDot && (
+                        <g data-letter={d.key} style={{ cursor: 'pointer' }} onClick={() => onDot(d.key)}>
+                            <circle cy={AY - 16} r={30} fill="transparent" />
+                            {invite && <circle cy={AY} r={16} fill="none" stroke={d.key === 'a' ? A_COL : B_COL} strokeWidth={2.5} className="animate-sel-pulse" />}
+                        </g>
+                    )}
+                    <circle cy={AY} r={9} style={{ pointerEvents: 'none' }} fill={d.key === 'a' ? A_COL : B_COL} stroke="#131D22" strokeWidth={2.5} />
+                    <text y={AY - 26} style={{ fontFamily: 'var(--font-nunito), sans-serif', pointerEvents: 'none' }} textAnchor="middle" dominantBaseline="central" fill={d.key === 'a' ? A_COL : B_COL} fontSize={26} fontWeight={900}
+                        fontStyle={/[ab]/.test(d.label) ? 'italic' : undefined}>{d.label}</text>
                 </motion.g>
             </motion.g>
         ))}
@@ -67,17 +79,6 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot }: {
 )
 
 const logTex = (a: string, b: string, tail = '') => `$\\log_{\\color{${A_COL}}{${a}}} {\\color{${B_COL}}{${b}}}${tail}$`
-const Btn = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => (
-    <button type="button" onClick={onClick}
-        className="rounded-xl border-2 border-b-4 active:border-b-0 border-[#37464F] bg-[#1F2C32] px-3 py-3 text-lg font-black text-[#F2F7FB]">{children}</button>
-)
-
-// a и b сначала вместе справа; три прыжка через забор
-const JUMPS: { who: 'a' | 'b'; label: string }[] = [
-    { who: 'b', label: 'Разлучить парочку' },
-    { who: 'a', label: 'a бежит следом' },
-    { who: 'b', label: 'Снова разлучить' },
-]
 // Знак стоит на месте и поворачивается: «>» ↔ «<»
 const FlipSign = ({ plus }: { plus: boolean }) => (
     <motion.span className="inline-block w-[1.1em] h-[1.1em]" initial={false}
@@ -87,24 +88,42 @@ const FlipSign = ({ plus }: { plus: boolean }) => (
         </svg>
     </motion.span>
 )
+// Вступление: знак бывает и таким, и таким — переворачивается на глазах
+const SignTease = ({ onDone }: { onDone: () => void }) => {
+    const [plus, setPlus] = useState(true)
+    useEffect(() => {
+        const t = setTimeout(() => setPlus(false), 1500), t2 = setTimeout(onDone, 2800)
+        return () => { clearTimeout(t); clearTimeout(t2) }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+    return (
+        <div className="flex items-center justify-center gap-3 text-4xl md:text-5xl font-black text-[#F2F7FB]">
+            <span className="whitespace-nowrap">log<sub className="italic text-[0.7em] align-baseline relative top-[0.3em] px-[2px]" style={{ color: A_COL }}>a</sub><i className="ml-2" style={{ color: B_COL }}>b</i></span>
+            <FlipSign plus={plus} />
+            <span>0</span>
+        </div>
+    )
+}
+export const signTease: Part = { t: 'custom', plain: true, render: (done) => <SignTease onDone={done} /> }
+
 type Pos = { x: number; y: number }
 // Сначала a и b спускаются из самого логарифма на ось — видно, что это те же самые буквы
 const WallDemo = ({ onDone }: { onDone: () => void }) => {
-    const [step, setStep] = useState(0)
-    const [settled, setSettled] = useState<number | null>(null)   // на каком шаге числа уже приземлились
+    const [right, setRight] = useState({ a: true, b: true })      // по какую сторону от 1 стоит буква
+    const [step, setStep] = useState(0)                            // сколько раз перекидывали
+    const [mover, setMover] = useState<'a' | 'b' | null>(null)
+    const [settled, setSettled] = useState<number | null>(null)   // на каком шаге буквы уже приземлились
     const [signAt, setSignAt] = useState<number | null>(null)     // знак меняется чуть позже сердечка
+    const [shownPlus, setShownPlus] = useState(true)
     const [fly, setFly] = useState<{ key: 'a' | 'b'; from: Pos; to: Pos }[] | null>(null)
     const boxRef = useRef<HTMLDivElement>(null)
     const axisRef = useRef<HTMLDivElement>(null)
     const aRef = useRef<HTMLElement>(null), bRef = useRef<HTMLElement>(null)
-    const sides = (n: number) => {
-        const right = { a: true, b: true }
-        for (let i = 0; i < n; i++) right[JUMPS[i].who] = !right[JUMPS[i].who]
-        return right
-    }
-    const right = sides(step)
+    const finished = useRef(false)
     const x = (w: 'a' | 'b') => (right[w] ? 205 : 70) + (w === 'b' ? 55 : 0)
     const arrived = settled !== null
+    const together = right.a === right.b
+    const landed = settled === step
 
     useEffect(() => {
         const t = setTimeout(() => {
@@ -131,20 +150,25 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
     }, [step])
     useEffect(() => {
         if (settled === null) return
-        const t = setTimeout(() => setSignAt(settled), 500)
+        const t = setTimeout(() => { setSignAt(settled); setShownPlus(together) }, 500)
         return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [settled])
+    // дальше пускаем, когда увидел пару слева (или наигрался)
     useEffect(() => {
-        if (signAt !== JUMPS.length) return
-        const t = setTimeout(onDone, 900)
+        if (finished.current || signAt === null || signAt !== step) return
+        if (!((together && !right.a) || step >= 4)) return
+        const t = setTimeout(() => { finished.current = true; onDone() }, 900)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [signAt])
 
-    const shown = sides(signAt ?? 0)
-    const together = right.a === right.b
-    const landed = settled === step
-    const dot = (key: 'a' | 'b'): Dot => ({ key, label: key, x: arrived ? x(key) : null, calm: step === 0 })
+    const toss = (key: 'a' | 'b') => {
+        if (signAt !== step) return
+        playJustClick(); setMover(key); setRight({ ...right, [key]: !right[key] }); setStep(step + 1)
+    }
+    const dot = (key: 'a' | 'b'): Dot => ({ key, label: key, x: arrived ? x(key) : null, calm: mover !== key })
+    const hint = step === 0 ? 'Нажми на букву, перекинь её' : !together ? 'А теперь перекинь вторую' : null
     return (
         <div ref={boxRef} className="relative w-full flex flex-col items-center gap-3">
             <div className="flex items-center justify-center gap-3 text-4xl md:text-5xl font-black text-[#F2F7FB]">
@@ -152,18 +176,17 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
                     log<sub ref={aRef} className="italic text-[0.7em] align-baseline relative top-[0.3em] px-[2px]" style={{ color: A_COL }}>a</sub>
                     <i ref={bRef} className="ml-2" style={{ color: B_COL }}>b</i>
                 </span>
-                <span className="inline-flex w-[1.1em] justify-center" style={{ opacity: signAt === null ? 0 : 1 }}><FlipSign plus={shown.a === shown.b} /></span>
+                <span className="inline-flex w-[1.1em] justify-center" style={{ opacity: signAt === null ? 0 : 1 }}><FlipSign plus={shownPlus} /></span>
                 <span style={{ opacity: signAt === null ? 0 : 1 }}>0</span>
             </div>
             <div ref={axisRef} className="w-full flex justify-center">
-                <Axis dots={[dot('a'), dot('b')]} heart={landed ? { x: together ? (x('a') + x('b')) / 2 : X1, love: together } : null} />
+                <Axis dots={[dot('a'), dot('b')]} heart={landed ? { x: together ? (x('a') + x('b')) / 2 : X1, love: together } : null}
+                    around={landed && together ? [x('a'), x('b')] : null} onDot={toss} invite={step === 0 && signAt === 0} />
             </div>
-            <div className="h-[36px] text-2xl font-black">
-                {landed && <Mk key={step} c={together ? PLUS : MINUS}>{together ? 'вместе' : 'раздельно'}</Mk>}
+            <div className="min-h-[36px] text-xl md:text-2xl font-black text-[#F2F7FB] text-center">
+                {landed && <span key={step}><Mk c={together ? PLUS : MINUS}>{together ? 'вместе' : 'раздельно'}</Mk> {together ? 'по одну сторону от 1' : 'по разные стороны'}</span>}
             </div>
-            <div className="min-h-[56px] w-full max-w-[320px] flex flex-col">
-                {signAt === step && step < JUMPS.length && <Btn onClick={() => { playJustClick(); setStep(step + 1) }}>{JUMPS[step].label}</Btn>}
-            </div>
+            <div className="min-h-[28px] text-lg font-black text-[#8FA3AE] text-center">{signAt === step && !finished.current && hint}</div>
             {/* буквы, летящие из логарифма на ось */}
             {!arrived && fly?.map((f) => (
                 <motion.span key={f.key} className="absolute left-0 top-0 w-0 h-0 flex items-center justify-center text-3xl font-black italic pointer-events-none"

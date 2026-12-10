@@ -15,7 +15,7 @@ import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
 import type { SceneLesson } from './types'
 import { dessert } from './logHelpers'
-import { num, sideGame, sticker, wallDemo } from './logSignIntro'
+import { num, sideGame, signTease, sticker, wallDemo } from './logSignIntro'
 import { clipPart } from '@/components/meme-clip'
 
 const A_COL = GGEGE_PALETTE.purple.button  // основание
@@ -139,10 +139,11 @@ const SYSTEM_TEX = (A: string, B: string, s: string) =>
 const scenes: Scene[] = [
     {
         title: 'Какой знак?', next: 'Вместе плюс, врозь минус', parts: [
-            { t: 'say', text: 'У логарифма есть знак: плюс или минус' },
-            sticker('/diff-catdogs/easy-12.webp'),
+            { t: 'say', text: 'Логарифмы бывают положительные и отрицательные' },
+            signTease,
+            { t: 'ack', label: 'Давай разберёмся со знаком' },
             { t: 'say', text: 'a и b — влюблённая парочка' },
-            { t: 'say', text: 'Вместе они или нет?' },
+            sticker('/diff-catdogs/easy-12.webp'),
             wallDemo,
             { t: 'ack', label: 'Понял, рядом любовь и плюс' },
         ],
