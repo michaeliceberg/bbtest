@@ -63,10 +63,10 @@ export const Item = ({ name, className }: { name: ItemName; className?: string }
 
 export type Tag = { kind: 'sale' | 'markup' | 'mult' | 'ask'; text: string }
 const TAG_COLOR = { sale: SALE, markup: MARKUP, mult: BLUE, ask: ASK }
-const TAG_CAPTION = { sale: 'скидка', markup: 'наценка', mult: 'умножили', ask: 'на сколько?' }
+const TAG_CAPTION = { sale: 'скидка', markup: 'наценка', mult: '', ask: 'на сколько?' }
 const TagView = ({ tag }: { tag: Tag }) => (
     <div className="flex flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 min-w-[84px] text-[#10181C]" style={{ background: TAG_COLOR[tag.kind] }}>
-        <span className="text-[11px] font-black uppercase leading-none">{TAG_CAPTION[tag.kind]}</span>
+        {TAG_CAPTION[tag.kind] && <span className="text-[11px] font-black uppercase leading-none">{TAG_CAPTION[tag.kind]}</span>}
         <span className="text-xl font-black leading-tight whitespace-nowrap">{tag.text}</span>
     </div>
 )
