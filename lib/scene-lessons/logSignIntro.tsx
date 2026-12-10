@@ -331,10 +331,11 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
             <RuleLine>{landed && ruleAt === step && <motion.span key={step} className="block" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><Rule together={together} full lead={step === 0 ? 'Когда' : 'Если'} again={together && step > 0} /></motion.span>}</RuleLine>
             <Formula>
                 <LogHtml a="a" b="b" aRef={aRef} bRef={bRef} />
-                {/* знак с нулём впервые выскакивают крупно, уже после правила */}
+                {/* знак с нулём виден только после вывода: пока буква летит, знака нет; потом выскакивает крупно */}
                 <motion.span className="inline-flex items-center gap-3" initial={{ scale: 0, opacity: 0 }}
-                    animate={signAt === null ? { scale: 0, opacity: 0 } : { scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 9 }}>
-                    <span className={`inline-flex w-[1.1em] justify-center ${signAt === step ? 'sign-nudge' : ''}`}><FlipSign plus={shownPlus} /></span>
+                    animate={signAt === step ? { scale: [0, 1.9, 0.85, 1.25, 1], opacity: 1 } : { scale: 0, opacity: 0 }}
+                    transition={{ duration: signAt === step ? 0.9 : 0 }}>
+                    <span className={`inline-flex w-[1.1em] justify-center ${signAt === step ? 'sign-nudge' : ''}`}><FlipSign key={signAt ?? -1} plus={shownPlus} /></span>
                     <span>0</span>
                 </motion.span>
             </Formula>
