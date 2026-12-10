@@ -7,7 +7,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Heart, HeartCrack } from 'lucide-react'
+import { Heart } from 'lucide-react'
+import Lottie, { preloadLottie } from '@/components/lottie-player'
+import brokenHeart from '@/public/LottieBrokenHeart.json'
 import { Note, type Part } from '@/components/geometry/scene-engine'
 import { Mk } from '@/components/geometry/plot-kit'
 import { CORRECT_FEEDBACK_PHRASES } from '@/components/geometry/WalkthroughLog'
@@ -27,8 +29,12 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot, around, onDot, invite, l
     spots?: number[]; bad?: number | null; color?: string; onSpot?: (x: number) => void
     around?: [number, number] | null          // обвести двоих: они вместе
     onDot?: (key: 'a' | 'b') => void; invite?: boolean; live?: boolean
-}) => (
-    <svg viewBox="0 0 320 128" className="w-full max-w-[380px] select-none overflow-visible">
+}) => {
+    // чтобы разбитое сердце появилось сразу, а не после загрузки файла
+    useEffect(() => { preloadLottie(brokenHeart).catch(() => {}) }, [])
+    return (
+    <div className="relative w-full max-w-[380px]">
+    <svg viewBox="0 0 320 128" className="block w-full select-none overflow-visible">
         <line x1={4} y1={AY} x2={308} y2={AY} stroke="#F2F7FB" strokeWidth={3} strokeLinecap="round" />
         <path d={`M 318 ${AY} L 302 ${AY - 8} L 302 ${AY + 8} Z`} fill="#F2F7FB" />
         {[[X0, '0'], [X1, '1']].map(([x, t]) => (
@@ -42,12 +48,10 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot, around, onDot, invite, l
                 fill="rgba(161,209,81,0.14)" stroke={PLUS} strokeWidth={4} initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.6 }} />
         )}
         {/* настроение парочки: рядом — сердечко, врозь — разбитое */}
-        {heart && (
+        {heart?.love && (
             <g transform={`translate(${heart.x} 14)`}>
-                <motion.g key={String(heart.love)} initial={{ scale: 0 }} animate={{ scale: heart.love ? [0, 1.5, 1, 1.18, 1] : [0, 1.4, 1] }} transition={{ duration: 0.8 }}>
-                    {heart.love
-                        ? <Heart x={-17} y={-17} width={34} height={34} color={PLUS} fill={PLUS} />
-                        : <HeartCrack x={-17} y={-17} width={34} height={34} color={MINUS} strokeWidth={2.4} />}
+                <motion.g initial={{ scale: 0 }} animate={{ scale: [0, 1.5, 1, 1.18, 1] }} transition={{ duration: 0.8 }}>
+                    <Heart x={-17} y={-17} width={34} height={34} color={PLUS} fill={PLUS} />
                 </motion.g>
             </g>
         )}
@@ -82,7 +86,15 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot, around, onDot, invite, l
             </motion.g>
         ))}
     </svg>
-)
+    {/* врозь: разбитое сердце крутится по кругу (HTML поверх рисунка, в процентах от него) */}
+    {heart && !heart.love && (
+        <div className="absolute w-[15%] aspect-square -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={{ left: `${(heart.x / 320) * 100}%`, top: `${(22 / 128) * 100}%` }}>
+            <Lottie animationData={brokenHeart} loop className="w-full h-full" />
+        </div>
+    )}
+    </div>
+    )
+}
 
 // Логарифм буквами HTML: от каждой буквы (числа) на ось летит её копия
 type Pos = { x: number; y: number }
@@ -103,7 +115,7 @@ const Rule = ({ together, full }: { together: boolean; full?: boolean }) => {
     const c = together ? PLUS : MINUS
     const word = <Mk c={c}>{together ? 'вместе' : 'раздельно'}</Mk>
     return full
-        ? <span>Если {word}, то знак <span style={{ color: c }}>{together ? 'больше нуля' : 'меньше нуля'}</span></span>
+        ? <span>Если {word}, то <span style={{ color: c }}>{together ? 'знак плюс вайб' : 'минус вайб'}</span></span>
         : <span>Они {word}</span>
 }
 const RuleLine = ({ children }: { children: React.ReactNode }) => (
