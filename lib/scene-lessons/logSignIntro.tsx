@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
+import { Heart, HeartCrack } from 'lucide-react'
 import Latex from 'react-latex-next'
 import 'katex/dist/katex.min.css'
 import { Note, type Part } from '@/components/geometry/scene-engine'
@@ -21,13 +22,23 @@ const PLUS = '#A1D151', MINUS = '#DC605B', GOLD = '#F2C35B'
 
 type Dot = { key: 'a' | 'b'; label: string; x: number | null }   // x = null — ещё не прыгнул
 // Прямая, на единице «забор». Точка меняет сторону прыжком через него.
-const Wall = ({ dots }: { dots: Dot[] }) => (
+const Wall = ({ dots, heart }: { dots: Dot[]; heart?: { x: number; love: boolean } | null }) => (
     <svg viewBox="0 0 320 130" className="w-full max-w-[380px] select-none overflow-visible">
         <rect x={8} y={62} width={146} height={36} rx={8} fill="rgba(83,173,239,0.12)" />
         <rect x={166} y={62} width={146} height={36} rx={8} fill="rgba(240,155,56,0.10)" />
         <line x1={8} y1={80} x2={312} y2={80} stroke="#F2F7FB" strokeWidth={3} strokeLinecap="round" />
         <line x1={160} y1={48} x2={160} y2={104} stroke={GOLD} strokeWidth={6} strokeLinecap="round" />
         <text x={160} y={124} textAnchor="middle" fill={GOLD} fontSize={22} fontWeight={900}>1</text>
+        {/* настроение парочки: рядом — сердечко, врозь — разбитое */}
+        {heart && (
+            <g transform={`translate(${heart.x} 24)`}>
+                <motion.g key={String(heart.love)} initial={{ scale: 0 }} animate={{ scale: heart.love ? [0, 1.5, 1, 1.18, 1] : [0, 1.4, 1] }} transition={{ duration: 0.8 }}>
+                    {heart.love
+                        ? <Heart x={-19} y={-19} width={38} height={38} color="#FF5C7A" fill="#FF5C7A" />
+                        : <HeartCrack x={-19} y={-19} width={38} height={38} color="#8FA3AE" strokeWidth={2.4} />}
+                </motion.g>
+            </g>
+        )}
         {dots.map((d) => d.x === null ? null : (
             <motion.g key={d.key} initial={{ x: d.x, opacity: 0 }} animate={{ x: d.x, opacity: 1 }} transition={{ x: { duration: 0.7, ease: 'easeInOut' } }}>
                 {/* прыжок по дуге: при каждой смене места подпрыгивает */}
@@ -58,34 +69,54 @@ const Btn = ({ onClick, children }: { onClick: () => void; children: React.React
 
 // a и b сначала вместе справа; три прыжка через забор
 const JUMPS: { who: 'a' | 'b'; label: string }[] = [
-    { who: 'b', label: 'Перекинь b за забор' },
-    { who: 'a', label: 'Теперь перекинь a' },
-    { who: 'b', label: 'И верни b обратно' },
+    { who: 'b', label: 'Разлучить парочку' },
+    { who: 'a', label: 'a бежит следом' },
+    { who: 'b', label: 'Снова разлучить' },
 ]
+// Знак стоит на месте и поворачивается: «>» ↔ «<»
+const FlipSign = ({ plus }: { plus: boolean }) => (
+    <motion.span className="inline-block w-[1.1em] h-[1.1em]" initial={false}
+        animate={{ rotate: plus ? 0 : 180, scale: [1, 1.7, 1] }} transition={{ rotate: { type: 'spring', stiffness: 200, damping: 13 }, scale: { duration: 0.5 } }}>
+        <svg viewBox="0 0 40 40" className="w-full h-full">
+            <path d="M 9 7 L 31 20 L 9 33" fill="none" stroke={plus ? PLUS : MINUS} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    </motion.span>
+)
 const WallDemo = ({ onDone }: { onDone: () => void }) => {
     const [step, setStep] = useState(0)
-    const [settled, setSettled] = useState(false)
+    const [settled, setSettled] = useState<number | null>(null)   // на каком шаге числа уже приземлились
+    const sides = (n: number) => {
+        const right = { a: true, b: true }
+        for (let i = 0; i < n; i++) right[JUMPS[i].who] = !right[JUMPS[i].who]
+        return right
+    }
     useEffect(() => {
-        setSettled(false)
-        const t = setTimeout(() => setSettled(true), step === 0 ? 700 : 1100)
+        const t = setTimeout(() => setSettled(step), step === 0 ? 700 : 1100)
         return () => clearTimeout(t)
     }, [step])
     useEffect(() => {
-        if (step < JUMPS.length || !settled) return
-        const t = setTimeout(onDone, 700)
+        if (settled !== JUMPS.length) return
+        const t = setTimeout(onDone, 900)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [step, settled])
-    const right = { a: true, b: true }
-    for (let i = 0; i < step; i++) right[JUMPS[i].who] = !right[JUMPS[i].who]
+    }, [settled])
+    const right = sides(step)
     const x = (w: 'a' | 'b') => (right[w] ? 215 : 55) + (w === 'b' ? 55 : 0)
+    const shown = sides(settled ?? 0)               // знак меняется только после приземления
+    const plus = shown.a === shown.b
+    const together = right.a === right.b
+    const landed = settled === step
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <BigLog a="a" b="b" />
-            <Wall dots={[{ key: 'a', label: 'a', x: x('a') }, { key: 'b', label: 'b', x: x('b') }]} />
-            <div className="min-h-[40px]">{settled && <Verdict plus={right.a === right.b} />}</div>
+            <div className="flex items-center justify-center gap-3 text-4xl md:text-5xl font-black text-[#F2F7FB]">
+                <Latex>{logTex('a', 'b')}</Latex>
+                <FlipSign plus={plus} />
+                <span>0</span>
+            </div>
+            <Wall dots={[{ key: 'a', label: 'a', x: x('a') }, { key: 'b', label: 'b', x: x('b') }]}
+                heart={landed ? { x: together ? (x('a') + x('b')) / 2 : 160, love: together } : null} />
             <div className="min-h-[56px] w-full max-w-[320px] flex flex-col">
-                {settled && step < JUMPS.length && <Btn onClick={() => { playJustClick(); setStep(step + 1) }}>{JUMPS[step].label}</Btn>}
+                {landed && step < JUMPS.length && <Btn onClick={() => { playJustClick(); setStep(step + 1) }}>{JUMPS[step].label}</Btn>}
             </div>
         </div>
     )
