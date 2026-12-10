@@ -168,7 +168,7 @@ const OptionGrid = ({ options, wrong, onPick, render }: { options: string[]; wro
 
 // Плашка «1/4» слева, фиолетовая — как в тренировках других уроков.
 const RoundBadge = ({ n, total }: { n: number; total: number }) => (
-    <TrialCounter n={n} total={total} className="absolute left-0 top-1/2 -translate-y-1/2" />
+    <TrialCounter n={n} total={total} className="self-start" />
 )
 
 // Сброс красной вспышки через 800 мс.
@@ -1023,7 +1023,7 @@ const FindGameScene = ({ onSettled }: SceneProps) => {
                 <DiagramBlock>
                     <div className="w-full flex flex-col items-center gap-4">
                         <TrialDifficulty n={degRound + 1} total={TOTAL}>
-<div className="relative w-full h-16 flex items-center justify-center">
+<div className="w-full flex flex-col items-center gap-3">
                             <RoundBadge n={degRound + 1} total={TOTAL} />
                             <Pop key={`d${degRound}`}>
                                 <span className="flex items-center gap-2 text-4xl font-black" style={{ color: ARC_COLOR }}>
@@ -1041,7 +1041,7 @@ const FindGameScene = ({ onSettled }: SceneProps) => {
                 <DiagramBlock>
                     <div className="w-full flex flex-col items-center gap-2">
                         <TrialDifficulty n={Math.min(DEG_ROUNDS.length + round + 1, TOTAL)} total={TOTAL}>
-<div className="relative w-full h-16 flex items-center justify-center">
+<div className="w-full flex flex-col items-center gap-3">
                             {cur && <RoundBadge n={DEG_ROUNDS.length + round + 1} total={TOTAL} />}
                             {cur ? (
                                 <Pop key={`f${round}`}>
@@ -1267,9 +1267,9 @@ const SinScene = ({ onSettled }: SceneProps) => {
         <DiagramBlock>
             <div className="w-full flex flex-col items-center gap-3">
                 <TrialDifficulty n={round + 1} total={FN_ROUNDS.length}>
-<div className="relative w-full min-h-[56px] flex items-center justify-center">
+<div className="w-full flex flex-col items-center gap-3">
                     <RoundBadge n={round + 1} total={FN_ROUNDS.length} />
-                    <Pop key={`q${round}`}><span className="block pl-14 text-xl md:text-2xl font-black text-[#F2F7FB] text-center"><FnTitle r={r} /></span></Pop>
+                    <Pop key={`q${round}`}><span className="block text-xl md:text-2xl font-black text-[#F2F7FB] text-center"><FnTitle r={r} /></span></Pop>
                 </div>
 </TrialDifficulty>
                 {/* место под окружность занято сразу — она проявляется после вопроса, ничего не прыгает */}

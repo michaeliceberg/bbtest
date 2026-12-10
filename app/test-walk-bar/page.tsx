@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
-import { SEGMENT_STYLES, WalkSegments, coinSlots } from '@/components/walk-segments'
+import { SEGMENT_STYLES, WalkSegments, coinSlots, type CoinBurst } from '@/components/walk-segments'
 import { WALK_STAR_COINS } from '@/lib/walkStars'
 import { COIN_DROP_SOUND, playSound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
@@ -18,11 +18,16 @@ export default function TestWalkBarPage() {
     const [done, setDone] = useState(3)
     const [passed, setPassed] = useState(false)
     const [flash, setFlash] = useState(0)
+    const [burst, setBurst] = useState<CoinBurst | null>(null)
     const got = !passed && coinSlots(total).includes(done)
 
     const step = (d: number) => {
         const next = Math.min(total, Math.max(0, done + d))
-        if (d > 0 && next !== done && !passed && coinSlots(total).includes(next)) { setFlash((f) => f + 1); playSound(COIN_DROP_SOUND) }
+        if (d > 0 && next !== done && !passed && coinSlots(total).includes(next)) { setFlash((f) => f + 1); playSound(COIN_DROP_SOUND)
+            const id = Date.now()
+            setBurst({ slot: coinSlots(total).indexOf(next), coins: WALK_STAR_COINS, id })
+            setTimeout(() => setBurst((b) => (b?.id === id ? null : b)), 1750)
+        }
         setDone(next)
     }
 
@@ -56,7 +61,7 @@ export default function TestWalkBarPage() {
                             </div>
                             <div className="flex items-center gap-3">
                                 <X size={24} className="shrink-0" />
-                                <WalkSegments done={done} total={total} variant={s.id} coins={!passed} />
+                                <WalkSegments done={done} total={total} variant={s.id} coins={!passed} burst={burst} />
                             </div>
                         </div>
                     </section>

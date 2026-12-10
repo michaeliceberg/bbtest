@@ -290,24 +290,26 @@ const qMark = (
     <span className="animate-slot-label" style={{ ['--slot-c' as string]: GGEGE_PALETTE.purple.button } as React.CSSProperties}>?</span>
 )
 type BuildTask = { c: number; n: number; coefOpts: string[]; expOpts: string[]; hint1: string; hint2: string; level: DifficultyLevel }
-const DerivBuild = ({ c, n, coefOpts, expOpts, hint1, hint2, onDone }: Omit<BuildTask, 'level'> & { onDone: () => void }) => {
+const DerivBuild = ({ c, n, coefOpts, expOpts, hint1, hint2, onDone, head = (f) => f }: Omit<BuildTask, 'level'> & { onDone: () => void; head?: (formula: React.ReactNode) => React.ReactNode }) => {
     const [stage, setStage] = useState<0 | 1 | 2>(0) // что уже стоит в ответе
     const hasC = c !== 1
     return (
         <div className="w-full flex flex-col gap-3">
-            <div className="flex items-center justify-center gap-2 font-black text-[#F2F7FB] text-[34px] min-h-[100px] whitespace-nowrap">
-                <span className="inline-flex items-center">
-                    <span>(</span>{hasC && <span>{c}</span>}<span className="italic">t</span><Sup>{n}</Sup><span>)′ =</span>
-                </span>
-                {stage === 0 ? slotBox(qMark) : <motion.span className="inline-block" initial={{ scale: 0.3, y: -24, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={POP}>{n * c}</motion.span>}
-                <span className="inline-flex items-start">
-                    <span className="italic">t</span>
-                    {/* пока выбираем число, место под степень бледное: смотрим только на первый пропуск */}
-                    <Sup>{stage === 0 ? <span className="inline-block opacity-30 grayscale">{slotBox('?', true)}</span> : stage === 1 ? slotBox(qMark, true) : (
-                        <motion.span className="inline-block" initial={{ scale: 3 }} animate={{ scale: 1 }} transition={POP}>{n - 1}</motion.span>
-                    )}</Sup>
-                </span>
-            </div>
+            {head(
+                <div className="flex items-center justify-center gap-2 font-black text-[#F2F7FB] text-[34px] min-h-[100px] whitespace-nowrap">
+                    <span className="inline-flex items-center">
+                        <span>(</span>{hasC && <span>{c}</span>}<span className="italic">t</span><Sup>{n}</Sup><span>)′ =</span>
+                    </span>
+                    {stage === 0 ? slotBox(qMark) : <motion.span className="inline-block" initial={{ scale: 0.3, y: -24, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={POP}>{n * c}</motion.span>}
+                    <span className="inline-flex items-start">
+                        <span className="italic">t</span>
+                        {/* пока выбираем число, место под степень бледное: смотрим только на первый пропуск */}
+                        <Sup>{stage === 0 ? <span className="inline-block opacity-30 grayscale">{slotBox('?', true)}</span> : stage === 1 ? slotBox(qMark, true) : (
+                            <motion.span className="inline-block" initial={{ scale: 3 }} animate={{ scale: 1 }} transition={POP}>{n - 1}</motion.span>
+                        )}</Sup>
+                    </span>
+                </div>
+            )}
             {/* один ChoiceGame на два шага: верный вариант не встаёт на то же место */}
             <ChoiceGame onPick={(r) => setStage(r === 0 ? 1 : 2)} onDone={onDone} rounds={[
                 { prompt: 'Что встанет перед t?', view: <>Что встанет <HandUnderline c={GGEGE_PALETTE.purple.button}>перед t</HandUnderline>?</>, options: coefOpts, correct: String(n * c), hint: hint1 },
@@ -329,24 +331,21 @@ const BuildSeries = ({ tasks, onDone }: { tasks: BuildTask[]; onDone: () => void
     }
     return (
         <div className="w-full flex flex-col gap-2">
-            <TrialDifficulty n={i + 1} total={tasks.length} level={level}><TrialCounter n={i + 1} total={tasks.length} /></TrialDifficulty>
             <motion.div key={i} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-                <DerivBuild {...task} onDone={next} />
+                <DerivBuild {...task} onDone={next} head={(formula) => (
+                    <TrialDifficulty n={i + 1} total={tasks.length} level={level}>
+                        <div className="flex flex-col gap-2"><TrialCounter n={i + 1} total={tasks.length} />{formula}</div>
+                    </TrialDifficulty>
+                )} />
             </motion.div>
         </div>
     )
 }
 
-// Несколько вопросов подряд: тот же счётчик и сложность над ChoiceGame
-const ChoiceSeries = ({ rounds, onDone }: { rounds: ChoiceRound[]; onDone: () => void }) => {
-    const [r, setR] = useState(0)
-    return (
-        <div className="w-full flex flex-col gap-2">
-            <TrialDifficulty n={r + 1} total={rounds.length}><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
-            <ChoiceGame rounds={rounds} onRound={setR} onDone={onDone} />
-        </div>
-    )
-}
+// Несколько вопросов подряд: счётчик, вопрос и сложность справа
+const ChoiceSeries = ({ rounds, onDone }: { rounds: ChoiceRound[]; onDone: () => void }) => (
+    <ChoiceGame difficulty rounds={rounds} onDone={onDone} />
+)
 
 // ===== Быстрое стирание t: (17t)′ → копия справа → t зачёркивается и падает, остаётся число =====
 // Шаги строки: 0 — только пример, 1 — копия «17t», 2 — t зачёркнута, 3 — t упала
@@ -507,7 +506,6 @@ export const PolyDerivative = ({ steps, onDone, finish }: { steps: PolyStep[]; o
     // Варианты порядка в steps[i].options перемешивает вызывающий (верный не первым).
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <TrialDifficulty n={Math.min(i + 1, steps.length)} total={steps.length}><TrialCounter n={Math.min(i + 1, steps.length)} total={steps.length} /></TrialDifficulty>
             <div className="w-full overflow-x-auto overflow-y-hidden">
                 <div className="mx-auto w-max flex items-start pt-1 font-bold text-[22px] md:text-[30px] text-[#F2F7FB]">
                     <div className="flex flex-col items-center">
@@ -555,9 +553,11 @@ export const PolyDerivative = ({ steps, onDone, finish }: { steps: PolyStep[]; o
                 </div>
             </div>
             {!finished && !busy && (
-                <>
+                <TrialDifficulty n={Math.min(i + 1, steps.length)} total={steps.length}>
+                    <div className="flex flex-col gap-3">
+                    <TrialCounter n={Math.min(i + 1, steps.length)} total={steps.length} />
                     <div className="w-full text-center text-lg font-bold text-[#F2F7FB]">Производная слагаемого в скобке?</div>
-                    <div key={i} className="drop-in-options grid w-full grid-cols-2 gap-3">
+                    <div key={i} className="drop-in-options grid w-full grid-cols-2 gap-2">
                         {steps[i].options.map((o) => {
                             const bad = wrong.includes(o)
                             return (
@@ -570,9 +570,10 @@ export const PolyDerivative = ({ steps, onDone, finish }: { steps: PolyStep[]; o
                         })}
                     </div>
                     {wrong.length > 0 && <Note ok={false}><PlainMath>{steps[i].hint}</PlainMath></Note>}
-                </>
+                    </div>
+                </TrialDifficulty>
             )}
-            {busy && !finished && <div className="min-h-[148px]" />}
+            {busy && !finished && <div className="min-h-[210px]" />}
             {finished && <Note ok>{finish}</Note>}
         </div>
     )

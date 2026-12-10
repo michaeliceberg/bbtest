@@ -1025,9 +1025,6 @@ const FluxCompareScene = ({ onSettled }: { onSettled?: () => void }) => {
             {phase >= 1 && (
                 <DiagramBlock>
                     <div className="w-full flex flex-col items-center gap-3">
-                        <TrialDifficulty n={Math.min(round + 1, CMP_ROUNDS.length)} total={CMP_ROUNDS.length}>
-<TrialCounter n={Math.min(round + 1, CMP_ROUNDS.length)} total={CMP_ROUNDS.length} />
-</TrialDifficulty>
                         <motion.div key={`${round}-${shake}`} className="w-full grid grid-cols-2 gap-3"
                             initial={{ x: 0 }} animate={shake ? { x: [0, -8, 8, -5, 0] } : { x: 0 }} transition={{ duration: 0.35 }}>
                             {(['l', 'r'] as const).map((side) => {
@@ -1046,11 +1043,14 @@ const FluxCompareScene = ({ onSettled }: { onSettled?: () => void }) => {
                                 )
                             })}
                         </motion.div>
-                        <div className="w-full grid grid-cols-3 gap-2">
-                            {btn('l', '⬅ Левый')}
-                            {btn('eq', '🟰 Поровну')}
-                            {btn('r', 'Правый ➡')}
-                        </div>
+                        <TrialDifficulty n={Math.min(round + 1, CMP_ROUNDS.length)} total={CMP_ROUNDS.length}>
+                            <div className="flex flex-col gap-2">
+                                <TrialCounter n={Math.min(round + 1, CMP_ROUNDS.length)} total={CMP_ROUNDS.length} />
+                                {btn('l', '⬅ Левый')}
+                                {btn('eq', '🟰 Поровну')}
+                                {btn('r', 'Правый ➡')}
+                            </div>
+                        </TrialDifficulty>
                         {won && <p className="text-base font-black text-[#A1D151] text-center">{CMP_WIN[round]}</p>}
                         {!won && wrong && <p className="text-sm font-bold text-[#DC605B] text-center">{wrong}</p>}
                     </div>

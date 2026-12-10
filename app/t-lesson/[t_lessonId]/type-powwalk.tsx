@@ -246,9 +246,9 @@ const CollectorScene = ({ onSettled }: SceneProps) => {
                 <div className="flex-1 h-px bg-[#3A464E]" />
             </div>
             <TrialDifficulty n={ri + 1} total={ROUNDS.length}>
-<div className="relative w-full flex items-center justify-center min-h-9">
-                <TrialCounter n={ri + 1} total={ROUNDS.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                <p className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center pl-16 pr-1">
+<div className="w-full flex flex-col gap-2">
+                <TrialCounter n={ri + 1} total={ROUNDS.length} className="self-start" />
+                <p className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center">
                     <Typewriter key={`p-${ri}`} text={prompt} onDone={() => setTyped(true)} />
                 </p>
             </div>
@@ -571,9 +571,9 @@ const BlockGameScene = ({ onSettled }: SceneProps) => {
                 <div className="flex-1 h-px bg-[#3A464E]" />
             </div>
             <TrialDifficulty n={ri + 1} total={BLOCK_ROUNDS.length}>
-<div className="relative w-full flex items-center justify-center min-h-9">
-                <TrialCounter n={ri + 1} total={BLOCK_ROUNDS.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                <p className="text-lg md:text-xl font-black text-[#F2F7FB] text-center pl-16 pr-1">
+<div className="w-full flex flex-col gap-2">
+                <TrialCounter n={ri + 1} total={BLOCK_ROUNDS.length} className="self-start" />
+                <p className="text-lg md:text-xl font-black text-[#F2F7FB] text-center">
                     <Typewriter key={`p-${ri}`} text={BLOCK_PROMPT[r.kind]} format={(t) => rich(t, EXP_COLOR)} onDone={() => setTyped(true)} />
                 </p>
             </div>
@@ -798,9 +798,9 @@ const makeQuizRounds = (title: string, color: string, rounds: QRound[], moreLabe
                     <div className="flex-1 h-px bg-[#3A464E]" />
                 </div>
                 <TrialDifficulty n={ri + 1} total={rounds.length}>
-<div className="relative w-full flex items-center justify-center min-h-9">
-                    <TrialCounter n={ri + 1} total={rounds.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                    <p className="text-lg md:text-xl font-black text-[#F2F7FB] text-center pl-16 pr-1">
+<div className="w-full flex flex-col gap-2">
+                    <TrialCounter n={ri + 1} total={rounds.length} className="self-start" />
+                    <p className="text-lg md:text-xl font-black text-[#F2F7FB] text-center">
                         <Typewriter key={`p-${ri}`} text={r.prompt} format={(t) => rich(t, EXP_COLOR)} onDone={() => setTyped(true)} />
                     </p>
                 </div>

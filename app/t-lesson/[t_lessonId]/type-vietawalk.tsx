@@ -284,14 +284,14 @@ const RoundsBody = ({ rounds, onDone, doneText, hideBadge }: { rounds: Round[]; 
     const cur = round.steps[doneSteps]
     return (
         <div key={`round-${r}`} className="w-full flex flex-col items-center gap-2">
-            {!hideBadge && (
+            {hideBadge ? <Pop><Eq {...round.eq} colors size="text-2xl md:text-3xl" /></Pop> : (
                 <TrialDifficulty n={r + 1} total={rounds.length}>
-                <div className="w-full flex items-center justify-center gap-3">
-                    <RoundBadge n={r + 1} total={rounds.length} />
-                </div>
+                    <div className="flex flex-col items-center gap-2">
+                        <div className="self-start"><RoundBadge n={r + 1} total={rounds.length} /></div>
+                        <Pop><Eq {...round.eq} colors size="text-2xl md:text-3xl" /></Pop>
+                    </div>
                 </TrialDifficulty>
             )}
-            <Pop><Eq {...round.eq} colors size="text-2xl md:text-3xl" /></Pop>
             {round.steps.slice(0, doneSteps).map((s, i) => <Fact key={i}>{s.after}</Fact>)}
             {cur && <QuickPick key={`${r}-${doneSteps}`} ask={cur.ask} options={cur.options} correct={cur.correct} hint={cur.hint} onDone={stepDone} />}
             {praise && <Pop><span className="text-xl font-black" style={{ color: OK_COLOR }}>{praise}</span></Pop>}

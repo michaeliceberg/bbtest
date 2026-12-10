@@ -260,21 +260,15 @@ export const TrialDifficulty = ({ n, total, level, dessert, children, figure, sh
     const withFigure = figure !== undefined
     // рисунку даём нарисоваться по центру, строке-счётчику столько времени не нужно
     const entered = useEntrance(show, withFigure ? 1100 : 450)
-    // крупный котик столбиком справа от задания (финальная тренировка разборов)
-    if (!withFigure && big) return (
+    // Без рисунка сложность — всегда крупным столбиком справа от задания, никогда не в строке с вопросом:
+    // в children кладём счётчик, вопрос (и, если помещаются, плитки вариантов).
+    if (!withFigure) return (
         <div className="w-full grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
             <FitBox>{children}</FitBox>
             <div className="flex flex-col items-end gap-2">
                 {!noLamp && <HintLamp className={hidden} />}
                 <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><DifficultyBadge level={value} variant="bars" play={entered} big /></Swap></FlyIn>
             </div>
-        </div>
-    )
-    if (!withFigure) return (
-        <div className="w-full flex items-center justify-between gap-2">
-            <div className="min-w-0 flex-1">{children}</div>
-            <FlyIn entered={entered} className={hidden}><Swap n={n} level={value}><CompactBadge level={value} play={entered} /></Swap></FlyIn>
-            {!noLamp && <HintLamp className={hidden} />}
         </div>
     )
     const counter = <div className={cn('transition-opacity duration-500', !entered && 'opacity-0', hidden)}>{children}</div>

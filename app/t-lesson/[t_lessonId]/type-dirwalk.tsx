@@ -731,8 +731,8 @@ const DotCrossGame = ({ onDone }: { onDone: () => void }) => {
     return (
         <div className="w-full flex flex-col items-center gap-3">
             <TrialDifficulty n={qi + 1} total={DOT_QUIZ.length}>
-<TrialCounter n={qi + 1} total={DOT_QUIZ.length} />
-</TrialDifficulty>
+                <div className="flex flex-col items-center gap-3">
+                <div className="self-start"><TrialCounter n={qi + 1} total={DOT_QUIZ.length} /></div>
             {q.video && !won && (
                 <motion.video
                     key={`${qi}-video`}
@@ -743,6 +743,8 @@ const DotCrossGame = ({ onDone }: { onDone: () => void }) => {
             )}
             <motion.p key={qi} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', bounce: 0.5 }}
                 className="text-center text-base md:text-lg font-bold text-[#F2F7FB]">{q.prompt}</motion.p>
+                </div>
+            </TrialDifficulty>
             <div className="drop-in-options grid w-full max-w-xs grid-cols-2 gap-3">
                 {q.options.map((o) => (
                     <button key={`${qi}-${o.key}`} type="button" onClick={() => pick(o.key)}

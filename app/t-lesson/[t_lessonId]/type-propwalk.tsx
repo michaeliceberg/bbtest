@@ -507,13 +507,11 @@ const ClickRoundsScene = ({ title, rounds, ask, onSettled }: { title: string; ro
                         {/* Новое задание падает сверху, как варианты ответа */}
                         <div className={cn('w-full flex flex-col items-center gap-2', ri > 0 && 'drop-in-options')}>
                             <TrialDifficulty n={ri + 1} total={rounds.length}>
-{rounds.length > 1 && (
-                                <div className="flex items-center gap-2 text-sm font-black">
-                                    <TrialCounter n={ri + 1} total={rounds.length} />
+                                <div className="flex flex-col gap-2">
+                                    {rounds.length > 1 && <TrialCounter n={ri + 1} total={rounds.length} />}
+                                    <div className="text-lg md:text-xl font-black text-[#F2F7FB] text-center">{ask(r.letter)}</div>
                                 </div>
-                            )}
-</TrialDifficulty>
-                            <div className="text-lg md:text-xl font-black text-[#F2F7FB] text-center">{ask(r.letter)}</div>
+                            </TrialDifficulty>
                             <div>
                                 <PickBoard eq={eq} groupId={`${title}-${ri}`} tapLetters={[r.letter]} glowLetters={done ? undefined : [r.letter]} disabled={done}
                                     onMove={(s, f, id) => { setEq((e) => moveTok(e, s, f, id)); setDone(true); setWrong(null); showAnswerMeme(true) }}
@@ -621,14 +619,16 @@ const RoundsScene = ({ onSettled }: SceneProps) => {
                     <div key={ri} className="w-full flex flex-col items-center gap-2">
                         <div className={cn('w-full flex flex-col items-center gap-2', ri > 0 && 'drop-in-options')}>
                         <TrialDifficulty n={ri + 1} total={ROUNDS.length}>
-<div className="flex items-center gap-2 text-sm font-black">
-                            <TrialCounter n={ri + 1} total={ROUNDS.length} />
-                            {r.title && <span style={{ color: MUTED }}>{r.title}</span>}
-                        </div>
-</TrialDifficulty>
-                        <div className="text-xl md:text-2xl font-black text-[#F2F7FB]">
-                            Чему равно <LetterTag v={r.target} />?
-                        </div>
+                            <div className="flex flex-col gap-2">
+                                <div className="flex items-center gap-2 text-sm font-black">
+                                    <TrialCounter n={ri + 1} total={ROUNDS.length} />
+                                    {r.title && <span style={{ color: MUTED }}>{r.title}</span>}
+                                </div>
+                                <div className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center">
+                                    Чему равно <LetterTag v={r.target} />?
+                                </div>
+                            </div>
+                        </TrialDifficulty>
                         <Puzzle init={r.init} target={r.target} best={r.best} groupId={`round-${ri}`} onSolved={() => setSolvedIdx(ri)} />
                         </div>
                         {solvedIdx === ri && (

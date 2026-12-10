@@ -13,6 +13,8 @@
 // Правила оформления step-by-step — CLAUDE.md, раздел «Правила создания пошаговых разборов».
 // Ошибки в мини-играх в зачёт урока не идут. Тот же подход, что в type-area6walk.tsx (там свой движок с рисунками-элементами).
 
+import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
 import { HintLamp, useHasHint } from '@/components/hint-button'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
@@ -139,7 +141,7 @@ export const fillAnswer = (prompt: string, correct: string): string | null => {
     return hit ? out : null
 }
 
-export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, optionsDelay = 0 }: { rounds: ChoiceRound[]; onDone: () => void; onRound?: (r: number) => void; onPick?: (r: number) => void; optionsDelay?: number }) => {
+export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, optionsDelay = 0, difficulty = false }: { rounds: ChoiceRound[]; onDone: () => void; onRound?: (r: number) => void; onPick?: (r: number) => void; optionsDelay?: number; difficulty?: boolean }) => {
     const plain = usePlainMath()
     const [r, setR] = useState(0)
     const [showOpts, setShowOpts] = useState(optionsDelay === 0)
@@ -197,6 +199,18 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
     const product = round.options.some((o) => o.includes('\\cdot'))
     return (
         <div className="w-full flex flex-col gap-2">
+            {difficulty ? (
+                // вопрос слева, сложность столбиком справа; варианты — под ними во всю ширину
+                <TrialDifficulty n={r + 1} total={rounds.length}>
+                    <div className="flex flex-col gap-2">
+                        <TrialCounter n={r + 1} total={rounds.length} />
+                        <motion.div key={r} ref={promptRef} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
+                            className="w-full text-center text-2xl md:text-3xl font-black text-[#F2F7FB]">
+                            {round.view ?? <L>{done && filled ? filled : round.prompt}</L>}
+                        </motion.div>
+                    </div>
+                </TrialDifficulty>
+            ) : (<>
             {/* номер задания — слева сверху над вопросом, как в других уроках */}
             {!plain && (rounds.length > 1 || (hasHint && !done)) && (
                 <div className="flex w-full items-center justify-between gap-2">
@@ -209,6 +223,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
                 className="w-full text-center text-2xl md:text-3xl font-black text-[#F2F7FB]">
                 {round.view ?? <L>{done && filled ? filled : round.prompt}</L>}
             </motion.div>
+            </>)}
             {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.options.length === 2 || round.options.length === 4 || long ? 'grid-cols-2' : 'grid-cols-3')}>
                 {order.map((o) => {
                     const isWrong = wrong.includes(o), isRight = done && o === round.correct

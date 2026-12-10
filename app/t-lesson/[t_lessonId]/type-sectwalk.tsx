@@ -338,14 +338,14 @@ const RulePlate = ({ title, children }: { title: string; children: React.ReactNo
     useEffect(() => { setM(pickMoreMeme('wow')) }, [])
     return <RememberPlate title={title} sticker={m?.src ?? 'none'} flipSticker={m ? memeFlip(m, 'left') : false}>{children}</RememberPlate>
 }
-const GameHeader = ({ title, level }: { title: string; level?: DifficultyLevel }) => (
+const GameHeader = ({ title, level, children }: { title: string; level?: DifficultyLevel; children?: React.ReactNode }) => (
     <>
         <div className="w-full flex items-center gap-3" aria-hidden>
             <div className="flex-1 h-px bg-[#3A464E]" />
             <span className="text-xs font-bold uppercase tracking-wide" style={{ color: SECT_COLOR }}>{title}</span>
             <div className="flex-1 h-px bg-[#3A464E]" />
         </div>
-        {level && <TrialDifficulty n={1} total={1} level={level} />}
+        {level ? <TrialDifficulty n={1} total={1} level={level}>{children}</TrialDifficulty> : children}
     </>
 )
 
@@ -428,13 +428,14 @@ const WallTestScene = ({ onSettled, onMistake }: SceneProps) => {
     }
     return (
         <>
-            <GameHeader title="Тест: стены комнаты" level={1} />
-            <div className="relative w-full flex items-center justify-center min-h-9">
-                <TrialCounter n={Math.min(qi + 1, FACE_TEST_ORDER.length)} total={FACE_TEST_ORDER.length} className="absolute left-0 top-1/2 -translate-y-1/2" />
-                <p className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center px-16">
-                    {done ? 'Все стены найдены 🎉' : <ColorTyped key={`q-${qi}`} text={`Кликни на ${FACE_ACC[target]}`} onDone={() => setTyped(true)} />}
-                </p>
-            </div>
+            <GameHeader title="Тест: стены комнаты" level={1}>
+                <div className="w-full flex flex-col gap-2">
+                    <TrialCounter n={Math.min(qi + 1, FACE_TEST_ORDER.length)} total={FACE_TEST_ORDER.length} />
+                    <p className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center">
+                        {done ? 'Все стены найдены 🎉' : <ColorTyped key={`q-${qi}`} text={`Кликни на ${FACE_ACC[target]}`} onDone={() => setTyped(true)} />}
+                    </p>
+                </div>
+            </GameHeader>
             <CubeSvg faces={hl ? [hl] : []} dimExcept={hl ? hl.face : null} onFace={done ? undefined : tap} />
             {msg && <Msg ok={msg.ok} text={msg.text} meme={msg.meme} />}
             {done && <LocalAnswerConfetti />}
@@ -1074,8 +1075,9 @@ const CloseGameScene = ({ onSettled, onMistake }: SceneProps) => {
         <>
             {/* откат к правилу 1 уже показан в конце прошлой сцены — тут шпора сразу на правиле 1 */}
             <CheatStrip active={1} />
-            <GameHeader title="Замкни сечение 🔗" level={1} />
-            <TypedBig small text="Соедини две точки, которые лежат в одной плоскости" onDone={() => setTyped(true)} />
+            <GameHeader title="Замкни сечение 🔗" level={1}>
+                <TypedBig small text="Соедини две точки, которые лежат в одной плоскости" onDone={() => setTyped(true)} />
+            </GameHeader>
             <CubeSvg faces={face ? [face] : []} points={['M', 'N', 'K', 'L']} segs={segs} selected={sel} fill={fill} onPoint={typed && !done ? tap : undefined} />
             {msg && <Msg ok={msg.ok} text={msg.text} meme={msg.meme} />}
             {fill && <LocalAnswerConfetti />}
@@ -1100,8 +1102,9 @@ const C2TaskScene = ({ onSettled }: SceneProps) => {
     }, [phase])
     return (
         <>
-            <TrialDifficulty n={1} total={1} level={2} />
-            <TypedBig text="Новое сечение! 🔥" onDone={() => setPhase(1)} />
+            <TrialDifficulty n={1} total={1} level={2}>
+                <TypedBig text="Новое сечение! 🔥" onDone={() => setPhase(1)} />
+            </TrialDifficulty>
             {phase >= 1 && (
                 <DiagramBlock onSettled={() => setTimeout(() => setPhase(2), 1300)}>
                     <CubeSvg drawIn points={CUBE2_PTS.slice(0, n)} />
@@ -1611,8 +1614,9 @@ const SandboxScene = ({ onSettled, onMistake, start, title, text, init, rules, l
         : selSeg === null ? 'Тапни линию сечения' : tool === 2 ? 'Теперь точку на параллельной стене' : 'Теперь ребро на той же стене'
     return (
         <>
-            <GameHeader title={title} level={level} />
-            <TypedBig small text={text} onDone={() => setTyped(true)} readMs={0} />
+            <GameHeader title={title} level={level}>
+                <TypedBig small text={text} onDone={() => setTyped(true)} readMs={0} />
+            </GameHeader>
             {typed && (
                 <div className={cn('w-full grid gap-2', shownRules.length === 2 ? 'grid-cols-2' : shownRules.length === 4 ? 'grid-cols-4' : 'grid-cols-3')}>
                     {shownRules.map((r, i) => {
@@ -1828,8 +1832,9 @@ const R4TaskScene = ({ onSettled, g = R4_GEO, title = 'Новое сечение
     const [cube, setCube] = useState(false)
     return (
         <>
-            <TrialDifficulty n={1} total={1} level={title === 'Новое сечение' ? 1 : 3} />
-            <TypedBig text={title} memeFixed={JACKIE} onDone={() => setCube(true)} />
+            <TrialDifficulty n={1} total={1} level={title === 'Новое сечение' ? 1 : 3}>
+                <TypedBig text={title} memeFixed={JACKIE} onDone={() => setCube(true)} />
+            </TrialDifficulty>
             {cube && (
                 <DiagramBlock onSettled={() => setTimeout(() => onSettled?.(), 600)}>
                     <R4Svg pts={g.base} lines={[]} />
@@ -2230,9 +2235,10 @@ const PyrRulesScene = ({ onSettled }: SceneProps) => {
 
 const PyrTaskScene = ({ onSettled }: SceneProps) => (
     <>
-        <GameHeader title="Пирамида: разбор" level={2} />
+        <GameHeader title="Пирамида: разбор" level={2}>
+            <TaskLine onDone={() => onSettled?.()} />
+        </GameHeader>
         <PyrSvg solid={PD.s} view={pyrBaseView(PD.s)} points={PD_PTS} />
-        <TaskLine onDone={() => onSettled?.()} />
     </>
 )
 
@@ -2390,8 +2396,9 @@ const PyrSandboxScene = ({ onSettled, onMistake, solid: s, start, title, text, l
         : selSeg === null ? 'Тапни линию сечения' : 'Теперь ребро на той же грани'
     return (
         <>
-            <GameHeader title={title} level={level} />
-            <TypedBig small text={text} onDone={() => setTyped(true)} readMs={0} />
+            <GameHeader title={title} level={level}>
+                <TypedBig small text={text} onDone={() => setTyped(true)} readMs={0} />
+            </GameHeader>
             {typed && (
                 <div className="w-full grid grid-cols-2 gap-2">
                     {PYR_RULES.map((r, i) => {

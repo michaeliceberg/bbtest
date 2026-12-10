@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { CircleCheck, X } from 'lucide-react'
-import { WalkSegments } from '@/components/walk-segments'
+import { WalkSegments, type CoinBurst } from '@/components/walk-segments'
 import { useWalkStore } from '@/store/use-walk-progress'
 import { cn } from '@/lib/utils'
 import { claimWalkStars } from '@/actions/walk-stars'
@@ -21,6 +21,7 @@ const CHEERS: { at: number; texts: string[] }[] = [
     { at: 0.9, texts: ['Последний рывок!', 'Чуть-чуть, и урок твой', 'Финишная прямая'] },
 ]
 const CHEER_MS = 3500
+const BURST_MS = 1750
 // разбор знает только долю пройденного — показываем 12 таблеток (монеты ровно на четвертях)
 const SHARE_SEGMENTS = 12
 
@@ -36,6 +37,12 @@ export const WalkHeader = ({ onClose, passedBefore, seed, coinLessonId }: Props)
     const { value, done, total } = useWalkStore()
     const [cheer, setCheer] = useState<{ text: string; coins: number } | null>(null)
     useEffect(() => { if (coinLessonId) preloadSound(COIN_DROP_SOUND) }, [coinLessonId])
+    const [burst, setBurst] = useState<CoinBurst | null>(null)
+    useEffect(() => {
+        if (!burst) return
+        const t = setTimeout(() => setBurst(null), BURST_MS)
+        return () => clearTimeout(t)
+    }, [burst])
     const [scrolled, setScrolled] = useState(false)
     const reached = useRef<number | null>(null) // самая дальняя точка: назад и повтор сцены не хвалим второй раз
     useEffect(() => () => useWalkStore.setState({ value: null, done: null, total: null }), []) // следующий урок начинает с нуля
@@ -54,6 +61,7 @@ export const WalkHeader = ({ onClose, passedBefore, seed, coinLessonId }: Props)
         claimWalkStars(coinLessonId, stars).then(({ coins }) => {
             if (!coins) return
             setCheer({ text, coins })
+            setBurst({ slot: stars - 1, coins, id: stars })
             playSound(COIN_DROP_SOUND)
         }).catch(() => null) // не дошло — доберётся в конце урока
     }, [value, seed, coinLessonId])
@@ -69,7 +77,7 @@ export const WalkHeader = ({ onClose, passedBefore, seed, coinLessonId }: Props)
         return () => window.removeEventListener('scroll', onScroll)
     }, [])
 
-    const quiet = scrolled && !cheer
+    const quiet = scrolled && !cheer && !burst
     const segments = total ?? SHARE_SEGMENTS
     const filled = done ?? Math.floor((value ?? 0) * SHARE_SEGMENTS + 1e-6)
 
@@ -100,7 +108,7 @@ export const WalkHeader = ({ onClose, passedBefore, seed, coinLessonId }: Props)
                         <button type="button" onClick={onClose} aria-label="Выйти из урока" className="shrink-0 text-[#F2F7FB] transition-opacity hover:opacity-80">
                             <X size={24} />
                         </button>
-                        <WalkSegments done={filled} total={segments} variant="quarters" coins={!!coinLessonId} />
+                        <WalkSegments done={filled} total={segments} variant="quarters" coins={!!coinLessonId} burst={burst} />
                     </div>
                 </div>
             </div>

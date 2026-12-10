@@ -37,8 +37,36 @@ const Coin = ({ got }: { got: boolean }) => (
     </motion.span>
 )
 
+// Награда: стопка резиново оттягивается из шапки вниз, увеличивается втрое, под ней «+N», и возвращается на место.
+// Нажимать ничего не надо. Только transform/opacity.
+export type CoinBurst = { slot: number; coins: number; id: number }
+const BURST_S = 1.7
+const BURST_TIMES = [0, 0.16, 0.25, 0.33, 0.41, 0.76, 0.9, 0.95, 1]
+
+const BurstCoin = ({ coins }: { coins: number }) => (
+    <span className="pointer-events-none absolute left-1/2 top-0 z-10 block h-6 w-0" aria-hidden>
+        <motion.span className="absolute -left-3.5 -top-0.5 block h-7 w-7" style={{ originY: 0 }}
+            initial={{ y: 0, scaleX: 1, scaleY: 1 }}
+            animate={{
+                y: [0, 40, 24, 32, 30, 30, -5, 2, 0],
+                scaleX: [1, 2.5, 3.5, 2.85, 3, 3, 0.85, 1.12, 1],
+                scaleY: [1, 3.9, 2.5, 3.15, 3, 3, 1.25, 0.88, 1],
+            }}
+            transition={{ duration: BURST_S, times: BURST_TIMES, ease: 'easeOut' }}>
+            <Lottie animationData={LottieCoins} loop autoplay className="h-7 w-7" />
+        </motion.span>
+        <motion.span className="absolute -left-12 top-[108px] block w-24 text-center text-2xl font-black text-[#FFD66B]"
+            style={{ textShadow: '0 2px 0 #10181C, 0 0 8px #10181C' }}
+            initial={{ opacity: 0, scale: 0.3, y: -40 }}
+            animate={{ opacity: [0, 1, 1, 1, 0], scale: [0.3, 1.35, 1, 1, 0.4], y: [-40, 4, 0, 0, -60] }}
+            transition={{ duration: BURST_S, times: [0, 0.22, 0.34, 0.76, 0.92], ease: 'easeOut' }}>
+            +{coins}
+        </motion.span>
+    </span>
+)
+
 // coins = false (повтор урока, гость) — монеты не положены и не рисуются, цвета четвертей остаются
-export const WalkSegments = ({ done, total, variant, coins = true }: { done: number; total: number; variant: SegmentStyle; coins?: boolean }) => {
+export const WalkSegments = ({ done, total, variant, coins = true, burst }: { done: number; total: number; variant: SegmentStyle; coins?: boolean; burst?: CoinBurst | null }) => {
     const slots = coinSlots(total)
     const dense = total > 24
     return (
@@ -59,7 +87,13 @@ export const WalkSegments = ({ done, total, variant, coins = true }: { done: num
                             {/* рамка — слоем внутри: на самой таблетке она бы добавила ей ширины */}
                             {current && <span className={cn('absolute inset-0 rounded-full border-dashed', dense ? 'border-[1.5px]' : 'border-2')} style={{ borderColor: face }} />}
                         </span>
-                        {coins && slots.includes(i + 1) && <Coin got={done >= i + 1} />}
+                        {coins && slots.includes(i + 1) && (
+                            <span className="relative flex shrink-0">
+                                {/* пока награда летает, сама стопка на своём месте спрятана */}
+                                <span className={cn(burst?.slot === slots.indexOf(i + 1) && 'invisible')}><Coin got={done >= i + 1} /></span>
+                                {burst?.slot === slots.indexOf(i + 1) && <BurstCoin key={burst.id} coins={burst.coins} />}
+                            </span>
+                        )}
                     </span>
                 )
             })}
