@@ -41,7 +41,6 @@ const LINE = '#F2F7FB'
 const V_COLOR = GGEGE_PALETTE.purple.button // вершина
 const P_COLOR = GGEGE_PALETTE.teal.button   // точка
 const WRONG = '#DC605B'
-const SEL = '#A1D151'                      // выбранная точка: ярко-зелёная с галочкой
 const FR_COLORS = [GGEGE_PALETTE.blue.button, GGEGE_PALETTE.raspberry.button, GGEGE_PALETTE.green.button]
 const LEFT_FILL = GGEGE_PALETTE.blue.button
 const RIGHT_FILL = GGEGE_PALETTE.raspberry.button
@@ -240,26 +239,15 @@ const Figure = ({ wide, sideLabel, lettersFor, arcs = [], twords = {}, fill, fil
                 if (!isV && !isP && !onPick && !picked.includes(id) && !pickedP.includes(id)) return null
                 const p = P[id]
                 const fl = flash?.id === id ? flash : null
-                const sel = picked.includes(id) || pickedP.includes(id) || current === id   // нажата учеником
-                const color = fl && !fl.ok ? WRONG : sel ? SEL : isV ? V_COLOR : isP ? P_COLOR : '#8FA3AE'
+                // выбранная (или та, где стоим) — крупная и яркая в цвет своей роли: вершина фиолетовая, точка бирюзовая
+                const sel = picked.includes(id) || pickedP.includes(id) || current === id
+                const asV = isV || picked.includes(id), asP = isP || pickedP.includes(id)
+                const color = fl && !fl.ok ? WRONG : asV ? V_COLOR : asP ? P_COLOR : '#8FA3AE'
                 return (
-                    <g key={id} style={{ pointerEvents: 'none' }} data-sel={sel ? id : undefined}>
-                        {sel ? (
-                            // выбрана: вспышка-волна, крупный зелёный кружок с галочкой и ровное кольцо (не мигает)
-                            <g key={`s${id}-${hits[id] ?? 0}`} transform={`translate(${p.x} ${p.y})`}>
-                                <motion.circle r={14} fill="none" stroke={SEL} strokeWidth={5} initial={{ scale: 0.4, opacity: 1 }}
-                                    animate={{ scale: 3, opacity: 0 }} transition={{ duration: 0.7, ease: 'easeOut' }} />
-                                <motion.g initial={{ scale: 0.2 }} animate={{ scale: [0.2, 1.9, 0.8, 1.2, 1] }} transition={{ duration: 0.6, ease: 'easeOut' }}>
-                                    <circle r={17} fill="rgba(161,209,81,0.22)" stroke={SEL} strokeWidth={2.5} />
-                                    <circle r={11} fill={color} stroke="#131D22" strokeWidth={2} />
-                                    <path d="M -5 0.5 L -1.5 4 L 5.5 -3.5" fill="none" stroke="#10181C" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-                                </motion.g>
-                            </g>
-                        ) : (
-                            <g opacity={pickMode && !fl ? 0.5 : 1}>
-                                <Pop key={`d${id}-${isV ? 1 : isP ? 2 : 0}`} p={p}><circle r={isV ? 7.5 : pickMode ? 7 : 6} fill={color} stroke="#131D22" strokeWidth={2} /></Pop>
-                            </g>
-                        )}
+                    <g key={id} style={{ pointerEvents: 'none' }} data-sel={sel ? id : undefined} opacity={pickMode && !sel && !fl ? 0.45 : 1}>
+                        <Pop key={`d${id}-${sel ? 3 : asV ? 1 : asP ? 2 : 0}-${hits[id] ?? 0}`} p={p} strong={sel}>
+                            <circle r={sel ? 12 : asV ? 7.5 : pickMode ? 7 : 6} fill={color} stroke="#131D22" strokeWidth={2} />
+                        </Pop>
                     </g>
                 )
             })}
@@ -275,13 +263,13 @@ const Figure = ({ wide, sideLabel, lettersFor, arcs = [], twords = {}, fill, fil
                 if (lettersFor && !lettersFor.includes(id)) return null
                 const p = P[id], o = (wide ? LETTER_OFF_WIDE : LETTER_OFF)[id]
                 const sel = picked.includes(id) || pickedP.includes(id) || current === id
-                const isV = vertices.includes(id)
-                const isPt = points.includes(id)
-                // выбранная буква отъезжает дальше от крупного кружка
-                const k = sel ? 1.45 : 1
+                const isV = vertices.includes(id) || picked.includes(id)
+                const isPt = points.includes(id) || pickedP.includes(id)
+                // крупная буква отъезжает чуть дальше от крупного кружка
+                const k = sel ? 1.25 : 1
                 return <g key={`l${id}`} opacity={pickMode && !sel ? 0.4 : 1}>
                     <Pop key={`l${id}-${sel ? 3 : isV ? 1 : isPt ? 2 : 0}-${hits[id] ?? 0}`} p={{ x: p.x + o.x * k, y: p.y + o.y * k }} strong={(hits[id] ?? 0) > 0}>
-                        <Txt p={{ x: 0, y: 0 }} size={sel ? 25 : 19} color={sel ? SEL : isV ? '#D9B8FF' : isPt ? '#9FE5C9' : LINE}>{id}</Txt>
+                        <Txt p={{ x: 0, y: 0 }} size={sel ? 25 : 19} color={isV ? (sel ? V_COLOR : '#D9B8FF') : isPt ? (sel ? P_COLOR : '#9FE5C9') : LINE}>{id}</Txt>
                     </Pop>
                 </g>
             })}
@@ -933,7 +921,7 @@ const PathTrial = ({ trial, onMistake, onSolved }: { trial: Trial; onMistake: ()
             {showWalkUI && spellOn && !done && !anim && !msg && path.length > 0 && (
                 <motion.div key={`here${path.length}`} className="w-full text-center font-black text-lg text-[#F2F7FB]" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }}
                     transition={{ type: 'spring', stiffness: 320, damping: 14 }}>
-                    Ты в <span className="text-[#A1D151]">{lettersMode ? path[path.length - 1] : 'зелёной точке'}</span>. Жми, куда дальше 👆
+                    Ты в <span style={{ color: trial.tri.vertices.includes(path[path.length - 1]) ? V_COLOR : P_COLOR }}>{lettersMode ? path[path.length - 1] : trial.tri.vertices.includes(path[path.length - 1]) ? 'вершине' : 'точке'}</span>. Жми, куда дальше 👆
                 </motion.div>
             )}
             {msg && !done && <div className="rounded-xl px-4 py-2 font-bold w-full text-center bg-[#DC605B22] text-[#DC605B]">{msg}</div>}
