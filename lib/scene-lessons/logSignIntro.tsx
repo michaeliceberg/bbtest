@@ -10,6 +10,7 @@ import { motion } from 'framer-motion'
 import { Heart } from 'lucide-react'
 import Lottie, { preloadLottie } from '@/components/lottie-player'
 import brokenHeart from '@/public/LottieBrokenHeart.json'
+import coupleAnim from '@/public/LottieCoupleTogether.json'
 import { Note, type Part } from '@/components/geometry/scene-engine'
 import { Mk } from '@/components/geometry/plot-kit'
 import { CORRECT_FEEDBACK_PHRASES } from '@/components/geometry/WalkthroughLog'
@@ -113,13 +114,13 @@ const Formula = ({ children }: { children: React.ReactNode }) => (
 // Главная фраза урока: вместе — больше нуля, раздельно — меньше. full=false — вывод ещё не сделан
 const Rule = ({ together, full }: { together: boolean; full?: boolean }) => {
     const c = together ? PLUS : MINUS
-    const word = <Mk c={c}>{together ? 'вместе' : 'раздельно'}</Mk>
+    const where = <><Mk c={c}>{together ? 'по одну' : 'по разные'}</Mk> {together ? 'сторону' : 'стороны'} от 1</>
     return full
-        ? <span>Если они {word}, то <Mk c={c}>{together ? '+' : '−'}</Mk> вайб</span>
-        : <span>Они {word}</span>
+        ? <span>Если они {where}, то <Mk c={c}>{together ? '+' : '−'}</Mk> вайб</span>
+        : <span>Они {where}</span>
 }
 const RuleLine = ({ children }: { children: React.ReactNode }) => (
-    <div className="min-h-[64px] text-xl md:text-2xl font-black text-[#F2F7FB] text-center leading-relaxed">{children}</div>
+    <div className="min-h-[72px] text-xl md:text-2xl font-black text-[#F2F7FB] text-center leading-relaxed">{children}</div>
 )
 
 type Flyer = { key: 'a' | 'b'; label: string; from: Pos; to: Pos }
@@ -185,6 +186,24 @@ const SignTease = ({ onDone }: { onDone: () => void }) => {
 }
 export const signTease: Part = { t: 'custom', plain: true, render: (done) => <SignTease onDone={done} /> }
 
+// Парочка a и b: анимация играет один раз и замирает, потом идём дальше
+const Couple = ({ onDone }: { onDone: () => void }) => {
+    const done = useRef(false)
+    const finish = () => { if (done.current) return; done.current = true; setTimeout(onDone, 400) }
+    // запасной таймер: если вкладка скрыта, анимация не сообщит о конце
+    useEffect(() => {
+        const t = setTimeout(finish, 3500)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+    return (
+        <div className="w-full flex justify-center">
+            <Lottie animationData={coupleAnim} loop={false} onComplete={finish} className="w-48 h-48" />
+        </div>
+    )
+}
+export const couple: Part = { t: 'custom', plain: true, render: (done) => <Couple onDone={done} /> }
+
 // Сначала a и b спускаются из самого логарифма на ось — видно, что это те же самые буквы
 const WallDemo = ({ onDone }: { onDone: () => void }) => {
     const [right, setRight] = useState({ a: true, b: true })      // по какую сторону от 1 стоит буква
@@ -234,17 +253,17 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
     const hint = step === 0 ? 'Нажми на букву, перекинь её' : !together ? 'А теперь перекинь вторую' : null
     return (
         <div ref={boxRef} className="relative w-full flex flex-col items-center gap-3">
+            <div ref={axisRef} className="w-full flex justify-center">
+                <Axis dots={[dot('a'), dot('b')]} heart={landed ? { x: together ? (x('a') + x('b')) / 2 : X1, love: together } : null}
+                    around={landed && together ? [x('a'), x('b')] : null} onDot={toss} invite={step === 0 && signAt === 0} />
+            </div>
+            <div className="min-h-[28px] text-lg font-black text-[#8FA3AE] text-center">{signAt === step && !finished.current && hint}</div>
+            <RuleLine>{landed && <span key={step}><Rule together={together} full /></span>}</RuleLine>
             <Formula>
                 <LogHtml a="a" b="b" aRef={aRef} bRef={bRef} />
                 <span className="inline-flex w-[1.1em] justify-center" style={{ opacity: signAt === null ? 0 : 1 }}><FlipSign plus={shownPlus} /></span>
                 <span style={{ opacity: signAt === null ? 0 : 1 }}>0</span>
             </Formula>
-            <div ref={axisRef} className="w-full flex justify-center">
-                <Axis dots={[dot('a'), dot('b')]} heart={landed ? { x: together ? (x('a') + x('b')) / 2 : X1, love: together } : null}
-                    around={landed && together ? [x('a'), x('b')] : null} onDot={toss} invite={step === 0 && signAt === 0} />
-            </div>
-            <RuleLine>{landed && <span key={step}><Rule together={together} full /></span>}</RuleLine>
-            <div className="min-h-[28px] text-lg font-black text-[#8FA3AE] text-center">{signAt === step && !finished.current && hint}</div>
             {nodes}
         </div>
     )
