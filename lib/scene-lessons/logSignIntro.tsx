@@ -116,11 +116,11 @@ const Rule = ({ together, full }: { together: boolean; full?: boolean }) => {
     const c = together ? PLUS : MINUS
     const where = <><Mk c={c}>{together ? 'по одну' : 'по разные'}</Mk> {together ? 'сторону' : 'стороны'} от 1</>
     return full
-        ? <span>Если они {where}, то <Mk c={c}>{together ? '+' : '−'}</Mk> вайб</span>
+        ? <span><span className="whitespace-nowrap">Если они {where},</span><br />то <Mk c={c}>{together ? '+' : '−'}</Mk> вайб</span>
         : <span>Они {where}</span>
 }
 const RuleLine = ({ children }: { children: React.ReactNode }) => (
-    <div className="min-h-[72px] text-xl md:text-2xl font-black text-[#F2F7FB] text-center leading-relaxed">{children}</div>
+    <div className="min-h-[72px] text-[17px] min-[400px]:text-xl md:text-2xl font-black text-[#F2F7FB] text-center leading-relaxed">{children}</div>
 )
 
 type Flyer = { key: 'a' | 'b'; label: string; from: Pos; to: Pos }
@@ -208,6 +208,28 @@ const Couple = ({ onDone }: { onDone: () => void }) => {
 }
 export const couple: Part = { t: 'custom', plain: true, render: (done) => <Couple onDone={done} /> }
 
+// Серая подсказка с пробегающим бликом: белые копии букв по очереди проявляются (анимируем только opacity)
+const Shine = ({ text }: { text: string }) => {
+    let i = 0
+    return (
+        <span aria-label={text}>
+            {text.split(' ').map((word, w) => (
+                <span key={w} aria-hidden>
+                    {w > 0 && ' '}
+                    <span className="inline-block whitespace-nowrap">
+                        {[...word].map((ch, c) => (
+                            <span key={c} className="relative inline-block">
+                                {ch}
+                                <span className="hint-shine absolute inset-0 text-white" style={{ animationDelay: `${(i++) * 0.045}s` }}>{ch}</span>
+                            </span>
+                        ))}
+                    </span>
+                </span>
+            ))}
+        </span>
+    )
+}
+
 // Сначала a и b спускаются из самого логарифма на ось — видно, что это те же самые буквы
 const WallDemo = ({ onDone }: { onDone: () => void }) => {
     const [right, setRight] = useState({ a: true, b: true })      // по какую сторону от 1 стоит буква
@@ -261,7 +283,7 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
                 <Axis dots={[dot('a'), dot('b')]} heart={landed ? { x: together ? (x('a') + x('b')) / 2 : X1, love: together } : null}
                     around={landed && together ? [x('a'), x('b')] : null} onDot={toss} invite={step === 0 && signAt === 0} />
             </div>
-            <div className="min-h-[28px] text-lg font-black text-[#8FA3AE] text-center">{signAt === step && !finished.current && hint}</div>
+            <div className="min-h-[28px] text-lg font-black text-[#8FA3AE] text-center">{signAt === step && !finished.current && hint && <Shine key={hint} text={hint} />}</div>
             <RuleLine>{landed && <span key={step}><Rule together={together} full /></span>}</RuleLine>
             <Formula>
                 <LogHtml a="a" b="b" aRef={aRef} bRef={bRef} />

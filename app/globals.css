@@ -1484,3 +1484,7 @@ body {
 @keyframes lp-flicker { from { transform: scale(0.9, 0.94); } to { transform: scale(1.05, 1.08); } }
 @keyframes lp-attract-l { to { transform: translateX(8px); } }
 @keyframes lp-attract-r { to { transform: translateX(-8px); } }
+
+/* Блик по серой подсказке «перекинь букву»: волна по буквам */
+.hint-shine { opacity: 0; animation: hint-shine 2.2s linear infinite; }
+@keyframes hint-shine { 0% { opacity: 0; } 8% { opacity: 1; } 22% { opacity: 0; } 100% { opacity: 0; } }
