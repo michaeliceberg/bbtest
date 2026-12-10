@@ -320,6 +320,12 @@ const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void 
     const [praise, setPraise] = useState('')
     const done = useRef<ReturnType<typeof setTimeout>>()
     useEffect(() => () => clearTimeout(done.current), [])
+    const [tick, setTick] = useState(true)
+    useEffect(() => {
+        if (ok) return
+        const t = setInterval(() => setTick((v) => !v), 1800)
+        return () => clearInterval(t)
+    }, [ok])
     const together = (round.a.v > 1) === (round.b.v > 1)
     const placing = !!round.place && placed < 2
     const both = placed === 2
@@ -335,7 +341,7 @@ const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void 
         const t = setTimeout(() => fly([
             { key: 'a', label: round.a.label, el: aRef.current, x: at.a },
             { key: 'b', label: round.b.label, el: bRef.current, x: at.b },
-        ], () => setPlaced(2)), 600)
+        ], () => setPlaced(2)), 1100)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
@@ -355,17 +361,6 @@ const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void 
     }
     return (
         <div ref={boxRef} className="relative w-full flex flex-col items-center gap-3">
-            {/* знак встаёт прямо рядом с логарифмом */}
-            <Formula>
-                <LogHtml a={round.a.label} b={round.b.label} aRef={aRef} bRef={bRef} />
-                {ok
-                    ? <motion.span style={{ color: together ? PLUS : MINUS }} initial={{ scale: 3, y: 40, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
-                        transition={{ type: 'spring', stiffness: 300, damping: 14 }}>{together ? '>' : '<'}</motion.span>
-                    : <span className="inline-flex w-[1.1em] h-[1.1em] items-center justify-center rounded-lg border-[3px] border-dashed border-[#C385F7] text-3xl">
-                        <span className="animate-slot-label" style={{ '--slot-c': '#C385F7' } as React.CSSProperties}>?</span>
-                    </span>}
-                <span>0</span>
-            </Formula>
             <div ref={axisRef} className="w-full flex justify-center">
                 <Axis dots={[
                     { key: 'a', label: round.a.label, x: placed >= 1 ? at.a : null, calm: true },
@@ -373,6 +368,14 @@ const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void 
                 ]} {...(both ? togetherProps(together, at.a, at.b) : {})}
                     spots={placing && !flying ? [right, wrong].sort((m, n) => m - n) : undefined} bad={bad} color={placed === 0 ? A_COL : B_COL} onSpot={spot} />
             </div>
+            {/* под стрелкой логарифм; пока не решили, знак крутится «>» ↔ «<» */}
+            <motion.div className="w-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
+                <Formula>
+                    <LogHtml a={round.a.label} b={round.b.label} aRef={aRef} bRef={bRef} />
+                    <FlipSign plus={ok ? together : tick} />
+                    <span>0</span>
+                </Formula>
+            </motion.div>
             {placing && <div className="text-xl font-black text-[#F2F7FB] text-center">Где тут <Mk c={placed === 0 ? A_COL : B_COL}>{cur.label}</Mk>? Жми точку</div>}
             {both && <RuleLine><span key={String(ok)}><Rule together={together} full={ok} /></span></RuleLine>}
             {both && !ok && (
