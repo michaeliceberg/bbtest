@@ -7,7 +7,7 @@
 
 import type { ChoiceRound, Part, Scene } from '@/components/geometry/scene-engine'
 import { clipPart } from '@/components/meme-clip'
-import { Chain, HitGame, PriceDemo, PriceRow, type ChainStep, type ItemName, type Tag } from './percentArt'
+import { Chain, HitGame, MultGame, PriceDemo, PriceRow, type ChainStep, type ItemName, type Tag } from './percentArt'
 import { dessert } from './logHelpers'
 import type { SceneLesson, SceneTrial } from './types'
 
@@ -63,18 +63,18 @@ const SCENES: Scene[] = [
         title: 'Скидка', next: 'Скидки бью!', parts: [
             demo('sneaker', '5000', -30, '3500'),
             { t: 'pause', ms: 600 },
-            { t: 'custom', label: 'Бей скидкой', render: (done) => <HitGame sales={[20, 10]} onDone={done} /> },
+            { t: 'custom', label: 'Бей скидкой', render: (done) => <HitGame sales={[20, 10, 35]} onDone={done} /> },
             clipPart('gosling-hand'),
         ],
     },
     {
         title: 'На что умножаем?', next: 'Скидки щёлкаю', parts: [
             {
-                t: 'choice', rounds: [
-                    round(row('bag', '3000', sale(20), 'На что умножаем?', '2400'), [frac(80), frac(20), frac(120)], '100 − 20 = ?', 'Скидка 20%'),
-                    round(row('phones', '4000', sale(40), 'На что умножаем?', '2400'), [frac(60), frac(40), frac(140)], '100 − 40 = ?', 'Скидка 40%'),
-                    round(row('phone', '20 000', sale(25), 'На что умножаем?', '15 000'), ['$0{,}75$', '$0{,}25$', '$1{,}25$'], '100 − 25 = ?', 'Скидка 25%'),
-                ],
+                t: 'custom', label: 'На что умножаем?', render: (done) => <MultGame onDone={done} rounds={[
+                    { item: 'bag', price: '3000', p: 20, k: '0,8', wrong: ['0,2', '1,2'] },
+                    { item: 'phones', price: '4000', p: 40, k: '0,6', wrong: ['0,4', '1,4'] },
+                    { item: 'phone', price: '20 000', p: 25, k: '0,75', wrong: ['0,25', '1,25'] },
+                ]} />,
             },
         ],
     },

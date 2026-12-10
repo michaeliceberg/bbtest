@@ -3,8 +3,9 @@
 // Картинки и мини-демо урока «Кредиты, банки, проценты»: товар → скидка/наценка → новая цена.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { walkthroughButtonClass, walkthroughButtonStyle } from '@/components/geometry/WalkthroughLog'
-import { CHEST_DROP_SOUND, playJustClick, playSound } from '@/lib/sound'
+import { useWalkthroughCombo, walkthroughButtonClass, walkthroughButtonStyle } from '@/components/geometry/WalkthroughLog'
+import { CHEST_DROP_SOUND, WRONG_ANSWER_SOUND, playJustClick, playSound } from '@/lib/sound'
+import { HintLamp } from '@/components/hint-button'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
@@ -213,16 +214,16 @@ export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; 
                                 <motion.span key={hit ? 'new' : 'old'} className="relative inline-block text-3xl sm:text-4xl" style={{ color: hit ? color : undefined }}
                                     initial={hit ? { scale: 2.2 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 11 }}>
                                     {hit ? left : 100}
-                                    {/* «%» сбоку, чтобы число не съезжало, когда он улетит */}
-                                    <motion.span className="absolute left-full top-0" initial={false}
-                                        animate={s >= 5 ? { scale: [1, 1.8, 0], y: [0, -14, 6], opacity: [1, 1, 0] } : { scale: 1, y: 0, opacity: 1 }}
-                                        transition={{ duration: 0.55 }}>%</motion.span>
+                                    {/* «%» сбоку, чтобы число не съезжало; потом летит под черту и превращается в 100 */}
+                                    <motion.span className="absolute left-full top-0 z-10" initial={false}
+                                        animate={s >= 5 ? { x: [0, 10, -34], y: [0, -20, 44], rotate: [0, -25, 360], scale: [1, 1.5, 0.7], opacity: [1, 1, 0] } : { x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }}
+                                        transition={{ duration: 0.9, times: [0, 0.35, 1], ease: 'easeInOut' }}>%</motion.span>
                                 </motion.span>
                             </Appear>
                             {s >= 5 && (
                                 <>
-                                    <motion.span className="block h-[4px] w-[64px] rounded-full bg-[#F2F7FB]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.3, delay: 0.6 }} />
-                                    <motion.span className="inline-block text-3xl sm:text-4xl" initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10, delay: 0.9 }}>100</motion.span>
+                                    <motion.span className="block h-[4px] w-[64px] rounded-full bg-[#F2F7FB]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.3, delay: 0.2 }} />
+                                    <motion.span className="inline-block text-3xl sm:text-4xl" initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 10, delay: 0.8 }}>100</motion.span>
                                 </>
                             )}
                         </motion.div>
@@ -287,16 +288,18 @@ const HitRound = ({ p, onDone }: { p: number; onDone: () => void }) => {
         playJustClick(); setS(1)
         const later = (ms: number, f: () => void) => { timers.current.push(setTimeout(f, ms)) }
         later(HIT_MS, () => { setS(2); playSound(CHEST_DROP_SOUND, 0.25) })
-        later(HIT_MS + 900, () => { setS(3); showAnswerMeme(true) })
-        later(HIT_MS + 2000, onDone)
+        later(HIT_MS + 1100, () => { setS(3); showAnswerMeme(true) })
+        later(HIT_MS + 2300, onDone)
     }
     const hit = s >= 2
+    const caption = 'text-sm font-bold text-[#8A99A3] leading-none'
+    const bounce = { initial: { scale: 0.2, y: -10 }, animate: { scale: 1, y: 0 }, transition: { type: 'spring' as const, stiffness: 380, damping: 10 } }
     return (
         <motion.div className="w-full flex flex-col items-center gap-2" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-            <div className="grid w-full grid-cols-2 items-center justify-items-center text-3xl font-black text-[#F2F7FB] sm:text-4xl">
-                <div className="relative flex flex-col items-center leading-none">
-                    <span className={cn('text-sm font-bold text-[#8A99A3]', hit && 'invisible')}>было</span>
-                    <motion.div animate={hit ? { x: [0, -9, 9, -6, 6, -2, 0], scaleY: [0.6, 1.25, 0.9, 1] } : {}} transition={{ duration: 0.55 }}>
+            <div className="grid w-full grid-cols-2 items-start justify-items-center text-3xl font-black text-[#F2F7FB] sm:text-4xl">
+                <div className="relative flex flex-col items-center gap-1.5 leading-none">
+                    <motion.span key={hit ? 'left' : 'was'} className={cn('inline-block', caption)} {...(hit ? bounce : {})}>{hit ? 'осталось' : 'было'}</motion.span>
+                    <motion.div className="flex h-[46px] items-center" animate={hit ? { x: [0, -9, 9, -6, 6, -2, 0], scaleY: [0.6, 1.25, 0.9, 1] } : {}} transition={{ duration: 0.55 }}>
                         <motion.span key={hit ? 'new' : 'old'} className="inline-block" style={{ color: hit ? SALE : undefined }}
                             initial={hit ? { scale: 2.2 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 11 }}>
                             {hit ? left : 100}%
@@ -305,18 +308,18 @@ const HitRound = ({ p, onDone }: { p: number; onDone: () => void }) => {
                     {hit && <Burst color={SALE} />}
                     {(s === 1 || s === 2) && <Hit from={tagRef} tag={tag} />}
                 </div>
-                <div ref={tagRef} className={cn(s > 0 && 'invisible')}>
-                    <button type="button" onClick={tap} aria-label={`Скидка ${p}%`} className="animate-slot-hop block"><TagView tag={tag} /></button>
-                </div>
-            </div>
-            <div className="min-h-[40px] text-xl md:text-2xl font-black text-[#F2F7FB]">
-                {s === 0 && <span className="text-base font-bold text-[#8A99A3]">Жми на скидку</span>}
-                {s >= 3 && (
-                    <motion.span className="inline-block" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={pop}>
-                        умножаем на <span className="rounded-[3px] px-[5px] text-[#10181C]" style={{ background: SALE }}>{k}</span>
-                    </motion.span>
+                {s < 3 ? (
+                    <div ref={tagRef} className={cn(s > 0 && 'invisible')}>
+                        <button type="button" onClick={tap} aria-label={`Скидка ${p}%`} className="animate-slot-hop block"><TagView tag={tag} /></button>
+                    </div>
+                ) : (
+                    <div className="flex flex-col items-center gap-1.5 leading-none">
+                        <span className={caption}>умножаем</span>
+                        <motion.span className="flex h-[46px] items-center whitespace-nowrap rounded-xl px-3 text-[#10181C]" style={{ background: SALE }} {...bounce}>· {k}</motion.span>
+                    </div>
                 )}
             </div>
+            {s === 0 && <span className="text-base font-bold text-[#8A99A3]">Жми на скидку</span>}
         </motion.div>
     )
 }
@@ -329,6 +332,69 @@ export const HitGame = ({ sales, onDone }: { sales: number[]; onDone: () => void
                     <HitRound p={p} onDone={() => { if (i + 1 < sales.length) setN(i + 1); else onDone() }} />
                 </div>
             ))}
+        </div>
+    )
+}
+
+export type MultRound = { item: ItemName; price: string; p: number; k: string; wrong: string[] }
+const MultCard = ({ round, onSolved }: { round: MultRound; onSolved: (firstTry: boolean) => void }) => {
+    const priceRef = useRef<HTMLSpanElement>(null)
+    const [show, setShow] = useState(false)
+    const [bad, setBad] = useState<string[]>([])
+    const [ok, setOk] = useState(false)
+    const done = useRef<ReturnType<typeof setTimeout>>()
+    // порядок случайный: карточка монтируется только на клиенте
+    const [options] = useState(() => [round.k, ...round.wrong].map((o) => [Math.random(), o] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]))
+    useEffect(() => {
+        const t = setTimeout(() => setShow(true), 600)
+        return () => { clearTimeout(t); clearTimeout(done.current) }
+    }, [])
+    const pick = (o: string) => {
+        if (ok || bad.includes(o)) return
+        if (o !== round.k) { setBad([...bad, o]); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return }
+        setOk(true); showAnswerMeme(true)
+        done.current = setTimeout(() => onSolved(bad.length === 0), 1700)
+    }
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <PriceRow item={round.item} price={round.price} tag={{ kind: 'sale', text: `−${round.p}%` }} priceRef={priceRef} />
+            <div className="mt-2 text-xl md:text-2xl font-black text-[#F2F7FB]">На что умножаем?</div>
+            <div className="relative grid w-full grid-cols-3 items-start justify-items-center text-2xl font-black text-[#F2F7FB] sm:text-3xl">
+                <div className="flex h-[48px] items-center whitespace-nowrap">{show && <Drop from={priceRef}>{round.price}</Drop>}</div>
+                <span className="absolute left-1/3 top-[24px] -translate-x-1/2 -translate-y-1/2">·</span>
+                <div className="flex w-full flex-col items-center gap-2">
+                    <div className="flex h-[48px] items-center"><Slot key={String(ok)} value={ok ? round.k : undefined} /></div>
+                    {show && (
+                        <div className="drop-in-options flex w-full max-w-[130px] flex-col gap-2">
+                            {options.map((o) => {
+                                const wrong = bad.includes(o), right = ok && o === round.k
+                                return (
+                                    <button key={o} type="button" disabled={wrong || ok} onClick={() => pick(o)}
+                                        className={cn('min-h-[52px] rounded-xl border-2 border-b-4 active:border-b-0 text-2xl font-black',
+                                            right ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]'
+                                                : wrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]'
+                                                    : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB]')}>
+                                        {o}
+                                    </button>
+                                )
+                            })}
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    )
+}
+export const MultGame = ({ rounds, onDone }: { rounds: MultRound[]; onDone: () => void }) => {
+    const [r, setR] = useState(0)
+    const combo = useWalkthroughCombo()
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <div className="flex w-full items-center justify-between gap-2">
+                <span className="text-sm font-bold text-[#8A99A3]">{r + 1} из {rounds.length}</span>
+                <HintLamp />
+            </div>
+            <MultCard key={r} round={rounds[r]} onSolved={(first) => { combo(first); if (r + 1 >= rounds.length) onDone(); else setR(r + 1) }} />
         </div>
     )
 }
