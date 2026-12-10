@@ -7,7 +7,7 @@
 
 import type { ChoiceRound, Part, Scene } from '@/components/geometry/scene-engine'
 import { clipPart } from '@/components/meme-clip'
-import { Chain, PriceDemo, PriceRow, type ChainStep, type ItemName, type Tag } from './percentArt'
+import { Chain, HitGame, PriceDemo, PriceRow, type ChainStep, type ItemName, type Tag } from './percentArt'
 import { dessert } from './logHelpers'
 import type { SceneLesson, SceneTrial } from './types'
 
@@ -60,11 +60,10 @@ const picture = (item: ItemName, price: string, tag: Tag): Part =>
 // ===== Сцены =====
 const SCENES: Scene[] = [
     {
-        title: 'Скидка', next: 'Скидка — отнимаем от 100', parts: [
+        title: 'Скидка', next: 'Скидки бью!', parts: [
             demo('sneaker', '5000', -30, '3500'),
             { t: 'pause', ms: 600 },
-            { t: 'calc', tex: '\\dfrac{70}{100} = 0{,}7' },
-            { t: 'ack', label: '70 сотых — это 0,7' },
+            { t: 'custom', label: 'Бей скидкой', render: (done) => <HitGame sales={[20, 10]} onDone={done} /> },
             clipPart('gosling-hand'),
         ],
     },

@@ -273,6 +273,66 @@ export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; 
     )
 }
 
+// Игра «бей скидкой»: было 100% → жмёшь на скидку → бам, осталось 80% → «умножаем на 0,8»
+const HitRound = ({ p, onDone }: { p: number; onDone: () => void }) => {
+    const [s, setS] = useState(0)   // 0 ждём нажатия, 1 стикер летит, 2 удар, 3 «умножаем на»
+    const tagRef = useRef<HTMLDivElement>(null)
+    const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+    useEffect(() => { const all = timers.current; return () => all.forEach(clearTimeout) }, [])
+    const tag: Tag = { kind: 'sale', text: `−${p}%` }
+    const left = 100 - p
+    const k = String(left / 100).replace('.', ',')
+    const tap = () => {
+        if (s) return
+        playJustClick(); setS(1)
+        const later = (ms: number, f: () => void) => { timers.current.push(setTimeout(f, ms)) }
+        later(HIT_MS, () => { setS(2); playSound(CHEST_DROP_SOUND, 0.25) })
+        later(HIT_MS + 900, () => { setS(3); showAnswerMeme(true) })
+        later(HIT_MS + 2000, onDone)
+    }
+    const hit = s >= 2
+    return (
+        <motion.div className="w-full flex flex-col items-center gap-2" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="grid w-full grid-cols-2 items-center justify-items-center text-3xl font-black text-[#F2F7FB] sm:text-4xl">
+                <div className="relative flex flex-col items-center leading-none">
+                    <span className={cn('text-sm font-bold text-[#8A99A3]', hit && 'invisible')}>было</span>
+                    <motion.div animate={hit ? { x: [0, -9, 9, -6, 6, -2, 0], scaleY: [0.6, 1.25, 0.9, 1] } : {}} transition={{ duration: 0.55 }}>
+                        <motion.span key={hit ? 'new' : 'old'} className="inline-block" style={{ color: hit ? SALE : undefined }}
+                            initial={hit ? { scale: 2.2 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 11 }}>
+                            {hit ? left : 100}%
+                        </motion.span>
+                    </motion.div>
+                    {hit && <Burst color={SALE} />}
+                    {(s === 1 || s === 2) && <Hit from={tagRef} tag={tag} />}
+                </div>
+                <div ref={tagRef} className={cn(s > 0 && 'invisible')}>
+                    <button type="button" onClick={tap} aria-label={`Скидка ${p}%`} className="animate-slot-hop block"><TagView tag={tag} /></button>
+                </div>
+            </div>
+            <div className="min-h-[40px] text-xl md:text-2xl font-black text-[#F2F7FB]">
+                {s === 0 && <span className="text-base font-bold text-[#8A99A3]">Жми на скидку</span>}
+                {s >= 3 && (
+                    <motion.span className="inline-block" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={pop}>
+                        умножаем на <span className="rounded-[3px] px-[5px] text-[#10181C]" style={{ background: SALE }}>{k}</span>
+                    </motion.span>
+                )}
+            </div>
+        </motion.div>
+    )
+}
+export const HitGame = ({ sales, onDone }: { sales: number[]; onDone: () => void }) => {
+    const [n, setN] = useState(0)
+    return (
+        <div className="w-full flex flex-col items-center gap-4">
+            {sales.slice(0, n + 1).map((p, i) => (
+                <div key={p} className={cn('w-full transition-opacity duration-500', i < n && 'opacity-40')}>
+                    <HitRound p={p} onDone={() => { if (i + 1 < sales.length) setN(i + 1); else onDone() }} />
+                </div>
+            ))}
+        </div>
+    )
+}
+
 export type ChainStep = { button: string; op: string; value: string }
 // Цепочка «было → действие → стало»: каждое нажатие добавляет одно звено вниз.
 export const Chain = ({ item, start, steps, onDone }: { item: ItemName; start: string; steps: ChainStep[]; onDone: () => void }) => {
