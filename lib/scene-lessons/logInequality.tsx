@@ -66,8 +66,6 @@ const NumberLine = ({ a, b, movable = 'none', onMove, onRelease }: {
             onPointerDown={(e) => down(e, null)}
             onPointerMove={(e) => { if (drag) onMove?.(drag, valueAt(e.clientX)) }}
             onPointerUp={() => { if (drag) { setDrag(null); onRelease?.() } }}>
-            <rect x={X(0)} y={44} width={PX} height={16} rx={4} fill="rgba(83,173,239,0.10)" />
-            <rect x={X(1)} y={44} width={X(3) - X(1)} height={16} rx={4} fill="rgba(240,155,56,0.08)" />
             <line x1={X0 - 6} y1={52} x2={W - 4} y2={52} stroke="#F2F7FB" strokeWidth={3} />
             <path d={`M ${W - 4} 52 L ${W - 14} 46 L ${W - 14} 58 Z`} fill="#F2F7FB" />
             <circle cx={X(0)} cy={52} r={6} fill="#131D22" stroke="#F2F7FB" strokeWidth={2.5} />
