@@ -11,9 +11,9 @@ import { Heart } from 'lucide-react'
 import Lottie, { preloadLottie } from '@/components/lottie-player'
 import brokenHeart from '@/public/LottieBrokenHeart.json'
 import coupleAnim from '@/public/LottieCoupleTogether.json'
-import { Note, type Part } from '@/components/geometry/scene-engine'
+import { Note, TypedLine, type Part } from '@/components/geometry/scene-engine'
 import { Mk } from '@/components/geometry/plot-kit'
-import { CORRECT_FEEDBACK_PHRASES } from '@/components/geometry/WalkthroughLog'
+import { CORRECT_FEEDBACK_PHRASES, walkthroughButtonClass, walkthroughButtonStyle } from '@/components/geometry/WalkthroughLog'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
@@ -187,23 +187,31 @@ const SignTease = ({ onDone }: { onDone: () => void }) => {
 }
 export const signTease: Part = { t: 'custom', plain: true, render: (done) => <SignTease onDone={done} /> }
 
-// Парочка a и b: анимация играет один раз и замирает, потом идём дальше
+// Парочка a и b: анимация крутится по кругу, пока ученик не нажмёт «Понял». После первого круга — подпись.
 const Couple = ({ onDone }: { onDone: () => void }) => {
-    const done = useRef(false)
-    const finish = () => { if (done.current) return; done.current = true; setTimeout(onDone, 400) }
-    // запасной таймер: если вкладка скрыта, анимация не сообщит о конце
+    const anim: NonNullable<React.ComponentProps<typeof Lottie>['lottieRef']> = useRef(null)
+    const [cycled, setCycled] = useState(false)
+    const [typed, setTyped] = useState(false)
+    const [stopped, setStopped] = useState(false)
+    // запасной таймер: если вкладка скрыта, анимация не сообщит о конце круга
     useEffect(() => {
-        const t = setTimeout(finish, 3500)
+        const t = setTimeout(() => setCycled(true), 3000)
         return () => clearTimeout(t)
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
+    const stop = () => { playJustClick(); anim.current?.pause(); setStopped(true); onDone() }
     return (
-        // зайцы в исходнике обрезаны краями кадра: показываем их в круглом окошке, прямые срезы остаются за кругом
-        <div className="w-full flex justify-center">
+        <div className="w-full flex flex-col items-center gap-3">
+            {/* зайцы в исходнике обрезаны краями кадра: показываем их в круглом окошке, прямые срезы остаются за кругом */}
             <div className="relative h-[200px] w-[200px] overflow-hidden rounded-full border-4"
                 style={{ borderColor: GGEGE_PALETTE.raspberry.button, backgroundColor: hexToRgba(GGEGE_PALETTE.raspberry.button, 0.22), transform: 'translateZ(0)' }}>
-                <Lottie animationData={coupleAnim} loop={false} onComplete={finish} className="absolute left-1/2 top-1/2 h-[232px] w-[232px] max-w-none -translate-x-[48%] -translate-y-1/2" />
+                <Lottie animationData={coupleAnim} lottieRef={anim} loop onLoopComplete={() => setCycled(true)} className="absolute left-1/2 top-1/2 h-[232px] w-[232px] max-w-none -translate-x-[48%] -translate-y-1/2" />
             </div>
+            {cycled && <TypedLine text="Они хотят быть вместе" onDone={() => setTyped(true)} />}
+            {typed && !stopped && (
+                <motion.div className="w-full flex" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+                    <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={stop}>Понял, любят быть вместе</button>
+                </motion.div>
+            )}
         </div>
     )
 }
