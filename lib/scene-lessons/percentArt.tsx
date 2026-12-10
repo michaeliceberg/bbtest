@@ -88,11 +88,13 @@ const Appear = ({ show, children, className }: { show: boolean; children: React.
 
 // «Товар — скидка — равно — ?». price/result без значения рисуются пропуском.
 // short — без ответа справа (рисунок задания в тренировке узкий).
-export const PriceRow = ({ item, price, tag, result, shown = 3, short, priceRef, tagRef, resultFrom }: { item: ItemName; price?: string; tag: Tag; result?: string; shown?: number; short?: boolean; priceRef?: React.Ref<HTMLSpanElement>; tagRef?: React.Ref<HTMLDivElement>; resultFrom?: React.RefObject<HTMLElement> }) => (
+export const PriceRow = ({ item, price, tag, result, shown = 4, short, priceRef, tagRef, resultFrom }: { item: ItemName; price?: string; tag: Tag; result?: string; shown?: number; short?: boolean; priceRef?: React.Ref<HTMLSpanElement>; tagRef?: React.Ref<HTMLDivElement>; resultFrom?: React.RefObject<HTMLElement> }) => (
     <div className={cn('relative grid w-full items-center justify-items-center text-center', short ? 'grid-cols-2' : 'grid-cols-3')}>
         <Appear show={shown >= 1} className="flex flex-col items-center gap-1">
             <Item name={item} />
-            {price ? <span ref={priceRef} className="text-xl font-black text-[#F2F7FB] whitespace-nowrap">{price} ₽</span> : <Slot />}
+            <motion.div initial={false} animate={{ y: shown >= 1 ? 0 : -26, opacity: shown >= 1 ? 1 : 0 }} transition={{ ...pop, delay: shown >= 1 ? 0.35 : 0 }}>
+                {price ? <span ref={priceRef} className="text-xl font-black text-[#F2F7FB] whitespace-nowrap">{price} ₽</span> : <Slot />}
+            </motion.div>
         </Appear>
         <Appear show={shown >= 2}><div ref={tagRef}><TagView tag={tag} /></div></Appear>
         {!short && (
@@ -101,7 +103,7 @@ export const PriceRow = ({ item, price, tag, result, shown = 3, short, priceRef,
                 <span className="absolute left-2/3 top-1/2 -translate-x-1/2 -translate-y-1/2 text-2xl font-black text-[#8A99A3]">
                     <Appear show={shown >= 3}>=</Appear>
                 </span>
-                <Appear show={shown >= 3} className="flex flex-col items-center gap-1">
+                <Appear show={shown >= 4} className="flex flex-col items-center gap-1">
                     <Slot value={result && `${result} ₽`} from={resultFrom} />
                 </Appear>
             </>
@@ -175,7 +177,7 @@ export const PriceDemo = ({ item, price, p, result, onDone }: { item: ItemName; 
     const timers = useRef<ReturnType<typeof setTimeout>[]>([])
     const later = (ms: number, f: () => void) => { timers.current.push(setTimeout(f, ms)) }
     useEffect(() => {
-        const t = [300, 900, 1500].map((ms, i) => setTimeout(() => setShown(i + 1), ms))
+        const t = [300, 900, 1500, 1900].map((ms, i) => setTimeout(() => setShown(i + 1), ms))
         const all = timers.current
         return () => [...t, ...all].forEach(clearTimeout)
     }, [])
@@ -354,17 +356,19 @@ export const HitGame = ({ sales, onDone }: { sales: number[]; onDone: () => void
 }
 
 export type MultRound = { item: ItemName; price: string; p: number; k: string; wrong: string[] }
+// Всё строится по очереди: товар и цена → скидка → «=» → «?» → цена спускается → «·» → три кнопки → вопрос.
+const MULT_AT = [200, 1100, 1800, 2300, 3100, 3900, 4400, 5500]
 const MultCard = ({ round, onSolved }: { round: MultRound; onSolved: (firstTry: boolean) => void }) => {
     const priceRef = useRef<HTMLSpanElement>(null)
-    const [show, setShow] = useState(false)
+    const [step, setStep] = useState(0)   // 1–4 верхний ряд, 5 цена внизу, 6 «·», 7 кнопки, 8 вопрос
     const [bad, setBad] = useState<string[]>([])
     const [ok, setOk] = useState(false)
     const done = useRef<ReturnType<typeof setTimeout>>()
     // порядок случайный: карточка монтируется только на клиенте
     const [options] = useState(() => [round.k, ...round.wrong].map((o) => [Math.random(), o] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]))
     useEffect(() => {
-        const t = setTimeout(() => setShow(true), 600)
-        return () => { clearTimeout(t); clearTimeout(done.current) }
+        const t = MULT_AT.map((ms, i) => setTimeout(() => setStep(i + 1), ms))
+        return () => { t.forEach(clearTimeout); clearTimeout(done.current) }
     }, [])
     const pick = (o: string) => {
         if (ok || bad.includes(o)) return
@@ -374,30 +378,30 @@ const MultCard = ({ round, onSolved }: { round: MultRound; onSolved: (firstTry: 
     }
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <PriceRow item={round.item} price={round.price} tag={{ kind: 'sale', text: `−${round.p}%` }} priceRef={priceRef} />
-            <div className="mt-2 text-xl md:text-2xl font-black text-[#F2F7FB]">На что умножаем?</div>
-            <div className="relative grid w-full grid-cols-3 items-start justify-items-center text-2xl font-black text-[#F2F7FB] sm:text-3xl">
-                <div className="flex h-[48px] items-center whitespace-nowrap">{show && <Drop from={priceRef}>{round.price}</Drop>}</div>
-                <span className="absolute left-1/3 top-[24px] -translate-x-1/2 -translate-y-1/2">·</span>
-                <div className="flex w-full flex-col items-center gap-2">
-                    <div className="flex h-[48px] items-center"><Slot key={String(ok)} value={ok ? round.k : undefined} /></div>
-                    {show && (
-                        <div className="drop-in-options flex w-full max-w-[130px] flex-col gap-2">
-                            {options.map((o) => {
-                                const wrong = bad.includes(o), right = ok && o === round.k
-                                return (
-                                    <button key={o} type="button" disabled={wrong || ok} onClick={() => pick(o)}
-                                        className={cn('min-h-[52px] rounded-xl border-2 border-b-4 active:border-b-0 text-2xl font-black',
-                                            right ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]'
-                                                : wrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]'
-                                                    : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB]')}>
-                                        {o}
-                                    </button>
-                                )
-                            })}
-                        </div>
-                    )}
+            <PriceRow item={round.item} price={round.price} tag={{ kind: 'sale', text: `−${round.p}%` }} priceRef={priceRef} shown={Math.min(step, 4)} />
+            <motion.div className="mt-2 text-xl md:text-2xl font-black text-[#F2F7FB]" initial={false}
+                animate={{ opacity: step >= 8 ? 1 : 0, scale: step >= 8 ? 1 : 0.5 }} transition={pop}>На что умножаем?</motion.div>
+            {/* цена и «·» — напротив средней кнопки */}
+            <div className="relative grid h-[172px] w-full grid-cols-3 items-center justify-items-center text-2xl font-black text-[#F2F7FB] sm:text-3xl">
+                <div className="whitespace-nowrap">{step >= 5 && <Drop from={priceRef}>{round.price}</Drop>}</div>
+                <div className="flex h-full w-full max-w-[96px] flex-col gap-2">
+                    {step >= 7 && options.map((o, i) => {
+                        const wrong = bad.includes(o), right = ok && o === round.k
+                        return (
+                            <motion.div key={o} initial={{ y: -70, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+                                transition={{ type: 'spring', stiffness: 300, damping: 14, delay: i * 0.25 }}>
+                                <button type="button" disabled={wrong || ok} onClick={() => pick(o)}
+                                    className={cn('w-full min-h-[52px] rounded-xl border-2 border-b-4 active:border-b-0 text-2xl font-black',
+                                        right ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]'
+                                            : wrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]'
+                                                : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB]')}>
+                                    {o}
+                                </button>
+                            </motion.div>
+                        )
+                    })}
                 </div>
+                <span className="absolute left-1/3 top-1/2 -translate-x-1/2 -translate-y-1/2"><Appear show={step >= 6}>·</Appear></span>
             </div>
         </div>
     )
