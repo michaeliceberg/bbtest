@@ -8,7 +8,7 @@
 import { type Part, type Scene, type SysRow } from '@/components/geometry/scene-engine'
 import type { SceneLesson } from './types'
 import { dessert } from './logHelpers'
-import { couple, dragGame, num, sideGame, signTease, sticker, wallDemo } from './logSignIntro'
+import { couple, coupleTitle, dragGame, num, sideGame, signTease, sticker, wallDemo } from './logSignIntro'
 import { clipPart } from '@/components/meme-clip'
 
 // ===== Система из 4 строчек =====
@@ -35,7 +35,7 @@ const scenes: Scene[] = [
             { t: 'say', text: 'Логарифмы бывают положительные и отрицательные' },
             signTease,
             { t: 'ack', label: 'Давай разберёмся со знаком' },
-            { t: 'say', text: 'Запомни! a и b — влюблённая парочка' },
+            coupleTitle,
             couple,
             wallDemo,
         ],

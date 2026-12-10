@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
+import { Typewriter } from '@/components/geometry/Typewriter'
 import { Heart } from 'lucide-react'
 import Lottie, { preloadLottie } from '@/components/lottie-player'
 import brokenHeart from '@/public/LottieBrokenHeart.json'
@@ -187,6 +188,20 @@ const SignTease = ({ onDone }: { onDone: () => void }) => {
 }
 export const signTease: Part = { t: 'custom', plain: true, render: (done) => <SignTease onDone={done} /> }
 
+// «Запомни!»: a и b теми же цветами, что и в логарифме
+const COUPLE_TITLE = 'Запомни! a и b — влюблённая парочка'
+const CoupleTitle = ({ onDone }: { onDone: () => void }) => {
+    const [typed, setTyped] = useState(false)
+    return (
+        <div className="w-full text-center font-black text-[#F2F7FB] text-lg md:text-xl">
+            {typed
+                ? <>Запомни! <span className="italic" style={{ color: A_COL }}>a</span> и <span className="italic" style={{ color: B_COL }}>b</span> — влюблённая парочка</>
+                : <Typewriter text={COUPLE_TITLE} onDone={() => { setTyped(true); setTimeout(onDone, 350) }} />}
+        </div>
+    )
+}
+export const coupleTitle: Part = { t: 'custom', plain: true, render: (done) => <CoupleTitle onDone={done} /> }
+
 // Парочка a и b: анимация крутится по кругу, пока ученик не нажмёт «Понял». После первого круга — подпись.
 const Couple = ({ onDone }: { onDone: () => void }) => {
     const anim: NonNullable<React.ComponentProps<typeof Lottie>['lottieRef']> = useRef(null)
@@ -245,7 +260,9 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
     const [step, setStep] = useState(0)                            // сколько раз перекидывали
     const [mover, setMover] = useState<'a' | 'b' | null>(null)
     const [settled, setSettled] = useState<number | null>(null)   // на каком шаге буквы уже приземлились
-    const [signAt, setSignAt] = useState<number | null>(null)     // знак меняется чуть позже сердечка
+    const [ruleAt, setRuleAt] = useState<number | null>(null)     // строгая очередь: буквы → правило → знак → подсказка
+    const [signAt, setSignAt] = useState<number | null>(null)
+    const [hintAt, setHintAt] = useState<number | null>(null)
     const [shownPlus, setShownPlus] = useState(true)
     const { boxRef, axisRef, fly, nodes } = useFlyers()
     const aRef = useRef<HTMLElement>(null), bRef = useRef<HTMLElement>(null)
@@ -267,21 +284,25 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
     }, [step])
     useEffect(() => {
         if (settled === null) return
-        const t = setTimeout(() => { setSignAt(settled); setShownPlus(together) }, 500)
-        return () => clearTimeout(t)
+        const t = [
+            setTimeout(() => setRuleAt(settled), 500),
+            setTimeout(() => { setSignAt(settled); setShownPlus(together) }, 2000),
+            setTimeout(() => setHintAt(settled), 3300),
+        ]
+        return () => t.forEach(clearTimeout)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [settled])
     // дальше пускаем, когда увидел пару слева (или наигрался)
     useEffect(() => {
         if (finished.current || signAt === null || signAt !== step) return
         if (!((together && !right.a) || step >= 4)) return
-        const t = setTimeout(() => { finished.current = true; onDone() }, 900)
+        const t = setTimeout(() => { finished.current = true; onDone() }, 1500)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [signAt])
 
     const toss = (key: 'a' | 'b') => {
-        if (signAt !== step) return
+        if (hintAt !== step) return
         playJustClick(); setMover(key); setRight({ ...right, [key]: !right[key] }); setStep(step + 1)
     }
     const dot = (key: 'a' | 'b'): Dot => ({ key, label: key, x: arrived ? x(key) : null, calm: mover !== key })
@@ -290,14 +311,18 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
         <div ref={boxRef} className="relative w-full flex flex-col items-center gap-3">
             <div ref={axisRef} className="w-full flex justify-center">
                 <Axis dots={[dot('a'), dot('b')]} heart={landed ? { x: together ? (x('a') + x('b')) / 2 : X1, love: together } : null}
-                    around={landed && together ? [x('a'), x('b')] : null} onDot={toss} invite={step === 0 && signAt === 0} />
+                    around={landed && together ? [x('a'), x('b')] : null} onDot={toss} invite={step === 0 && hintAt === 0} />
             </div>
-            <div className="min-h-[28px] text-lg font-black text-[#8FA3AE] text-center">{signAt === step && !finished.current && hint && <Shine key={hint} text={hint} />}</div>
-            <RuleLine>{landed && <span key={step}><Rule together={together} full /></span>}</RuleLine>
+            <div className="min-h-[28px] text-lg font-black text-[#8FA3AE] text-center">{hintAt === step && !finished.current && hint && <Shine key={hint} text={hint} />}</div>
+            <RuleLine>{landed && ruleAt === step && <motion.span key={step} className="block" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><Rule together={together} full /></motion.span>}</RuleLine>
             <Formula>
                 <LogHtml a="a" b="b" aRef={aRef} bRef={bRef} />
-                <span className={`inline-flex w-[1.1em] justify-center ${signAt === step ? 'sign-nudge' : ''}`} style={{ opacity: signAt === null ? 0 : 1 }}><FlipSign plus={shownPlus} /></span>
-                <span style={{ opacity: signAt === null ? 0 : 1 }}>0</span>
+                {/* знак с нулём впервые выскакивают крупно, уже после правила */}
+                <motion.span className="inline-flex items-center gap-3" initial={{ scale: 0, opacity: 0 }}
+                    animate={signAt === null ? { scale: 0, opacity: 0 } : { scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 9 }}>
+                    <span className={`inline-flex w-[1.1em] justify-center ${signAt === step ? 'sign-nudge' : ''}`}><FlipSign plus={shownPlus} /></span>
+                    <span>0</span>
+                </motion.span>
             </Formula>
             {nodes}
         </div>
