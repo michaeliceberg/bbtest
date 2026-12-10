@@ -23,6 +23,48 @@ const TELEGRAM_API_BASE = process.env.TELEGRAM_API_BASE || 'https://api.telegram
 const WEBHOOK_URL = 'http://localhost:3001/api/telegram/webhook';
 const OFFSET_FILE = path.join(process.cwd(), 'scripts', '.telegram-offset.json');
 const LONG_POLL_TIMEOUT_SEC = 25;
+// Без своих таймаутов зависший запрос держит цикл минутами.
+const REQUEST_TIMEOUT_MS = 15_000;
+const POLL_REQUEST_TIMEOUT_MS = (LONG_POLL_TIMEOUT_SEC + 10) * 1000;
+const WEBHOOK_TIMEOUT_MS = 30_000;
+// Пауза после ошибки растёт 3с → 6с → 12с … до минуты.
+const MIN_RETRY_MS = 3_000;
+const MAX_RETRY_MS = 60_000;
+
+const stamp = () => new Date().toISOString();
+const log = (...args: unknown[]) => console.log(stamp(), ...args);
+const logError = (...args: unknown[]) => console.error(stamp(), ...args);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Одна строка вместо стека. Токен бота есть в URL, поэтому вычищаем его из текста.
+function describeError(err: unknown): string {
+    const e = err as { name?: string; message?: string; cause?: { code?: string } };
+    const text = [e?.name, e?.message, e?.cause?.code].filter(Boolean).join(' ') || String(err);
+    return TELEGRAM_BOT_TOKEN ? text.split(TELEGRAM_BOT_TOKEN).join('<token>') : text;
+}
+
+// Ответ Telegram с ok: false. retry_after приходит при 429.
+class TelegramError extends Error {
+    constructor(
+        readonly code: number,
+        description: string,
+        readonly retryAfterSec = 0,
+    ) {
+        super(`${code} ${description}`);
+        this.name = 'TelegramError';
+    }
+}
+
+async function callTelegram(method: string, timeoutMs: number) {
+    const res = await fetch(`${TELEGRAM_API_BASE}/bot${TELEGRAM_BOT_TOKEN}/${method}`, {
+        signal: AbortSignal.timeout(timeoutMs),
+    });
+    const data = await res.json();
+    if (!data.ok) {
+        throw new TelegramError(data.error_code, data.description, data.parameters?.retry_after);
+    }
+    return data;
+}
 
 function readOffset(): number {
     try {
@@ -38,32 +80,28 @@ function writeOffset(offset: number) {
 }
 
 async function deleteWebhookIfSet() {
-    const res = await fetch(`${TELEGRAM_API_BASE}/bot${TELEGRAM_BOT_TOKEN}/deleteWebhook`);
-    const data = await res.json();
-    console.log('🔌 deleteWebhook:', data);
+    const data = await callTelegram('deleteWebhook', REQUEST_TIMEOUT_MS);
+    log('🔌 deleteWebhook:', data.description ?? 'ok');
 }
 
 async function pollOnce(offset: number): Promise<number> {
-    const url = `${TELEGRAM_API_BASE}/bot${TELEGRAM_BOT_TOKEN}/getUpdates?offset=${offset}&timeout=${LONG_POLL_TIMEOUT_SEC}`;
-    const res = await fetch(url);
-    const data = await res.json();
-
-    if (!data.ok) {
-        console.error('❌ getUpdates ошибка:', data);
-        return offset;
-    }
+    const data = await callTelegram(
+        `getUpdates?offset=${offset}&timeout=${LONG_POLL_TIMEOUT_SEC}`,
+        POLL_REQUEST_TIMEOUT_MS,
+    );
 
     let nextOffset = offset;
     for (const update of data.result) {
-        console.log('📨 Обновление от Telegram:', update.update_id);
+        log('📨 Обновление от Telegram:', update.update_id);
         try {
             await fetch(WEBHOOK_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(update),
+                signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
             });
         } catch (err) {
-            console.error('❌ Не удалось переслать на webhook:', err);
+            logError('❌ Не удалось переслать на webhook:', describeError(err));
         }
         nextOffset = update.update_id + 1;
     }
@@ -76,17 +114,34 @@ async function pollOnce(offset: number): Promise<number> {
 }
 
 async function main() {
-    console.log('🚀 Telegram long-poller запущен');
-    await deleteWebhookIfSet();
+    log('🚀 Telegram long-poller запущен');
 
     let offset = readOffset();
+    let webhookDeleted = false;
+    let retryMs = MIN_RETRY_MS;
+    let failures = 0;
 
+    // Любая ошибка сети или Telegram остаётся внутри цикла: если процесс
+    // завершится, pm2 тут же поднимет его заново, и так по кругу.
     while (true) {
         try {
+            if (!webhookDeleted) {
+                await deleteWebhookIfSet();
+                webhookDeleted = true;
+            }
             offset = await pollOnce(offset);
+            if (failures > 0) log(`✅ Связь восстановлена после ошибок: ${failures}`);
+            failures = 0;
+            retryMs = MIN_RETRY_MS;
         } catch (err) {
-            console.error('❌ Ошибка опроса, пауза 3с:', err);
-            await new Promise((r) => setTimeout(r, 3000));
+            failures++;
+            // 409: кто-то снова поставил webhook (или запущен второй поллер).
+            if (err instanceof TelegramError && err.code === 409) webhookDeleted = false;
+            const retryAfterMs = err instanceof TelegramError ? err.retryAfterSec * 1000 : 0;
+            const pauseMs = Math.max(retryMs, retryAfterMs);
+            logError(`❌ Ошибка опроса №${failures}, пауза ${pauseMs / 1000}с: ${describeError(err)}`);
+            await sleep(pauseMs);
+            retryMs = Math.min(retryMs * 2, MAX_RETRY_MS);
         }
     }
 }
