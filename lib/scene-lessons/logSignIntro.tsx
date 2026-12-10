@@ -2,13 +2,12 @@
 
 // Начало урока «Логарифмические неравенства»: знак логарифма по единице. Почти без слов.
 //   WallDemo — перекидываешь a и b через единицу и видишь, как меняется знак.
-//   SideGame — настоящие числа: куда прыгает каждое и какой знак.
+//   SideGame — настоящие числа спускаются из логарифма на ось, ученик выбирает знак.
+//   DragGame — тащишь a и b пальцем. Везде одно и то же: кружок, сердечко и «если вместе, то…».
 
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Heart, HeartCrack } from 'lucide-react'
-import Latex from 'react-latex-next'
-import 'katex/dist/katex.min.css'
 import { Note, type Part } from '@/components/geometry/scene-engine'
 import { Mk } from '@/components/geometry/plot-kit'
 import { CORRECT_FEEDBACK_PHRASES } from '@/components/geometry/WalkthroughLog'
@@ -23,11 +22,11 @@ const PLUS = '#A1D151', MINUS = '#DC605B', GOLD = '#F2C35B'
 type Dot = { key: 'a' | 'b'; label: string; x: number | null; calm?: boolean }   // x = null — ещё не на оси; calm — появиться без прыжка
 const X0 = 30, X1 = 160, AY = 86           // где на оси 0, 1 и сама ось
 // Обычная числовая ось со стрелкой вправо. spots — пустые точки, в одну из которых надо поставить число.
-const Axis = ({ dots, heart, spots, bad, color, onSpot, around, onDot, invite }: {
+const Axis = ({ dots, heart, spots, bad, color, onSpot, around, onDot, invite, live }: {
     dots: Dot[]; heart?: { x: number; love: boolean } | null
     spots?: number[]; bad?: number | null; color?: string; onSpot?: (x: number) => void
     around?: [number, number] | null          // обвести двоих: они вместе
-    onDot?: (key: 'a' | 'b') => void; invite?: boolean
+    onDot?: (key: 'a' | 'b') => void; invite?: boolean; live?: boolean
 }) => (
     <svg viewBox="0 0 320 128" className="w-full max-w-[380px] select-none overflow-visible">
         <line x1={4} y1={AY} x2={308} y2={AY} stroke="#F2F7FB" strokeWidth={3} strokeLinecap="round" />
@@ -39,7 +38,7 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot, around, onDot, invite }:
             </g>
         ))}
         {around && (
-            <motion.rect key={around.join()} x={Math.min(...around) - 26} y={AY - 50} width={Math.abs(around[1] - around[0]) + 52} height={68} rx={34}
+            <motion.rect key={live ? 'live' : around.join()} x={Math.min(...around) - 26} y={AY - 50} width={Math.abs(around[1] - around[0]) + 52} height={68} rx={34}
                 fill="rgba(161,209,81,0.14)" stroke={PLUS} strokeWidth={4} initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.6 }} />
         )}
         {/* настроение парочки: рядом — сердечко, врозь — разбитое */}
@@ -59,7 +58,14 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot, around, onDot, invite }:
                 {bad !== x && <circle cx={x} cy={AY} r={17} fill="none" stroke={color} strokeWidth={2} className="animate-sel-pulse" />}
             </g>
         ))}
-        {dots.map((d) => d.x === null ? null : (
+        {live && dots.map((d) => d.x === null ? null : (
+            <g key={d.key} transform={`translate(${d.x} 0)`} style={{ pointerEvents: 'none' }}>
+                <circle cy={AY} r={16} fill="none" stroke={d.key === 'a' ? A_COL : B_COL} strokeWidth={2.5} className="animate-sel-pulse" />
+                <circle cy={AY} r={11} fill={d.key === 'a' ? A_COL : B_COL} stroke="#131D22" strokeWidth={2.5} />
+                <text y={AY - 26} textAnchor="middle" dominantBaseline="central" fill={d.key === 'a' ? A_COL : B_COL} fontSize={26} fontWeight={900} fontStyle="italic">{d.label}</text>
+            </g>
+        ))}
+        {!live && dots.map((d) => d.x === null ? null : (
             <motion.g key={d.key} initial={{ x: d.x, opacity: 0 }} animate={{ x: d.x, opacity: 1 }} transition={{ x: { duration: 0.7, ease: 'easeInOut' } }}>
                 {/* прыжок по дуге: при каждой смене места подпрыгивает */}
                 <motion.g key={d.x} initial={{ y: 0 }} animate={{ y: d.calm ? 0 : [0, -40, 0, -7, 0] }} transition={{ duration: 0.95, times: [0, 0.37, 0.74, 0.87, 1] }}>
@@ -78,7 +84,68 @@ const Axis = ({ dots, heart, spots, bad, color, onSpot, around, onDot, invite }:
     </svg>
 )
 
-const logTex = (a: string, b: string, tail = '') => `$\\log_{\\color{${A_COL}}{${a}}} {\\color{${B_COL}}{${b}}}${tail}$`
+// Логарифм буквами HTML: от каждой буквы (числа) на ось летит её копия
+type Pos = { x: number; y: number }
+const LogHtml = ({ a, b, aRef, bRef }: { a: string; b: string; aRef?: React.Ref<HTMLElement>; bRef?: React.Ref<HTMLElement> }) => {
+    const it = (s: string) => /^[ab]$/.test(s) ? 'italic' : ''
+    return (
+        <span className="whitespace-nowrap">
+            log<sub ref={aRef} className={`${it(a)} text-[0.7em] align-baseline relative top-[0.3em] px-[2px]`} style={{ color: A_COL }}>{a}</sub>
+            <span ref={bRef} className={`${it(b)} ml-2`} style={{ color: B_COL }}>{b}</span>
+        </span>
+    )
+}
+const Formula = ({ children }: { children: React.ReactNode }) => (
+    <div className="flex items-center justify-center gap-3 text-4xl md:text-5xl font-black text-[#F2F7FB]">{children}</div>
+)
+// Главная фраза урока: вместе — больше нуля, раздельно — меньше. full=false — вывод ещё не сделан
+const Rule = ({ together, full }: { together: boolean; full?: boolean }) => {
+    const c = together ? PLUS : MINUS
+    const word = <Mk c={c}>{together ? 'вместе' : 'раздельно'}</Mk>
+    return full
+        ? <span>Если {word}, то знак <span style={{ color: c }}>{together ? 'больше нуля' : 'меньше нуля'}</span></span>
+        : <span>Они {word}</span>
+}
+const RuleLine = ({ children }: { children: React.ReactNode }) => (
+    <div className="min-h-[64px] text-xl md:text-2xl font-black text-[#F2F7FB] text-center leading-relaxed">{children}</div>
+)
+
+type Flyer = { key: 'a' | 'b'; label: string; from: Pos; to: Pos }
+// Полёт копии из логарифма вниз на ось: меряем, откуда и куда, потом зовём onLand
+const useFlyers = () => {
+    const boxRef = useRef<HTMLDivElement>(null)
+    const axisRef = useRef<HTMLDivElement>(null)
+    const [flyers, setFlyers] = useState<Flyer[]>([])
+    const timer = useRef<ReturnType<typeof setTimeout>>()
+    useEffect(() => () => clearTimeout(timer.current), [])
+    const fly = (items: { key: 'a' | 'b'; label: string; el: Element | null; x: number }[], onLand: () => void) => {
+        const box = boxRef.current?.getBoundingClientRect()
+        const svg = axisRef.current?.querySelector('svg')?.getBoundingClientRect()
+        if (box && svg) {
+            setFlyers(items.flatMap(({ key, label, el, x }) => {
+                if (!el) return []
+                const r = el.getBoundingClientRect()
+                return [{
+                    key, label,
+                    from: { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top },
+                    to: { x: svg.left - box.left + (x / 320) * svg.width, y: svg.top - box.top + ((AY - 26) / 128) * svg.height },
+                }]
+            }))
+        }
+        timer.current = setTimeout(() => { setFlyers([]); onLand() }, 1150)
+    }
+    const nodes = flyers.map((f) => (
+        <motion.span key={f.key} className={`absolute left-0 top-0 w-0 h-0 flex items-center justify-center whitespace-nowrap text-3xl font-black pointer-events-none ${/^[ab]$/.test(f.label) ? 'italic' : ''}`}
+            style={{ color: f.key === 'a' ? A_COL : B_COL }}
+            initial={{ x: f.from.x, y: f.from.y, scale: 1 }} animate={{ x: f.to.x, y: f.to.y, scale: [1, 1.7, 1] }}
+            transition={{ duration: 1, ease: 'easeInOut', delay: f.key === 'b' && flyers.length > 1 ? 0.15 : 0 }}>{f.label}</motion.span>
+    ))
+    return { boxRef, axisRef, fly, nodes, flying: flyers.length > 0 }
+}
+const togetherProps = (together: boolean, xa: number, xb: number) => ({
+    heart: { x: together ? (xa + xb) / 2 : X1, love: together },
+    around: together ? [xa, xb] as [number, number] : null,
+})
 // Знак стоит на месте и поворачивается: «>» ↔ «<»
 const FlipSign = ({ plus }: { plus: boolean }) => (
     <motion.span className="inline-block w-[1.1em] h-[1.1em]" initial={false}
@@ -98,7 +165,7 @@ const SignTease = ({ onDone }: { onDone: () => void }) => {
     }, [])
     return (
         <div className="flex items-center justify-center gap-3 text-4xl md:text-5xl font-black text-[#F2F7FB]">
-            <span className="whitespace-nowrap">log<sub className="italic text-[0.7em] align-baseline relative top-[0.3em] px-[2px]" style={{ color: A_COL }}>a</sub><i className="ml-2" style={{ color: B_COL }}>b</i></span>
+            <LogHtml a="a" b="b" />
             <FlipSign plus={plus} />
             <span>0</span>
         </div>
@@ -106,7 +173,6 @@ const SignTease = ({ onDone }: { onDone: () => void }) => {
 }
 export const signTease: Part = { t: 'custom', plain: true, render: (done) => <SignTease onDone={done} /> }
 
-type Pos = { x: number; y: number }
 // Сначала a и b спускаются из самого логарифма на ось — видно, что это те же самые буквы
 const WallDemo = ({ onDone }: { onDone: () => void }) => {
     const [right, setRight] = useState({ a: true, b: true })      // по какую сторону от 1 стоит буква
@@ -115,9 +181,7 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
     const [settled, setSettled] = useState<number | null>(null)   // на каком шаге буквы уже приземлились
     const [signAt, setSignAt] = useState<number | null>(null)     // знак меняется чуть позже сердечка
     const [shownPlus, setShownPlus] = useState(true)
-    const [fly, setFly] = useState<{ key: 'a' | 'b'; from: Pos; to: Pos }[] | null>(null)
-    const boxRef = useRef<HTMLDivElement>(null)
-    const axisRef = useRef<HTMLDivElement>(null)
+    const { boxRef, axisRef, fly, nodes } = useFlyers()
     const aRef = useRef<HTMLElement>(null), bRef = useRef<HTMLElement>(null)
     const finished = useRef(false)
     const x = (w: 'a' | 'b') => (right[w] ? 205 : 70) + (w === 'b' ? 55 : 0)
@@ -126,21 +190,8 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
     const landed = settled === step
 
     useEffect(() => {
-        const t = setTimeout(() => {
-            const box = boxRef.current?.getBoundingClientRect()
-            const svg = axisRef.current?.querySelector('svg')?.getBoundingClientRect()
-            if (!box || !svg) return
-            setFly(([['a', aRef], ['b', bRef]] as const).map(([key, ref]) => {
-                const r = ref.current!.getBoundingClientRect()
-                return {
-                    key,
-                    from: { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top },
-                    to: { x: svg.left - box.left + (x(key) / 320) * svg.width, y: svg.top - box.top + ((AY - 26) / 128) * svg.height },
-                }
-            }))
-        }, 900)
-        const t2 = setTimeout(() => setSettled(0), 2100)
-        return () => { clearTimeout(t); clearTimeout(t2) }
+        const t = setTimeout(() => fly((['a', 'b'] as const).map((key) => ({ key, label: key, el: (key === 'a' ? aRef : bRef).current, x: x(key) })), () => setSettled(0)), 900)
+        return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
     useEffect(() => {
@@ -171,29 +222,18 @@ const WallDemo = ({ onDone }: { onDone: () => void }) => {
     const hint = step === 0 ? 'Нажми на букву, перекинь её' : !together ? 'А теперь перекинь вторую' : null
     return (
         <div ref={boxRef} className="relative w-full flex flex-col items-center gap-3">
-            <div className="flex items-center justify-center gap-3 text-4xl md:text-5xl font-black text-[#F2F7FB]">
-                <span className="whitespace-nowrap">
-                    log<sub ref={aRef} className="italic text-[0.7em] align-baseline relative top-[0.3em] px-[2px]" style={{ color: A_COL }}>a</sub>
-                    <i ref={bRef} className="ml-2" style={{ color: B_COL }}>b</i>
-                </span>
+            <Formula>
+                <LogHtml a="a" b="b" aRef={aRef} bRef={bRef} />
                 <span className="inline-flex w-[1.1em] justify-center" style={{ opacity: signAt === null ? 0 : 1 }}><FlipSign plus={shownPlus} /></span>
                 <span style={{ opacity: signAt === null ? 0 : 1 }}>0</span>
-            </div>
+            </Formula>
             <div ref={axisRef} className="w-full flex justify-center">
                 <Axis dots={[dot('a'), dot('b')]} heart={landed ? { x: together ? (x('a') + x('b')) / 2 : X1, love: together } : null}
                     around={landed && together ? [x('a'), x('b')] : null} onDot={toss} invite={step === 0 && signAt === 0} />
             </div>
-            <div className="min-h-[36px] text-xl md:text-2xl font-black text-[#F2F7FB] text-center">
-                {landed && <span key={step}><Mk c={together ? PLUS : MINUS}>{together ? 'вместе' : 'раздельно'}</Mk> {together ? 'по одну сторону от 1' : 'по разные стороны'}</span>}
-            </div>
+            <RuleLine>{landed && <span key={step}><Rule together={together} full /></span>}</RuleLine>
             <div className="min-h-[28px] text-lg font-black text-[#8FA3AE] text-center">{signAt === step && !finished.current && hint}</div>
-            {/* буквы, летящие из логарифма на ось */}
-            {!arrived && fly?.map((f) => (
-                <motion.span key={f.key} className="absolute left-0 top-0 w-0 h-0 flex items-center justify-center text-3xl font-black italic pointer-events-none"
-                    style={{ color: f.key === 'a' ? A_COL : B_COL }}
-                    initial={{ x: f.from.x, y: f.from.y, scale: 1 }} animate={{ x: f.to.x, y: f.to.y, scale: [1, 1.7, 1] }}
-                    transition={{ duration: 1, ease: 'easeInOut', delay: f.key === 'b' ? 0.15 : 0 }}>{f.key}</motion.span>
-            ))}
+            {nodes}
         </div>
     )
 }
@@ -212,57 +252,74 @@ const places = (r: SideRound) => {
     return { a: base + (aFirst ? 0 : 55), b: base + (aFirst ? 55 : 0) }
 }
 
-const SideGame = ({ rounds, onDone }: { rounds: SideRound[]; onDone: () => void }) => {
-    const [r, setR] = useState(0)
+// Один пример: числа спускаются из логарифма на ось, потом ученик выбирает знак
+const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void }) => {
+    const { boxRef, axisRef, fly, nodes, flying } = useFlyers()
+    const aRef = useRef<HTMLElement>(null), bRef = useRef<HTMLElement>(null)
     const [placed, setPlaced] = useState(0)        // сколько чисел уже на оси
     const [bad, setBad] = useState<number | null>(null)
     const [badSign, setBadSign] = useState<boolean | null>(null)
     const [ok, setOk] = useState(false)
     const [praise, setPraise] = useState('')
-    const round = rounds[r]
-    const plus = (round.a.v > 1) === (round.b.v > 1)
+    const done = useRef<ReturnType<typeof setTimeout>>()
+    useEffect(() => () => clearTimeout(done.current), [])
+    const together = (round.a.v > 1) === (round.b.v > 1)
     const placing = !!round.place && placed < 2
+    const both = placed === 2
     const cur = placed === 0 ? round.a : round.b
     const at = places(round)
     // две пустые точки: верное место числа и обманка по другую сторону от единицы
     const right = placed === 0 ? at.a : at.b
     let wrong = right > X1 ? 95 : 225
     if (placed === 1 && Math.abs(wrong - at.a) < 35) wrong = wrong < X1 ? 55 : 275
+    // без расстановки числа спускаются сами
+    useEffect(() => {
+        if (round.place) return
+        const t = setTimeout(() => fly([
+            { key: 'a', label: round.a.label, el: aRef.current, x: at.a },
+            { key: 'b', label: round.b.label, el: bRef.current, x: at.b },
+        ], () => setPlaced(2)), 600)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
     const spot = (x: number) => {
+        if (flying) return
         if (x !== right) { setBad(x); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return }
-        playJustClick(); setBad(null); setPlaced(placed + 1)
+        playJustClick(); setBad(null)
+        const key = placed === 0 ? 'a' : 'b'
+        fly([{ key, label: cur.label, el: (key === 'a' ? aRef : bRef).current, x: right }], () => setPlaced(placed + 1))
     }
     const sign = (p: boolean) => {
         if (ok) return
-        if (p !== plus) { setBadSign(p); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return }
-        setBadSign(null); setOk(true); setPlaced(2); showAnswerMeme(true)
+        if (p !== together) { setBadSign(p); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return }
+        setBadSign(null); setOk(true); showAnswerMeme(true)
         setPraise(CORRECT_FEEDBACK_PHRASES[Math.floor(Math.random() * CORRECT_FEEDBACK_PHRASES.length)])
-        setTimeout(() => {
-            if (r + 1 >= rounds.length) { onDone(); return }
-            setR(r + 1); setPlaced(0); setOk(false)
-        }, 2200)
+        done.current = setTimeout(onSolved, 2800)
     }
     return (
-        <div className="w-full flex flex-col items-center gap-3">
-            <div className="w-full text-sm font-bold text-[#5C6B73]">{r + 1} из {rounds.length}</div>
+        <div ref={boxRef} className="relative w-full flex flex-col items-center gap-3">
             {/* знак встаёт прямо рядом с логарифмом */}
-            <motion.div key={r} className="flex items-center justify-center gap-3 text-4xl md:text-5xl font-black text-[#F2F7FB]" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
-                <Latex>{logTex(round.a.tex, round.b.tex)}</Latex>
+            <Formula>
+                <LogHtml a={round.a.label} b={round.b.label} aRef={aRef} bRef={bRef} />
                 {ok
-                    ? <motion.span style={{ color: plus ? PLUS : MINUS }} initial={{ scale: 3, y: 40, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
-                        transition={{ type: 'spring', stiffness: 300, damping: 14 }}>{plus ? '>' : '<'}</motion.span>
+                    ? <motion.span style={{ color: together ? PLUS : MINUS }} initial={{ scale: 3, y: 40, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
+                        transition={{ type: 'spring', stiffness: 300, damping: 14 }}>{together ? '>' : '<'}</motion.span>
                     : <span className="inline-flex w-[1.1em] h-[1.1em] items-center justify-center rounded-lg border-[3px] border-dashed border-[#C385F7] text-3xl">
                         <span className="animate-slot-label" style={{ '--slot-c': '#C385F7' } as React.CSSProperties}>?</span>
                     </span>}
                 <span>0</span>
-            </motion.div>
-            <Axis key={`w${r}`} dots={[
-                { key: 'a', label: round.a.label, x: placed >= 1 ? at.a : null },
-                { key: 'b', label: round.b.label, x: placed >= 2 ? at.b : null },
-            ]} spots={placing ? [right, wrong].sort((m, n) => m - n) : undefined} bad={bad} color={placed === 0 ? A_COL : B_COL} onSpot={spot} />
+            </Formula>
+            <div ref={axisRef} className="w-full flex justify-center">
+                <Axis dots={[
+                    { key: 'a', label: round.a.label, x: placed >= 1 ? at.a : null, calm: true },
+                    { key: 'b', label: round.b.label, x: placed >= 2 ? at.b : null, calm: true },
+                ]} {...(both ? togetherProps(together, at.a, at.b) : {})}
+                    spots={placing && !flying ? [right, wrong].sort((m, n) => m - n) : undefined} bad={bad} color={placed === 0 ? A_COL : B_COL} onSpot={spot} />
+            </div>
             {placing && <div className="text-xl font-black text-[#F2F7FB] text-center">Где тут <Mk c={placed === 0 ? A_COL : B_COL}>{cur.label}</Mk>? Жми точку</div>}
-            {!placing && !ok && (
-                <div key={`z${r}`} className="drop-in-options grid grid-cols-2 gap-2 w-full max-w-[260px]">
+            {both && <RuleLine><span key={String(ok)}><Rule together={together} full={ok} /></span></RuleLine>}
+            {both && !ok && (
+                <div className="drop-in-options grid grid-cols-2 gap-2 w-full max-w-[260px]">
                     {[true, false].map((p) => (
                         <button key={String(p)} type="button" onClick={() => sign(p)} disabled={badSign === p} aria-label={p ? 'больше' : 'меньше'}
                             className="rounded-xl border-2 border-b-4 active:border-b-0 py-2 text-4xl font-black text-[#F2F7FB]"
@@ -271,11 +328,85 @@ const SideGame = ({ rounds, onDone }: { rounds: SideRound[]; onDone: () => void 
                 </div>
             )}
             {ok && <Note ok>{praise}</Note>}
-            {(bad !== null || badSign !== null) && !ok && <Note ok={false}>{placing ? 'Сравни это число с единицей' : 'Посмотри: вместе они или врозь?'}</Note>}
+            {(bad !== null || badSign !== null) && !ok && <Note ok={false}>{placing ? 'Сравни это число с единицей' : 'Посмотри: вместе они или раздельно?'}</Note>}
+            {nodes}
+        </div>
+    )
+}
+const SideGame = ({ rounds, onDone }: { rounds: SideRound[]; onDone: () => void }) => {
+    const [r, setR] = useState(0)
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <div className="w-full text-sm font-bold text-[#5C6B73]">{r + 1} из {rounds.length}</div>
+            <motion.div key={r} className="w-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <SideCard round={rounds[r]} onSolved={() => { if (r + 1 >= rounds.length) onDone(); else setR(r + 1) }} />
+            </motion.div>
         </div>
     )
 }
 export const sideGame = (label: string, rounds: SideRound[]): Part => ({ t: 'custom', label, render: (done) => <SideGame rounds={rounds} onDone={done} /> })
+
+// ===== Тащим a и b пальцем =====
+export type DragRound = { prompt: string; a: number; b: number; target: boolean; ok: string }   // target true — нужно «больше нуля»
+const PX = X1 - X0                          // пикселей на единицу
+const DragCard = ({ round, onSolved }: { round: DragRound; onSolved: () => void }) => {
+    const [v, setV] = useState({ a: round.a, b: round.b })
+    const [drag, setDrag] = useState<'a' | 'b' | null>(null)
+    const [state, setState] = useState<'idle' | 'ok' | 'bad'>('idle')
+    const boxRef = useRef<HTMLDivElement>(null)
+    const done = useRef<ReturnType<typeof setTimeout>>()
+    useEffect(() => () => clearTimeout(done.current), [])
+    const x = (n: number) => X0 + n * PX
+    const together = (v.a > 1) === (v.b > 1)
+    const valueAt = (clientX: number) => {
+        const r = boxRef.current!.querySelector('svg')!.getBoundingClientRect()
+        return Math.min(2.05, Math.max(0.15, (((clientX - r.left) / r.width) * 320 - X0) / PX))
+    }
+    const move = (key: 'a' | 'b', raw: number) => {
+        const other = v[key === 'a' ? 'b' : 'a']
+        let n = raw
+        if (Math.abs(n - 1) < 0.14) n = n < 1 ? 0.86 : 1.14                 // на самой единице стоять нельзя
+        if (Math.abs(n - other) < 0.28) n = n < other ? other - 0.28 : other + 0.28   // буквы не налезают
+        if (n < 0.12 || n > 2.1 || Math.abs(n - 1) < 0.1) return
+        setV({ ...v, [key]: n })
+    }
+    const release = () => {
+        if (!drag) return
+        setDrag(null)
+        if (together === round.target) { setState('ok'); showAnswerMeme(true); done.current = setTimeout(onSolved, 2600) }
+        else { setState('bad'); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false) }
+    }
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <div className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center">{round.prompt}</div>
+            <Formula><LogHtml a="a" b="b" /><FlipSign plus={together} /><span>0</span></Formula>
+            <div ref={boxRef} className="w-full flex justify-center touch-none select-none cursor-grab"
+                onPointerDown={(e) => {
+                    if (state === 'ok') return
+                    const n = valueAt(e.clientX)
+                    const key = Math.abs(n - v.a) <= Math.abs(n - v.b) ? 'a' : 'b'
+                    e.currentTarget.setPointerCapture(e.pointerId); setDrag(key); setState('idle'); move(key, n)
+                }}
+                onPointerMove={(e) => { if (drag) move(drag, valueAt(e.clientX)) }}
+                onPointerUp={release} onPointerCancel={release}>
+                <Axis live dots={[{ key: 'a', label: 'a', x: x(v.a) }, { key: 'b', label: 'b', x: x(v.b) }]} {...togetherProps(together, x(v.a), x(v.b))} />
+            </div>
+            <RuleLine><Rule together={together} full /></RuleLine>
+            {state === 'ok' && <Note ok>{round.ok}</Note>}
+            {state === 'bad' && <Note ok={false}>{round.target ? 'Собери a и b вместе' : 'Разведи a и b раздельно'}</Note>}
+        </div>
+    )
+}
+const DragGame = ({ rounds, onDone }: { rounds: DragRound[]; onDone: () => void }) => {
+    const [r, setR] = useState(0)
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <div className="w-full text-sm font-bold text-[#5C6B73]">{r + 1} из {rounds.length}</div>
+            <DragCard key={r} round={rounds[r]} onSolved={() => { if (r + 1 >= rounds.length) onDone(); else setR(r + 1) }} />
+        </div>
+    )
+}
+export const dragGame = (label: string, rounds: DragRound[]): Part => ({ t: 'custom', label, render: (done) => <DragGame rounds={rounds} onDone={done} /> })
 
 const Sticker = ({ src, onDone }: { src: string; onDone: () => void }) => {
     useEffect(() => { const t = setTimeout(onDone, 1300); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps

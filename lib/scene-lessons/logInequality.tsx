@@ -1,122 +1,15 @@
 'use client'
 
 // Логарифмы → «Логарифмические неравенства» (ЕГЭ №16, вторая часть).
-//   1. Знак log_a b: «забор» на единице — вместе плюс, врозь минус (logSignIntro.tsx).
-//   2. Настоящие числа прыгают через забор, затем тащишь точки сам.
+//   1. Знак log_a b: вместе — больше нуля, раздельно — меньше (logSignIntro.tsx).
+//   2. Настоящие числа спускаются на ось, затем тащишь буквы сам.
 //   3. log_{f(x)} g(x) ∨ 0 ⇔ система: f > 0, g > 0, f ≠ 1, (f − 1)(g − 1) ∨ 0 — собираешь из кнопок.
 
-import { useRef, useState } from 'react'
-import { motion } from 'framer-motion'
-import Latex from 'react-latex-next'
-import 'katex/dist/katex.min.css'
-import { Note, type Part, type Scene, type SysRow } from '@/components/geometry/scene-engine'
-import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
-import { showAnswerMeme } from '@/components/answer-meme-burst'
-import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
+import { type Part, type Scene, type SysRow } from '@/components/geometry/scene-engine'
 import type { SceneLesson } from './types'
 import { dessert } from './logHelpers'
-import { num, sideGame, signTease, sticker, wallDemo } from './logSignIntro'
+import { dragGame, num, sideGame, signTease, sticker, wallDemo } from './logSignIntro'
 import { clipPart } from '@/components/meme-clip'
-
-const A_COL = GGEGE_PALETTE.purple.button  // основание
-const B_COL = GGEGE_PALETTE.teal.button    // аргумент
-const W = 320, X0 = 22, PX = 92            // 0 → x = 22, единица = 92px, прямая до 3
-const X = (v: number) => X0 + v * PX
-const V_MIN = 0.12, V_MAX = 2.9
-const fmt = (v: number) => (Math.round(v * 10) / 10).toString().replace('.', '{,}')
-const signOf = (a: number, b: number): 'pos' | 'neg' => ((a - 1) * (b - 1) > 0 ? 'pos' : 'neg')
-
-type Mov = 'a' | 'b' | 'both' | 'none'
-const NumberLine = ({ a, b, movable = 'none', onMove, onRelease }: {
-    a: number; b: number; movable?: Mov; onMove?: (which: 'a' | 'b', v: number) => void; onRelease?: () => void
-}) => {
-    const svgRef = useRef<SVGSVGElement>(null)
-    const [drag, setDrag] = useState<'a' | 'b' | null>(null)
-    const valueAt = (clientX: number) => {
-        const r = svgRef.current!.getBoundingClientRect()
-        let v = (((clientX - r.left) / r.width) * W - X0) / PX
-        v = Math.min(V_MAX, Math.max(V_MIN, v))
-        if (Math.abs(v - 1) < 0.07) v = v < 1 ? 0.93 : 1.07   // ровно 1 нельзя
-        return v
-    }
-    const canMove = (w: 'a' | 'b') => movable === 'both' || movable === w
-    const down = (e: React.PointerEvent, w: 'a' | 'b' | null) => {
-        if (movable === 'none') return
-        let which = w
-        if (!which || !canMove(which)) {
-            // тап по прямой двигает ближайшую подвижную точку
-            const v = valueAt(e.clientX)
-            which = movable === 'both' ? (Math.abs(v - a) <= Math.abs(v - b) ? 'a' : 'b') : (movable as 'a' | 'b')
-        }
-        setDrag(which)
-        svgRef.current?.setPointerCapture(e.pointerId)
-        onMove?.(which, valueAt(e.clientX))
-    }
-    const marker = (w: 'a' | 'b', v: number, c: string) => (
-        <g style={{ cursor: canMove(w) ? 'grab' : undefined }} onPointerDown={(e) => { e.stopPropagation(); down(e, w) }}>
-            <circle cx={X(v)} cy={52} r={22} fill="transparent" />
-            <circle cx={X(v)} cy={52} r={canMove(w) ? 11 : 9} fill={c} stroke="#131D22" strokeWidth={2.5} />
-            {canMove(w) && <circle cx={X(v)} cy={52} r={16} fill="none" stroke={c} strokeWidth={2} className="animate-sel-pulse" />}
-            <text x={X(v)} y={w === 'a' ? 24 : 86} textAnchor="middle" dominantBaseline="central" fontSize={20} fontWeight={900} fontStyle="italic" fill={c}
-                style={{ fontFamily: 'var(--font-nunito), sans-serif', pointerEvents: 'none' }}>{w}</text>
-        </g>
-    )
-    return (
-        <svg ref={svgRef} viewBox={`0 0 ${W} 104`} className="w-full max-w-[380px] select-none touch-none overflow-visible"
-            onPointerDown={(e) => down(e, null)}
-            onPointerMove={(e) => { if (drag) onMove?.(drag, valueAt(e.clientX)) }}
-            onPointerUp={() => { if (drag) { setDrag(null); onRelease?.() } }}>
-            <line x1={X0 - 6} y1={52} x2={W - 4} y2={52} stroke="#F2F7FB" strokeWidth={3} />
-            <path d={`M ${W - 4} 52 L ${W - 14} 46 L ${W - 14} 58 Z`} fill="#F2F7FB" />
-            <circle cx={X(0)} cy={52} r={6} fill="#131D22" stroke="#F2F7FB" strokeWidth={2.5} />
-            <text x={X(0)} y={74} textAnchor="middle" fill="#8FA3AE" fontSize={15} fontWeight={900}>0</text>
-            <line x1={X(1)} y1={40} x2={X(1)} y2={64} stroke="#F2C35B" strokeWidth={4} strokeLinecap="round" />
-            <text x={X(1)} y={78} textAnchor="middle" fill="#F2C35B" fontSize={17} fontWeight={900}>1</text>
-            {marker('a', a, A_COL)}
-            {marker('b', b, B_COL)}
-        </svg>
-    )
-}
-const LogSign = ({ a, b, glow }: { a: number; b: number; glow?: 'ok' | 'bad' | null }) => (
-    <div className="w-full text-center text-2xl font-black"
-        style={{ color: glow === 'ok' ? '#A1D151' : glow === 'bad' ? '#DC605B' : '#F2F7FB' }}>
-        <Latex>{`$\\log_{\\color{${A_COL}}{${fmt(a)}}} {\\color{${B_COL}}{${fmt(b)}}} ${signOf(a, b) === 'pos' ? '> 0' : '< 0'}$`}</Latex>
-    </div>
-)
-
-type LineRound = { prompt: string; a: number; b: number; movable: 'a' | 'b' | 'both'; target: 'pos' | 'neg'; ok: string }
-const LineGame = ({ rounds, onDone }: { rounds: LineRound[]; onDone: () => void }) => {
-    const [r, setR] = useState(0)
-    const [a, setA] = useState(rounds[0].a)
-    const [b, setB] = useState(rounds[0].b)
-    const [state, setState] = useState<'idle' | 'ok' | 'bad'>('idle')
-    const round = rounds[r]
-    const release = () => {
-        if (state === 'ok') return
-        if (signOf(a, b) === round.target) {
-            setState('ok'); showAnswerMeme(true)
-            setTimeout(() => {
-                if (r + 1 >= rounds.length) { onDone(); return }
-                const n = rounds[r + 1]
-                setR(r + 1); setA(n.a); setB(n.b); setState('idle')
-            }, 1700)
-        } else { setState('bad'); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false) }
-    }
-    return (
-        <div className="w-full flex flex-col items-center gap-2">
-            <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
-                className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]">
-                <Latex>{round.prompt}</Latex> <span className="text-sm font-bold text-[#5C6B73]">{r + 1}/{rounds.length}</span>
-            </motion.div>
-            <NumberLine a={a} b={b} movable={state === 'ok' ? 'none' : round.movable}
-                onMove={(w, v) => { if (state === 'bad') setState('idle'); if (w === 'a') setA(v); else setB(v) }} onRelease={release} />
-            <LogSign a={a} b={b} glow={state === 'ok' ? 'ok' : state === 'bad' ? 'bad' : null} />
-            {state === 'ok' && <Note ok>{round.ok}</Note>}
-            {state === 'bad' && <Note ok={false}>{round.target === 'pos' ? 'Нужно > 0: поставь a и b по ОДНУ сторону от 1' : 'Нужно < 0: поставь a и b по РАЗНЫЕ стороны от 1'}</Note>}
-        </div>
-    )
-}
-const lineGame = (label: string, rounds: LineRound[]): Part => ({ t: 'custom', label, render: (done) => <LineGame rounds={rounds} onDone={done} /> })
 
 // ===== Система из 4 строчек =====
 const SIGNS = ['>', '<', '≥', '≤']
@@ -173,10 +66,10 @@ const scenes: Scene[] = [
     },
     {
         title: 'Двигай сам', next: 'Я повелитель прямой', parts: [
-            { t: 'say', text: 'Тащи точки пальцем' },
-            lineGame('Двигай по прямой', [
-                { prompt: 'Сделай МИНУС', a: 2, b: 2.5, movable: 'both', target: 'neg', ok: 'Развёл по разным сторонам 😈' },
-                { prompt: 'Сделай ПЛЮС', a: 0.4, b: 2, movable: 'both', target: 'pos', ok: 'Собрал вместе 😇' },
+            { t: 'say', text: 'Тащи буквы пальцем' },
+            dragGame('Тащи буквы', [
+                { prompt: 'Сделай меньше нуля', a: 1.4, b: 1.8, target: false, ok: 'Развёл раздельно 😈' },
+                { prompt: 'Сделай больше нуля', a: 0.5, b: 1.7, target: true, ok: 'Собрал вместе 😇' },
             ]),
         ],
     },
