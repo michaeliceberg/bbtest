@@ -5,7 +5,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { TypedLine, type Part } from '@/components/geometry/scene-engine'
+import { Pointer } from 'lucide-react'
+import { Brace, TypedLine, type Part } from '@/components/geometry/scene-engine'
+import { walkthroughButtonClass, walkthroughButtonStyle } from '@/components/geometry/WalkthroughLog'
+import { playJustClick } from '@/lib/sound'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
 
 const A_COL = GGEGE_PALETTE.purple.button  // основание
@@ -28,12 +31,23 @@ const ROWS: Item[][] = [
 const ITEMS = ROWS.flat()
 const ENDS = ROWS.map((_, i) => ROWS.slice(0, i + 1).flat().length)   // после этих шагов строчка готова
 
+// пояснение справа от готовой строчки и кнопка-тезис под системой (по одной на строчку)
+const NOTES = [
+    { note: 'основание не равно 1', button: 'Основание не равно единице' },
+    { note: 'основание всегда больше 0', button: 'Понял, основание всегда больше 0' },
+    { note: 'аргумент всегда больше 0', button: 'Запомню, аргумент тоже всегда больше 0' },
+    { note: '', button: 'Спускаем сюда знак неравенства' },
+]
+
 type Pos = { x: number; y: number }
 
 const SystemBuild = ({ onDone }: { onDone: () => void }) => {
     const [typing, setTyping] = useState(false)
     const [n, setN] = useState(-1)                 // сколько кусочков уже на месте; -1 — ещё не начали
     const [flight, setFlight] = useState<{ i: number; from: Pos; to: Pos } | null>(null)
+    const [ok, setOk] = useState(0)                // сколько строчек подтверждено кнопкой
+    const [ready, setReady] = useState(0)          // для скольких строчек уже пора показать кнопку
+    const [arrow, setArrow] = useState<{ from: Pos; to: Pos; right: number; w: number; h: number } | null>(null)
     const box = useRef<HTMLDivElement>(null)
     const src = useRef<Partial<Record<Src, HTMLElement | null>>>({})
     const dst = useRef<(HTMLElement | null)[]>([])
@@ -47,12 +61,23 @@ const SystemBuild = ({ onDone }: { onDone: () => void }) => {
 
     useEffect(() => {
         if (n < 0) return
-        if (n >= ITEMS.length) {
-            const t = setTimeout(() => finish.current(), 800)
-            return () => clearTimeout(t)
+        const row = ENDS.indexOf(n)
+        if (row >= 0 && ok <= row) {
+            // строчка собрана: пауза (в последней — стрелка от верхнего знака вниз), потом кнопка
+            const timers = [setTimeout(() => {
+                const top = src.current.s, bottom = dst.current[ITEMS.length - 1]
+                if (row === ROWS.length - 1 && top && bottom && box.current) {
+                    const o = box.current.getBoundingClientRect(), s = top.getBoundingClientRect(), d = bottom.getBoundingClientRect()
+                    const from = { x: s.right - o.left - 8, y: s.bottom - o.top + 4 }, to = { x: d.right - o.left - 10, y: d.top - o.top - 4 }
+                    setArrow({ from, to, right: Math.min(o.width - 2, Math.max(from.x, to.x) + 30), w: o.width, h: o.height })
+                }
+                timers.push(setTimeout(() => setReady(row + 1), row === ROWS.length - 1 ? 1400 : 1300))
+            }, 500)]
+            return () => timers.forEach(clearTimeout)
         }
+        if (n >= ITEMS.length) return
         const item = ITEMS[n]
-        const pause = ENDS.includes(n) ? 900 : 150     // новая строчка — даём дочитать прошлую
+        const pause = ENDS.includes(n) ? 400 : 150     // после кнопки — чуть выдохнуть
         const timers = [setTimeout(() => {
             const from = item.fly && src.current[item.fly], to = dst.current[n]
             if (from && to && box.current) {
@@ -65,7 +90,13 @@ const SystemBuild = ({ onDone }: { onDone: () => void }) => {
             }
         }, pause + (n > 0 && ITEMS[n - 1].one ? 700 : n > 0 && !ITEMS[n - 1].fly ? 250 : 0))]
         return () => timers.forEach(clearTimeout)
-    }, [n])
+    }, [n, ok])
+
+    const confirm = () => {
+        playJustClick()
+        setOk(ready)
+        if (ready === ROWS.length) finish.current()
+    }
 
     const source = (key: Src) => (
         <span ref={(el) => { src.current[key] = el }} className="whitespace-nowrap" style={{ color: SRC[key].color }}>{SRC[key].text}</span>
@@ -80,12 +111,10 @@ const SystemBuild = ({ onDone }: { onDone: () => void }) => {
                 {source('s')}
             </div>
             <div className="min-h-[28px] text-lg md:text-xl text-center">
-                {typing && <TypedLine text="Не паникуем: тут всего 4 строчки" onDone={() => setTimeout(() => setN((v) => Math.max(v, 0)), 700)} />}
+                {typing && <TypedLine text="Не паникуем: тут всего 4 неравенства" onDone={() => setTimeout(() => setN((v) => Math.max(v, 0)), 700)} />}
             </div>
             <div className="flex items-stretch justify-center gap-2 transition-opacity duration-300" style={{ opacity: n >= 0 ? 1 : 0 }}>
-                <svg viewBox="0 0 20 100" preserveAspectRatio="none" className="w-4 self-stretch overflow-visible">
-                    <path d="M 18 1 C 6 1 10 14 10 30 C 10 44 8 49 2 50 C 8 51 10 56 10 70 C 10 86 6 99 18 99" fill="none" stroke={WHITE} strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                </svg>
+                <Brace />
                 <div className="flex flex-col gap-3 text-xl min-[400px]:text-2xl">
                     {ROWS.map((row, r) => (
                         <div key={r} className="flex items-center h-10 whitespace-nowrap">
@@ -103,10 +132,38 @@ const SystemBuild = ({ onDone }: { onDone: () => void }) => {
                                     </motion.span>
                                 )
                             })}
+                            {NOTES[r].note && n >= ENDS[r] && (
+                                <motion.div className="ml-2 flex items-center gap-1.5" initial={{ opacity: 0, x: 10 }}
+                                    animate={{ opacity: ok > r ? 0.4 : 1, x: 0 }} transition={{ delay: ok > r ? 0 : 0.3 }}>
+                                    {r === 0 && (
+                                        // указательный палец качается влево-вправо: «нет-нет»
+                                        <motion.span className="inline-flex origin-bottom text-[#F2C35B]"
+                                            animate={ok > r ? { rotate: 0 } : { rotate: [0, -28, 28, -28, 28, 0] }}
+                                            transition={{ duration: 1.2, delay: 0.7, repeat: ok > r ? 0 : Infinity, repeatDelay: 0.8 }}>
+                                            <Pointer className="w-6 h-6" />
+                                        </motion.span>
+                                    )}
+                                    <span className="w-[120px] whitespace-normal text-[13px] leading-tight text-[#8FA3AE]">{NOTES[r].note}</span>
+                                </motion.div>
+                            )}
                         </div>
                     ))}
                 </div>
             </div>
+            {ready > ok && (
+                <motion.div key={ready} className="w-full flex" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+                    <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={confirm}>{NOTES[ready - 1].button}</button>
+                </motion.div>
+            )}
+            {arrow && (
+                // стрелка «сохраняем знак»: от «≤ 0» в самом неравенстве вниз к «≤ 0» в четвёртой строчке
+                <svg className="absolute left-0 top-0 overflow-visible pointer-events-none" width={arrow.w} height={arrow.h}>
+                    <motion.path d={`M ${arrow.from.x} ${arrow.from.y} C ${arrow.right} ${arrow.from.y + 40} ${arrow.right} ${arrow.to.y - 60} ${arrow.to.x} ${arrow.to.y}`}
+                        fill="none" stroke="#F2C35B" strokeWidth={3} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8 }} />
+                    <motion.path d={`M ${arrow.to.x + 1} ${arrow.to.y - 11} L ${arrow.to.x} ${arrow.to.y} L ${arrow.to.x + 11} ${arrow.to.y - 5}`}
+                        fill="none" stroke="#F2C35B" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.75 }} />
+                </svg>
+            )}
             {flight && (() => {
                 const s = SRC[ITEMS[flight.i].fly!], { from, to } = flight
                 return (

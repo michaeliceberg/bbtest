@@ -34,7 +34,7 @@ const BAD = '#DC605B'
 
 // view — вопрос с оформлением (подчёркивание от руки и т.п.) вместо строки prompt
 export type ChoiceRound = { prompt: string; options: string[]; correct: string; hint: string; ok?: string; view?: React.ReactNode | ((done: boolean) => React.ReactNode) }
-export type Tok = string | { s: number } | { frac: [Tok[], Tok[]] } | { sqrt: Tok[] }
+export type Tok = string | { s: number } | { frac: [Tok[], Tok[]] } | { sqrt: Tok[] } | { big: string }   // big — крупный акцент («− 1»)
 export type SysRow = Tok[]
 export type Part =
     | { t: 'fig'; node: React.ReactNode }
@@ -260,6 +260,7 @@ const SlotBtn = ({ value, active, color, onClick }: { value: string | null; acti
 const renderToks = (toks: Tok[], slot: (j: number) => React.ReactNode): React.ReactNode => toks.map((tk, i) => {
     if (typeof tk === 'string') return <span key={i} className="mx-1 whitespace-nowrap"><L>{tk}</L></span>
     if ('s' in tk) return <Fragment key={i}>{slot(tk.s)}</Fragment>
+    if ('big' in tk) return <span key={i} className="mx-1 whitespace-nowrap text-[1.7em] leading-none">{tk.big}</span>
     if ('frac' in tk) return (
         <span key={i} className="inline-flex flex-col items-center align-middle mx-1 gap-1">
             <span className="inline-flex items-center">{renderToks(tk.frac[0], slot)}</span>
@@ -327,9 +328,16 @@ export const BuildGame = ({ prompt, tpl, chips, slots, any = [], hint, onDone }:
     )
 }
 
+// Фигурная скобка системы с «носиком» влево, тянется на высоту строк
+export const Brace = ({ color = '#F2F7FB' }: { color?: string }) => (
+    <svg viewBox="0 0 20 100" preserveAspectRatio="none" className="w-4 shrink-0 self-stretch overflow-visible" aria-hidden>
+        <path d="M 18 1 C 6 1 10 14 10 30 C 10 44 8 49 2 50 C 8 51 10 56 10 70 C 10 86 6 99 18 99" fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+)
+
 // --- «Собери систему» (кнопки многоразовые; неверные строки краснеют и очищаются) ---
 const slotsIn = (toks: Tok[]): number[] => toks.flatMap((tk) =>
-    typeof tk === 'string' ? [] : 's' in tk ? [tk.s] : 'frac' in tk ? [...slotsIn(tk.frac[0]), ...slotsIn(tk.frac[1])] : slotsIn(tk.sqrt))
+    typeof tk === 'string' || 'big' in tk ? [] : 's' in tk ? [tk.s] : 'frac' in tk ? [...slotsIn(tk.frac[0]), ...slotsIn(tk.frac[1])] : slotsIn(tk.sqrt))
 export const SystemGame = ({ prompt, rows, chips, slots, sameRows = [], any = [], hint, onDone }: Extract<Part, { t: 'system' }> & { onDone: () => void }) => {
     const [fill, setFill] = useState<(string | null)[]>(slots.map(() => null))
     const [badRows, setBadRows] = useState<number[]>([])
@@ -371,8 +379,8 @@ export const SystemGame = ({ prompt, rows, chips, slots, sameRows = [], any = []
             <div className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]"><Typewriter text={prompt} onDone={() => setTyped(true)} /></div>
             <div className="w-full flex justify-center">
                 <div className="flex items-stretch">
-                    <div className="w-3 border-l-[3px] border-y-[3px] rounded-l-xl mr-2" style={{ borderColor: okAll ? OK : '#F2F7FB' }} />
-                    <div className="flex flex-col gap-1.5">
+                    <Brace color={okAll ? OK : undefined} />
+                    <div className="flex flex-col gap-1.5 ml-2">
                         {rows.map((row, r) => (
                             <motion.div key={r} animate={badRows.includes(r) ? { x: [0, -7, 7, -4, 4, 0] } : { x: 0 }} transition={{ duration: 0.4 }}
                                 className="flex flex-wrap items-center text-lg md:text-xl font-black text-[#F2F7FB]">
