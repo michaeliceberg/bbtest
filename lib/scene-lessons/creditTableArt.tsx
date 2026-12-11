@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { EgeTaskCard } from '@/components/geometry/ege-task-card'
+import { AckButton, CalcLine, ChoiceGame, FormulaCard, TypedLine, type ChoiceRound } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
 import { hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
@@ -50,20 +51,27 @@ const HEADERS = [
     { text: 'Выплаты', color: CT.S },
 ]
 
+// какие строки рисуем: число — строка по номеру, 'gap' — многоточие, fold — свёрнутый кусок («2027»)
+export type RowSpec = number | 'gap' | { fold: string }
+export const ROWS_ALL: RowSpec[] = [0, 1, 2, 'gap', 21, 22, 23]
+export const ROWS_2028: RowSpec[] = [{ fold: '2027 · 12 строк' }, 12, 13, 14, 'gap', 21, 22, 23]
+export const FULL = 99   // «показать всё»: столбец заполнен до конца
+
 export type TableProps = {
     n: number
+    rows?: RowSpec[]                 // по умолчанию все строки подряд
     headers?: number                 // сколько заголовков показано
-    c1?: number; c2?: number; c3?: number   // сколько строк каждого столбца показано
+    c1?: number; c2?: number; c3?: number   // сколько строк (по порядку на экране) показано в каждом столбце
     anim?: 0 | 1 | 2 | 3 | null      // что «влетает» баунсом: 0 — заголовки, 1–3 — столбец
-    animFrom?: number                // с какой строки анимировать (выше — стоят спокойно)
+    animFrom?: number                // с какой строки (по порядку) анимировать
     step?: number                    // пауза между строками, мс
     lead?: number                    // пауза после первой строки перед остальными, мс
-    years?: { labels: [string, string]; at: number } | null   // подпись года слева: первые at строк и остальные
-    band?: [number, number] | null   // рамка-заливка вокруг строк от..до (включительно)
+    hl?: { col: 1 | 2 | 3; from: number; to: number } | null   // подсветка столбца на этих строках
+    label?: { from: number; to: number; text: string } | null  // подпись слева («2028»)
     dim?: [number, number] | null    // эти строки бледнеем
-    ask?: { col: 1 | 2 | 3; row: number } | null
+    ask?: { col: 1 | 2 | 3; row: number } | null   // пустая ячейка «?» (row — номер строки)
     askDone?: boolean
-    mark?: Record<string, string>    // «столбец-строка» → цвет рамки (диагональ)
+    mark?: Record<string, string>    // «столбец-номер строки» → цвет рамки (диагональ)
 }
 
 const Pop = ({ children, delay, anim, className, style }: { children: React.ReactNode; delay: number; anim: boolean; className?: string; style?: React.CSSProperties }) => (
@@ -74,9 +82,11 @@ const Pop = ({ children, delay, anim, className, style }: { children: React.Reac
     </motion.div>
 )
 
-export const CreditTable = ({ n, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, years = null, band = null, dim = null, ask = null, askDone = false, mark = {} }: TableProps) => {
+export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {} }: TableProps) => {
     const counts = [c1, c2, c3]
-    const rows = n + 1
+    const rows: RowSpec[] = rowsProp ?? Array.from({ length: n }, (_, i) => i)
+    const total = rows.length + 1   // последняя строка — долг 0
+    const topOf = (p: number) => rows.slice(0, p).reduce<number>((y, r) => y + (r === 'gap' ? 22 : ROW_H) + GAP, 0)
     return (
         <div className="relative w-full select-none" style={{ maxWidth: 440 }}>
             {/* заголовки */}
@@ -94,50 +104,64 @@ export const CreditTable = ({ n, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = nul
                 ))}
             </div>
             <div className="relative mt-[3px]">
-                {/* заливка вокруг нужных строк */}
-                {band && (
-                    <motion.div aria-hidden className="pointer-events-none absolute rounded-xl"
+                {/* подпись («2028») слева от нужных строк */}
+                {label && (
+                    <motion.div key={label.text} className="absolute flex items-center justify-center rounded-md text-[12px] font-black tracking-wide"
                         style={{
-                            left: YEAR_W - 3, right: -3, top: band[0] * (ROW_H + GAP) - 3, height: (band[1] - band[0] + 1) * (ROW_H + GAP) + 3,
-                            border: `3px solid ${CT.S}`, backgroundColor: hexToRgba(CT.S, 0.12), transformOrigin: 'top',
+                            left: 0, width: YEAR_W - 4, top: topOf(label.from), height: topOf(Math.min(label.to, total - 2) + 1) - topOf(label.from) - GAP,
+                            color: CT.S, backgroundColor: hexToRgba(CT.S, 0.16), writingMode: 'vertical-rl', transform: 'rotate(180deg)',
                         }}
-                        initial={{ opacity: 0, scaleY: 0.6 }} animate={{ opacity: 1, scaleY: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }} />
-                )}
-                {/* подписи годов слева */}
-                {years && ([[0, years.at, years.labels[0]], [years.at, n, years.labels[1]]] as [number, number, string][]).map(([a, b, label], k) => (
-                    <motion.div key={label} className="absolute flex items-center justify-center rounded-md text-[12px] font-black tracking-wide"
-                        style={{
-                            left: 0, width: YEAR_W - 4, top: a * (ROW_H + GAP), height: (b - a) * (ROW_H + GAP) - GAP,
-                            color: k === 1 ? CT.S : '#8A99A3', backgroundColor: k === 1 ? hexToRgba(CT.S, 0.16) : '#1F292E',
-                            writingMode: 'vertical-rl', transform: 'rotate(180deg)',
-                        }}
-                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: k * 0.4 }}>
-                        {label}
+                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
+                        {label.text}
                     </motion.div>
-                ))}
+                )}
                 <div className="flex flex-col" style={{ gap: GAP }}>
-                    {Array.from({ length: rows }, (_, i) => {
-                        const dimmed = !!dim && i >= dim[0] && i <= dim[1]
+                    {Array.from({ length: total }, (_, p) => {
+                        const spec: RowSpec | 'zero' = p < rows.length ? rows[p] : 'zero'
+                        const dimmed = !!dim && p >= dim[0] && p <= dim[1]
+                        const rowStyle = { gridTemplateColumns: `${YEAR_W}px 1fr 1.1fr 1.7fr`, gap: GAP, height: ROW_H, opacity: dimmed ? 0.28 : 1 }
+                        const dots = (
+                            <div className="flex items-center justify-center text-xl font-black leading-none text-[#6B7A83]">⋮</div>
+                        )
+                        if (typeof spec === 'object') {
+                            return (
+                                <div key={`f${p}`} className="grid" style={rowStyle}>
+                                    <div />
+                                    <div className="col-span-3 flex items-center justify-center rounded-lg border border-dashed border-[#3A464E] text-[12px] font-black tracking-wide text-[#8A99A3]"
+                                        style={{ opacity: p < c1 ? 1 : 0 }}>{spec.fold}</div>
+                                </div>
+                            )
+                        }
+                        if (spec === 'gap') {
+                            return (
+                                <div key={`g${p}`} className="grid" style={{ ...rowStyle, height: 22 }}>
+                                    <div />
+                                    {([1, 2, 3] as const).map((col) => <div key={col} style={{ opacity: p < counts[col - 1] ? 1 : 0 }}>{dots}</div>)}
+                                </div>
+                            )
+                        }
+                        const i = spec === 'zero' ? n : spec
                         return (
-                            <div key={i} className="grid transition-opacity duration-500" style={{ gridTemplateColumns: `${YEAR_W}px 1fr 1.1fr 1.7fr`, gap: GAP, height: ROW_H, opacity: dimmed ? 0.28 : 1 }}>
+                            <div key={`r${i}`} className="grid transition-opacity duration-500" style={rowStyle}>
                                 <div />
                                 {([1, 2, 3] as const).map((col) => {
                                     if (col !== 1 && i >= n) return <div key={col} />   // в строке «0» только долг
                                     const isAsk = !!ask && ask.col === col && ask.row === i
-                                    const visible = i < counts[col - 1]
-                                    const tint = mark[`${col}-${i}`]
+                                    const visible = p < counts[col - 1]
+                                    const inHl = !!hl && hl.col === col && p >= hl.from && p <= hl.to
+                                    const tint = mark[`${col}-${i}`] ?? (inHl ? CT.S : undefined)
                                     const base = 'flex items-center justify-center rounded-lg border text-[14px] font-black whitespace-nowrap'
                                     if (isAsk && !askDone) {
                                         return (
-                                            <div key={col} className={cn(base, 'border-dashed')} style={{ borderColor: CT.A, backgroundColor: '#161F23', color: '#6B7A83' }}>
+                                            <div key={col} className={`${base} border-dashed`} style={{ borderColor: CT.A, backgroundColor: '#161F23', color: '#6B7A83' }}>
                                                 <motion.span animate={{ rotate: [-12, 12, -12] }} transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}>?</motion.span>
                                             </div>
                                         )
                                     }
-                                    if (!visible && !isAsk) return <div key={col} className={cn(base)} style={{ borderColor: '#222D33', backgroundColor: 'transparent' }} />
-                                    const doAnim = (anim === col && i >= animFrom) || isAsk
+                                    if (!visible && !isAsk) return <div key={col} className={base} style={{ borderColor: '#222D33', backgroundColor: 'transparent' }} />
+                                    const doAnim = (anim === col && p >= animFrom) || isAsk
                                     return (
-                                        <Pop key={col} anim={doAnim} delay={isAsk ? 0 : Math.max(0, i - animFrom) * (step / 1000) + (i > animFrom ? lead / 1000 : 0)}
+                                        <Pop key={col} anim={doAnim} delay={isAsk ? 0 : Math.max(0, p - animFrom) * (step / 1000) + (p > animFrom ? lead / 1000 : 0)}
                                             className={base}
                                             style={{
                                                 borderColor: isAsk ? CT.OK : tint ?? CT.BORDER, backgroundColor: tint ? hexToRgba(tint, 0.18) : isAsk ? hexToRgba(CT.OK, 0.12) : '#161F23',
@@ -173,12 +197,12 @@ export const CREDIT_CHIPS = [
 ]
 
 // ---------- карточка условия: одним куском или одной фразой ----------
-export const ClauseCard = ({ text, focus, onDone, ms = 1500, num }: { text: string; focus: string | string[]; onDone: () => void; ms?: number; num?: number }) => {
+export const ClauseCard = ({ text, focus, onDone, ms = 1500, num = 16 }: { text: string; focus: string | string[]; onDone: () => void; ms?: number; num?: number }) => {
     useEffect(() => { const t = setTimeout(onDone, ms); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return <EgeTaskCard num={num} text={text} focus={focus} markColors={MARK_COLORS} />
 }
 
-// ---------- условие целиком + черновик справа внизу ----------
+// ---------- условие ----------
 const BODY =
     '15 декабря 2026 года планируется взять кредит размером {{a|$A$ миллионов рублей}} на {{n|24 месяца}}. Условия возврата кредита таковы:\n' +
     '— 1-го числа каждого месяца сумма долга {{r|возрастает на 3%}} по сравнению с концом предыдущего месяца;\n' +
@@ -189,23 +213,49 @@ const BODY =
 export const ALL_TEXT = BODY + 'Чему равно $A$, если {{s|общая сумма платежей составит 41 250 тысяч рублей}}?'
 export const FULL_TEXT = BODY + 'Чему равно $A$, если {{s|общая сумма платежей в 2028 году составит 17 925 тысяч рублей}}?'
 
-const DRAFT: { key: string; color: string; node: React.ReactNode }[] = [
-    { key: 'a', color: CT.A, node: <MathText>{'$A=?$ млн ₽'}</MathText> },
-    { key: 'n', color: CT.N, node: <MathText>{'$n=24$ мес'}</MathText> },
-    { key: 'r', color: CT.R, node: <MathText>{'$r=3\\%$'}</MathText> },
-    { key: 'q', color: CT.R, node: <MathText>{'$q=\\frac{100+r}{100}=1{,}03$'}</MathText> },
-    { key: 's', color: CT.S, node: <MathText>{'всего: $41\\,250$ тыс. ₽'}</MathText> },
+// ---------- панель «Дано»: символ сверху, значение под ним ----------
+const GIVEN: { key: string; color: string; sym: string; value: string; unit: string }[] = [
+    { key: 'a', color: CT.A, sym: 'A', value: '?', unit: 'млн ₽' },
+    { key: 'n', color: CT.N, sym: 'n', value: '24', unit: 'месяца' },
+    { key: 'r', color: CT.R, sym: 'r', value: '3', unit: '%' },
+    { key: 'q', color: CT.R, sym: 'q', value: '1,03', unit: '(100+r):100' },
 ]
+
+export const GivenPanel = ({ shown, total }: { shown: number; total: boolean }) => (
+    <div className="w-full rounded-2xl border-2 border-[#3A464E] bg-[#161F23] p-3" style={{ boxShadow: '0 6px 0 0 #0F171B' }}>
+        <div className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#6B7A83]">Дано</div>
+        <div className="grid grid-cols-4 gap-2">
+            {GIVEN.map((g, k) => (
+                <motion.div key={g.key} className="flex flex-col items-center rounded-xl border-2 px-1 py-2"
+                    style={{ borderColor: g.color, backgroundColor: hexToRgba(g.color, 0.1) }}
+                    animate={k < shown ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: -14, scale: 0.7 }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
+                    <span className="font-serif text-3xl italic leading-none" style={{ color: g.color }}>{g.sym}</span>
+                    <span className="my-1.5 h-[2px] w-8 rounded-full" style={{ backgroundColor: g.color }} />
+                    <span className="text-2xl font-black leading-none text-[#F2F7FB]">{g.value}</span>
+                    <span className="mt-1 whitespace-nowrap text-center text-[11px] font-bold leading-tight text-[#8A99A3]">{g.unit}</span>
+                </motion.div>
+            ))}
+        </div>
+        <motion.div className="mt-2 flex items-center justify-between rounded-xl border-2 px-3 py-2"
+            style={{ borderColor: CT.S, backgroundColor: hexToRgba(CT.S, 0.1) }}
+            animate={total ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
+            <span className="text-sm font-black uppercase tracking-wide" style={{ color: CT.S }}>Выплаты всего</span>
+            <span className="text-xl font-black text-[#F2F7FB]">41&nbsp;250 <span className="text-sm font-bold text-[#8A99A3]">тыс. ₽</span></span>
+        </motion.div>
+    </div>
+)
 
 export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
     const [marks, setMarks] = useState<string[]>([])
-    const [lines, setLines] = useState(0)
+    const [cols, setCols] = useState(0)
+    const [total, setTotal] = useState(false)
     useEffect(() => {
         const steps: [number, () => void][] = [
-            [900, () => setMarks(['a'])], [1500, () => setLines(1)],
-            [2900, () => setMarks((m) => [...m, 'n'])], [3500, () => setLines(2)],
-            [4900, () => setMarks((m) => [...m, 'r'])], [5500, () => setLines(3)], [6900, () => setLines(4)],
-            [8400, () => setMarks((m) => [...m, 's'])], [9000, () => setLines(5)],
+            [900, () => setMarks(['a'])], [1500, () => setCols(1)],
+            [2900, () => setMarks((m) => [...m, 'n'])], [3500, () => setCols(2)],
+            [4900, () => setMarks((m) => [...m, 'r'])], [5500, () => setCols(3)], [6900, () => setCols(4)],
+            [8400, () => setMarks((m) => [...m, 's'])], [9000, () => setTotal(true)],
             [10500, onDone],
         ]
         const ts = steps.map(([ms, f]) => setTimeout(f, ms))
@@ -213,66 +263,59 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <div className="flex w-full flex-col items-center gap-4">
-            <EgeTaskCard text={ALL_TEXT} focus={marks} markColors={MARK_COLORS} />
-            <div className="flex w-full flex-col gap-1.5 rounded-2xl border-2 border-[#3A464E] bg-[#161F23] px-4 py-3" style={{ minHeight: 24 + 5 * 34 }}>
-                <div className="text-xs font-black uppercase tracking-widest text-[#6B7A83]">Черновик</div>
-                {DRAFT.slice(0, lines).map((l) => (
-                    <motion.div key={l.key} className="text-xl font-black" style={{ color: l.color }}
-                        initial={{ opacity: 0, x: -24, scale: 0.8 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
-                        {l.node}
-                    </motion.div>
-                ))}
-            </div>
+            <EgeTaskCard num={16} text={ALL_TEXT} focus={marks} markColors={MARK_COLORS} />
+            <GivenPanel shown={cols} total={total} />
         </div>
     )
 }
 
-// ---------- сцены с таблицей: сама сцена знает, когда закончила ----------
-export const TablePart = ({ onDone, ms, chips = true, ...props }: TableProps & { onDone: () => void; ms: number; chips?: boolean }) => {
-    useEffect(() => { const t = setTimeout(onDone, ms); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-    return (
-        <div className="flex w-full flex-col items-center gap-3">
-            {chips && <DraftChips items={CREDIT_CHIPS} />}
-            <CreditTable {...props} />
-        </div>
-    )
-}
+// ---------- один непрерывный сюжет на одной таблице ----------
+export type Step =
+    | { do: 'line'; text: string }
+    | { do: 'clause'; text: string; focus: string | string[] }
+    | { do: 'table'; props: Partial<TableProps> }
+    | { do: 'wait'; ms: number }
+    | { do: 'button'; label: string }
+    | { do: 'formula'; tex: string; title?: string }
+    | { do: 'clear' }
+    | { do: 'choice'; round: ChoiceRound }
 
-// Выплаты по диагонали: сначала две строки медленно с подсветкой пары, потом остальные быстро
-export const DiagDemo = ({ onDone }: { onDone: () => void }) => {
-    const n = 24
-    const [pay, setPay] = useState(0)
-    const [diag, setDiag] = useState<number | null>(null)
-    const [fast, setFast] = useState(false)
+export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => void }) => {
+    const [i, setI] = useState(0)
+    const [line, setLine] = useState<{ text: string; k: number } | null>(null)
+    const [clause, setClause] = useState<{ text: string; focus: string | string[]; k: number } | null>(null)
+    const [tp, setTp] = useState<TableProps>({ n: 24, rows: ROWS_ALL, headers: 0 })
+    const [formulas, setFormulas] = useState<{ tex: string; title?: string; k: number }[]>([])
+    const advance = (idx: number) => setI((v) => (v === idx ? idx + 1 : v))
+    const step = steps[i]
     useEffect(() => {
-        const ts: ReturnType<typeof setTimeout>[] = []
-        const at = (ms: number, f: () => void) => ts.push(setTimeout(f, ms))
-        at(700, () => setDiag(0)); at(2300, () => { setPay(1) }); at(3600, () => setDiag(1))
-        at(5200, () => setPay(2)); at(6300, () => { setDiag(null); setFast(true); setPay(n) })
-        at(6300 + n * 90 + 900, onDone)
-        return () => ts.forEach(clearTimeout)
-    }, []) // eslint-disable-line react-hooks/exhaustive-deps
-    const mark: Record<string, string> = {}
-    if (diag !== null) { mark[`2-${diag}`] = CT.R; mark[`1-${diag + 1}`] = CT.N; mark[`3-${diag}`] = CT.S }
+        if (!step) { onDone(); return }
+        let t: ReturnType<typeof setTimeout> | undefined
+        switch (step.do) {
+            case 'line': setLine({ text: step.text, k: i }); break          // дальше — когда допечатается
+            case 'clause': setClause({ text: step.text, focus: step.focus, k: i }); t = setTimeout(() => advance(i), 1100); break
+            case 'table': setTp((p) => ({ ...p, anim: null, ...step.props })); t = setTimeout(() => advance(i), 0); break
+            case 'wait': t = setTimeout(() => advance(i), step.ms); break
+            case 'formula': setFormulas((f) => (f.some((x) => x.k === i) ? f : [...f, { tex: step.tex, title: step.title, k: i }])); t = setTimeout(() => advance(i), 1000); break
+            case 'clear': setFormulas([]); t = setTimeout(() => advance(i), 0); break
+            default: break                                                    // button / choice ждут ученика
+        }
+        return () => { if (t) clearTimeout(t) }
+    }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <div className="flex w-full flex-col items-center gap-3">
+            {clause && (
+                <div className="w-full" style={{ minHeight: 200 }}>
+                    <EgeTaskCard key={clause.k} num={16} text={clause.text} focus={clause.focus} markColors={MARK_COLORS} />
+                </div>
+            )}
+            {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
             <DraftChips items={CREDIT_CHIPS} />
-            <CreditTable n={n} c1={n + 1} c2={n} c3={pay} anim={3} animFrom={fast ? 2 : 0} step={90} mark={mark} />
+            <CreditTable {...tp} />
+            {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}
+            {step?.do === 'choice' && <ChoiceGame key={i} rounds={[step.round]} onDone={() => advance(i)} />}
+            {step?.do === 'button' && <AckButton key={i} label={step.label} onDone={() => advance(i)} />}
         </div>
-    )
-}
-
-// Годы: 2027 бледнеет, 2028 обводим — это 12 строк, 12 слагаемых
-export const YearsDemo = ({ onDone, all = false }: { onDone: () => void; all?: boolean }) => {
-    const n = 24
-    const [phase, setPhase] = useState(0)
-    useEffect(() => {
-        const ts = [setTimeout(() => setPhase(1), 600), setTimeout(() => setPhase(2), 2200), setTimeout(onDone, 4200)]
-        return () => ts.forEach(clearTimeout)
-    }, []) // eslint-disable-line react-hooks/exhaustive-deps
-    return (
-        <CreditTable n={n} c1={n + 1} c2={n} c3={n} years={!all && phase >= 1 ? { labels: ['2027', '2028'], at: 12 } : null}
-            dim={!all && phase >= 2 ? [0, 11] : null} band={phase >= 2 ? (all ? [0, 23] : [12, 23]) : null} />
     )
 }
 
@@ -287,4 +330,3 @@ export const tableView = (n: number, props: Omit<TableProps, 'n' | 'askDone'>, p
             </div>
         )
     }
-
