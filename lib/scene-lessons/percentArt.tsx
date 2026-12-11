@@ -71,7 +71,10 @@ const TagView = ({ tag }: { tag: Tag }) => (
     </div>
 )
 // Что ищем: бледный «?» без рамки, медленно покачивается; когда ответ найден — зелёная плашка.
-const Slot = ({ value, from }: { value?: string; from?: React.RefObject<HTMLElement> }) => (
+// given — цена дана в условии (не спрашиваем про неё): бледно, без рамки
+const Slot = ({ value, from, given }: { value?: string; from?: React.RefObject<HTMLElement>; given?: boolean }) => given && value ? (
+    <span className="inline-flex items-center justify-center min-w-[64px] h-[44px] px-2 text-xl font-black whitespace-nowrap text-[#6B7A83]">{value}</span>
+) : (
     <span className={cn('inline-flex items-center justify-center min-w-[64px] h-[44px] px-2 rounded-xl border-2 text-xl font-black whitespace-nowrap', !value && 'border-transparent')}
         style={value ? { borderColor: OK, backgroundColor: '#161F23', color: OK } : undefined}>
         {value
@@ -88,7 +91,7 @@ const Appear = ({ show, children, className }: { show: boolean; children: React.
 
 // «Товар — скидка — равно — ?». price/result без значения рисуются пропуском.
 // short — без ответа справа (рисунок задания в тренировке узкий).
-export const PriceRow = ({ item, price, tag, result, shown = 4, short, priceRef, tagRef, resultFrom }: { item: ItemName; price?: string; tag: Tag; result?: string; shown?: number; short?: boolean; priceRef?: React.Ref<HTMLSpanElement>; tagRef?: React.Ref<HTMLDivElement>; resultFrom?: React.RefObject<HTMLElement> }) => (
+export const PriceRow = ({ item, price, tag, result, shown = 4, short, priceRef, tagRef, resultFrom, given }: { given?: boolean; item: ItemName; price?: string; tag: Tag; result?: string; shown?: number; short?: boolean; priceRef?: React.Ref<HTMLSpanElement>; tagRef?: React.Ref<HTMLDivElement>; resultFrom?: React.RefObject<HTMLElement> }) => (
     <div className={cn('relative grid w-full items-center justify-items-center text-center', short ? 'grid-cols-2' : 'grid-cols-3')}>
         <Appear show={shown >= 1} className="flex flex-col items-center gap-1">
             <Item name={item} />
@@ -104,7 +107,7 @@ export const PriceRow = ({ item, price, tag, result, shown = 4, short, priceRef,
                     <Appear show={shown >= 3}>=</Appear>
                 </span>
                 <Appear show={shown >= 4} className="flex flex-col items-center gap-1">
-                    <Slot value={result && `${result} ₽`} from={resultFrom} />
+                    <Slot value={result && `${result} ₽`} from={resultFrom} given={given} />
                 </Appear>
             </>
         )}
@@ -533,7 +536,7 @@ const QuizCard = ({ round, onSolved }: { round: QuizRound; onSolved: (firstTry: 
     const four = options.length === 4
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <PriceRow item={round.item} price={ok && round.was ? round.was : round.price} tag={round.tag} result={round.result} shown={Math.min(step, 4)} />
+            <PriceRow item={round.item} price={ok && round.was ? round.was : round.price} tag={round.tag} result={round.result} given shown={Math.min(step, 4)} />
             <motion.div className="mt-2 text-center text-xl md:text-2xl font-black text-[#F2F7FB]" initial={false}
                 animate={{ opacity: step >= 6 ? 1 : 0, scale: step >= 6 ? 1 : 0.5 }} transition={pop}>{round.ask}</motion.div>
             <div className={cn('w-full gap-2', four ? 'grid min-h-[148px] grid-cols-2 content-start' : 'flex min-h-[172px] max-w-[240px] flex-col')}>

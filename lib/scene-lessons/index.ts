@@ -3,7 +3,7 @@ import { LOG_NEGATIVE, POW_FRAC, POW_MINUS } from './logNegative'
 import { LOG_INEQUALITY } from './logInequality'
 import { PROB_CLASSIC, PROB_COINS, PROB_AND_OR } from './probability'
 import { DERIV_BASIC } from './derivative'
-import { PERCENT_BANK } from './percent'
+import { PERCENT_BANK, PERCENT_CREDIT } from './percent'
 import { PROJECTILE_BASIC } from './projectile'
 import { LOG_SUM } from './logSum'
 import { LOG_DEF } from './logDef'
@@ -19,6 +19,6 @@ import { DERIV_MEANING } from './derivativeMeaning'
 import { SKEW_LINES } from './skewLines'
 
 // Реестр уроков SCENEWALK: ключ — t_challenges.question.
-export const SCENE_LESSONS: SceneLesson[] = [LOG_NEGATIVE, POW_MINUS, POW_FRAC, LOG_INEQUALITY, PROB_CLASSIC, PROB_COINS, PROB_AND_OR, DERIV_BASIC, PERCENT_BANK, PROJECTILE_BASIC, LOG_SUM, LOG_DEF, LOG_SUB, LOG_POW, LOG_SWAP, LOG_DIV, LOG_COMBO, LOG_FLIP, DUSH_LOG_SUM, DUSH_DERIVATIVE, DERIV_MEANING, SKEW_LINES]
+export const SCENE_LESSONS: SceneLesson[] = [LOG_NEGATIVE, POW_MINUS, POW_FRAC, LOG_INEQUALITY, PROB_CLASSIC, PROB_COINS, PROB_AND_OR, DERIV_BASIC, PERCENT_BANK, PERCENT_CREDIT, PROJECTILE_BASIC, LOG_SUM, LOG_DEF, LOG_SUB, LOG_POW, LOG_SWAP, LOG_DIV, LOG_COMBO, LOG_FLIP, DUSH_LOG_SUM, DUSH_DERIVATIVE, DERIV_MEANING, SKEW_LINES]
 export const findSceneLesson = (question: string): SceneLesson =>
     SCENE_LESSONS.find((l) => l.question === question) ?? SCENE_LESSONS[0]
