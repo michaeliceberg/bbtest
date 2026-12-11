@@ -19,19 +19,19 @@ export const MARK_COLORS: Record<string, string> = {
     s: hexToRgba(CT.S, 0.85), d: hexToRgba(CT.D, 0.85), p: hexToRgba(CT.D, 0.85),
 }
 
-const ROW_H = 48
+const ROW_H = 56
 const GAP = 3
-const HEAD_H = 44
-const YEAR_W = 22
+const HEAD_H = 48
+const YEAR_W = 20
 
 // ---------- дробь и ячейки ----------
 const Fr = ({ n, d }: { n: number; d: number }) => (
     <span className="mx-[1px] inline-flex flex-col items-center align-middle leading-none">
-        <span className="border-b-2 border-current px-[3px] pb-[1px] text-[14px]">{n}</span>
-        <span className="pt-[1px] text-[14px]">{d}</span>
+        <span className="border-b-2 border-current px-[3px] pb-[1px] text-[17px]">{n}</span>
+        <span className="pt-[1px] text-[17px]">{d}</span>
     </span>
 )
-const It = ({ children }: { children: string }) => <i className="mx-[1px] font-serif text-[19px]">{children}</i>
+const It = ({ children }: { children: string }) => <i className="mx-[1px] font-serif text-[23px]">{children}</i>
 const Part = ({ k, n }: { k: number; n: number }) => (k === 0 ? <span>0</span> : <><Fr n={k} d={n} /><It>A</It></>)
 
 const debtCell = (n: number, i: number) => (i >= n ? <span>0</span> : <Part k={n - i} n={n} />)
@@ -49,8 +49,8 @@ const HEADERS = [{ text: 'Долг' }, { text: 'Долг + %' }, { text: 'Вып
 
 // какие строки рисуем: число — строка по номеру, 'gap' — многоточие, fold — свёрнутый кусок («2027»)
 export type RowSpec = number | 'gap' | { fold: string }
-export const ROWS_ALL: RowSpec[] = [0, 1, 2, 'gap', 21, 22, 23]
-export const ROWS_2028: RowSpec[] = [{ fold: '2027 · 12 строк' }, 12, 13, 14, 'gap', 21, 22, 23]
+export const ROWS_ALL: RowSpec[] = [0, 1, 2, 'gap', 22, 23]
+export const ROWS_2028: RowSpec[] = [{ fold: '2027 · 12 строк' }, 12, 13, 14, 'gap', 22, 23]
 export const FULL = 99   // «показать всё»: столбец заполнен до конца
 
 export type TableProps = {
@@ -84,14 +84,14 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
     const total = rows.length + 1   // последняя строка — долг 0
     const topOf = (p: number) => rows.slice(0, p).reduce<number>((y, r) => y + (r === 'gap' ? 26 : ROW_H) + GAP, 0)
     return (
-        <div className="relative w-full select-none" style={{ maxWidth: 440 }}>
+        <div className="relative w-full select-none" style={{ maxWidth: 480 }}>
             {/* заголовки */}
-            <div className="grid gap-[3px]" style={{ gridTemplateColumns: `${YEAR_W}px 1fr 1.1fr 1.7fr`, height: HEAD_H }}>
+            <div className="grid gap-[3px]" style={{ gridTemplateColumns: `${YEAR_W}px 1fr 1.05fr 1.85fr`, height: HEAD_H }}>
                 <div />
                 {HEADERS.map((h, k) => (
                     <div key={h.text} className="flex items-center justify-center">
                         {k < headers && (
-                            <Pop anim={anim === 0} delay={k * 0.35} className="w-full rounded-xl border-2 border-b-4 border-[#4A5862] bg-[#1F292E] px-1 py-[7px] text-center text-[15px] font-black leading-tight text-[#F2F7FB]">
+                            <Pop anim={anim === 0} delay={k * 0.35} className="w-full rounded-xl border-2 border-b-4 border-[#4A5862] bg-[#1F292E] px-1 py-[7px] whitespace-nowrap text-center text-[16px] font-black leading-tight text-[#F2F7FB]">
                                 {h.text}
                             </Pop>
                         )}
@@ -114,7 +114,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                     {Array.from({ length: total }, (_, p) => {
                         const spec: RowSpec | 'zero' = p < rows.length ? rows[p] : 'zero'
                         const dimmed = !!dim && p >= dim[0] && p <= dim[1]
-                        const rowStyle = { gridTemplateColumns: `${YEAR_W}px 1fr 1.1fr 1.7fr`, gap: GAP, height: ROW_H, opacity: dimmed ? 0.28 : 1 }
+                        const rowStyle = { gridTemplateColumns: `${YEAR_W}px 1fr 1.05fr 1.85fr`, gap: GAP, height: ROW_H, opacity: dimmed ? 0.28 : 1 }
                         const dots = (
                             <div className="flex items-center justify-center text-xl font-black leading-none text-[#6B7A83]">⋮</div>
                         )
@@ -145,7 +145,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                                     const visible = p < counts[col - 1]
                                     const inHl = !!hl && hl.col === col && p >= hl.from && p <= hl.to
                                     const tint = mark[`${col}-${i}`] ?? (inHl ? CT.S : undefined)
-                                    const base = 'flex items-center justify-center rounded-lg border text-[17px] font-black whitespace-nowrap'
+                                    const base = 'flex items-center justify-center rounded-lg border text-[21px] font-black whitespace-nowrap'
                                     if (isAsk && !askDone) {
                                         return (
                                             <div key={col} className={`${base} border-dashed`} style={{ borderColor: CT.A, backgroundColor: '#161F23', color: '#6B7A83' }}>
