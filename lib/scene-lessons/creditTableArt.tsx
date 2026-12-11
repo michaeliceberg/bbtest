@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
+import { ArrowRight } from 'lucide-react'
 import { EgeTaskCard } from '@/components/geometry/ege-task-card'
 import { AckButton, CalcLine, ChoiceGame, FormulaCard, TypedLine, type ChoiceRound } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
@@ -28,14 +29,18 @@ const YEAR_W = 20
 const Fr = ({ n, d }: { n: number; d: number }) => (
     <span className="mx-[1px] inline-flex flex-col items-center align-middle leading-none">
         <span className="border-b-2 border-current px-[3px] pb-[1px] text-[17px]">{n}</span>
-        <span className="pt-[1px] text-[17px]">{d}</span>
+        <span className="pt-[1px] text-[17px]" style={{ color: CT.N }}>{d}</span>
     </span>
 )
-const It = ({ children }: { children: string }) => <i className="mx-[1px] font-serif text-[23px]">{children}</i>
-const Part = ({ k, n }: { k: number; n: number }) => (k === 0 ? <span>0</span> : <><Fr n={k} d={n} /><It>A</It></>)
+// A — фиолетовая («ищем»), q — оранжевая (проценты), 24 в знаменателе — синий (месяцы)
+const IA = () => <i className="mx-[1px] font-serif text-[23px]" style={{ color: CT.A }}>A</i>
+const IQ = ({ bounce }: { bounce?: boolean }) => bounce
+    ? <motion.i className="mx-[1px] inline-block font-serif text-[23px]" style={{ color: CT.R }} initial={{ scale: 2.8, opacity: 0, y: -10 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>q</motion.i>
+    : <i className="mx-[1px] font-serif text-[23px]" style={{ color: CT.R }}>q</i>
+const Part = ({ k, n }: { k: number; n: number }) => (k === 0 ? <span>0</span> : <><Fr n={k} d={n} /><IA /></>)
 
 const debtCell = (n: number, i: number) => (i >= n ? <span>0</span> : <Part k={n - i} n={n} />)
-const afterCell = (n: number, i: number) => <><Fr n={n - i} d={n} /><It>A</It><It>q</It></>
+const afterCell = (n: number, i: number, bounce?: boolean) => <><Fr n={n - i} d={n} /><IA /><IQ bounce={bounce} /></>
 const payCell = (n: number, i: number) => (
     <>
         {afterCell(n, i)}
@@ -49,7 +54,7 @@ const HEADERS = [{ text: 'Долг' }, { text: 'Долг + %' }, { text: 'Вып
 
 // какие строки рисуем: число — строка по номеру, 'gap' — многоточие, fold — свёрнутый кусок («2027»)
 export type RowSpec = number | 'gap' | { fold: string }
-export const ROWS_ALL: RowSpec[] = [0, 1, 2, 'gap', 22, 23]
+export const ROWS_ALL: RowSpec[] = [0, 1, 2, 3, 4, 'gap', 22, 23]
 export const ROWS_2028: RowSpec[] = [{ fold: '2027 · 12 строк' }, 12, 13, 14, 'gap', 22, 23]
 export const FULL = 99   // «показать всё»: столбец заполнен до конца
 
@@ -68,6 +73,9 @@ export type TableProps = {
     ask?: { col: 1 | 2 | 3; row: number } | null   // пустая ячейка «?» (row — номер строки)
     askDone?: boolean
     mark?: Record<string, string>    // «столбец-номер строки» → цвет рамки (диагональ)
+    only?: number | null             // светла только эта строка (по порядку на экране), остальные бледные
+    arrow?: number | null            // стрелка «вправо» между долгом и долгом + % в этой строке
+    c2step?: { p: number; stage: 1 | 2 } | null  // перенос: 1 — значение приехало вправо, 2 — появилось q
 }
 
 const Pop = ({ children, delay, anim, className, style }: { children: React.ReactNode; delay: number; anim: boolean; className?: string; style?: React.CSSProperties }) => (
@@ -78,7 +86,7 @@ const Pop = ({ children, delay, anim, className, style }: { children: React.Reac
     </motion.div>
 )
 
-export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {} }: TableProps) => {
+export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null }: TableProps) => {
     const counts = [c1, c2, c3]
     const rows: RowSpec[] = rowsProp ?? Array.from({ length: n }, (_, i) => i)
     const total = rows.length + 1   // последняя строка — долг 0
@@ -113,7 +121,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                 <div className="flex flex-col" style={{ gap: GAP }}>
                     {Array.from({ length: total }, (_, p) => {
                         const spec: RowSpec | 'zero' = p < rows.length ? rows[p] : 'zero'
-                        const dimmed = !!dim && p >= dim[0] && p <= dim[1]
+                        const dimmed = (!!dim && p >= dim[0] && p <= dim[1]) || (only !== null && p !== only)
                         const rowStyle = { gridTemplateColumns: `${YEAR_W}px 1fr 1.05fr 1.85fr`, gap: GAP, height: ROW_H, opacity: dimmed ? 0.28 : 1 }
                         const dots = (
                             <div className="flex items-center justify-center text-xl font-black leading-none text-[#6B7A83]">⋮</div>
@@ -137,8 +145,15 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                         }
                         const i = spec === 'zero' ? n : spec
                         return (
-                            <div key={`r${i}`} className="grid transition-opacity duration-500" style={rowStyle}>
+                            <div key={`r${i}`} className="relative grid transition-opacity duration-500" style={rowStyle}>
                                 <div />
+                                {arrow === p && (
+                                    <motion.div className="pointer-events-none absolute z-10 flex items-center justify-center"
+                                        style={{ left: `calc(${YEAR_W + GAP}px + (100% - ${YEAR_W + 3 * GAP}px) / 3.9 - 11px)`, width: 28, top: 0, height: ROW_H }}
+                                        initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 14 }}>
+                                        <ArrowRight className="h-7 w-7 drop-shadow-[0_0_3px_#10181C]" style={{ color: '#F2F7FB' }} strokeWidth={3.4} />
+                                    </motion.div>
+                                )}
                                 {([1, 2, 3] as const).map((col) => {
                                     if (col !== 1 && i >= n) return <div key={col} />   // в строке «0» только долг
                                     const isAsk = !!ask && ask.col === col && ask.row === i
@@ -151,6 +166,16 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                                             <div key={col} className={`${base} border-dashed`} style={{ borderColor: CT.A, backgroundColor: '#161F23', color: '#6B7A83' }}>
                                                 <motion.span animate={{ rotate: [-12, 12, -12] }} transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}>?</motion.span>
                                             </div>
+                                        )
+                                    }
+                                    if (col === 2 && !!c2step && c2step.p === p) {
+                                        return (
+                                            <motion.div key={col} className={base}
+                                                style={{ borderColor: CT.R, backgroundColor: hexToRgba(CT.R, 0.14), color: '#F2F7FB', borderWidth: 2 }}
+                                                initial={{ x: '-105%', opacity: 0.4 }} animate={{ x: 0, opacity: 1 }}
+                                                transition={{ type: 'spring', stiffness: 170, damping: 20 }}>
+                                                {c2step.stage === 1 ? debtCell(n, i) : afterCell(n, i, true)}
+                                            </motion.div>
                                         )
                                     }
                                     if (!visible && !isAsk) return <div key={col} className={base} style={{ borderColor: '#222D33', backgroundColor: 'transparent' }} />
@@ -267,7 +292,27 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
 }
 
 // ---------- один непрерывный сюжет на одной таблице ----------
+// плитка долга из n долек: закрашено k (сколько частей долга осталось)
+export const DebtBar = ({ n, k }: { n: number; k: number }) => (
+    <div className="flex w-full flex-col items-center gap-1">
+        <div className="flex w-full max-w-[400px] gap-[2px]">
+            {Array.from({ length: n }, (_, j) => (
+                <div key={j} className="relative h-7 flex-1 rounded-[3px] border" style={{ borderColor: '#4A5862', backgroundColor: '#161F23' }}>
+                    <motion.div className="absolute inset-0 rounded-[2px]" style={{ backgroundColor: CT.A }}
+                        initial={false} animate={{ opacity: j < k ? 1 : 0, scale: j < k ? 1 : 0.2 }} transition={{ type: 'spring', stiffness: 380, damping: 16 }} />
+                </div>
+            ))}
+        </div>
+        <div className="flex items-center gap-2 text-lg font-black text-[#F2F7FB]">
+            <span style={{ color: CT.A }}>Долг</span>
+            <span className="inline-flex flex-col items-center leading-none"><span className="border-b-2 border-current px-[4px] pb-[1px]">{k}</span><span className="pt-[1px]" style={{ color: CT.N }}>{n}</span></span>
+            <span className="text-sm font-bold text-[#8A99A3]">всего долек: {n}</span>
+        </div>
+    </div>
+)
+
 export type Step =
+    | { do: 'bar'; k: number | null }
     | { do: 'line'; text: string }
     | { do: 'clause'; text: string; focus: string | string[] }
     | { do: 'table'; props: Partial<TableProps> }
@@ -284,6 +329,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
     const [clause, setClause] = useState<{ text: string; focus: string | string[]; k: number } | null>(null)
     const [tp, setTp] = useState<TableProps>({ n: 24, rows: ROWS_ALL, headers: 0 })
     const [eq, setEq] = useState<{ tex: string; k: number } | null>(null)
+    const [bar, setBar] = useState<number | null>(null)
     const [formulas, setFormulas] = useState<{ tex: string; title?: string; k: number }[]>([])
     const advance = (idx: number) => setI((v) => (v === idx ? idx + 1 : v))
     const step = steps[i]
@@ -291,6 +337,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
         if (!step) { onDone(); return }
         let t: ReturnType<typeof setTimeout> | undefined
         switch (step.do) {
+            case 'bar': setBar(step.k); t = setTimeout(() => advance(i), 0); break
             case 'line': setLine({ text: step.text, k: i }); setEq(null); break          // дальше — когда допечатается
             case 'clause': setClause({ text: step.text, focus: step.focus, k: i }); t = setTimeout(() => advance(i), 1100); break
             case 'table': setTp((p) => ({ ...p, anim: null, ...step.props })); t = setTimeout(() => advance(i), 0); break
@@ -312,6 +359,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
             {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
             {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
             <DraftChips items={CREDIT_CHIPS} />
+            {bar !== null && <DebtBar n={24} k={bar} />}
             <CreditTable {...tp} />
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}
             {step?.do === 'choice' && <ChoiceGame key={i} rounds={[step.round]} onDone={() => advance(i)} />}
