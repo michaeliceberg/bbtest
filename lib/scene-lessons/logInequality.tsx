@@ -93,8 +93,8 @@ const scenes: Scene[] = [
     },
     {
         title: 'Собери систему 1', next: 'Систему собрал', parts: [
-            { t: 'calc', tex: '\\log_{x-1}{\\color{#5CC99F}{(12x+5)}} \\le 0' },
-            systemPart('x − 1', '12x + 5', '≤', 'Собери систему из кнопок 👇'),
+            { t: 'calc', tex: '\\log_{x+4}{\\color{#5CC99F}{(3x+7)}} \\le 0' },
+            systemPart('x + 4', '3x + 7', '≤', 'Собери систему из кнопок 👇'),
         ],
     },
     {
