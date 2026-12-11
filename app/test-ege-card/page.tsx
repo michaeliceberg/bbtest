@@ -5,7 +5,7 @@
 // Маркеры: сплошной цвет роли, тёмные буквы (текстовыделение 2.0); показаны в «телефонной» ширине 343 px.
 
 import 'katex/dist/katex.min.css'
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import { MathText } from '@/components/geometry/plain-math'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
 
@@ -51,7 +51,10 @@ const Frame = ({ title, hint, children }: { title: string; hint: string; childre
     </section>
 )
 
+const ART = [1, 2, 3, 4, 5, 6, 8, 9, 12, 13, 14, 15, 16, 17, 19]
+
 export default function Page() {
+    const [n, setN] = useState(16)
     return (
         <main className="min-h-screen bg-[#161F23] py-8 text-[#F2F7FB]">
             <h1 className="mb-8 px-4 text-center text-2xl font-black">Условие задачи ЕГЭ: 7 видов</h1>
@@ -105,13 +108,19 @@ export default function Page() {
                 </div>
             </Frame>
 
-            <Frame title="5. Стекло с номером (выбран, без свечения)" hint="градиент; крупный номер на кромке; Мигель с биноклем над углом">
+            <Frame title="5. Стекло с номером + картинка по теме" hint="выбранный вариант: вместо Мигеля предмет задания; переключай номер">
+                <div className="mb-3 flex flex-wrap gap-1">
+                    {ART.map((k) => (
+                        <button key={k} onClick={() => setN(k)} className={`h-8 min-w-8 rounded-lg border-2 px-2 text-sm font-black ${n === k ? 'border-[#C385F7] bg-[#C385F7] text-[#10181C]' : 'border-[#3A464E] text-[#F2F7FB]'}`}>{k}</button>
+                    ))}
+                </div>
                 <div className="relative pt-8">
-                    <Miguel src="miguel-binoculars" className="absolute right-0 top-[-14px] z-10 h-24 w-24" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/ege-art/ege-${String(n).padStart(2, '0')}.webp`} alt="" draggable={false} className="pointer-events-none absolute right-0 top-[-34px] z-10 h-32 w-32 select-none object-contain" />
                     <div className="relative rounded-3xl border border-[#4B3A6B] p-4 pt-7" style={{ background: 'linear-gradient(135deg, #25303A 0%, #171F25 100%)' }}>
                         <div className="absolute -top-4 left-4 flex items-baseline gap-1 rounded-xl bg-[#C385F7] px-3 py-1 text-[#10181C]">
                             <span className="text-xs font-black uppercase tracking-widest">ЕГЭ</span>
-                            <span className="text-2xl font-black leading-none">16</span>
+                            <span className="text-2xl font-black leading-none">{n}</span>
                         </div>
                         <Cond className="text-[17px] leading-[1.55]" />
                     </div>
