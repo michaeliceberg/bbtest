@@ -173,26 +173,28 @@ export const CREDIT_CHIPS = [
 ]
 
 // ---------- карточка условия: одним куском или одной фразой ----------
-export const ClauseCard = ({ text, focus, onDone, ms = 1500 }: { text: string; focus: string | string[]; onDone: () => void; ms?: number }) => {
+export const ClauseCard = ({ text, focus, onDone, ms = 1500, num }: { text: string; focus: string | string[]; onDone: () => void; ms?: number; num?: number }) => {
     useEffect(() => { const t = setTimeout(onDone, ms); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-    return <EgeTaskCard text={text} focus={focus} markColors={MARK_COLORS} />
+    return <EgeTaskCard num={num} text={text} focus={focus} markColors={MARK_COLORS} />
 }
 
 // ---------- условие целиком + черновик справа внизу ----------
-export const FULL_TEXT =
+const BODY =
     '15 декабря 2026 года планируется взять кредит размером {{a|$A$ миллионов рублей}} на {{n|24 месяца}}. Условия возврата кредита таковы:\n' +
     '— 1-го числа каждого месяца сумма долга {{r|возрастает на 3%}} по сравнению с концом предыдущего месяца;\n' +
     '— со 2-го по 14-е число каждого месяца необходимо выплатить одним платежом часть долга;\n' +
     '— 15-го числа каждого месяца долг должен быть на одну и ту же величину меньше долга на 15-е число предыдущего месяца;\n' +
-    '— к 15 декабря 2028 года долг должен быть полностью погашен.\n' +
-    'Чему равно $A$, если {{s|общая сумма платежей в 2028 году составит 17 925 тысяч рублей}}?'
+    '— к 15 декабря 2028 года долг должен быть полностью погашен.\n'
+// первая задача: сумма ВСЕХ платежей; вторая — настоящая №16, только 2028 год
+export const ALL_TEXT = BODY + 'Чему равно $A$, если {{s|общая сумма платежей составит 41 250 тысяч рублей}}?'
+export const FULL_TEXT = BODY + 'Чему равно $A$, если {{s|общая сумма платежей в 2028 году составит 17 925 тысяч рублей}}?'
 
 const DRAFT: { key: string; color: string; node: React.ReactNode }[] = [
     { key: 'a', color: CT.A, node: <MathText>{'$A=?$ млн ₽'}</MathText> },
     { key: 'n', color: CT.N, node: <MathText>{'$n=24$ мес'}</MathText> },
     { key: 'r', color: CT.R, node: <MathText>{'$r=3\\%$'}</MathText> },
     { key: 'q', color: CT.R, node: <MathText>{'$q=\\frac{100+r}{100}=1{,}03$'}</MathText> },
-    { key: 's', color: CT.S, node: <MathText>{'2028 год: $17\\,925$ тыс. ₽'}</MathText> },
+    { key: 's', color: CT.S, node: <MathText>{'всего: $41\\,250$ тыс. ₽'}</MathText> },
 ]
 
 export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
@@ -211,7 +213,7 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <div className="flex w-full flex-col items-center gap-4">
-            <EgeTaskCard num={16} text={FULL_TEXT} focus={marks} markColors={MARK_COLORS} />
+            <EgeTaskCard text={ALL_TEXT} focus={marks} markColors={MARK_COLORS} />
             <div className="flex w-full flex-col gap-1.5 rounded-2xl border-2 border-[#3A464E] bg-[#161F23] px-4 py-3" style={{ minHeight: 24 + 5 * 34 }}>
                 <div className="text-xs font-black uppercase tracking-widest text-[#6B7A83]">Черновик</div>
                 {DRAFT.slice(0, lines).map((l) => (
@@ -261,7 +263,7 @@ export const DiagDemo = ({ onDone }: { onDone: () => void }) => {
 }
 
 // Годы: 2027 бледнеет, 2028 обводим — это 12 строк, 12 слагаемых
-export const YearsDemo = ({ onDone }: { onDone: () => void }) => {
+export const YearsDemo = ({ onDone, all = false }: { onDone: () => void; all?: boolean }) => {
     const n = 24
     const [phase, setPhase] = useState(0)
     useEffect(() => {
@@ -269,8 +271,8 @@ export const YearsDemo = ({ onDone }: { onDone: () => void }) => {
         return () => ts.forEach(clearTimeout)
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
-        <CreditTable n={n} c1={n + 1} c2={n} c3={n} years={phase >= 1 ? { labels: ['2027', '2028'], at: 12 } : null}
-            dim={phase >= 2 ? [0, 11] : null} band={phase >= 2 ? [12, 23] : null} />
+        <CreditTable n={n} c1={n + 1} c2={n} c3={n} years={!all && phase >= 1 ? { labels: ['2027', '2028'], at: 12 } : null}
+            dim={!all && phase >= 2 ? [0, 11] : null} band={phase >= 2 ? (all ? [0, 23] : [12, 23]) : null} />
     )
 }
 

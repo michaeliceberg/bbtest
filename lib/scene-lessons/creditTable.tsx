@@ -7,12 +7,12 @@ import type { Part, Scene, ChoiceRound } from '@/components/geometry/scene-engin
 import type { SceneLesson } from './types'
 import { dessert } from './logHelpers'
 import { clipPart } from '@/components/meme-clip'
-import { CT, ClauseCard, DiagDemo, TaskIntro, TablePart, YearsDemo, tableView } from './creditTableArt'
+import { CT, FULL_TEXT, ClauseCard, DiagDemo, TaskIntro, TablePart, YearsDemo, tableView } from './creditTableArt'
 
 const CLAUSE_D = '— {{d|15-го числа каждого месяца долг должен быть на одну и ту же величину меньше долга на 15-е число предыдущего месяца}};'
 const CLAUSE_R = '— 1-го числа каждого месяца сумма долга {{r|возрастает на 3%}} по сравнению с концом предыдущего месяца;'
 const CLAUSE_P = '— {{p|со 2-го по 14-е число каждого месяца необходимо выплатить одним платежом часть долга}};'
-const CLAUSE_S = 'Чему равно $A$, если {{s|общая сумма платежей в 2028 году составит 17 925 тысяч рублей}}?'
+const CLAUSE_S_ALL = 'Чему равно $A$, если {{s|общая сумма платежей составит 41 250 тысяч рублей}}?'
 
 const N = 24
 const clause = (text: string, focus: string): Part => ({ t: 'custom', plain: true, keep: true, render: (done) => <ClauseCard text={text} focus={focus} onDone={done} /> })
@@ -22,11 +22,11 @@ const table = (ms: number, props: Omit<React.ComponentProps<typeof TablePart>, '
 const R = (prompt: string, correct: string, wrong: string[], hint: string, extra: Partial<ChoiceRound> = {}): ChoiceRound =>
     ({ prompt, options: [correct, ...wrong], correct, hint, ...extra })
 
-// ===== Разбор настоящей задачи =====
+// ===== Разбор: сначала сумма всех платежей, потом настоящая №16 (только 2028 год) =====
 const scenes: Scene[] = [
     {
         title: 'Условие', next: 'Вижу главное', parts: [
-            { t: 'say', text: 'Задача №16: кредит' },
+            { t: 'say', text: 'Задача про кредит' },
             { t: 'custom', plain: true, keep: true, render: (done) => <TaskIntro onDone={done} /> },
         ],
     },
@@ -57,16 +57,57 @@ const scenes: Scene[] = [
             { t: 'custom', plain: true, keep: true, render: (done) => <DiagDemo onDone={done} /> },
         ],
     },
+    // ---- первая задача: сумма ВСЕХ платежей ----
     {
-        title: 'Год 2028', next: 'Беру последние 12 строк', parts: [
-            clause(CLAUSE_S, 's'),
+        title: 'Все платежи', next: 'Беру все 24 строки', parts: [
+            clause(CLAUSE_S_ALL, 's'),
+            { t: 'say', text: 'Нужны все 24 платежа' },
+            { t: 'custom', plain: true, keep: true, render: (done) => <YearsDemo all onDone={done} /> },
+            { t: 'say', text: '24 строки — 24 слагаемых' },
+        ],
+    },
+    {
+        title: 'Складываем всё', next: 'Скобки готовы', parts: [
+            { t: 'say', text: 'Складываем 24 платежа' },
+            { t: 'calc', small: true, tex: '{\\color{#F09B38}\\tfrac{24}{24}Aq+\\tfrac{23}{24}Aq+\\dots+\\tfrac{1}{24}Aq}' },
+            { t: 'calc', small: true, tex: '-\\left({\\color{#53ADEF}\\tfrac{23}{24}A+\\tfrac{22}{24}A+\\dots+0}\\right)' },
+            { t: 'pause', ms: 700 },
+            { t: 'say', text: 'Выносим общее за скобки' },
+            { t: 'calc', small: true, tex: '{\\color{#F09B38}\\tfrac{Aq}{24}(24+23+\\dots+1)}' },
+            { t: 'calc', small: true, tex: '-{\\color{#53ADEF}\\tfrac{A}{24}(23+22+\\dots+0)}' },
+        ],
+    },
+    {
+        title: 'Сумма чисел', next: 'Сумму умею', parts: [
+            { t: 'say', text: 'Числа идут подряд — сумма просто' },
+            { t: 'card', title: 'ПЕРВОЕ + ПОСЛЕДНЕЕ', tex: '\\frac{24+1}{2}\\cdot 24=300' },
+            { t: 'say', text: 'Пополам и на 24' },
+            { t: 'choice', rounds: [R('$23+22+\\dots+0$: $\\dfrac{23+0}{2}\\cdot 24=?$', '$276$', ['$552$', '$288$', '$264$'], 'Первое плюс последнее — 23 + 0, пополам, и на 24 🙃')] },
+        ],
+    },
+    {
+        title: 'Находим A', next: 'Ответ найден', parts: [
+            { t: 'choice', rounds: [R('$41\\,250$ тысяч — это $?$ млн', '$41{,}25$', ['$412{,}5$', '$4{,}125$', '$4125$'], 'В миллионе 1000 тысяч — делим на 1000 🙃')] },
+            { t: 'calc', small: true, tex: '\\tfrac{A}{24}\\,(300\\cdot 1{,}03-276)=41{,}25' },
+            { t: 'choice', rounds: [R('$300\\cdot 1{,}03=?$', '$309$', ['$303$', '$30{,}9$', '$390$'], '300 + 3% от 300: 300 + 9 🙃')] },
+            { t: 'calc', small: true, tex: '\\tfrac{A}{24}\\cdot 33=41{,}25' },
+            { t: 'choice', rounds: [R('$A=?$', '$30$', ['$1{,}25$', '$24$', '$990$'], '41,25 : 33 = 1,25, а потом ещё · 24 🙃')] },
+            { t: 'say', text: 'Ответ: 30 миллионов' },
+            clipPart('gosling-hand'),
+        ],
+    },
+    // ---- настоящая №16: только 2028 год ----
+    {
+        title: 'Настоящая №16', next: 'Беру последние 12 строк', parts: [
+            { t: 'say', text: 'А в ЕГЭ спросят хитрее' },
+            { t: 'custom', plain: true, keep: true, render: (done) => <ClauseCard text={FULL_TEXT} focus={['a', 'n', 'r', 's']} onDone={done} ms={1500} num={16} /> },
             { t: 'say', text: 'Нужны платежи только за 2028 год' },
             { t: 'custom', plain: true, keep: true, render: (done) => <YearsDemo onDone={done} /> },
             { t: 'say', text: '12 строк — 12 слагаемых' },
         ],
     },
     {
-        title: 'Складываем', next: 'Скобки готовы', parts: [
+        title: 'Складываем 2028', next: 'Скобки готовы', parts: [
             { t: 'say', text: 'Складываем 12 платежей' },
             { t: 'calc', small: true, tex: '{\\color{#F09B38}\\tfrac{12}{24}Aq+\\tfrac{11}{24}Aq+\\dots+\\tfrac{1}{24}Aq}' },
             { t: 'calc', small: true, tex: '-\\left({\\color{#53ADEF}\\tfrac{11}{24}A+\\tfrac{10}{24}A+\\dots+0}\\right)' },
@@ -77,61 +118,33 @@ const scenes: Scene[] = [
         ],
     },
     {
-        title: 'Сумма чисел', next: 'Сумму умею', parts: [
-            { t: 'say', text: 'Числа идут подряд — сумма просто' },
-            { t: 'card', title: 'ПЕРВОЕ + ПОСЛЕДНЕЕ', tex: '\\frac{12+1}{2}\\cdot 12=78' },
-            { t: 'say', text: 'Пополам и на 12' },
+        title: 'Две суммы', next: 'Суммы посчитаны', parts: [
+            { t: 'say', text: 'Снова первое плюс последнее' },
             {
                 t: 'choice', rounds: [
-                    R('$11+10+\\dots+0$: $\\dfrac{11+0}{2}\\cdot 12=?$', '$66$', ['$132$', '$72$', '$60$'], 'Первое плюс последнее — 11 + 0, пополам, и на 12 🙃'),
+                    R('$\\dfrac{12+1}{2}\\cdot 12=?$', '$78$', ['$156$', '$72$', '$66$'], 'Первое плюс последнее — 12 + 1, пополам, и на 12 🙃'),
+                    R('$\\dfrac{11+0}{2}\\cdot 12=?$', '$66$', ['$132$', '$72$', '$60$'], 'Первое плюс последнее — 11 + 0, пополам, и на 12 🙃'),
                 ],
             },
         ],
     },
     {
-        title: 'Находим A', next: 'Ответ найден', parts: [
-            { t: 'choice', rounds: [R('$17\\,925$ тысяч — это $?$ млн', '$17{,}925$', ['$179{,}25$', '$1{,}7925$', '$1792{,}5$'], 'В миллионе 1000 тысяч — делим на 1000 🙃')] },
+        title: 'A за 2028', next: 'Ответ найден', parts: [
             { t: 'calc', small: true, tex: '\\tfrac{A}{24}\\,(78\\cdot 1{,}03-66)=17{,}925' },
             { t: 'choice', rounds: [R('$78\\cdot 1{,}03=?$', '$80{,}34$', ['$80{,}43$', '$78{,}03$', '$8{,}034$'], '78 + 3% от 78: 78 + 2,34 🙃')] },
             { t: 'calc', small: true, tex: '\\tfrac{A}{24}\\cdot 14{,}34=17{,}925' },
             { t: 'choice', rounds: [R('$A=?$', '$30$', ['$1{,}25$', '$300$', '$25$'], '17,925 : 14,34 = 1,25, а потом ещё · 24 🙃')] },
-            { t: 'say', text: 'Ответ: 30 миллионов' },
+            { t: 'say', text: 'Снова 30 миллионов' },
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['Три столбца: долг, долг + %, выплаты', 'Платёж — разность по диагонали', 'Сумма подряд: (первое + последнее) : 2 · сколько'] },
-            clipPart('gosling-hand'),
         ],
     },
 ]
 
-// ===== Тренировка 1: сумма ВСЕХ выплат (5 месяцев) =====
-const T2_TEXT = 'Кредит {{a|$A$ тысяч рублей}} на {{n|5 месяцев}}. Каждый месяц долг {{r|растёт на 10%}}, потом платёж, и долг становится на одну и ту же часть меньше. {{s|Всего выплатили 5 200 тысяч рублей}}. Найди $A$.'
-const T2_CHIPS = [{ color: CT.N, tex: 'n=5' }, { color: CT.R, tex: 'q=1{,}1' }]
+// ===== Тренировка: только последние 3 месяца (6 месяцев) =====
 const card = (text: string): Part => ({
     t: 'custom', plain: true, keep: true,
     render: (done) => <ClauseCard text={text} focus={['a', 'n', 'r', 's']} onDone={done} ms={1200} />,
 })
-
-const T2: Scene = {
-    title: 'Все выплаты', next: 'Кредит раскусил', parts: [
-        { t: 'say', text: 'Теперь кредит поменьше' },
-        card(T2_TEXT),
-        {
-            t: 'choice', rounds: [
-                R('', '$\\frac{4}{5}A$', ['$\\frac{5}{4}A$', '$\\frac{4}{5}$', '$A-4$'], 'Каждый месяц долг меньше на 1 из 5 частей 🙃',
-                    { compact: true, view: tableView(5, { headers: 3, c1: 1, ask: { col: 1, row: 1 } }, 'Долг во 2-й строке', T2_CHIPS) }),
-                R('', '$\\frac{5}{5}Aq$', ['$\\frac{5}{5}A$', '$\\frac{4}{5}Aq$', '$\\frac{5}{5}A+q$'], 'Долг + % — это долг, умноженный на q 🙃',
-                    { compact: true, view: tableView(5, { headers: 3, c1: 6, ask: { col: 2, row: 0 } }, 'Долг + % в 1-й строке', T2_CHIPS) }),
-                R('', '$\\frac{5}{5}Aq-\\frac{4}{5}A$', ['$\\frac{5}{5}Aq-\\frac{4}{5}Aq$', '$\\frac{5}{5}A-\\frac{4}{5}A$', '$\\frac{4}{5}Aq-\\frac{5}{5}A$'], 'Что стало минус что осталось: по диагонали 🙃',
-                    { compact: true, view: tableView(5, { headers: 3, c1: 6, c2: 5, ask: { col: 3, row: 0 } }, 'Платёж в 1-й строке', T2_CHIPS) }),
-                R('Числа при $Aq$: $5+4+3+2+1=?$', '$15$', ['$10$', '$20$', '$12$'], 'Первое плюс последнее — 5 + 1, пополам, на 5 🙃'),
-                R('Числа при $A$: $4+3+2+1+0=?$', '$10$', ['$15$', '$9$', '$5$'], 'Первое плюс последнее — 4 + 0, пополам, на 5 🙃'),
-                R('$15\\cdot 1{,}1-10=?$', '$6{,}5$', ['$5{,}5$', '$16{,}5$', '$6{,}05$'], '15 · 1,1 = 16,5, и минус 10 🙃'),
-                R('$\\tfrac{6{,}5}{5}A=5200,\\ A=?$', '$4000$', ['$6760$', '$800$', '$1300$'], '5200 : 6,5 и умножить на 5 🙃'),
-            ],
-        },
-    ],
-}
-
-// ===== Тренировка 2: только последние 3 месяца (6 месяцев) =====
 const T3_TEXT = 'Кредит {{a|$A$ тысяч рублей}} на {{n|6 месяцев}}. Каждый месяц долг {{r|растёт на 5%}}, потом платёж, и долг становится на одну и ту же часть меньше. {{s|За последние 3 месяца выплатили 1 100 тысяч рублей}}. Найди $A$.'
 const T3_CHIPS = [{ color: CT.N, tex: 'n=6' }, { color: CT.R, tex: 'q=1{,}05' }]
 const T3: Scene = {
@@ -157,7 +170,7 @@ export const CREDIT_TABLE: SceneLesson = {
     question: 'Кредит по таблице',
     mascot: 'Таблица всё посчитает!',
     last: 'Кредиты мне по зубам!',
-    scenes: [...scenes, T2, T3],
+    scenes: [...scenes, T3],
     trials: [
         { tag: 'Таблица', text: 'Как считаем «Долг + %», если долг растёт на 3%?', options: ['долг · 1,03', 'долг + 3', 'долг : 1,03', 'долг − 3%'], answer: 'долг · 1,03', hint: 'Рост на 3% — это умножить на 1,03 🙃' },
         { tag: 'Диагональ', text: 'Платёж за месяц — это', options: ['«Долг + %» минус «Долг» следующей строки', '«Долг + %» плюс «Долг»', '«Долг» минус «Долг + %»', '«Долг» следующей строки'], answer: '«Долг + %» минус «Долг» следующей строки', hint: 'Что стало минус что осталось: по диагонали 🙃' },
