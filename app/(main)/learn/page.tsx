@@ -60,6 +60,7 @@ import { TrainerKeyChips } from '@/components/trainer-key-chips';
 import { TrainerPathStops } from '@/components/trainer-path-stops';
 import { Lock } from 'lucide-react';
 import { getTrainerKeysByTask } from '@/lib/egeTrainerLinks';
+import { taskOfSlot } from '@/lib/egeNumbers'
 
 // Номер задания ЕГЭ из названия раздела («15. Стереометрия…» → 15).
 const unitNum = (title: string) => { const m = title.match(/^(\d+)\./); return m ? Number(m[1]) : null }
@@ -381,7 +382,7 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
   const [hangarItems, hangarLayout, catSboxDone, catStatus] = activeCourse.title.includes('ЕГЭ Математика')
     ? await Promise.all([getEgeMap(userId, 'math_profile').then((m) => getHangarItems(userId, m, trainerKeys)), getHangarLayout(), hasAchievement(userId, 'schrodinger'), getCatStatus(userId)])
     : [null, null, false, null]
-  const onHangarScreen = !!hangarItems && !(taskNum && hangarItems.some((h) => h.num === taskNum))
+  const onHangarScreen = !!hangarItems && !(taskNum && hangarItems.some((h) => taskOfSlot(h.num) === taskNum))
 
   // Раскрыт только один раздел: по умолчанию — где решали последним, иначе первый открытый непройденный.
   const defaultOpenUnitId: number | null =
@@ -491,7 +492,7 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
           <div className='mt-2 lg:mt-5'>
             {hangarItems ? (() => {
               // ЕГЭ Математика: ангар — карта задачника. Без ?task — экран ангара, с ?task=N — экран раздела N.
-              const item = taskNum ? hangarItems.find((h) => h.num === taskNum) : null
+              const item = taskNum ? hangarItems.find((h) => taskOfSlot(h.num) === taskNum) : null
               if (!item) return (
                 <>
                   <HangarInline openNum={Number(searchParams?.unveil) || null} items={hangarItems} layout={hangarLayout} catStage={userProgress.catStage} catFridgeFixed={userProgress.catFridgeFixed} catName={userProgress.catName} catSboxDone={catSboxDone} miceEvent={catStatus?.event ?? null} catFedAt={catStatus?.fedAt ?? null} catFood={{ milk: userProgress.catMilk, sausage: userProgress.catSausage, sourcream: userProgress.catSourcream, fish: userProgress.catFish, fedDate: userProgress.catFedDate, streak: userProgress.catFeedStreak, fat: userProgress.catFat }}
@@ -503,14 +504,14 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
                   </div>
                 </>
               )
-              const idx = unitsWithFormattedLessons.findIndex((u) => unitNum(u.title) === item.num)
+              const idx = unitsWithFormattedLessons.findIndex((u) => unitNum(u.title) === taskOfSlot(item.num))
               const unit = idx >= 0 ? unitsWithFormattedLessons[idx] : null
               const locked = !!item.locked && !isAdmin
               return (
                 <>
-                  <LearnSectionHeader num={item.num} title={item.title} pic={item.locked ? hangarTarpPic(item.num) : hangarItemPic(item.num, item.state === 'fixed')} tasks={item.tasks} trainers={item.trainers ?? []} fixed={item.state === 'fixed'} accent={getUnitButtonColor(Math.max(idx, 0)).button} />
+                  <LearnSectionHeader num={taskOfSlot(item.num)} title={item.title} pic={item.locked ? hangarTarpPic(item.num) : hangarItemPic(item.num, item.state === 'fixed')} tasks={item.tasks} trainers={item.trainers ?? []} fixed={item.state === 'fixed'} accent={getUnitButtonColor(Math.max(idx, 0)).button} />
                   {/* Тренажёры — первые кружки дорожки; уроки ниже заперты, пока ни одна тема не начата */}
-                  {trainerKeys[item.num] && <TrainerPathStops num={item.num} keys={trainerKeys[item.num]} accent={getUnitButtonColor(Math.max(idx, 0))} />}
+                  {trainerKeys[taskOfSlot(item.num)] && <TrainerPathStops num={taskOfSlot(item.num)} keys={trainerKeys[taskOfSlot(item.num)]} accent={getUnitButtonColor(Math.max(idx, 0))} />}
                   {unit ? (
                     <>
                       {locked && item.canUnveil && (
@@ -586,8 +587,8 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
 };
 
 const SECTION_COPY: Record<EgeSection, { title: string; sub: string; color: string }> = {
-  part1: { title: 'Часть 1 · краткий ответ', sub: 'Задания 1–13, по 1 баллу. Ответ — число.', color: '#53ADEF' },
-  part2: { title: 'Часть 2 · развёрнутый ответ', sub: 'Задания 14–20, от 2 до 4 баллов. Здесь тренируем ответ — на экзамене нужно записать полное решение.', color: '#C385F7' },
+  part1: { title: 'Часть 1 · краткий ответ', sub: 'Задания 1–12, по 1 баллу. Ответ — число.', color: '#53ADEF' },
+  part2: { title: 'Часть 2 · развёрнутый ответ', sub: 'Задания 13–19, от 2 до 4 баллов. Здесь тренируем ответ — на экзамене нужно записать полное решение.', color: '#C385F7' },
   extra: { title: 'Дополнительно', sub: 'Темы, которые нужны для решения других заданий.', color: '#9AA7B0' },
 }
 

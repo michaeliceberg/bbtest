@@ -69,7 +69,7 @@ export const LOG_POW: SceneLesson = {
         {
             title: 'Как в ЕГЭ', next: 'Решил как в ЕГЭ', parts: [
                 {
-                    t: 'ege', num: 7, text: EGE_TEXT, start: 'Найти значение',
+                    t: 'ege', num: 6, text: EGE_TEXT, start: 'Найти значение',
                     quiz: [
                         { focus: 'arg', prompt: '36 это 6 в степени...', options: ['2', '6', '3'], correct: '2', hint: '6 · 6 = 36', ok: '36 = 6²' },
                         { focus: 'rt', prompt: '√6 это 6 в степени...', options: ['1/2', '2', '3'], correct: '1/2', hint: 'Корень — половинка степени', ok: '√6 = 6^(1/2)' },

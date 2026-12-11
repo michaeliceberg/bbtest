@@ -16,7 +16,7 @@ export default async function RamboPage({ params }: { params: { task: string; le
     const userId = session?.user?.id
     if (!userId) redirect('/trainer')
     const taskNum = Number(params.task), level = Number(params.level)
-    if (!(taskNum >= 1 && taskNum <= 20 && level >= 1 && level <= RAMBO_LEVELS)) redirect('/trainer')
+    if (!(taskNum >= 1 && taskNum <= 19 && level >= 1 && level <= RAMBO_LEVELS)) redirect('/trainer')
     const up = await getUserProgress()
     const keys = await getTrainerKeysByTask(userId)
     const status = await getRamboStatus(userId, hasProFor(up), keys)

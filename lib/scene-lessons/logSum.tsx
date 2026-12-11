@@ -100,7 +100,7 @@ export const LOG_SUM: SceneLesson = {
         {
             title: 'Как в ЕГЭ', next: 'Решил как в ЕГЭ', parts: [
                 {
-                    t: 'ege', num: 7, text: EGE_TEXT, start: 'Найти значение',
+                    t: 'ege', num: 6, text: EGE_TEXT, start: 'Найти значение',
                     quiz: [
                         { focus: 'base', prompt: 'Основания одинаковые?', options: ['Да, оба девятки', 'Нет, разные'], correct: 'Да, оба девятки', hint: 'Смотри на маленькие цифры внизу' },
                         { focus: 'arg', prompt: 'Что делаем с 16,2 и 5?', options: ['Перемножаем', 'Складываем', 'Делим'], correct: 'Перемножаем', hint: 'Плюс снаружи, умножение внутри' },

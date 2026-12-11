@@ -1,4 +1,4 @@
-// Логарифмы → «Как вычитать логарифмы?»: log_a x − log_a y = log_a (x : y); как в ЕГЭ (№7).
+// Логарифмы → «Как вычитать логарифмы?»: log_a x − log_a y = log_a (x : y); как в ЕГЭ (№6).
 // Переделка старого LOGSUBWALK по правилам step-by-step (исходник — тег logs-lesson-original-2026-11-10).
 import type { SceneLesson } from './types'
 import { Fig, BASE, dessert, col } from './logHelpers'
@@ -74,7 +74,7 @@ export const LOG_SUB: SceneLesson = {
         {
             title: 'Как в ЕГЭ', next: 'Решил как в ЕГЭ', parts: [
                 {
-                    t: 'ege', num: 7, text: EGE_TEXT, start: 'Найти значение',
+                    t: 'ege', num: 6, text: EGE_TEXT, start: 'Найти значение',
                     quiz: [
                         { focus: 'base', prompt: 'Основания одинаковые?', options: ['Да, обе двойки', 'Нет, разные'], correct: 'Да, обе двойки', hint: 'Смотри на маленькие цифры внизу' },
                         { focus: 'arg', prompt: 'Что делаем с 224 и 3,5?', options: ['Делим', 'Вычитаем', 'Умножаем'], correct: 'Делим', hint: 'Минус снаружи, деление внутри' },

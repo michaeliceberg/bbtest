@@ -64,7 +64,7 @@ export const LOG_COMBO: SceneLesson = {
         {
             title: 'Как в ЕГЭ', next: 'Решил как в ЕГЭ', parts: [
                 {
-                    t: 'ege', num: 7, text: EGE_TEXT, start: 'Найти значение',
+                    t: 'ege', num: 6, text: EGE_TEXT, start: 'Найти значение',
                     quiz: [
                         { focus: 'a', prompt: 'Что сокращается?', options: ['12', '5', '25'], correct: '12', hint: '12 стоит в аргументе первого и в основании второго', ok: 'Сократилась двенадцатка' },
                         { prompt: 'Какой логарифм остался?', options: ['$\\log_5 25$', '$\\log_{12} 12$', '$\\log_{25} 5$'], correct: '$\\log_5 25$', hint: 'Основание слева 5, аргумент справа 25', ok: '$\\log_5 25$' },

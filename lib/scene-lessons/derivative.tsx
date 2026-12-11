@@ -1,6 +1,6 @@
 'use client'
 
-// Блок «Производная» (ЕГЭ №9) → урок «Как считать производную» (SCENEWALK), оформлен по шаблону логарифмов
+// Блок «Производная» (ЕГЭ №8) → урок «Как считать производную» (SCENEWALK), оформлен по шаблону логарифмов
 // (logNegative.tsx: FlipDemo / RootDemo): вступление печатными строками, маркер и качающаяся стрелка на нужном месте,
 // кнопка, потом копия справа и число летит по параболе. Все числа белые, цвет только у маркера.
 //   DropDemo: (c·tⁿ)′ → степень-копия спускается вниз налево, умножается на число, сама степень −1;
@@ -674,7 +674,7 @@ const EgeSpeed = ({ onDone }: { onDone: () => void }) => {
     const solving = phase === 'moment' || phase === 'count' || phase === 'answer' || phase === 'done'
     return (
         <div className="w-full flex flex-col items-center gap-4">
-            <EgeTaskCard num={9} text={EGE_TEXT} typed focus={focus} onTyped={() => setPhase('start')} />
+            <EgeTaskCard num={8} text={EGE_TEXT} typed focus={focus} onTyped={() => setPhase('start')} />
             {phase === 'start' && <AckButton label="Найти скорость" onDone={() => setPhase('what')} />}
             {phase === 'what' && <ChoiceGame key="what" rounds={[SPEED_ASK[0]]} optionsDelay={SPEED_OPTIONS_MS} onDone={() => setPhase('law')} />}
             {phase === 'law' && (

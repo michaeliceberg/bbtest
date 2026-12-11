@@ -8,11 +8,12 @@ import { getEgeMap } from '@/lib/egeMap'
 import { repairStatus, getFixedNums, getHangarItems } from '@/lib/hangar'
 import { getTrainerKeysByTask } from '@/lib/egeTrainerLinks'
 import { grantCaseKey } from '@/lib/caseKeys'
+import { taskOfSlot } from '@/lib/egeNumbers'
 
 async function statusOf(userId: string, num: number) {
     const [map, keys] = await Promise.all([getEgeMap(userId, 'math_profile'), getTrainerKeysByTask(userId)])
-    const st = map.stations.find((s) => s.num === num)
-    return st ? repairStatus(st, keys[num] ?? []) : null
+    const st = map.stations.find((s) => s.num === taskOfSlot(num))
+    return st ? repairStatus(st, keys[taskOfSlot(num)] ?? []) : null
 }
 
 // «Починить» деталь ангара: только если правило починки выполнено (проверка на сервере, lib/hangar.ts).

@@ -2,8 +2,10 @@ import 'server-only'
 import { sql } from 'drizzle-orm'
 import db from '@/db/drizzle'
 import type { EgeMap, EgeStation } from '@/lib/egeMap'
+import { slotOfTask, taskOfSlot } from '@/lib/egeNumbers'
 
-// «Ангар»: задания 1–13 — предметы, 14–20 — детали ракеты. Ангар — карта задачника, у предмета два этапа:
+// «Ангар»: задания 1–12 — предметы, 13–19 — детали ракеты.
+// HangarItem.num — не номер задания, а id предмета (lib/egeNumbers.ts). Ангар — карта задачника, у предмета два этапа:
 //  1) Починить (первая радость, быстро): все тренажёры к заданию хотя бы на серебро (половина уроков темы) + FIX_TASKS задач
 //     (нет тренажёров — FIX_TASKS_NO_TRAINER задач; нет задачника — достаточно тренажёров).
 //  2) Золото (долгая цель): решён весь раздел (TARGET_SOLVED задач) и все тренажёры на золоте — предмет блестит,
@@ -61,12 +63,13 @@ export async function getHangarItems(userId: string, map: EgeMap, keys: Record<n
     const claimed = new Set(((await db.execute(sql`SELECT source_ref FROM case_keys WHERE user_id = ${userId} AND source = 'hangar_gold' AND used_at IS NOT NULL`)) as unknown as { source_ref: string }[]).map((r) => Number(r.source_ref)))
     return map.stations.map((s) => {
         const trainers = keys[s.num] ?? []
+        const slot = slotOfTask(s.num)
         const { canFix, mastered, need } = repairStatus(s, trainers)
-        const state: HangarItemState = fixed.has(s.num) ? 'fixed' : canFix ? 'ready' : 'broken'
+        const state: HangarItemState = fixed.has(slot) ? 'fixed' : canFix ? 'ready' : 'broken'
         const tDone = trainers.filter((k) => k.percent > 0).length
-        const underTarp = state === 'broken' && trainers.length > 0 && s.courseSolved === 0 && !unveiled.has(s.num)
+        const underTarp = state === 'broken' && trainers.length > 0 && s.courseSolved === 0 && !unveiled.has(slot)
         return {
-            num: s.num, title: s.title, state,
+            num: slot, title: s.title, state,
             progress: need > 0 ? Math.min(1, s.courseSolved / need) : trainers.length ? tDone / trainers.length : 0,
             href: s.lessonHref ?? s.trainerHref,
             tasks: { solved: s.courseSolved, target: need, full: s.courseTarget },
@@ -74,7 +77,7 @@ export async function getHangarItems(userId: string, map: EgeMap, keys: Record<n
             locked: underTarp,
             canUnveil: underTarp && tDone === trainers.length,
             mastered: state === 'fixed' && mastered,
-            goldClaimed: claimed.has(s.num),
+            goldClaimed: claimed.has(slot),
         }
     })
 }
@@ -89,7 +92,7 @@ export async function notifyUnveilReady(userId: string, tLessonId: number): Prom
     const items = await getHangarItems(userId, map, keys)
     const out: { num: number; title: string }[] = []
     for (const it of items) {
-        if (!it.canUnveil || !keys[it.num]?.some((k) => k.tUnitId === Number(lesson.t_unit_id))) continue
+        if (!it.canUnveil || !keys[taskOfSlot(it.num)]?.some((k) => k.tUnitId === Number(lesson.t_unit_id))) continue
         const r = (await db.execute(sql`INSERT INTO hangar_unveiled (user_id, task_num) VALUES (${userId}, ${it.num}) ON CONFLICT (user_id, task_num) DO NOTHING RETURNING task_num`)) as unknown as unknown[]
         if (r.length) out.push({ num: it.num, title: it.title })
     }

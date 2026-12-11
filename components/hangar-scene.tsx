@@ -2,7 +2,8 @@
 
 // components/hangar-scene.tsx
 //
-// «Ангар» в «Моём пути»: задания 1–13 — предметы (сломано → на месте), 14–20 — детали ракеты.
+// «Ангар» в «Моём пути»: задания 1–12 — предметы (сломано → на месте), 13–19 — детали ракеты.
+// num здесь — id предмета (lib/egeNumbers.ts), номер задания для экрана — taskOfSlot(num).
 // Решил раздел — у предмета появляется кнопка «Починить …», ученик сам жмёт и видит, как ангар меняется.
 // Грязь стен/пола проявляется ступенями, хлам исчезает по одному — по числу починенного.
 // Время суток — по часам ученика (оттенок поверх, предметы не перерисовываются).
@@ -36,6 +37,7 @@ import { pickHangarJoke } from '@/lib/hangarJokes'
 import Confetti from 'react-confetti'
 import { ProgressCorners } from '@/components/hangar-progress-corners'
 import { pickShortJoke, ZN_RUBRIC_TITLE, znSource, type ZnJoke } from '@/lib/zaNauku'
+import { taskOfSlot } from '@/lib/egeNumbers'
 
 export type SceneItem = {
     num: number; title: string; state: 'broken' | 'ready' | 'fixed'; progress: number; href: string | null
@@ -155,14 +157,14 @@ function RocketTray({ parts, lit, onHover, onPick, onClose }: { parts: SceneItem
                 const padX = (r - l) * 0.12
                 const padY = (TRAY_SOCKET_Y[1] - TRAY_SOCKET_Y[0]) * 0.1
                 return (
-                    <button key={i.num} type="button" aria-label={`Задание №${i.num}`}
+                    <button key={i.num} type="button" aria-label={`Задание №${taskOfSlot(i.num)}`}
                         onClick={() => onPick(i.num)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') onHover(i.num) }} onPointerLeave={() => onHover(null)}
                         className={`absolute flex flex-col items-center justify-center rounded-[1.2cqw] border-b-4 font-black leading-none active:border-b-0`}
                         style={{ ...look, left: `${l + padX}%`, width: `${r - l - 2 * padX}%`, top: `${TRAY_SOCKET_Y[0] + padY}%`, height: `${TRAY_SOCKET_Y[1] - TRAY_SOCKET_Y[0] - 2 * padY}%`,
                             fontSize: '3.6cqw', boxShadow: lit(i.num) ? '0 0 0 2px #FFF4C2, 0 0 10px 2px rgba(242,195,91,.8)' : undefined }}>
                         {done && !gold && <Check className="h-[0.8em] w-[0.8em]" strokeWidth={3.5} />}
                         {gold && <Star className="h-[0.8em] w-[0.8em]" fill="#3A2A08" />}
-                        {i.num}
+                        {taskOfSlot(i.num)}
                     </button>
                 )
             })}
@@ -473,7 +475,7 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
         return `translate(${tx}px, ${ty}px) scale(${ZOOM})`
     })()
     // перейти в раздел задачника (задачи и тренажёры этого задания)
-    const goSection = (num: number) => { if (onGoTask) onGoTask(num); else router.push(`/learn?task=${num}`) }
+    const goSection = (num: number) => { if (onGoTask) onGoTask(num); else router.push(`/learn?task=${taskOfSlot(num)}`) }
     // по ключику или по самому предмету: не починен (или ждёт золотой кейс) — окошко задания, починен — сразу в раздел
     const openTask = (num: number) => {
         const it = byNum.get(num)
@@ -585,7 +587,7 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                             background: 'radial-gradient(ellipse 50% 60% at 50% 0%, rgba(255,214,140,0.32), transparent 75%)' }} />
                 )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img key={R.src} src={R.src} alt="Ракета" title={bare ? undefined : 'Задания 14–20 — нажми на ракету'} draggable={false} className="pointer-events-none absolute select-none"
+                <img key={R.src} src={R.src} alt="Ракета" title={bare ? undefined : 'Задания 13–19 — нажми на ракету'} draggable={false} className="pointer-events-none absolute select-none"
                     style={{ ...placeStyle(R), filter: floorShadow, ...litStyle(rocketGlow, behindCatDecor(R)), animation: justFixed && justFixed >= 14 ? 'hangar-pop .6s ease-out' : undefined }} />
                 {/* зона нажатия ракеты — уже картинки (слева не задевает букву «И» МФТИ на заднем плане) */}
                 {!bare && (
@@ -616,7 +618,7 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                             {done && !bare && id === FLAG_ITEM && (
                                 // повешенный флаг висит под потолком за вентилятором / над ракетой — отдельная невидимая зона нажатия
                                 // выше всех предметов (картинка флага остаётся на своём слое); нажатие — войти в раздел
-                                <button type="button" aria-label={`Раздел ${i.num} — открыть`} className="absolute cursor-pointer"
+                                <button type="button" aria-label={`Раздел ${taskOfSlot(i.num)} — открыть`} className="absolute cursor-pointer"
                                     style={{ left: pct(p.x - p.w / 2), top: pct(p.y - p.h), width: pct(p.w), height: pct(p.h), zIndex: 1050 }}
                                     onMouseEnter={() => setHover(i.num)} onMouseLeave={() => setHover(null)} onClick={() => openTask(i.num)} />
                             )}
@@ -647,7 +649,7 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                 )}
                 {fan && !bare && (
                     // сам вентилятор — тоже можно навести и нажать, и сломанный, и крутящийся (слой вентилятора нажатия пропускает)
-                    <button type="button" aria-label="Задание №11" className="absolute cursor-pointer"
+                    <button type="button" aria-label="Задание №10" className="absolute cursor-pointer"
                         style={{ left: pct(FAN.x - FAN.bladesD / 2), top: pct(FAN.top), width: pct(FAN.bladesD), height: pct(FAN.motorH + 70), zIndex: 905 }}
                         onMouseEnter={() => setHover(FAN_NUM)} onMouseLeave={() => setHover(null)} onClick={() => openTask(FAN_NUM)} />
                 )}
@@ -708,7 +710,7 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                     <div className="flex items-start gap-2">
                         {/* под брезентом предмет не показываем; круг — чтобы тёмные предметы читались на тёмной плашке */}
                         <ItemBadge size={48} pic={panelItem.locked ? hangarTarpPic(panelItem.num) : hangarItemPic(panelItem.num, panelItem.state === 'fixed')} />
-                        <span className="min-w-0 flex-1 text-lg font-black leading-tight text-[#F2F7FB]">Раздел {panelItem.num} — {panelItem.title}</span>
+                        <span className="min-w-0 flex-1 text-lg font-black leading-tight text-[#F2F7FB]">Раздел {taskOfSlot(panelItem.num)} — {panelItem.title}</span>
                         <button type="button" aria-label="Закрыть" onClick={() => setOpenNum(null)} className="-mr-1 -mt-1 rounded-lg p-1 text-[#9AA7B0] hover:text-white"><X className="h-5 w-5" /></button>
                     </div>
                     <p className="mt-2 text-base font-bold leading-snug text-[#E8D9B8]">{panelItem.canUnveil ? 'Тренажёр взят, боец! Тяни брезент, посмотрим, что там' : panelItem.locked ? 'Под брезентом что-то спрятано… Пройди тренажёр и узнаешь, что там' : panelJoke}</p>
@@ -732,7 +734,7 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                             style={{ background: 'linear-gradient(180deg,#FFD84D,#F2C35B)', boxShadow: '0 4px 0 #B8862E' }}>
                             <Wrench className="h-5 w-5 shrink-0" />
                             <span className="flex-1">{label(i)}</span>
-                            <span className="text-xs font-bold opacity-70">№{i.num}</span>
+                            <span className="text-xs font-bold opacity-70">№{taskOfSlot(i.num)}</span>
                         </button>
                     ))}
                 </div>
@@ -892,7 +894,7 @@ function TaskSteps({ item, fixLabel, pending, onFix, onGo, onUnveil }: { item: S
         </span>
     )
     const goTasks = (
-        <Link href={`/learn?task=${item.num}`} onClick={(e) => { if (onGo) { e.preventDefault(); onGo() } }}
+        <Link href={`/learn?task=${taskOfSlot(item.num)}`} onClick={(e) => { if (onGo) { e.preventDefault(); onGo() } }}
             className={`${btn.replace("gap-1", "gap-2")} text-[#0F171B]`} style={{ background: '#53ADEF', borderBottomColor: '#3A85BC' }}>
             Го к задачам<TaskChain filled={tasks.target > 0 ? Math.round((Math.min(tasks.solved, tasks.target) / tasks.target) * 3) : 0} />
         </Link>

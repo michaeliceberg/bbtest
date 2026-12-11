@@ -24,9 +24,9 @@ const MODES: Mode[] = ['tasks', 'rambo']
 
 export const SHORT: Record<number, string> = {
     1: 'Планиметрия', 2: 'Векторы', 3: 'Стереометрия', 4: 'Вероятность', 5: 'Сложная вероятность',
-    6: 'Мат. ожидание', 7: 'Уравнения', 8: 'Выражения', 9: 'Производная', 10: 'Прикладные',
-    11: 'Текстовые', 12: 'Графики', 13: 'Финансы', 14: 'Уравнения', 15: 'Стереометрия',
-    16: 'Неравенства', 17: 'Моделирование', 18: 'Планиметрия', 19: 'Параметр', 20: 'Теория чисел',
+    6: 'Уравнения', 7: 'Выражения', 8: 'Производная', 9: 'Прикладные', 10: 'Текстовые',
+    11: 'Графики', 12: 'Экстремумы', 13: 'Уравнения', 14: 'Стереометрия', 15: 'Неравенства',
+    16: 'Финансы', 17: 'Планиметрия', 18: 'Параметр', 19: 'Теория чисел',
 }
 
 // Линейка задачника — армейская оливковая, тренажёра — бордовая. Риски кремовые, как краска на старой линейке.
@@ -196,7 +196,7 @@ function Strip({ data, mode, here, onOpen }: { data: RulerData; mode: Mode; here
             {data.tasks.map((t) => {
                 const p = taskProgress(t, mode)
                 return (
-                    <span key={t.num} data-ruler-row={t.num} className={`relative flex h-[17px] items-center gap-[2px] pl-[2px] ${t.num === 14 ? 'mt-1.5 border-t' : ''}`}
+                    <span key={t.num} data-ruler-row={t.num} className={`relative flex h-[17px] items-center gap-[2px] pl-[2px] ${t.num === 13 ? 'mt-1.5 border-t' : ''}`}
                         style={{ borderColor: `${TICK}66` }}>
                         <span className="w-[14px] text-right font-mono text-[9px] font-bold leading-none" style={{ color: here.has(t.num) ? '#FFFFFF' : `${TICK}${p > 0 ? 'DD' : '77'}` }}>{t.num}</span>
                         {/* две риски: верхняя — задачник, нижняя — тренажёр */}
@@ -214,7 +214,7 @@ function Strip({ data, mode, here, onOpen }: { data: RulerData; mode: Mode; here
     )
 }
 
-/** Выдвижная линейка: 20 строк, переключатель задачник/тренажёр, замки PRO. */
+/** Выдвижная линейка: 19 строк, переключатель задачник/тренажёр, замки PRO. */
 function Panel({ data, mode, setMode, here, onClose, active = true, fixedHeight = false }: { data: RulerData; mode: Mode; setMode: (m: Mode) => void; here: Set<number>; onClose?: () => void; active?: boolean; fixedHeight?: boolean }) {
     const s = SKIN[mode]
     const router = useRouter()
@@ -290,7 +290,7 @@ function Panel({ data, mode, setMode, here, onClose, active = true, fixedHeight 
                     const href = rowHref(t, mode)
                     return (
                         <div key={t.num}>
-                            {t.num === 14 && (
+                            {t.num === 13 && (
                                 <div className="mb-1 mt-2 flex items-center gap-2 px-1">
                                     <span className="h-px flex-1" style={{ background: `${TICK}66` }} />
                                     <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: `${TICK}AA` }}>часть 2</span>

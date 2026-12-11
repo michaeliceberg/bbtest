@@ -13,7 +13,7 @@ export async function finishRambo(taskNum: number, level: number, answers: { kin
     const session = await auth()
     const userId = session?.user?.id
     if (!userId) throw new Error('Нужно войти')
-    if (!(taskNum >= 1 && taskNum <= 20 && level >= 1 && level <= RAMBO_LEVELS)) throw new Error('Неверная клетка')
+    if (!(taskNum >= 1 && taskNum <= 19 && level >= 1 && level <= RAMBO_LEVELS)) throw new Error('Неверная клетка')
     const total = Math.min(answers.length, 20)
     const correct = await checkRamboAnswers(answers)
     await db.execute(sql`INSERT INTO rambo_runs (user_id, task_num, level, correct, total) VALUES (${userId}, ${taskNum}, ${level}, ${correct}, ${total})`)

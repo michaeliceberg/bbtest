@@ -2,7 +2,7 @@
 
 // components/ege-tower.tsx
 //
-// «Башня ЕГЭ»: 20 этажей снизу вверх (задание 1 — первый этаж), на каждом этаже столько
+// «Башня ЕГЭ»: 19 этажей снизу вверх (задание 1 — первый этаж), на каждом этаже столько
 // монет, сколько первичных баллов стоит задание; монеты заполняются по мере освоения.
 // Этаж текущего хода подсвечен, на нём стоит персонаж. Тап по этажу — что его закрывает.
 // На вершине — вуз-цель (components/vuz-plaque.tsx). В задачнике (/learn, проп `learn`) тап по этажу
@@ -20,9 +20,9 @@ import { VuzPlaque } from '@/components/vuz-plaque'
 // Короткие названия этажей (полные — в ege_tasks.title).
 const SHORT: Record<number, string> = {
     1: 'Планиметрия', 2: 'Векторы', 3: 'Стереометрия', 4: 'Вероятность', 5: 'Сложная вероятность',
-    6: 'Мат. ожидание', 7: 'Уравнения', 8: 'Выражения', 9: 'Производная', 10: 'Прикладные',
-    11: 'Текстовые', 12: 'Графики', 13: 'Финансы', 14: 'Уравнения', 15: 'Стереометрия',
-    16: 'Неравенства', 17: 'Моделирование', 18: 'Планиметрия', 19: 'Параметр', 20: 'Теория чисел',
+    6: 'Уравнения', 7: 'Выражения', 8: 'Производная', 9: 'Прикладные', 10: 'Текстовые',
+    11: 'Графики', 12: 'Экстремумы', 13: 'Уравнения', 14: 'Стереометрия', 15: 'Неравенства',
+    16: 'Финансы', 17: 'Планиметрия', 18: 'Параметр', 19: 'Теория чисел',
 }
 const GOLD = '#F2C35B', GOLD_EDGE = '#B8862E', ORANGE = GGEGE_PALETTE.orange.button
 
@@ -107,7 +107,7 @@ type LearnMode = { hrefs: Record<number, string>; selectedNum: number | null }
 export const EgeTower = ({ map, vuzId, learn }: { map: EgeMap; vuzId?: string | null; learn?: LearnMode }) => {
     const [open, setOpen] = useState<number | null>(null)
     const moveNum = map.move?.station.num ?? null
-    // снизу вверх: 1-й этаж внизу. Рендерим сверху (20) вниз (1).
+    // снизу вверх: 1-й этаж внизу. Рендерим сверху (19) вниз (1).
     const top = [...map.stations].sort((a, b) => b.num - a.num)
     return (
         <div className={learn ? '' : 'mt-6 lg:sticky lg:top-6 lg:mt-0'}>
@@ -124,7 +124,7 @@ export const EgeTower = ({ map, vuzId, learn }: { map: EgeMap; vuzId?: string | 
                         <div key={s.num}>
                             <Floor s={s} isMove={!learn && s.num === moveNum} open={open === s.num} onToggle={() => setOpen(open === s.num ? null : s.num)}
                                 href={learn ? (learn.hrefs[s.num] ?? null) : undefined} selected={learn?.selectedNum === s.num} />
-                            {s.num === 14 && (
+                            {s.num === 13 && (
                                 <p className="mt-2 text-center text-[10px] font-black uppercase tracking-wider text-[#5C6B73]">▲ часть 2 · развёрнутый ответ</p>
                             )}
                         </div>

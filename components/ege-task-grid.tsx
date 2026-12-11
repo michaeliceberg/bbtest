@@ -2,7 +2,7 @@
 
 // components/ege-task-grid.tsx
 //
-// Карточка темы тренажёра: плитка всех 20 заданий ЕГЭ (как сверху задачника), горят те,
+// Карточка темы тренажёра: плитка всех 19 заданий ЕГЭ (как сверху задачника), горят те,
 // к которым готовит эта тема. Горящая клетка ведёт в раздел задачника (/learn?task=N).
 
 import Link from 'next/link'
@@ -12,7 +12,7 @@ import { KeyRound } from 'lucide-react'
 export const EGE_PART_COLOR = { part1: '#53ADEF', part2: '#C385F7' } as const
 
 const Cell = ({ n, on }: { n: number; on: boolean }) => {
-    const color = n <= 13 ? EGE_PART_COLOR.part1 : EGE_PART_COLOR.part2
+    const color = n <= 12 ? EGE_PART_COLOR.part1 : EGE_PART_COLOR.part2
     const cls = 'flex h-6 min-w-0 items-center justify-center rounded-[5px] text-[10px] font-black'
     if (!on) return <span className={cls} style={{ background: '#1C262B', color: '#3E4B52' }}>{n}</span>
     return (
@@ -34,7 +34,7 @@ export function EgeTaskGrid({ tasks }: { tasks: number[] }) {
             </div>
             {/* одна сетка на 13 колонок: вторая часть (7 клеток) под первой, клетки одного размера */}
             <div className="grid gap-[3px]" style={{ gridTemplateColumns: 'repeat(13, minmax(0, 1fr))' }}>
-                {Array.from({ length: 20 }, (_, i) => <Cell key={i} n={i + 1} on={set.has(i + 1)} />)}
+                {Array.from({ length: 19 }, (_, i) => <Cell key={i} n={i + 1} on={set.has(i + 1)} />)}
             </div>
         </div>
     )

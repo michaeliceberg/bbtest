@@ -5,7 +5,7 @@ import { getTrainerKeysByTask } from '@/lib/egeTrainerLinks'
 import { getEgeMap } from '@/lib/egeMap'
 import { getRamboStatus, type RamboCell } from '@/lib/rambo'
 
-// Данные «Линейки ЕГЭ» (components/ege-ruler.tsx): на каждое задание 1–20 — подразделы задачника
+// Данные «Линейки ЕГЭ» (components/ege-ruler.tsx): на каждое задание 1–19 — подразделы задачника
 // (уроки юнитов, привязанных к заданию через ege_task_links kind='unit') с долей решённых задач
 // и темы тренажёра (kind='t_unit') с процентом как у медали. proLocked — подраздел закрыт без PRO.
 
@@ -43,7 +43,7 @@ export async function getEgeRulerData(userId: string, opts: { hasPro: boolean; s
         const num = Number(r.num)
         const arr = byNum.get(num) ?? []
         // Вторая часть задачника (14–20) — только PRO.
-        arr.push({ id: Number(r.id), title: String(r.title), total: Number(r.total), solved: Number(r.solved), proLocked: !opts.hasPro && num >= 14 })
+        arr.push({ id: Number(r.id), title: String(r.title), total: Number(r.total), solved: Number(r.solved), proLocked: !opts.hasPro && num >= 13 })
         byNum.set(num, arr)
     }
     const tasks = (taskRows as unknown as Row[]).map((r) => {

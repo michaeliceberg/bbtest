@@ -5,6 +5,7 @@
 
 import { motion } from 'framer-motion'
 import { CelebrationShell } from '@/components/celebration-shell'
+import { taskOfSlot } from '@/lib/egeNumbers'
 
 export type UnveilTask = { num: number; title: string }
 
@@ -18,7 +19,7 @@ export function HangarUnveilReadyScreen({ tasks, onGo, onLater }: { tasks: Unvei
                 </motion.div>
                 <h1 className="text-3xl font-black leading-tight">Брезент можно снимать!</h1>
                 {tasks.map((t) => (
-                    <p key={t.num} className="rounded-xl bg-[#2A2410] px-3 py-1.5 text-base font-black text-[#F2C35B]">Задание №{t.num} · {t.title}</p>
+                    <p key={t.num} className="rounded-xl bg-[#2A2410] px-3 py-1.5 text-base font-black text-[#F2C35B]">Задание №{taskOfSlot(t.num)} · {t.title}</p>
                 ))}
                 <p className="text-base font-bold leading-snug text-[#C9D3D9]">Тренажёр взят, боец! В ангаре тебя ждёт новый прибор. Сдёрни брезент сам.</p>
                 <button type="button" onClick={onLater} className="mt-1 px-3 py-1 text-sm font-black text-[#9AA7B0]">Позже</button>

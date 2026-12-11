@@ -77,7 +77,7 @@ export const LOG_DEF: SceneLesson = {
         {
             title: 'Как в ЕГЭ', next: 'Решил как в ЕГЭ', parts: [
                 {
-                    t: 'ege', num: 7, text: EGE_TEXT, start: 'Найти значение',
+                    t: 'ege', num: 6, text: EGE_TEXT, start: 'Найти значение',
                     quiz: [
                         { focus: 'a', prompt: '$\\log_3 81 = \\ ?$', options: ['$4$', '$27$', '$3$'], correct: '$4$', hint: '3 · 3 · 3 · 3 = 81', ok: '$3^4 = 81$' },
                         { focus: 'b', prompt: '$\\log_2 8 = \\ ?$', options: ['$3$', '$4$', '$16$'], correct: '$3$', hint: '2 · 2 · 2 = 8', ok: '$2^3 = 8$' },
