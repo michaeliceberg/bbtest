@@ -9,6 +9,7 @@ import { type Part, type Scene, type SysRow } from '@/components/geometry/scene-
 import type { SceneLesson } from './types'
 import { dessert } from './logHelpers'
 import { couple, coupleTitle, dragGame, num, sideGame, signTease, sticker, wallDemo } from './logSignIntro'
+import { systemBuild } from './logSystemBuild'
 import { clipPart } from '@/components/meme-clip'
 
 // ===== Система из 4 строчек =====
@@ -26,9 +27,6 @@ const systemPart = (A: string, B: string, sign: string, prompt: string): Part =>
     sameRows: [0, 1, 2], any: [[9, 10]],
     hint: 'Основание > 0, аргумент > 0, основание ≠ 1. А в 4-й знак — как в самом неравенстве 🙃',
 })
-const SYSTEM_TEX = (A: string, B: string, s: string) =>
-    `\\begin{cases} ${A} > 0 \\\\ ${B} > 0 \\\\ ${A} \\ne 1 \\\\ (${A} - 1)(${B} - 1) ${s} 0 \\end{cases}`
-
 const scenes: Scene[] = [
     {
         title: 'Какой знак?', next: 'Вместе плюс, врозь минус', parts: [
@@ -64,21 +62,19 @@ const scenes: Scene[] = [
         ],
     },
     {
-        title: 'Двигай сам', next: 'Я повелитель прямой', parts: [
+        title: 'Двигай сам', next: 'Я повелитель логарифмов', parts: [
             { t: 'say', text: 'Тащи буквы пальцем' },
             dragGame('Тащи буквы', [
-                { prompt: 'Сделай меньше нуля', a: 1.4, b: 1.8, target: false, ok: 'Развёл раздельно 😈' },
-                { prompt: 'Сделай больше нуля', a: 0.5, b: 1.7, target: true, ok: 'Собрал вместе 😇' },
+                { prompt: 'Сделай логарифм меньше нуля', a: 1.4, b: 1.8, target: false, ok: 'Развёл раздельно 😈' },
+                { prompt: 'Сделай логарифм больше нуля', a: 0.5, b: 1.7, target: true, ok: 'Собрал вместе 😇' },
             ]),
         ],
     },
     {
         title: 'Выражения вместо чисел', next: 'Не паникую', parts: [
             { t: 'say', text: 'В ЕГЭ вместо чисел — иксы 😱' },
-            { t: 'calc', tex: '\\log_{x-1}{\\color{#5CC99F}{(12x+5)}} \\le 0' },
-            { t: 'say', text: 'Не паникуем: тут всего 4 строчки' },
+            systemBuild,
             sticker('/diff-catdogs/hard-12.webp'),
-            { t: 'card', title: 'Система', tex: SYSTEM_TEX('x-1', '12x+5', '\\le') },
         ],
     },
     {

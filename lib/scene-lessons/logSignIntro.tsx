@@ -468,7 +468,7 @@ export const sideGame = (label: string, rounds: SideRound[]): Part => ({ t: 'cus
 // ===== Тащим a и b пальцем =====
 export type DragRound = { prompt: string; a: number; b: number; target: boolean; ok: string }   // target true — нужно «больше нуля»
 const PX = X1 - X0                          // пикселей на единицу
-const DragCard = ({ round, onSolved }: { round: DragRound; onSolved: () => void }) => {
+const DragCard = ({ round, fresh, onSolved }: { round: DragRound; fresh: boolean; onSolved: () => void }) => {
     const [v, setV] = useState({ a: round.a, b: round.b })
     const [drag, setDrag] = useState<'a' | 'b' | null>(null)
     const [state, setState] = useState<'idle' | 'ok' | 'bad'>('idle')
@@ -497,7 +497,9 @@ const DragCard = ({ round, onSolved }: { round: DragRound; onSolved: () => void 
     }
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <div className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center">{round.prompt}</div>
+            {/* новое задание крупно подпрыгивает: видно, что условие поменялось */}
+            <motion.div className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center" initial={false}
+                animate={fresh ? { scale: [1, 1.35, 0.92, 1.12, 1] } : { scale: 1 }} transition={{ duration: 1, delay: 0.5 }}>{round.prompt}</motion.div>
             <Formula><LogHtml a="a" b="b" /><FlipSign plus={together} /><span>0</span></Formula>
             <div ref={boxRef} className="w-full flex justify-center touch-none select-none cursor-grab"
                 onPointerDown={(e) => {
@@ -510,7 +512,6 @@ const DragCard = ({ round, onSolved }: { round: DragRound; onSolved: () => void 
                 onPointerUp={release} onPointerCancel={release}>
                 <Axis live dots={[{ key: 'a', label: 'a', x: x(v.a) }, { key: 'b', label: 'b', x: x(v.b) }]} {...togetherProps(together, x(v.a), x(v.b))} />
             </div>
-            <RuleLine><Rule together={together} full /></RuleLine>
             {state === 'ok' && <Note ok>{round.ok}</Note>}
             {state === 'bad' && <Note ok={false}>{round.target ? 'Собери a и b вместе' : 'Разведи a и b раздельно'}</Note>}
         </div>
@@ -521,7 +522,7 @@ const DragGame = ({ rounds, onDone }: { rounds: DragRound[]; onDone: () => void 
     return (
         <div className="w-full flex flex-col items-center gap-3">
             <div className="w-full text-sm font-bold text-[#5C6B73]">{r + 1} из {rounds.length}</div>
-            <DragCard key={r} round={rounds[r]} onSolved={() => { if (r + 1 >= rounds.length) onDone(); else setR(r + 1) }} />
+            <DragCard key={r} round={rounds[r]} fresh={r > 0} onSolved={() => { if (r + 1 >= rounds.length) onDone(); else setR(r + 1) }} />
         </div>
     )
 }
