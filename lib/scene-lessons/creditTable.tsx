@@ -10,7 +10,7 @@ import { dessert } from './logHelpers'
 import { clipPart } from '@/components/meme-clip'
 import { CT, FULL, ROWS_2028, ROWS_ALL, ClauseCard, CreditStory, TaskIntro, tableView, type Step } from './creditTableArt'
 
-const CLAUSE_D = '— {{d|15-го числа каждого месяца долг должен быть на одну и ту же величину меньше долга на 15-е число предыдущего месяца}};'
+const CLAUSE_D = '— 15-го числа каждого месяца долг должен быть {{d|на одну и ту же величину}} меньше долга на 15-е число предыдущего месяца;'
 const CLAUSE_R = '— 1-го числа каждого месяца сумма долга {{r|возрастает на 3%}} по сравнению с концом предыдущего месяца;'
 const CLAUSE_P = '— {{p|со 2-го по 14-е число каждого месяца необходимо выплатить одним платежом часть долга}};'
 const CLAUSE_S_ALL = 'Чему равно $A$, если {{s|общая сумма платежей составит 41 250 тысяч рублей}}?'
@@ -19,8 +19,8 @@ const CLAUSE_S_YEAR = 'Чему равно $A$, если {{s|общая сумм
 const R = (prompt: string, correct: string, wrong: string[], hint: string, extra: Partial<ChoiceRound> = {}): ChoiceRound =>
     ({ prompt, options: [correct, ...wrong], correct, hint, ...extra })
 
-const PAIR0 = { '2-0': CT.R, '1-1': CT.N }
-const PAIR1 = { '2-1': CT.R, '1-2': CT.N }
+const PAIR0 = { '2-0': CT.PINK, '1-1': CT.D }
+const PAIR1 = { '2-1': CT.PINK, '1-2': CT.D }
 
 const STORY: Step[] = [
     // ---- таблица и заголовки ----
@@ -29,8 +29,17 @@ const STORY: Step[] = [
     { do: 'button', label: 'Три столбца, поехали' },
     // ---- долг ----
     { do: 'clause', text: CLAUSE_D, focus: 'd' },
-    { do: 'line', text: 'Сначала долг — вся сумма. Дальше на одну часть меньше' },
-    { do: 'table', props: { c1: FULL, anim: 1, step: 140, lead: 1700 } }, { do: 'wait', ms: 1700 + 8 * 140 + 700 },
+    { do: 'line', text: 'Долг уменьшается на одну и ту же величину' },
+    { do: 'button', label: 'Вижу: на одну и ту же величину' },
+    { do: 'line', text: 'Сначала долг целый: 24 части из 24' },
+    { do: 'table', props: { c1: 1, anim: 1, animFrom: 0 } }, { do: 'wait', ms: 1500 },
+    { do: 'button', label: 'Понял, долг сначала целый' },
+    { do: 'line', text: 'Минус одна часть из 24' }, { do: 'math', tex: '\\tfrac{24}{24}-\\tfrac{1}{24}=\\tfrac{23}{24}' },
+    { do: 'table', props: { c1: 2, anim: 1, animFrom: 1 } }, { do: 'wait', ms: 1800 },
+    { do: 'line', text: 'Ещё минус одна часть' }, { do: 'math', tex: '\\tfrac{23}{24}-\\tfrac{1}{24}=\\tfrac{22}{24}' },
+    { do: 'table', props: { c1: 3, anim: 1, animFrom: 2 } }, { do: 'wait', ms: 1800 },
+    { do: 'line', text: 'И так до нуля' },
+    { do: 'table', props: { c1: FULL, anim: 1, animFrom: 3, step: 450 } }, { do: 'wait', ms: 5 * 450 + 900 },
     { do: 'button', label: 'Долг заполнен' },
     // ---- долг + проценты ----
     { do: 'clause', text: CLAUSE_R, focus: 'r' },
@@ -53,10 +62,10 @@ const STORY: Step[] = [
     { do: 'button', label: 'Беру все 24 строки' },
     { do: 'line', text: 'Складываем 24 платежа' },
     { do: 'formula', tex: '{\\color{#F09B38}\\tfrac{24}{24}Aq+\\tfrac{23}{24}Aq+\\dots+\\tfrac{1}{24}Aq}' },
-    { do: 'formula', tex: '-\\left({\\color{#53ADEF}\\tfrac{23}{24}A+\\tfrac{22}{24}A+\\dots+0}\\right)' },
+    { do: 'formula', tex: '-\\left(\\tfrac{23}{24}A+\\tfrac{22}{24}A+\\dots+0\\right)' },
     { do: 'line', text: 'Выносим общее за скобки' },
     { do: 'formula', tex: '{\\color{#F09B38}\\tfrac{Aq}{24}(24+23+\\dots+1)}' },
-    { do: 'formula', tex: '-{\\color{#53ADEF}\\tfrac{A}{24}(23+22+\\dots+0)}' },
+    { do: 'formula', tex: '-\\tfrac{A}{24}(23+22+\\dots+0)' },
     { do: 'button', label: 'Скобки готовы' },
     { do: 'clear' },
     { do: 'line', text: 'Числа идут подряд — сумма просто' },
@@ -80,10 +89,10 @@ const STORY: Step[] = [
     { do: 'button', label: 'Беру последние 12 строк' },
     { do: 'line', text: 'Складываем 12 платежей' },
     { do: 'formula', tex: '{\\color{#F09B38}\\tfrac{12}{24}Aq+\\tfrac{11}{24}Aq+\\dots+\\tfrac{1}{24}Aq}' },
-    { do: 'formula', tex: '-\\left({\\color{#53ADEF}\\tfrac{11}{24}A+\\tfrac{10}{24}A+\\dots+0}\\right)' },
+    { do: 'formula', tex: '-\\left(\\tfrac{11}{24}A+\\tfrac{10}{24}A+\\dots+0\\right)' },
     { do: 'line', text: 'Выносим общее за скобки' },
     { do: 'formula', tex: '{\\color{#F09B38}\\tfrac{Aq}{24}(12+11+\\dots+1)}' },
-    { do: 'formula', tex: '-{\\color{#53ADEF}\\tfrac{A}{24}(11+10+\\dots+0)}' },
+    { do: 'formula', tex: '-\\tfrac{A}{24}(11+10+\\dots+0)' },
     { do: 'button', label: 'Скобки готовы' },
     { do: 'clear' },
     { do: 'line', text: 'Снова первое плюс последнее' },

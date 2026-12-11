@@ -13,25 +13,25 @@ import { hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
 
 // Цвета ролей: A — «ищем», n — срок, r — проценты, s — известная сумма; столбцы таблицы — свои
-export const CT = { A: '#C385F7', N: '#53ADEF', R: '#F09B38', S: '#78C93C', D: '#5CC99F', OK: '#A1D151', BAD: '#DC605B', BORDER: '#3A464E' }
+export const CT = { A: '#C385F7', N: '#53ADEF', R: '#F09B38', S: '#78C93C', D: '#5CC99F', OK: '#A1D151', BAD: '#DC605B', BORDER: '#3A464E', PINK: '#BC418A' }
 export const MARK_COLORS: Record<string, string> = {
     a: hexToRgba(CT.A, 0.85), n: hexToRgba(CT.N, 0.85), r: hexToRgba(CT.R, 0.85),
-    s: hexToRgba(CT.S, 0.85), d: hexToRgba(CT.D, 0.85), p: hexToRgba(CT.N, 0.85),
+    s: hexToRgba(CT.S, 0.85), d: hexToRgba(CT.D, 0.85), p: hexToRgba(CT.D, 0.85),
 }
 
-const ROW_H = 36
+const ROW_H = 48
 const GAP = 3
-const HEAD_H = 40
+const HEAD_H = 44
 const YEAR_W = 22
 
 // ---------- дробь и ячейки ----------
 const Fr = ({ n, d }: { n: number; d: number }) => (
     <span className="mx-[1px] inline-flex flex-col items-center align-middle leading-none">
-        <span className="border-b border-current px-[2px] pb-[1px] text-[10px]">{n}</span>
-        <span className="pt-[1px] text-[10px]">{d}</span>
+        <span className="border-b-2 border-current px-[3px] pb-[1px] text-[14px]">{n}</span>
+        <span className="pt-[1px] text-[14px]">{d}</span>
     </span>
 )
-const It = ({ children }: { children: string }) => <i className="mx-[1px] font-serif text-[15px]">{children}</i>
+const It = ({ children }: { children: string }) => <i className="mx-[1px] font-serif text-[19px]">{children}</i>
 const Part = ({ k, n }: { k: number; n: number }) => (k === 0 ? <span>0</span> : <><Fr n={k} d={n} /><It>A</It></>)
 
 const debtCell = (n: number, i: number) => (i >= n ? <span>0</span> : <Part k={n - i} n={n} />)
@@ -45,11 +45,7 @@ const payCell = (n: number, i: number) => (
 )
 const cellContent = (col: 1 | 2 | 3, n: number, i: number) => (col === 1 ? debtCell(n, i) : col === 2 ? afterCell(n, i) : payCell(n, i))
 
-const HEADERS = [
-    { text: 'Долг', color: CT.N },
-    { text: 'Долг + %', color: CT.R },
-    { text: 'Выплаты', color: CT.S },
-]
+const HEADERS = [{ text: 'Долг' }, { text: 'Долг + %' }, { text: 'Выплаты' }]
 
 // какие строки рисуем: число — строка по номеру, 'gap' — многоточие, fold — свёрнутый кусок («2027»)
 export type RowSpec = number | 'gap' | { fold: string }
@@ -86,7 +82,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
     const counts = [c1, c2, c3]
     const rows: RowSpec[] = rowsProp ?? Array.from({ length: n }, (_, i) => i)
     const total = rows.length + 1   // последняя строка — долг 0
-    const topOf = (p: number) => rows.slice(0, p).reduce<number>((y, r) => y + (r === 'gap' ? 22 : ROW_H) + GAP, 0)
+    const topOf = (p: number) => rows.slice(0, p).reduce<number>((y, r) => y + (r === 'gap' ? 26 : ROW_H) + GAP, 0)
     return (
         <div className="relative w-full select-none" style={{ maxWidth: 440 }}>
             {/* заголовки */}
@@ -95,8 +91,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                 {HEADERS.map((h, k) => (
                     <div key={h.text} className="flex items-center justify-center">
                         {k < headers && (
-                            <Pop anim={anim === 0} delay={k * 0.35} className="w-full rounded-xl border-2 border-b-4 px-1 py-[5px] text-center text-[13px] font-black leading-tight"
-                                style={{ borderColor: h.color, color: h.color, backgroundColor: hexToRgba(h.color, 0.12) }}>
+                            <Pop anim={anim === 0} delay={k * 0.35} className="w-full rounded-xl border-2 border-b-4 border-[#4A5862] bg-[#1F292E] px-1 py-[7px] text-center text-[15px] font-black leading-tight text-[#F2F7FB]">
                                 {h.text}
                             </Pop>
                         )}
@@ -134,7 +129,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                         }
                         if (spec === 'gap') {
                             return (
-                                <div key={`g${p}`} className="grid" style={{ ...rowStyle, height: 22 }}>
+                                <div key={`g${p}`} className="grid" style={{ ...rowStyle, height: 26 }}>
                                     <div />
                                     {([1, 2, 3] as const).map((col) => <div key={col} style={{ opacity: p < counts[col - 1] ? 1 : 0 }}>{dots}</div>)}
                                 </div>
@@ -150,7 +145,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                                     const visible = p < counts[col - 1]
                                     const inHl = !!hl && hl.col === col && p >= hl.from && p <= hl.to
                                     const tint = mark[`${col}-${i}`] ?? (inHl ? CT.S : undefined)
-                                    const base = 'flex items-center justify-center rounded-lg border text-[14px] font-black whitespace-nowrap'
+                                    const base = 'flex items-center justify-center rounded-lg border text-[17px] font-black whitespace-nowrap'
                                     if (isAsk && !askDone) {
                                         return (
                                             <div key={col} className={`${base} border-dashed`} style={{ borderColor: CT.A, backgroundColor: '#161F23', color: '#6B7A83' }}>
@@ -214,11 +209,11 @@ export const ALL_TEXT = BODY + 'Чему равно $A$, если {{s|общая
 export const FULL_TEXT = BODY + 'Чему равно $A$, если {{s|общая сумма платежей в 2028 году составит 17 925 тысяч рублей}}?'
 
 // ---------- панель «Дано»: символ сверху, значение под ним ----------
-const GIVEN: { key: string; color: string; sym: string; value: string; unit: string }[] = [
+const GIVEN: { key: string; color: string; sym: string; value: string; unit?: string; note?: string }[] = [
     { key: 'a', color: CT.A, sym: 'A', value: '?', unit: 'млн ₽' },
-    { key: 'n', color: CT.N, sym: 'n', value: '24', unit: 'месяца' },
+    { key: 'n', color: CT.N, sym: 'n', value: '24', unit: 'мес' },
     { key: 'r', color: CT.R, sym: 'r', value: '3', unit: '%' },
-    { key: 'q', color: CT.R, sym: 'q', value: '1,03', unit: '(100+r):100' },
+    { key: 'q', color: CT.R, sym: 'q', value: '1,03', note: '(100+r):100' },
 ]
 
 export const GivenPanel = ({ shown, total }: { shown: number; total: boolean }) => (
@@ -230,10 +225,12 @@ export const GivenPanel = ({ shown, total }: { shown: number; total: boolean }) 
                     style={{ borderColor: g.color, backgroundColor: hexToRgba(g.color, 0.1) }}
                     animate={k < shown ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: -14, scale: 0.7 }}
                     transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
-                    <span className="font-serif text-3xl italic leading-none" style={{ color: g.color }}>{g.sym}</span>
-                    <span className="my-1.5 h-[2px] w-8 rounded-full" style={{ backgroundColor: g.color }} />
-                    <span className="text-2xl font-black leading-none text-[#F2F7FB]">{g.value}</span>
-                    <span className="mt-1 whitespace-nowrap text-center text-[11px] font-bold leading-tight text-[#8A99A3]">{g.unit}</span>
+                    <div className="flex items-baseline gap-1">
+                        <span className="font-serif text-3xl italic leading-none" style={{ color: g.color }}>{g.sym}</span>
+                        {g.unit && <span className="text-xs font-bold leading-none text-[#8A99A3]">{g.unit}</span>}
+                    </div>
+                    <span className="mt-2 text-2xl font-black leading-none text-[#F2F7FB]">{g.value}</span>
+                    <span className="mt-1 h-3 whitespace-nowrap text-center text-[10px] font-bold leading-none text-[#8A99A3]">{g.note ?? ''}</span>
                 </motion.div>
             ))}
         </div>
@@ -277,6 +274,7 @@ export type Step =
     | { do: 'wait'; ms: number }
     | { do: 'button'; label: string }
     | { do: 'formula'; tex: string; title?: string }
+    | { do: 'math'; tex: string }          // уравнение под строкой-подсказкой, над таблицей
     | { do: 'clear' }
     | { do: 'choice'; round: ChoiceRound }
 
@@ -285,6 +283,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
     const [line, setLine] = useState<{ text: string; k: number } | null>(null)
     const [clause, setClause] = useState<{ text: string; focus: string | string[]; k: number } | null>(null)
     const [tp, setTp] = useState<TableProps>({ n: 24, rows: ROWS_ALL, headers: 0 })
+    const [eq, setEq] = useState<{ tex: string; k: number } | null>(null)
     const [formulas, setFormulas] = useState<{ tex: string; title?: string; k: number }[]>([])
     const advance = (idx: number) => setI((v) => (v === idx ? idx + 1 : v))
     const step = steps[i]
@@ -292,12 +291,13 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
         if (!step) { onDone(); return }
         let t: ReturnType<typeof setTimeout> | undefined
         switch (step.do) {
-            case 'line': setLine({ text: step.text, k: i }); break          // дальше — когда допечатается
+            case 'line': setLine({ text: step.text, k: i }); setEq(null); break          // дальше — когда допечатается
             case 'clause': setClause({ text: step.text, focus: step.focus, k: i }); t = setTimeout(() => advance(i), 1100); break
             case 'table': setTp((p) => ({ ...p, anim: null, ...step.props })); t = setTimeout(() => advance(i), 0); break
             case 'wait': t = setTimeout(() => advance(i), step.ms); break
             case 'formula': setFormulas((f) => (f.some((x) => x.k === i) ? f : [...f, { tex: step.tex, title: step.title, k: i }])); t = setTimeout(() => advance(i), 1000); break
-            case 'clear': setFormulas([]); t = setTimeout(() => advance(i), 0); break
+            case 'math': setEq({ tex: step.tex, k: i }); t = setTimeout(() => advance(i), 900); break
+            case 'clear': setFormulas([]); setEq(null); t = setTimeout(() => advance(i), 0); break
             default: break                                                    // button / choice ждут ученика
         }
         return () => { if (t) clearTimeout(t) }
@@ -310,6 +310,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
                 </div>
             )}
             {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
+            {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
             <DraftChips items={CREDIT_CHIPS} />
             <CreditTable {...tp} />
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}
