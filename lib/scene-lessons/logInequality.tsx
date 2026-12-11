@@ -93,25 +93,25 @@ const scenes: Scene[] = [
     },
     {
         title: 'Собери систему 1', next: 'Систему собрал', parts: [
-            { t: 'calc', tex: '\\log_{x+4}{\\color{#5CC99F}{(3x+7)}} \\le 0' },
+            { t: 'calc', tex: '\\log_{x+4}{\\color{#5CC99F}{(3x+7)}} \\le 0', keep: true },
             systemPart('x + 4', '3x + 7', '≤', 'Собери систему из кнопок 👇'),
         ],
     },
     {
         title: 'Собери систему 2', next: 'Ещё одну!', parts: [
-            { t: 'calc', tex: '\\log_{x}{\\color{#5CC99F}{(x+3)}} > 0' },
+            { t: 'calc', tex: '\\log_{x}{\\color{#5CC99F}{(x+3)}} > 0', keep: true },
             systemPart('x', 'x + 3', '>', 'Основание тут просто x 👇'),
         ],
     },
     {
         title: 'Собери систему 3', next: 'Изи', parts: [
-            { t: 'calc', tex: '\\log_{2x+1}{\\color{#5CC99F}{(5-x)}} \\ge 0' },
+            { t: 'calc', tex: '\\log_{2x+1}{\\color{#5CC99F}{(5-x)}} \\ge 0', keep: true },
             systemPart('2x + 1', '5 − x', '≥', 'Знак теперь ≥. Не перепутай 👀'),
         ],
     },
     {
         title: 'Собери систему 4', next: 'Я рационализатор 😎', parts: [
-            { t: 'calc', tex: '\\log_{x+2} {\\color{#5CC99F}{x^2}} < 0' },
+            { t: 'calc', tex: '\\log_{x+2} {\\color{#5CC99F}{x^2}} < 0', keep: true },
             systemPart('x + 2', 'x²', '<', 'Последний босс этой сцены 👹'),
         ],
     },

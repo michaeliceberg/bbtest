@@ -41,7 +41,7 @@ export type Part =
     | { t: 'say'; text: string; big?: boolean; keep?: boolean }
     | { t: 'pause'; ms: number }
     | { t: 'card'; title: string; tex: string }
-    | { t: 'calc'; tex: string }
+    | { t: 'calc'; tex: string; keep?: boolean }
     | { t: 'remember'; title: string; lines: string[] }
     | { t: 'choice'; label?: string; rounds: ChoiceRound[] }
     | { t: 'build'; prompt: string; tpl: Tok[]; chips: string[]; slots: string[]; any?: number[][]; hint: string }
@@ -492,7 +492,7 @@ export const SceneRunner = ({ parts, onSettled }: { parts: Part[]; onSettled?: (
                 } })()
                 if (!node) return null
                 // Всё, что было до последней нажатой кнопки-подтверждения, бледнеет: ребёнок смотрит только на новое.
-                return <div key={i} className="w-full flex flex-col items-center gap-4 transition-opacity duration-500" style={{ opacity: i < dimBefore && !((p.t === 'custom' && p.keep) || (p.t === 'say' && p.keep && stillInGame(i))) ? 0.3 : 1 }}>{node}</div>
+                return <div key={i} className="w-full flex flex-col items-center gap-4 transition-opacity duration-500" style={{ opacity: i < dimBefore && !((p.t === 'custom' && p.keep) || ((p.t === 'say' || p.t === 'calc') && p.keep && stillInGame(i))) ? 0.3 : 1 }}>{node}</div>
             })}
         </>
     )
