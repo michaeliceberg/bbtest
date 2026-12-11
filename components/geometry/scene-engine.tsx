@@ -247,10 +247,10 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
 }
 
 // --- Слот и токены для сборки ---
-const SlotBtn = ({ value, active, color, onClick }: { value: string | null; active: boolean; color: string | null; onClick: () => void }) => (
+const SlotBtn = ({ value, active, color, onClick, minW }: { value: string | null; active: boolean; color: string | null; onClick: () => void; minW?: number }) => (
     <button type="button" onClick={onClick}
         className={cn('mx-0.5 min-w-[42px] h-[42px] px-2 rounded-xl border-2 inline-flex items-center justify-center align-middle not-italic', active && 'border-dashed')}
-        style={{ borderColor: color ?? (active ? SLOT_COL : '#3A464E'), backgroundColor: '#161F23', color: color ?? '#F2F7FB' }}>
+        style={{ borderColor: color ?? (active ? SLOT_COL : '#3A464E'), backgroundColor: '#161F23', color: color ?? '#F2F7FB', ...(minW ? { minWidth: minW } : {}) }}>
         {value === null
             ? <span className={cn(active && 'animate-slot-label')} style={{ ['--slot-c' as string]: SLOT_COL } as React.CSSProperties}>?</span>
             : <motion.span key={value} initial={{ scale: 0.3, y: -24, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
@@ -386,6 +386,8 @@ export const SystemGame = ({ prompt, rows, chips, slots, sameRows = [], any = []
                                 className="flex flex-wrap items-center text-lg md:text-xl font-black text-[#F2F7FB]">
                                 {renderToks(row, (j) => (
                                     <SlotBtn value={fill[j]} active={!busy && j === active}
+                                        // первые три строки: плитка под длину ожидаемого ответа (подсказка), 4-я строка — квадратики
+                                        minW={j < 9 && slots[j].replace(/\s/g, '').length > 1 ? Math.max(42, slots[j].replace(/\s/g, '').length * 13 + 30) : undefined}
                                         color={okAll ? OK : badRows.includes(r) ? BAD : null}
                                         onClick={() => { if (!busy && fill[j] !== null) { const f = [...fill]; f[j] = null; setFill(f) } }} />
                                 ))}
