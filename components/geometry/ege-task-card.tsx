@@ -39,7 +39,8 @@ const parseSegs = (text: string): Seg[] => {
 }
 
 // typed — условие печатается по буквам (onTyped — когда допечаталось), потом рисуется с разметкой для подсветки.
-export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onTyped }: { num?: number; text: string; focus?: string | null; focusMode?: EgeFocusMode; typed?: boolean; onTyped?: () => void }) {
+// focus — один ключ или несколько сразу; markColors — свой цвет маркера у ключа (иначе жёлтый).
+export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onTyped, markColors }: { num?: number; text: string; focus?: string | string[] | null; focusMode?: EgeFocusMode; typed?: boolean; onTyped?: () => void; markColors?: Record<string, string> }) {
     const segs = parseSegs(text)
     const [typing, setTyping] = useState(!!typed)
     return (
@@ -67,17 +68,26 @@ export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onT
                         <Typewriter text={segs.map((x) => x.text).join('').replace(/\$/g, '')} startDelay={700}
                             onDone={() => { setTyping(false); onTyped?.() }} />
                     ) : segs.map((s, i) => {
-                        const on = !!focus && s.key === focus
+                        const on = !!focus && s.key !== null && (Array.isArray(focus) ? focus.includes(s.key) : s.key === focus)
                         const dim = focusMode === 'dim' && !!focus && !on
+                        // цветные маркеры (несколько сразу): фон самого текста, переносится по строкам вместе с ним
+                        if (markColors && s.key && markColors[s.key]) {
+                            return (
+                                <span key={i} className="rounded-[3px] px-[2px] transition-colors duration-500"
+                                    style={{ backgroundColor: on ? markColors[s.key] : 'transparent', boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>
+                                    <MathText>{s.text}</MathText>
+                                </span>
+                            )
+                        }
                         return (
                             <span key={i} className="relative transition-opacity duration-500" style={{ opacity: dim ? 0.22 : 1 }}>
                                 {on && focusMode === 'marker' && (
-                                    <motion.span key={focus} aria-hidden className="absolute -inset-x-1 inset-y-0 -z-0 rounded-sm"
-                                        style={{ background: MARKER, transformOrigin: 'left' }}
+                                    <motion.span key={String(s.key)} aria-hidden className="absolute -inset-x-1 inset-y-0 -z-0 rounded-sm"
+                                        style={{ background: (s.key && markColors?.[s.key]) || MARKER, transformOrigin: 'left' }}
                                         initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.5, ease: 'easeOut' }} />
                                 )}
                                 {on && focusMode === 'dim' ? (
-                                    <motion.span key={focus} className="relative inline-block"
+                                    <motion.span key={String(s.key)} className="relative inline-block"
                                         initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 12 }}>
                                         <MathText>{s.text}</MathText>
                                     </motion.span>

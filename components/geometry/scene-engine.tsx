@@ -33,7 +33,7 @@ const OK = '#A1D151'
 const BAD = '#DC605B'
 
 // view — вопрос с оформлением (подчёркивание от руки и т.п.) вместо строки prompt
-export type ChoiceRound = { prompt: string; options: string[]; correct: string; hint: string; ok?: string; view?: React.ReactNode | ((done: boolean) => React.ReactNode) }
+export type ChoiceRound = { prompt: string; options: string[]; correct: string; hint: string; ok?: string; compact?: boolean; view?: React.ReactNode | ((done: boolean) => React.ReactNode) }
 export type Tok = string | { s: number } | { frac: [Tok[], Tok[]] } | { sqrt: Tok[] } | { big: string }   // big — крупный акцент («− 1»)
 export type SysRow = Tok[]
 export type Part =
@@ -41,7 +41,7 @@ export type Part =
     | { t: 'say'; text: string; big?: boolean; keep?: boolean }
     | { t: 'pause'; ms: number }
     | { t: 'card'; title: string; tex: string }
-    | { t: 'calc'; tex: string; keep?: boolean }
+    | { t: 'calc'; tex: string; keep?: boolean; small?: boolean }
     | { t: 'remember'; title: string; lines: string[] }
     | { t: 'choice'; label?: string; rounds: ChoiceRound[] }
     | { t: 'build'; prompt: string; tpl: Tok[]; chips: string[]; slots: string[]; any?: number[][]; hint: string }
@@ -85,8 +85,8 @@ export const FormulaCard = ({ tex, title }: { tex: string; title: string }) => (
         <div className="text-xl md:text-2xl text-[#F2F7FB]"><L>{`$${tex}$`}</L></div>
     </motion.div>
 )
-export const CalcLine = ({ tex }: { tex: string }) => (
-    <motion.div className="w-full text-center text-3xl md:text-4xl text-[#F2F7FB] py-1"
+export const CalcLine = ({ tex, small }: { tex: string; small?: boolean }) => (
+    <motion.div className={cn('w-full text-center text-[#F2F7FB] py-1', small ? 'text-xl md:text-3xl' : 'text-3xl md:text-4xl')}
         initial={{ opacity: 0, y: 8, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}>
         <L>{`$${tex}$`}</L>
     </motion.div>
@@ -225,12 +225,12 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
                 {view ?? <L>{done && filled ? filled : round.prompt}</L>}
             </motion.div>
             </>)}
-            {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.options.length === 2 || round.options.length === 4 || long ? 'grid-cols-2' : 'grid-cols-3')}>
+            {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.compact ? 'grid-cols-1' : round.options.length === 2 || round.options.length === 4 || long ? 'grid-cols-2' : 'grid-cols-3')}>
                 {order.map((o) => {
                     const isWrong = wrong.includes(o), isRight = done && o === round.correct
                     return (
                         <button key={o} type="button" disabled={isWrong || done} onClick={() => pick(o)}
-                            className={cn('px-2 rounded-xl border-2 border-b-4 font-black transition-colors flex items-center justify-center', nestedExp ? 'text-4xl' : words ? 'text-xl leading-tight' : product ? 'text-2xl' : 'text-3xl', tall ? 'min-h-[112px] py-3' : 'min-h-[68px]',
+                            className={cn('px-2 rounded-xl border-2 border-b-4 font-black transition-colors flex items-center justify-center', round.compact ? 'text-xl' : nestedExp ? 'text-4xl' : words ? 'text-xl leading-tight' : product ? 'text-2xl' : 'text-3xl', round.compact ? 'min-h-[52px] py-1' : tall ? 'min-h-[112px] py-3' : 'min-h-[68px]',
                                 isRight ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]'
                                     : isWrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]'
                                         : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB] hover:border-[#4A90D9]')}>
@@ -469,7 +469,7 @@ export const SceneRunner = ({ parts, onSettled }: { parts: Part[]; onSettled?: (
                     case 'pause': return i === reached ? <After key={i} ms={p.ms} onDone={d} /> : null
                     case 'say': return <TypedLine key={i} text={p.text} big={p.big} onDone={d} />
                     case 'card': return <Fragment key={i}><FormulaCard title={p.title} tex={p.tex} />{i === reached && <After ms={1000} onDone={d} />}</Fragment>
-                    case 'calc': return <Fragment key={i}><CalcLine tex={p.tex} />{i === reached && <After ms={900} onDone={d} />}</Fragment>
+                    case 'calc': return <Fragment key={i}><CalcLine tex={p.tex} small={p.small} />{i === reached && <After ms={900} onDone={d} />}</Fragment>
                     case 'remember': return (
                         <Fragment key={i}>
                             <RememberPlate title={p.title}>
