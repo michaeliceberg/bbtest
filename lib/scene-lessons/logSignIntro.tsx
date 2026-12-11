@@ -347,7 +347,8 @@ export const wallDemo: Part = { t: 'custom', label: 'Забор на едини�
 
 // ===== Настоящие числа =====
 type Num = { tex: string; label: string; v: number }
-export type SideRound = { a: Num; b: Num; place?: boolean }   // place — сначала сам расставляет числа по сторонам
+// place — сначала сам расставляет числа по сторонам; blind — без подсказок: ни фразы до ответа, ни сердечка с обводкой
+export type SideRound = { a: Num; b: Num; place?: boolean; blind?: boolean }
 export const num = (label: string, v: number, tex = label.replace(',', '{,}')): Num => ({ tex, label, v })
 
 // места на оси: по две с каждой стороны от единицы, меньшее — левее
@@ -432,11 +433,11 @@ const SideCard = ({ round, onSolved }: { round: SideRound; onSolved: () => void 
                 <Axis dots={[
                     { key: 'a', label: round.a.label, x: placed >= 1 ? at.a : null, calm: true },
                     { key: 'b', label: round.b.label, x: placed >= 2 ? at.b : null, calm: true },
-                ]} {...(both ? togetherProps(together, at.a, at.b) : {})}
+                ]} {...(both && !round.blind ? togetherProps(together, at.a, at.b) : {})}
                     spots={placing && !flying && intro >= 1 ? [right, wrong].sort((m, n) => m - n) : undefined} bad={bad} color={placed === 0 ? A_COL : B_COL} onSpot={spot} />
             </div>
             {placing && intro >= 2 && <div className="text-xl font-black text-[#F2F7FB] text-center">Где находится <Mk key={placed} c={placed === 0 ? A_COL : B_COL}>{cur.label}</Mk>? Выбери точку</div>}
-            {both && <RuleLine><span key={String(told)}><Rule together={together} full={told} /></span></RuleLine>}
+            {both && (!round.blind || told) && <RuleLine><span key={String(told)}><Rule together={together} full={told} /></span></RuleLine>}
             {both && !ok && (
                 <div className="drop-in-options grid grid-cols-2 gap-2 w-full max-w-[260px]">
                     {[true, false].map((p) => (
