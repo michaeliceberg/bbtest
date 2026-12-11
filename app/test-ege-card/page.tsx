@@ -105,10 +105,10 @@ export default function Page() {
                 </div>
             </Frame>
 
-            <Frame title="5. Стекло с номером" hint="градиент и свечение; крупный номер на кромке; Мигель с биноклем над углом">
+            <Frame title="5. Стекло с номером (выбран, без свечения)" hint="градиент; крупный номер на кромке; Мигель с биноклем над углом">
                 <div className="relative pt-8">
                     <Miguel src="miguel-binoculars" className="absolute right-0 top-[-14px] z-10 h-24 w-24" />
-                    <div className="relative rounded-3xl border border-[#4B3A6B] p-4 pt-7" style={{ background: 'linear-gradient(135deg, #25303A 0%, #171F25 100%)', boxShadow: '0 0 24px -6px #C385F766' }}>
+                    <div className="relative rounded-3xl border border-[#4B3A6B] p-4 pt-7" style={{ background: 'linear-gradient(135deg, #25303A 0%, #171F25 100%)' }}>
                         <div className="absolute -top-4 left-4 flex items-baseline gap-1 rounded-xl bg-[#C385F7] px-3 py-1 text-[#10181C]">
                             <span className="text-xs font-black uppercase tracking-widest">ЕГЭ</span>
                             <span className="text-2xl font-black leading-none">16</span>
