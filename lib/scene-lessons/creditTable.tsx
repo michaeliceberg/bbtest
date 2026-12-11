@@ -22,17 +22,18 @@ const R = (prompt: string, correct: string, wrong: string[], hint: string, extra
 const GREY = '#8FA3AF'
 // цвета ролей и в формулах: A — фиолетовая, q — оранжевая, 24 в знаменателе — синяя (как в таблице)
 const P = (t: string) => t.replace(/\}\{24\}|A|q/g, (m) => (m === '}{24}' ? '}{{\\color{#53ADEF}24}}' : m === 'A' ? '{\\color{#C385F7}A}' : '{\\color{#F09B38}q}'))
-const Rp = (prompt: string, correct: string, wrong: string[], hint: string): ChoiceRound => R(P(prompt), P(correct), wrong.map(P), hint)
+const Rp = (prompt: string, correct: string, wrong: string[], hint: string): ChoiceRound => R(P(prompt), P(correct), wrong.map(P), hint, { row: true, noHint: true })
 
 const PAIR0 = { '2-0': CT.PINK, '1-1': CT.D }
 const PAIR1 = { '2-1': CT.PINK, '1-2': CT.D }
 
 const RAW: Step[] = [
     // ---- таблица и заголовки ----
-    { do: 'line', text: 'Решаем таблицей' },
+    { do: 'line', text: 'Заполним три столбца по очереди' },
     { do: 'table', props: { headers: 3, anim: 0 } }, { do: 'wait', ms: 1700 },
-    { do: 'button', label: 'Три столбца, поехали' },
+    { do: 'button', label: 'Сначала долг' },
     // ---- долг: плитка из 24 долек ----
+    { do: 'table', props: { focusCol: 1 } },
     { do: 'clause', text: CLAUSE_D, focus: 'd' },
     { do: 'line', text: 'Долг уменьшается на одну и ту же величину' },
     { do: 'button', label: 'Вижу: на одну и ту же величину' },
@@ -48,13 +49,13 @@ const RAW: Step[] = [
     { do: 'table', props: { c1: 2, anim: 1, animFrom: 1 } }, { do: 'wait', ms: 1800 },
     { do: 'line', text: 'Ещё одна долька: осталось 22' }, { do: 'bar', k: 22 }, { do: 'math', tex: '\\tfrac{23}{24}-\\tfrac{1}{24}=\\tfrac{22}{24}' },
     { do: 'table', props: { c1: 3, anim: 1, animFrom: 2 } }, { do: 'wait', ms: 1800 },
-    { do: 'line', text: 'Теперь ты: гасим ещё дольку' },
+    { do: 'line', text: 'Теперь ты: гаси ещё одну дольку' },
     { do: 'table', props: { ask: { col: 1, row: 3 } } },
-    { do: 'choice', round: Rp('Сколько осталось?', '$\\tfrac{21}{24}A$', ['$\\tfrac{22}{24}A$', '$\\tfrac{20}{24}A$', '$\\tfrac{21}{23}A$'], 'Было 22 дольки, одну погасили: 22 − 1 🙃') },
+    { do: 'choice', round: Rp('', '$\\tfrac{21}{24}A$', ['$\\tfrac{22}{24}A$', '$\\tfrac{20}{24}A$', '$\\tfrac{21}{23}A$'], 'Было 22 дольки, одну погасили: 22 − 1 🙃') },
     { do: 'bar', k: 21 }, { do: 'table', props: { ask: null, c1: 4, anim: 1, animFrom: 3 } }, { do: 'wait', ms: 1200 },
     { do: 'line', text: 'И следующий месяц — сам' },
     { do: 'table', props: { ask: { col: 1, row: 4 } } },
-    { do: 'choice', round: Rp('Сколько осталось?', '$\\tfrac{20}{24}A$', ['$\\tfrac{21}{24}A$', '$\\tfrac{19}{24}A$', '$\\tfrac{20}{23}A$'], 'Было 21 долька, одну погасили: 21 − 1 🙃') },
+    { do: 'choice', round: Rp('', '$\\tfrac{20}{24}A$', ['$\\tfrac{21}{24}A$', '$\\tfrac{19}{24}A$', '$\\tfrac{20}{23}A$'], 'Было 21 долька, одну погасили: 21 − 1 🙃') },
     { do: 'bar', k: 20 }, { do: 'table', props: { ask: null, c1: 5, anim: 1, animFrom: 4 } }, { do: 'wait', ms: 1200 },
     { do: 'line', text: 'И так до нуля' },
     { do: 'table', props: { c1: FULL, anim: 1, animFrom: 5, step: 450 } }, { do: 'wait', ms: 4 * 450 + 900 },
@@ -62,6 +63,7 @@ const RAW: Step[] = [
     { do: 'button', label: 'Долг заполнен' },
     // ---- долг + проценты: каждую строку переносим вправо и умножаем на q ----
     { do: 'chips', q: true },
+    { do: 'table', props: { focusCol: 2 } },
     { do: 'clause', text: CLAUSE_R, focus: 'r' },
     { do: 'line', text: 'Долг вырос на 3%: переносим вправо и умножаем на q' },
     { do: 'table', props: { only: 0, mark: { '1-0': GREY } } }, { do: 'wait', ms: 1000 },
@@ -76,12 +78,13 @@ const RAW: Step[] = [
     { do: 'unclause' },
     { do: 'line', text: 'Третья строка — теперь ты' },
     { do: 'table', props: { c2: 2, c2step: null, arrow: null, only: 2, mark: { '1-2': GREY }, ask: { col: 2, row: 2 } } },
-    { do: 'choice', round: Rp('Что справа от долга?', '$\\tfrac{22}{24}Aq$', ['$\\tfrac{22}{24}A$', '$\\tfrac{22}{24}A+q$', '$\\tfrac{21}{24}Aq$'], 'Переносим долг и умножаем на q 🙃') },
+    { do: 'choice', round: Rp('', '$\\tfrac{22}{24}Aq$', ['$\\tfrac{22}{24}A$', '$\\tfrac{22}{24}A+q$', '$\\tfrac{21}{24}Aq$'], 'Переносим долг и умножаем на q 🙃') },
     { do: 'table', props: { ask: null, c2: 3, anim: 2, animFrom: 2, only: null, mark: {} } }, { do: 'wait', ms: 1200 },
     { do: 'line', text: 'Остальные строки — так же' },
     { do: 'table', props: { c2: FULL, anim: 2, animFrom: 3, step: 140 } }, { do: 'wait', ms: 5 * 140 + 800 },
     { do: 'button', label: 'Умножил на q каждую строку' },
     // ---- выплаты по диагонали ----
+    { do: 'table', props: { focusCol: 3 } },
     { do: 'clause', text: CLAUSE_P, focus: 'p' },
     { do: 'line', text: 'Платёж: что стало минус что осталось' },
     { do: 'table', props: { anim: 3, animFrom: 0, mark: PAIR0 } }, { do: 'wait', ms: 1700 },
@@ -91,11 +94,12 @@ const RAW: Step[] = [
     { do: 'unclause' },
     { do: 'line', text: 'Третий платёж — сам' },
     { do: 'table', props: { mark: { '2-2': CT.PINK, '1-3': CT.D }, ask: { col: 3, row: 2 } } },
-    { do: 'choice', round: Rp('Какой платёж?', '$\\tfrac{22}{24}Aq-\\tfrac{21}{24}A$', ['$\\tfrac{22}{24}Aq-\\tfrac{22}{24}A$', '$\\tfrac{21}{24}Aq-\\tfrac{22}{24}A$', '$\\tfrac{22}{24}A-\\tfrac{21}{24}A$'], 'Что стало (с q) минус что осталось в следующей строке 🙃') },
+    { do: 'choice', round: Rp('', '$\\tfrac{22}{24}Aq-\\tfrac{21}{24}A$', ['$\\tfrac{22}{24}Aq-\\tfrac{22}{24}A$', '$\\tfrac{21}{24}Aq-\\tfrac{22}{24}A$', '$\\tfrac{22}{24}A-\\tfrac{21}{24}A$'], 'Что стало (с q) минус что осталось в следующей строке 🙃') },
     { do: 'table', props: { ask: null, c3: 3, anim: 3, animFrom: 2, mark: {} } }, { do: 'wait', ms: 1200 },
     { do: 'table', props: { c3: FULL, anim: 3, animFrom: 3, step: 140 } }, { do: 'wait', ms: 5 * 140 + 900 },
     { do: 'button', label: 'Выплата по диагонали' },
     // ---- первая задача: все платежи ----
+    { do: 'table', props: { focusCol: null } },
     { do: 'clause', text: CLAUSE_S_ALL, focus: 's' },
     { do: 'line', text: 'Нужны все 24 платежа — весь третий столбец' },
     { do: 'table', props: { anim: null, hl: { col: 3, from: 0, to: FULL } } }, { do: 'wait', ms: 1200 },

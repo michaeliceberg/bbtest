@@ -33,7 +33,7 @@ const OK = '#A1D151'
 const BAD = '#DC605B'
 
 // view — вопрос с оформлением (подчёркивание от руки и т.п.) вместо строки prompt
-export type ChoiceRound = { prompt: string; options: string[]; correct: string; hint: string; ok?: string; compact?: boolean; view?: React.ReactNode | ((done: boolean) => React.ReactNode) }
+export type ChoiceRound = { prompt: string; options: string[]; correct: string; hint: string; ok?: string; compact?: boolean; row?: boolean; noHint?: boolean; view?: React.ReactNode | ((done: boolean) => React.ReactNode) }
 export type Tok = string | { s: number } | { frac: [Tok[], Tok[]] } | { sqrt: Tok[] } | { big: string }   // big — крупный акцент («− 1»)
 export type SysRow = Tok[]
 export type Part =
@@ -213,7 +213,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
                 </TrialDifficulty>
             ) : (<>
             {/* номер задания — слева сверху над вопросом, как в других уроках */}
-            {!plain && (rounds.length > 1 || (hasHint && !done)) && (
+            {!plain && !round.noHint && (rounds.length > 1 || (hasHint && !done)) && (
                 <div className="flex w-full items-center justify-between gap-2">
                     <div className="text-left text-sm font-bold text-[#8A99A3]">{rounds.length > 1 ? `${r + 1} из ${rounds.length}` : ''}</div>
                     {/* на отвеченном вопросе лампочка прячется, но место за ней остаётся */}
@@ -225,12 +225,12 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
                 {view ?? <L>{done && filled ? filled : round.prompt}</L>}
             </motion.div>
             </>)}
-            {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.compact ? 'grid-cols-1' : round.options.length === 2 || round.options.length === 4 || long ? 'grid-cols-2' : 'grid-cols-3')}>
+            {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.row ? 'grid-cols-4 !gap-2' : round.compact ? 'grid-cols-1' : round.options.length === 2 || round.options.length === 4 || long ? 'grid-cols-2' : 'grid-cols-3')}>
                 {order.map((o) => {
                     const isWrong = wrong.includes(o), isRight = done && o === round.correct
                     return (
                         <button key={o} type="button" disabled={isWrong || done} onClick={() => pick(o)}
-                            className={cn('px-2 rounded-xl border-2 border-b-4 font-black transition-colors flex items-center justify-center', round.compact ? 'text-xl' : nestedExp ? 'text-4xl' : words ? 'text-xl leading-tight' : product ? 'text-2xl' : 'text-3xl', round.compact ? 'min-h-[52px] py-1' : tall ? 'min-h-[112px] py-3' : 'min-h-[68px]',
+                            className={cn('px-2 rounded-xl border-2 border-b-4 font-black transition-colors flex items-center justify-center', round.row ? 'text-lg !px-1' : round.compact ? 'text-xl' : nestedExp ? 'text-4xl' : words ? 'text-xl leading-tight' : product ? 'text-2xl' : 'text-3xl', round.row ? 'min-h-[48px] py-1' : round.compact ? 'min-h-[52px] py-1' : tall ? 'min-h-[112px] py-3' : 'min-h-[68px]',
                                 isRight ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]'
                                     : isWrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]'
                                         : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB] hover:border-[#4A90D9]')}>

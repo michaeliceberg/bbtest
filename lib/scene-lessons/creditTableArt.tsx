@@ -75,6 +75,7 @@ export type TableProps = {
     mark?: Record<string, string>    // «столбец-номер строки» → цвет рамки (диагональ)
     only?: number | null             // светла только эта строка (по порядку на экране), остальные бледные
     arrow?: number | null            // стрелка «вправо» между долгом и долгом + % в этой строке
+    focusCol?: 1 | 2 | 3 | null      // работаем с этим столбцом, остальные бледные
     c2step?: { p: number; stage: 1 | 2 } | null  // перенос: 1 — значение приехало вправо, 2 — появилось q
 }
 
@@ -86,7 +87,7 @@ const Pop = ({ children, delay, anim, className, style }: { children: React.Reac
     </motion.div>
 )
 
-export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null }: TableProps) => {
+export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null, focusCol = null }: TableProps) => {
     const counts = [c1, c2, c3]
     const rows: RowSpec[] = rowsProp ?? Array.from({ length: n }, (_, i) => i)
     const total = rows.length + 1   // последняя строка — долг 0
@@ -97,7 +98,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
             <div className="grid gap-[3px]" style={{ gridTemplateColumns: `${YEAR_W}px 1fr 1.05fr 1.85fr`, height: HEAD_H }}>
                 <div />
                 {HEADERS.map((h, k) => (
-                    <div key={h.text} className="flex items-center justify-center">
+                    <div key={h.text} className="flex items-center justify-center transition-opacity duration-500" style={{ opacity: focusCol && focusCol !== k + 1 ? 0.25 : 1 }}>
                         {k < headers && (
                             <Pop anim={anim === 0} delay={k * 0.35} className="w-full rounded-xl border-2 border-b-4 border-[#4A5862] bg-[#1F292E] px-1 py-[7px] whitespace-nowrap text-center text-[16px] font-black leading-tight text-[#F2F7FB]">
                                 {h.text}
@@ -155,6 +156,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                                     </motion.div>
                                 )}
                                 {([1, 2, 3] as const).map((col) => {
+                                    const cell = (() => {
                                     if (col !== 1 && i >= n) return <div key={col} />   // в строке «0» только долг
                                     const isAsk = !!ask && ask.col === col && ask.row === i
                                     const visible = p < counts[col - 1]
@@ -189,6 +191,10 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                                             }}>
                                             {cellContent(col, n, i)}
                                         </Pop>
+                                    )
+                                    })()
+                                    return (
+                                        <div key={col} className="flex min-w-0 transition-opacity duration-500 [&>*]:min-w-0 [&>*]:flex-1" style={{ opacity: focusCol && focusCol !== col ? 0.25 : 1 }}>{cell}</div>
                                     )
                                 })}
                             </div>
@@ -301,7 +307,7 @@ const BraceSvg = ({ flip }: { flip?: boolean }) => (
 export const DebtBar = ({ n, k }: { n: number; k: number }) => (
     <div className="flex w-full max-w-[400px] flex-col">
         <div className="flex flex-col items-center" style={{ color: CT.N }}>
-            <span className="text-2xl font-black leading-none">{n}</span>
+            <span className="text-2xl font-black leading-none"><i className="font-serif">n</i> = {n}</span>
             <BraceSvg />
         </div>
         <div className="flex w-full gap-[2px]">
@@ -374,7 +380,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
             )}
             {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
             {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
-            <DraftChips items={withQ ? CREDIT_CHIPS : CREDIT_CHIPS.slice(0, 1)} />
+            {(withQ || bar === null) && <DraftChips items={withQ ? CREDIT_CHIPS : CREDIT_CHIPS.slice(0, 1)} />}
             {bar !== null && <DebtBar n={24} k={bar} />}
             <CreditTable {...tp} />
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}
