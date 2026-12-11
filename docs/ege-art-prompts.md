@@ -51,7 +51,7 @@ dark green school chalkboard with a wooden frame with handwritten chalk expressi
 
 **tangent-graph** (№8: Производная)
 ```
-squared graph with a smooth curve, a straight tangent line touching the curve at one dot, a dashed right triangle under the tangent showing the rise and the run, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+white squared notebook page with a hand-drawn coordinate graph: a smooth curve shaped like a gentle hill rising from left to right, one straight line that only touches the curve at a single marked dot and then moves away from it on both sides, a dashed right triangle under that straight line with a short horizontal side and a vertical side, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
 **formula-sheet** (№9: Прикладные задачи)
@@ -101,7 +101,7 @@ two intersecting circles with a triangle inscribed in one of them and a quadrila
 
 **param-graph** (№18: Задача с параметром)
 ```
-coordinate plane with a circle and several parallel straight lines crossing it, one line touching the circle at a single point, another line with a different slope crossing it, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
+white squared notebook page with a hand-drawn coordinate graph: one circle centered at the crossing of the two axes, and three straight diagonal parallel lines at the same slope, the middle line crossing the circle at two points, the upper line touching the circle at exactly one point, the lower line far outside the circle, full object in view, gritty hand-inked comic illustration, bold uneven black outlines, flat colors with simple dark shading, a single isolated object centered on a plain solid bright green #00FF00 background
 ```
 
 **numbers-board** (№19: Теория чисел)
