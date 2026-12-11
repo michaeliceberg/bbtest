@@ -20,9 +20,9 @@ export const MARK_COLORS: Record<string, string> = {
     s: hexToRgba(CT.S, 0.85), d: hexToRgba(CT.D, 0.85), p: hexToRgba(CT.D, 0.85),
 }
 
-const ROW_H = 56
+const ROW_H = 50
 const GAP = 3
-const HEAD_H = 48
+const HEAD_H = 44
 const YEAR_W = 20
 
 // ---------- дробь и ячейки ----------
@@ -54,7 +54,7 @@ const HEADERS = [{ text: 'Долг' }, { text: 'Долг + %' }, { text: 'Вып
 
 // какие строки рисуем: число — строка по номеру, 'gap' — многоточие, fold — свёрнутый кусок («2027»)
 export type RowSpec = number | 'gap' | { fold: string }
-export const ROWS_ALL: RowSpec[] = [0, 1, 2, 3, 4, 'gap', 22, 23]
+export const ROWS_ALL: RowSpec[] = [0, 1, 2, 3, 4, 'gap', 23]
 export const ROWS_2028: RowSpec[] = [{ fold: '2027 · 12 строк' }, 12, 13, 14, 'gap', 22, 23]
 export const FULL = 99   // «показать всё»: столбец заполнен до конца
 
@@ -219,7 +219,7 @@ export const CREDIT_CHIPS = [
 // ---------- карточка условия: одним куском или одной фразой ----------
 export const ClauseCard = ({ text, focus, onDone, ms = 1500, num = 16 }: { text: string; focus: string | string[]; onDone: () => void; ms?: number; num?: number }) => {
     useEffect(() => { const t = setTimeout(onDone, ms); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-    return <EgeTaskCard num={num} text={text} focus={focus} markColors={MARK_COLORS} />
+    return <EgeTaskCard num={num} badge={false} text={text} focus={focus} markColors={MARK_COLORS} />
 }
 
 // ---------- условие ----------
@@ -292,10 +292,19 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
 }
 
 // ---------- один непрерывный сюжет на одной таблице ----------
-// плитка долга из n долек: закрашено k (сколько частей долга осталось)
+// плитка долга из n долек: сверху скобка «всего n», снизу скобка «осталось k» (сжимается вместе с долгом)
+const BraceSvg = ({ flip }: { flip?: boolean }) => (
+    <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="h-2.5 w-full" style={flip ? { transform: 'scaleY(-1)' } : undefined}>
+        <path d="M0,10 Q0,5 5,5 L45,5 Q50,5 50,0 Q50,5 55,5 L95,5 Q100,5 100,10" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+)
 export const DebtBar = ({ n, k }: { n: number; k: number }) => (
-    <div className="flex w-full flex-col items-center gap-1">
-        <div className="flex w-full max-w-[400px] gap-[2px]">
+    <div className="flex w-full max-w-[400px] flex-col">
+        <div className="flex flex-col items-center" style={{ color: CT.N }}>
+            <span className="text-2xl font-black leading-none">{n}</span>
+            <BraceSvg />
+        </div>
+        <div className="flex w-full gap-[2px]">
             {Array.from({ length: n }, (_, j) => (
                 <div key={j} className="relative h-7 flex-1 rounded-[3px] border" style={{ borderColor: '#4A5862', backgroundColor: '#161F23' }}>
                     <motion.div className="absolute inset-0 rounded-[2px]" style={{ backgroundColor: CT.A }}
@@ -303,16 +312,20 @@ export const DebtBar = ({ n, k }: { n: number; k: number }) => (
                 </div>
             ))}
         </div>
-        <div className="flex items-center gap-2 text-lg font-black text-[#F2F7FB]">
-            <span style={{ color: CT.A }}>Долг</span>
-            <span className="inline-flex flex-col items-center leading-none"><span className="border-b-2 border-current px-[4px] pb-[1px]">{k}</span><span className="pt-[1px]" style={{ color: CT.N }}>{n}</span></span>
-            <span className="text-sm font-bold text-[#8A99A3]">всего долек: {n}</span>
+        <div className="relative h-[42px]" style={{ color: CT.A }}>
+            <motion.div className="absolute left-0 top-0 flex w-full flex-col items-center" style={{ transformOrigin: 'left center' }}
+                initial={false} animate={{ scaleX: Math.max(k, 0.001) / n, opacity: k > 0 ? 1 : 0 }} transition={{ duration: 0.5, ease: 'easeOut' }}>
+                <BraceSvg flip />
+                <motion.span className="text-2xl font-black leading-none" initial={false} animate={{ scaleX: n / Math.max(k, 1) }} transition={{ duration: 0.5, ease: 'easeOut' }}>{k}</motion.span>
+            </motion.div>
         </div>
     </div>
 )
 
 export type Step =
     | { do: 'bar'; k: number | null }
+    | { do: 'chips'; q: boolean }          // чипы под строкой: только n или n и q
+    | { do: 'unclause' }                   // убрать карточку условия (экран короче)
     | { do: 'line'; text: string }
     | { do: 'clause'; text: string; focus: string | string[] }
     | { do: 'table'; props: Partial<TableProps> }
@@ -330,6 +343,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
     const [tp, setTp] = useState<TableProps>({ n: 24, rows: ROWS_ALL, headers: 0 })
     const [eq, setEq] = useState<{ tex: string; k: number } | null>(null)
     const [bar, setBar] = useState<number | null>(null)
+    const [withQ, setWithQ] = useState(false)
     const [formulas, setFormulas] = useState<{ tex: string; title?: string; k: number }[]>([])
     const advance = (idx: number) => setI((v) => (v === idx ? idx + 1 : v))
     const step = steps[i]
@@ -337,6 +351,8 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
         if (!step) { onDone(); return }
         let t: ReturnType<typeof setTimeout> | undefined
         switch (step.do) {
+            case 'chips': setWithQ(step.q); t = setTimeout(() => advance(i), 0); break
+            case 'unclause': setClause(null); t = setTimeout(() => advance(i), 0); break
             case 'bar': setBar(step.k); t = setTimeout(() => advance(i), 0); break
             case 'line': setLine({ text: step.text, k: i }); setEq(null); break          // дальше — когда допечатается
             case 'clause': setClause({ text: step.text, focus: step.focus, k: i }); t = setTimeout(() => advance(i), 1100); break
@@ -352,13 +368,13 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
     return (
         <div className="flex w-full flex-col items-center gap-3">
             {clause && (
-                <div className="w-full" style={{ minHeight: 200 }}>
-                    <EgeTaskCard key={clause.k} num={16} text={clause.text} focus={clause.focus} markColors={MARK_COLORS} />
+                <div className="w-full">
+                    <EgeTaskCard key={clause.k} badge={false} text={clause.text} focus={clause.focus} markColors={MARK_COLORS} />
                 </div>
             )}
             {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
             {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
-            <DraftChips items={CREDIT_CHIPS} />
+            <DraftChips items={withQ ? CREDIT_CHIPS : CREDIT_CHIPS.slice(0, 1)} />
             {bar !== null && <DebtBar n={24} k={bar} />}
             <CreditTable {...tp} />
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}

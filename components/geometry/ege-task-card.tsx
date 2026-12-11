@@ -37,20 +37,20 @@ const parseSegs = (text: string): Seg[] => {
 
 // typed — условие печатается по буквам (onTyped — когда допечаталось), потом рисуется с разметкой для подсветки.
 // focus — один ключ или несколько сразу; markColors — свой цвет маркера у ключа (иначе жёлтый).
-export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onTyped, markColors }: { num?: number; text: string; focus?: string | string[] | null; focusMode?: EgeFocusMode; typed?: boolean; onTyped?: () => void; markColors?: Record<string, string> }) {
+export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onTyped, markColors, badge = true }: { num?: number; badge?: boolean; text: string; focus?: string | string[] | null; focusMode?: EgeFocusMode; typed?: boolean; onTyped?: () => void; markColors?: Record<string, string> }) {
     const segs = parseSegs(text)
     const [typing, setTyping] = useState(!!typed)
     return (
-        <motion.div className="relative mt-6 w-full"
+        <motion.div className={`relative w-full ${badge ? 'mt-6' : 'mt-1'}`}
             initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18 }}>
-            <div className="relative rounded-3xl border border-[#4B3A6B] p-4 pt-7" style={{ background: 'linear-gradient(135deg, #25303A 0%, #171F25 100%)' }}>
-                <motion.div className="absolute -top-4 left-4 flex items-baseline gap-1 rounded-xl px-3 py-1" style={{ background: BADGE, color: MARK_INK }}
+            <div className={`relative rounded-3xl border border-[#4B3A6B] p-4 ${badge ? 'pt-7' : 'py-3'}`} style={{ background: 'linear-gradient(135deg, #25303A 0%, #171F25 100%)' }}>
+                {badge && <motion.div className="absolute -top-4 left-4 flex items-baseline gap-1 rounded-xl px-3 py-1" style={{ background: BADGE, color: MARK_INK }}
                     initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
                     transition={{ delay: 0.3, type: 'spring', stiffness: 420, damping: 14 }}>
                     <span className="text-xs font-black uppercase tracking-widest">ЕГЭ</span>
                     {num !== undefined && <span className="text-2xl font-black leading-none">{num}</span>}
-                </motion.div>
+                </motion.div>}
                 <div className="relative text-left text-[17px] font-medium leading-[1.55] whitespace-pre-line" style={{ color: INK }}>
                     {typing ? (
                         <Typewriter text={segs.map((x) => x.text).join('').replace(/\$/g, '')} startDelay={700}

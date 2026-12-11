@@ -22,7 +22,7 @@ const R = (prompt: string, correct: string, wrong: string[], hint: string, extra
 const GREY = '#8FA3AF'
 // цвета ролей и в формулах: A — фиолетовая, q — оранжевая, 24 в знаменателе — синяя (как в таблице)
 const P = (t: string) => t.replace(/\}\{24\}|A|q/g, (m) => (m === '}{24}' ? '}{{\\color{#53ADEF}24}}' : m === 'A' ? '{\\color{#C385F7}A}' : '{\\color{#F09B38}q}'))
-const Rp = (prompt: string, correct: string, wrong: string[], hint: string): ChoiceRound => R(P(prompt), P(correct), wrong.map(P), hint, { compact: true })
+const Rp = (prompt: string, correct: string, wrong: string[], hint: string): ChoiceRound => R(P(prompt), P(correct), wrong.map(P), hint)
 
 const PAIR0 = { '2-0': CT.PINK, '1-1': CT.D }
 const PAIR1 = { '2-1': CT.PINK, '1-2': CT.D }
@@ -40,6 +40,7 @@ const RAW: Step[] = [
     { do: 'bar', k: 24 }, { do: 'wait', ms: 900 },
     { do: 'line', text: 'Каждый месяц гасим одну дольку' },
     { do: 'button', label: 'Понял, по одной дольке в месяц' },
+    { do: 'unclause' },
     { do: 'line', text: 'Сначала плитка целая: 24 из 24' },
     { do: 'table', props: { c1: 1, anim: 1, animFrom: 0 } }, { do: 'wait', ms: 1500 },
     { do: 'button', label: 'Понял, долг сначала целый' },
@@ -60,6 +61,7 @@ const RAW: Step[] = [
     { do: 'bar', k: null },
     { do: 'button', label: 'Долг заполнен' },
     // ---- долг + проценты: каждую строку переносим вправо и умножаем на q ----
+    { do: 'chips', q: true },
     { do: 'clause', text: CLAUSE_R, focus: 'r' },
     { do: 'line', text: 'Долг вырос на 3%: переносим вправо и умножаем на q' },
     { do: 'table', props: { only: 0, mark: { '1-0': GREY } } }, { do: 'wait', ms: 1000 },
@@ -71,6 +73,7 @@ const RAW: Step[] = [
     { do: 'table', props: { arrow: 1 } }, { do: 'wait', ms: 800 },
     { do: 'table', props: { c2step: { p: 1, stage: 1 } } }, { do: 'wait', ms: 1300 },
     { do: 'table', props: { c2step: { p: 1, stage: 2 } } }, { do: 'wait', ms: 1500 },
+    { do: 'unclause' },
     { do: 'line', text: 'Третья строка — теперь ты' },
     { do: 'table', props: { c2: 2, c2step: null, arrow: null, only: 2, mark: { '1-2': GREY }, ask: { col: 2, row: 2 } } },
     { do: 'choice', round: Rp('Что справа от долга?', '$\\tfrac{22}{24}Aq$', ['$\\tfrac{22}{24}A$', '$\\tfrac{22}{24}A+q$', '$\\tfrac{21}{24}Aq$'], 'Переносим долг и умножаем на q 🙃') },
@@ -85,6 +88,7 @@ const RAW: Step[] = [
     { do: 'table', props: { c3: 1, anim: 3, animFrom: 0, mark: { ...PAIR0, '3-0': CT.S } } }, { do: 'wait', ms: 1500 },
     { do: 'table', props: { anim: 3, mark: PAIR1 } }, { do: 'wait', ms: 1700 },
     { do: 'table', props: { c3: 2, anim: 3, animFrom: 1, mark: { ...PAIR1, '3-1': CT.S } } }, { do: 'wait', ms: 1400 },
+    { do: 'unclause' },
     { do: 'line', text: 'Третий платёж — сам' },
     { do: 'table', props: { mark: { '2-2': CT.PINK, '1-3': CT.D }, ask: { col: 3, row: 2 } } },
     { do: 'choice', round: Rp('Какой платёж?', '$\\tfrac{22}{24}Aq-\\tfrac{21}{24}A$', ['$\\tfrac{22}{24}Aq-\\tfrac{22}{24}A$', '$\\tfrac{21}{24}Aq-\\tfrac{22}{24}A$', '$\\tfrac{22}{24}A-\\tfrac{21}{24}A$'], 'Что стало (с q) минус что осталось в следующей строке 🙃') },
