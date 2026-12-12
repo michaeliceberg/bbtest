@@ -230,7 +230,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
                     const isWrong = wrong.includes(o), isRight = done && o === round.correct
                     return (
                         <button key={o} type="button" disabled={isWrong || done} onClick={() => pick(o)}
-                            className={cn('px-2 rounded-xl border-2 border-b-4 font-black transition-colors flex items-center justify-center', round.row ? 'text-lg !px-1' : round.compact ? 'text-xl' : nestedExp ? 'text-4xl' : words ? 'text-xl leading-tight' : product ? 'text-2xl' : 'text-3xl', round.row ? 'min-h-[48px] py-1' : round.compact ? 'min-h-[52px] py-1' : tall ? 'min-h-[112px] py-3' : 'min-h-[68px]',
+                            className={cn('px-2 rounded-xl border-2 border-b-4 font-black transition-colors flex items-center justify-center', round.row ? 'text-2xl !px-1' : round.compact ? 'text-xl' : nestedExp ? 'text-4xl' : words ? 'text-xl leading-tight' : product ? 'text-2xl' : 'text-3xl', round.row ? 'min-h-[68px] py-2' : round.compact ? 'min-h-[52px] py-1' : tall ? 'min-h-[112px] py-3' : 'min-h-[68px]',
                                 isRight ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]'
                                     : isWrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]'
                                         : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB] hover:border-[#4A90D9]')}>
