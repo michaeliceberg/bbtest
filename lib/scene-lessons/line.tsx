@@ -38,7 +38,8 @@ const WIN: Win = { x: [-2, 3], y: [-3, 4] }
 type Ln = { k: number; b: number; color?: string; faded?: boolean }
 type Proj = { X: (x: number) => number; Y: (y: number) => number }
 
-export type Cv = { f: (x: number) => number; color?: string }
+// from/to — своя область у ветки (гиперболу нельзя вести через x = 0)
+export type Cv = { f: (x: number) => number; color?: string; from?: number; to?: number }
 export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, children }: { lines?: Ln[]; curves?: Cv[]; win?: Win; max?: number; children?: (p: Proj) => React.ReactNode }) => {
     const clip = `ln${useId().replace(/:/g, '')}`
     const [x0, x1] = win.x, [y0, y1] = win.y
@@ -68,7 +69,8 @@ export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, children }
                 {curves.map((c, i) => {
                     // выше и ниже поля значения прижимаем: всё равно обрежется, а путь остаётся коротким
                     const d = Array.from({ length: 97 }, (_, j) => {
-                        const x = x0 + (j / 96) * cols
+                        const from = c.from ?? x0
+                        const x = from + (j / 96) * ((c.to ?? x1) - from)
                         return `${j ? 'L' : 'M'} ${X(x).toFixed(1)} ${Y(Math.max(y0 - 6, Math.min(y1 + 6, c.f(x)))).toFixed(1)}`
                     }).join(' ')
                     return <motion.path key={`c${i}`} stroke={c.color ?? WHITE} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" fill="none"
@@ -440,7 +442,7 @@ const Pick = ({ step, onRight, onWrong }: { step: Step; onRight: () => void; onW
             <div className={`drop-in-options grid gap-2 w-full max-w-[360px] ${step.long ? 'grid-cols-1' : 'grid-cols-3'}`}>
                 {order.map((v) => (
                     <button key={v} type="button" onClick={() => tap(v)} disabled={bad.includes(v)} className={`${chipClass} !text-xl`}
-                        style={ok && v === step.correct ? { background: '#2B3F1E', borderColor: OK } : chipStyle(bad.includes(v))}>{v}</button>
+                        style={ok && v === step.correct ? { background: '#2B3F1E', borderColor: OK } : chipStyle(bad.includes(v))}><MathText>{v}</MathText></button>
                 ))}
             </div>
             {!ok && bad.length > 0 && <Note ok={false}>{step.hint}</Note>}
@@ -462,7 +464,7 @@ export const StepTask = ({ text, figure, steps, answer, ok, n, total, onDone }: 
     }, [finished])
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <div className="w-full rounded-2xl border border-[#4B3A6B] bg-[#1F2930] px-4 py-3 text-left text-[17px] leading-[1.5] font-medium text-[#F2F7FB]">{text}</div>
+            <div className="w-full rounded-2xl border border-[#4B3A6B] bg-[#1F2930] px-4 py-3 text-left text-[17px] leading-[1.5] font-medium text-[#F2F7FB]"><MathText>{text}</MathText></div>
             <TrialDifficulty n={n} total={total} noLamp figure={<div className="w-full flex justify-center">{figure(s)}</div>}>
                 <TrialCounter n={n} total={total} />
             </TrialDifficulty>

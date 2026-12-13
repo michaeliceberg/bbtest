@@ -96,6 +96,14 @@ const ARTS = {
             <Dot x={23} y={36} className="lp-blink" />
         </Svg>
     ),
+    hyperbola: () => (
+        <Svg w={46}>
+            <path d="M4 23h38M23 4v38" strokeWidth={1.5} opacity={0.45} />
+            <path d="M27 5C28 17 31 20 42 20" stroke={ACCENT} strokeWidth={3} />
+            <path d="M4 26C15 26 18 29 19 41" stroke={ACCENT} strokeWidth={3} />
+            <Dot x={31} y={16} className="lp-blink" />
+        </Svg>
+    ),
     tangent: () => (
         <Svg w={64}>
             <path d="M4 40C14 40 20 10 32 10s18 30 28 30" opacity={0.7} />
