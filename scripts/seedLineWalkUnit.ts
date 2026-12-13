@@ -43,7 +43,7 @@ async function main() {
         .values({ title: LESSON_TITLE, t_unitId: unit!.id, order: 1, badge: "kx + b" } as any)
         .returning({ id: t_lessons.id })
     await db.insert(t_challenges).values({
-        t_lessonId: lesson.id, type: 'LINEWALK' as any, question: LESSON_TITLE, order: 1, points: 10,
+        t_lessonId: lesson.id, type: 'SCENEWALK' as any, question: LESSON_TITLE, order: 1, points: 10,
         author: "ЕГЭ Математика", numRans: '1', difficulty: '', imageSrc: '',
     })
     await db.execute(sql`UPDATE t_lessons SET ai_hint = ${AI_HINT} WHERE id = ${lesson.id}`)

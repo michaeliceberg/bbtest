@@ -20,8 +20,8 @@ import {
 import { clipPart } from '@/components/meme-clip'
 import type { SceneLesson } from './types'
 
-const UP = GGEGE_PALETTE.blue.button     // подъём
-const DOWN = '#DC605B'                   // спуск
+export const UP = GGEGE_PALETTE.blue.button     // подъём
+export const DOWN = '#DC605B'                   // спуск
 const LINE = '#F2F7FB'                   // сама прямая — белая, чтобы не путать с синим подъёмом
 const FLAT = '#9AA7B0'
 const OK = '#A1D151'
@@ -100,7 +100,7 @@ const ZoomLabel = ({ x, y, text, color, delay, anchor = 'middle' }: { x: number;
     )
 }
 type Quest = { phase: number; runLabel: string | null; riseLabel: string | null; onBase: () => void; onTop: () => void }
-const SlopeZoom = ({ run, rise, stage, fast = false, quest, lineColor = LINE, angle = false }: { run: number; rise: number; stage: number; fast?: boolean; quest?: Quest; lineColor?: string; angle?: boolean }) => {
+export const SlopeZoom = ({ run, rise, stage, fast = false, quest, lineColor = LINE, angle = false }: { run: number; rise: number; stage: number; fast?: boolean; quest?: Quest; lineColor?: string; angle?: boolean }) => {
     const cols = run + 3, rows = Math.abs(rise) + 3
     const base: Pt = [1, rise > 0 ? 1 : Math.abs(rise) + 1]
     const corner: Pt = [base[0] + run, base[1]]
@@ -186,7 +186,7 @@ const NumButtons = ({ options, correct, onRight }: { options: number[]; correct:
         </div>
     )
 }
-const SlopeQuest = ({ run, rise, onDone }: { run: number; rise: number; onDone: () => void }) => {
+export const SlopeQuest = ({ run, rise, onDone }: { run: number; rise: number; onDone: () => void }) => {
     const [phase, setPhase] = useState(0)   // 0 выбери точку · 1 выбери вторую · 2 пунктир вниз · 3 «?» у шага вправо · 4 «?» у подъёма · 5 готово
     const [runVal, setRunVal] = useState<number | null>(null)
     const [riseVal, setRiseVal] = useState<number | null>(null)
@@ -266,7 +266,7 @@ const Slot = ({ val, color, active, word }: { val: number | null; color: string;
     : <span className={`inline-flex h-[44px] ${word ? 'min-w-[96px] px-2 text-xl' : 'w-[52px] text-2xl'} items-center justify-center rounded-md border-[3px] border-dashed`}
         style={{ borderColor: color, color, opacity: active ? 1 : 0.35 }}>{word ?? '?'}</span>
 // «Собери наклон:» — числитель синий (красный вниз), знаменатель жёлтый; подсказка цветом пустого места, готовые цифры остаются цветными
-const SlopeFractionGame = ({ run, rise, onDone, hints = false }: { run: number; rise: number; onDone: () => void; hints?: boolean }) => {
+export const SlopeFractionGame = ({ run, rise, onDone, hints = false }: { run: number; rise: number; onDone: () => void; hints?: boolean }) => {
     const [top, setTop] = useState<number | null>(null)
     const [bot, setBot] = useState<number | null>(null)
     const [bad, setBad] = useState<number | null>(null)
@@ -320,7 +320,7 @@ const SlopeFractionGame = ({ run, rise, onDone, hints = false }: { run: number; 
 
 // Прямая качается вокруг точки: наклон 2 → 3 → 2 → 3. Клетки на месте: шаг вправо 1 (жёлтый), подъём — синий пунктир с точкой,
 // которая едет вверх на 2 или 3 клетки; подпись «наклон N» — вдоль прямой.
-const TiltDemo = ({ onDone }: { onDone: () => void }) => {
+export const TiltDemo = ({ onDone }: { onDone: () => void }) => {
     const deg = (k: number) => (Math.atan(k) * 180) / Math.PI
     const rot = useMotionValue(deg(2))
     const [angle, setAngle] = useState(deg(2))
@@ -370,7 +370,7 @@ const TiltDemo = ({ onDone }: { onDone: () => void }) => {
 }
 
 // Стикер-эмоция: прилетает после строки
-const Sticker = ({ src, onDone, h = 96 }: { src: string; onDone: () => void; h?: number }) => {
+export const Sticker = ({ src, onDone, h = 96 }: { src: string; onDone: () => void; h?: number }) => {
     useEffect(() => { const t = setTimeout(onDone, 1300); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <motion.img src={src} alt="" draggable={false} className="select-none w-auto" style={{ height: h }}
@@ -393,16 +393,16 @@ const StageSet = ({ n, onDone }: { n: number; onDone: () => void }) => {
     return null
 }
 // Рисунок появляется ниже и затемняет всё, что выше; сам не бледнеет при следующих «Понял»
-const storyFig = (run: number, rise: number): Part => ({ t: 'custom', keep: true, render: (d) => <StoryFig run={run} rise={rise} onDone={d} /> })
-const storyStage_ = (n: number): Part => ({ t: 'custom', plain: true, render: (d) => <StageSet n={n} onDone={d} /> })
-const line = (...segs: Seg[]): Part => ({ t: 'custom', plain: true, render: (d) => <ColorLine segs={segs} onDone={d} /> })
-const frac = (run: number, rise: number): Part => ({ t: 'custom', plain: true, render: (d) => <FractionEq run={run} rise={rise} onDone={d} /> })
-const sticker = (name: string, h?: number): Part => ({ t: 'custom', plain: true, render: (d) => <Sticker src={name} h={h} onDone={d} /> })
-const R = (n: number) => `/answer-meme-right/${n}.webp`
+export const storyFig = (run: number, rise: number): Part => ({ t: 'custom', keep: true, render: (d) => <StoryFig run={run} rise={rise} onDone={d} /> })
+export const storyStage_ = (n: number): Part => ({ t: 'custom', plain: true, render: (d) => <StageSet n={n} onDone={d} /> })
+export const line = (...segs: Seg[]): Part => ({ t: 'custom', plain: true, render: (d) => <ColorLine segs={segs} onDone={d} /> })
+export const frac = (run: number, rise: number): Part => ({ t: 'custom', plain: true, render: (d) => <FractionEq run={run} rise={rise} onDone={d} /> })
+export const sticker = (name: string, h?: number): Part => ({ t: 'custom', plain: true, render: (d) => <Sticker src={name} h={h} onDone={d} /> })
+export const R = (n: number) => `/answer-meme-right/${n}.webp`
 
 // ===== Игра: выбери вторую точку, чтобы наклон был k =====
 type PickRound = { k: number; base: Pt; prompt: string; goal: string; ok: string }
-const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => void }) => {
+export const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => void }) => {
     const [r, setR] = useState(0)
     const [picked, setPicked] = useState<number | null>(null)
     const [bad, setBad] = useState<number | null>(null)
