@@ -33,12 +33,13 @@ const tex = (k: number, b: number) => `$y = ${k === 1 ? '' : k === -1 ? '-' : St
 
 // ===== Крупная сетка с осями =====
 const S = 56
-type Win = { x: [number, number]; y: [number, number] }
+export type Win = { x: [number, number]; y: [number, number] }
 const WIN: Win = { x: [-2, 3], y: [-3, 4] }
 type Ln = { k: number; b: number; color?: string; faded?: boolean }
 type Proj = { X: (x: number) => number; Y: (y: number) => number }
 
-const Axes = ({ lines = [], win = WIN, max = 280, children }: { lines?: Ln[]; win?: Win; max?: number; children?: (p: Proj) => React.ReactNode }) => {
+export type Cv = { f: (x: number) => number; color?: string }
+export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, children }: { lines?: Ln[]; curves?: Cv[]; win?: Win; max?: number; children?: (p: Proj) => React.ReactNode }) => {
     const clip = `ln${useId().replace(/:/g, '')}`
     const [x0, x1] = win.x, [y0, y1] = win.y
     const cols = x1 - x0, rows = y1 - y0
@@ -64,16 +65,25 @@ const Axes = ({ lines = [], win = WIN, max = 280, children }: { lines?: Ln[]; wi
                     return <motion.path key={i} stroke={l.color ?? WHITE} strokeWidth={6} strokeLinecap="round" fill="none"
                         style={{ opacity: l.faded ? 0.3 : 1 }} initial={{ pathLength: 0, d }} animate={{ pathLength: 1, d }} transition={{ duration: 0.7 }} />
                 })}
+                {curves.map((c, i) => {
+                    // выше и ниже поля значения прижимаем: всё равно обрежется, а путь остаётся коротким
+                    const d = Array.from({ length: 97 }, (_, j) => {
+                        const x = x0 + (j / 96) * cols
+                        return `${j ? 'L' : 'M'} ${X(x).toFixed(1)} ${Y(Math.max(y0 - 6, Math.min(y1 + 6, c.f(x)))).toFixed(1)}`
+                    }).join(' ')
+                    return <motion.path key={`c${i}`} stroke={c.color ?? WHITE} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" fill="none"
+                        initial={{ pathLength: 0, d }} animate={{ pathLength: 1, d }} transition={{ duration: 0.7 }} />
+                })}
             </g>
             {children?.({ X, Y })}
         </svg>
     )
 }
-const Point = ({ x, y, color }: { x: number; y: number; color: string }) => (
+export const Point = ({ x, y, color }: { x: number; y: number; color: string }) => (
     <motion.circle cx={x} cy={y} r={11} fill={color} stroke="#131D22" strokeWidth={3}
         initial={{ scale: 0 }} animate={{ scale: 1 }} transition={bounce} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
 )
-const Label = ({ x, y, text, color, anchor = 'start' }: { x: number; y: number; text: string; color: string; anchor?: 'start' | 'middle' | 'end' }) => (
+export const Label = ({ x, y, text, color, anchor = 'start' }: { x: number; y: number; text: string; color: string; anchor?: 'start' | 'middle' | 'end' }) => (
     <motion.text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={28} fontWeight={900} fill={color}
         stroke={DARK} strokeWidth={7} paintOrder="stroke" style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
         initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: 0.2 }}>{text}</motion.text>
@@ -88,10 +98,10 @@ const Cand = ({ x, y, bad, hint, onTap }: { x: number; y: number; bad?: boolean;
     </g>
 )
 
-const bigButton = 'rounded-xl border-2 border-b-4 active:border-b-0 border-[#C07C2B] bg-[#F09B38] px-5 py-2.5 font-black text-[#151F24]'
-const chipClass = 'rounded-xl border-2 border-b-4 active:border-b-0 py-3 text-2xl font-black text-[#F2F7FB]'
-const chipStyle = (bad: boolean) => ({ background: bad ? '#3A1F1E' : '#1F2C32', borderColor: bad ? DOWN : '#37464F', opacity: bad ? 0.6 : 1 })
-const question = 'w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB]'
+export const bigButton = 'rounded-xl border-2 border-b-4 active:border-b-0 border-[#C07C2B] bg-[#F09B38] px-5 py-2.5 font-black text-[#151F24]'
+export const chipClass = 'rounded-xl border-2 border-b-4 active:border-b-0 py-3 text-2xl font-black text-[#F2F7FB]'
+export const chipStyle = (bad: boolean) => ({ background: bad ? '#3A1F1E' : '#1F2C32', borderColor: bad ? DOWN : '#37464F', opacity: bad ? 0.6 : 1 })
+export const question = 'w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB]'
 
 // ===== Сцена 1: прокатиться по горке =====
 const HILLS: Ln[] = [{ k: 1, b: 1 }, { k: -1, b: 1 }]
@@ -373,7 +383,7 @@ const BuildEq = ({ onDone }: { onDone: () => void }) => {
     )
 }
 
-const Ready = ({ onDone, children }: { onDone: () => void; children: React.ReactNode }) => {
+export const Ready = ({ onDone, children }: { onDone: () => void; children: React.ReactNode }) => {
     useEffect(() => { const t = setTimeout(onDone, 1100); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return <>{children}</>
 }
@@ -414,7 +424,7 @@ const TaskFig = ({ task, max = 270, run, rise, names, coords }: { task: EgeTask;
 }
 
 // Решение по шагам: вопрос → выбрал → на чертеже и под ним появляется результат
-type Step = { q: React.ReactNode; options: string[]; correct: string; hint: string; line?: string }
+export type Step = { q: React.ReactNode; options: string[]; correct: string; hint: string; line?: string; long?: boolean }
 const Pick = ({ step, onRight, onWrong }: { step: Step; onRight: () => void; onWrong: () => void }) => {
     const [order] = useState(() => shuffleOptions(step.options, step.correct))
     const [bad, setBad] = useState<string[]>([])
@@ -427,7 +437,7 @@ const Pick = ({ step, onRight, onWrong }: { step: Step; onRight: () => void; onW
     return (
         <div className="w-full flex flex-col items-center gap-2">
             <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className={question}>{step.q}</motion.div>
-            <div className="drop-in-options grid grid-cols-3 gap-2 w-full max-w-[360px]">
+            <div className={`drop-in-options grid gap-2 w-full max-w-[360px] ${step.long ? 'grid-cols-1' : 'grid-cols-3'}`}>
                 {order.map((v) => (
                     <button key={v} type="button" onClick={() => tap(v)} disabled={bad.includes(v)} className={`${chipClass} !text-xl`}
                         style={ok && v === step.correct ? { background: '#2B3F1E', borderColor: OK } : chipStyle(bad.includes(v))}>{v}</button>
@@ -437,7 +447,8 @@ const Pick = ({ step, onRight, onWrong }: { step: Step; onRight: () => void; onW
         </div>
     )
 }
-const LineTask = ({ task, steps, answer, ok, n, total, onDone }: { task: EgeTask; steps: Step[]; answer: string; ok: string; n: number; total: number; onDone: () => void }) => {
+type StepTaskProps = { text: string; figure: (done: number) => React.ReactNode; steps: Step[]; answer: string; ok: string; n: number; total: number; onDone: () => void }
+export const StepTask = ({ text, figure, steps, answer, ok, n, total, onDone }: StepTaskProps) => {
     const [s, setS] = useState(0)
     const [missed, setMissed] = useState(false)
     const combo = useWalkthroughCombo()
@@ -451,8 +462,8 @@ const LineTask = ({ task, steps, answer, ok, n, total, onDone }: { task: EgeTask
     }, [finished])
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <div className="w-full rounded-2xl border border-[#4B3A6B] bg-[#1F2930] px-4 py-3 text-left text-[17px] leading-[1.5] font-medium text-[#F2F7FB]">{task.text}</div>
-            <TrialDifficulty n={n} total={total} noLamp figure={<div className="w-full flex justify-center"><TaskFig task={task} max={230} run={s >= 2} rise={s >= 3} names coords={s >= 1} /></div>}>
+            <div className="w-full rounded-2xl border border-[#4B3A6B] bg-[#1F2930] px-4 py-3 text-left text-[17px] leading-[1.5] font-medium text-[#F2F7FB]">{text}</div>
+            <TrialDifficulty n={n} total={total} noLamp figure={<div className="w-full flex justify-center">{figure(s)}</div>}>
                 <TrialCounter n={n} total={total} />
             </TrialDifficulty>
             {steps.slice(0, s).map((st, i) => st.line && (
@@ -471,6 +482,9 @@ const LineTask = ({ task, steps, answer, ok, n, total, onDone }: { task: EgeTask
         </div>
     )
 }
+const LineTask = ({ task, ...rest }: Omit<StepTaskProps, 'text' | 'figure'> & { task: EgeTask }) => (
+    <StepTask {...rest} text={task.text} figure={(s) => <TaskFig task={task} max={230} run={s >= 2} rise={s >= 3} names coords={s >= 1} />} />
+)
 
 const COORD_HINT = 'Сначала вбок по x, потом вверх по y'
 const RIGHT_Q = <>Сколько клеток <Mk c={GOLD}>вправо</Mk> от A до B?</>

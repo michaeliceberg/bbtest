@@ -89,6 +89,13 @@ const ARTS = {
             <path d="M6 22h36" stroke={ACCENT} strokeWidth={3} className="lp-tilt" style={at(24, 22)} />
         </Svg>
     ),
+    parabola: () => (
+        <Svg w={46}>
+            <path d="M4 38h38M23 42V4" strokeWidth={1.5} opacity={0.45} />
+            <path d="M8 8C16 46 30 46 38 8" stroke={ACCENT} strokeWidth={3} />
+            <Dot x={23} y={36} className="lp-blink" />
+        </Svg>
+    ),
     tangent: () => (
         <Svg w={64}>
             <path d="M4 40C14 40 20 10 32 10s18 30 28 30" opacity={0.7} />
