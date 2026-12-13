@@ -8,7 +8,8 @@ import { motion } from 'framer-motion'
 import type { SceneLesson } from './types'
 import { dessert } from './logHelpers'
 import { MathText } from '@/components/geometry/plain-math'
-import { BigSpoon, Board, C, HoleTank, Letter, LetterCard, Solve, Spoons, Story, SugarGame, Tank, down, up, type SolveStep, type StoryStep, type Sym } from './gasMKTArt'
+import { FormulaReveal, revealMs, type FormulaToken } from '@/components/geometry/formula-reveal'
+import { BigSpoon, C, GasPicture, HoleTank, Letter, LetterCard, Solve, Spoons, Story, SugarGame, Tank, down, up, type SolveStep, type StoryStep, type Sym } from './gasMKTArt'
 
 const INK_L = 'text-2xl font-black text-[#F2F7FB]'
 
@@ -36,24 +37,20 @@ const QUIZ: ChoiceRound[] = [
     unit('T', 'К', ['°C', 'Па'], 'В уравнении газа только кельвины 🙃'),
 ]
 
-// ===== 3. Уравнение =====
-const Tag = ({ s, children }: { s: Sym; children: React.ReactNode }) => (
-    <motion.span className="whitespace-nowrap text-[11px] font-black" style={{ color: C[s] }} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>{children}</motion.span>
-)
+// ===== 3. Уравнение: появление формулы — событие (шаблон FormulaReveal) =====
+const MDK_TOKENS: FormulaToken[] = [
+    { id: 'P', node: <Letter s="P" />, tag: 'давл.', color: C.P },
+    { id: 'V', node: <Letter s="V" />, tag: 'объём', color: C.V },
+    { id: 'eq', node: '=' },
+    { id: 'nu', node: <Letter s="nu" /> },
+    { id: 'R', node: <Letter s="R" /> },
+    { id: 'T', node: <Letter s="T" />, tag: 'темп.', color: C.T },
+]
+const R_VALUE = <motion.span className="whitespace-nowrap text-xl font-black text-[#F2F7FB]" initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>8,31</motion.span>
 const MDK = (at: number) => (
-    <div className="w-full flex flex-col items-center gap-1">
-        <div className="text-sm font-black uppercase tracking-wide text-[#F2C35B]">Уравнение МДК</div>
-        <div className="text-xs font-bold text-[#9AA7B0]">Менделеева-Клапейрона</div>
-        <Board
-            focus={at === 1 ? ['R'] : at >= 2 ? ['nu'] : undefined}
-            under={{
-                P: at === 0 && <Tag s="P">давл.</Tag>,
-                V: at === 0 && <Tag s="V">объём</Tag>,
-                T: at === 0 && <Tag s="T">темп.</Tag>,
-                R: at >= 1 && <motion.span className="whitespace-nowrap text-xl font-black text-[#F2F7FB]" initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>8,31</motion.span>,
-            }}
-        />
-    </div>
+    <FormulaReveal name="Уравнение МДК" sub="Менделеева-Клапейрона" picture={<GasPicture />} tokens={MDK_TOKENS}
+        focus={at === 1 ? ['R'] : at >= 2 ? ['nu'] : undefined}
+        under={at >= 1 ? { R: R_VALUE } : undefined} />
 )
 const NuMu = () => (
     <div className="flex items-end justify-center gap-10">
@@ -68,7 +65,7 @@ const NuMu = () => (
     </div>
 )
 const MDK_STEPS: StoryStep[] = [
-    { at: 0, text: 'Все три буквы — вместе', btn: 'Да, эти буквы уже знаю', ms: 1400 },
+    { at: 0, btn: 'Да, эти буквы уже знаю', ms: revealMs(MDK_TOKENS) },
     { at: 1, text: 'R всегда равно 8,31', btn: 'Ага, R равно 8,31', ms: 1200 },
     { at: 2, text: 'Это «ню» — количество вещества', btn: 'Понял, это количество', ms: 900 },
     { at: 3, text: 'Не путай с другой буквой', body: <NuMu />, ms: 1800 },
@@ -94,7 +91,7 @@ const spoonsView = (q: React.ReactNode) => (
     </div>
 )
 const SPOON_ROUNDS: ChoiceRound[] = [
-    { prompt: '', view: spoonsView(<>3 ложки. <Letter s="nu" /> = ?</>), options: ['$3$', '$1$', '$8{,}31$'], correct: '$3$', hint: 'Сколько ложек, столько и ν 🙃' },
+    { prompt: '', view: spoonsView(<>3 ложки. <Letter s="nu" /> = ?</>), options: ['$3$', '$1$', '$8{,}31$'], correct: '$3$', hint: 'Сколько ложек, столько и «ню» 🙃' },
     { prompt: '', view: spoonsView(<>Сколько там молекул?</>), options: ['$3 \\cdot N_A$', '$N_A : 3$', '$3 + N_A$'], correct: '$3 \\cdot N_A$', hint: 'В каждой из 3 ложек по N_A частиц 🙃' },
 ]
 
@@ -114,13 +111,13 @@ const SOLVE_B: SolveStep[] = [
     { line: 'Что под V?', hi: 'v', focus: ['V'], ask: { options: ['↑ 3', '↑ 2', '↓ 2'], correct: '↑ 2', hint: 'Объём вырос в 2 раза 🙃', after: { marks: { V: up('2') } } }, btn: 'Понял, V вверх в 2' },
     { line: 'Левая выросла во сколько?', set: { left: 'box' }, focus: ['P', 'V'], ask: { options: ['↑ 6', '↑ 5', '↑ 1,5'], correct: '↑ 6', hint: '3 раза и ещё 2 раза — умножаем 🙃', after: { left: up('6') } }, btn: 'Понял, 3 · 2 = 6' },
     { line: 'Правая равна левой!', set: { right: 'box', marks: { nu: 'flat', R: 'flat' } }, focus: ['nu', 'R', 'T'], ask: { options: ['↑ 6', '↓ 6', '↑ 3'], correct: '↑ 6', hint: 'Слева в 6 раз — и справа в 6 раз 🙃', after: { right: up('6') } }, btn: 'Понял, правая тоже вверх в 6' },
-    { line: 'Что с T?', hi: 't', focus: ['nu', 'R', 'T'], ask: { options: ['↑ 6', '↓ 6', '—'], correct: '↑ 6', hint: 'ν и R не меняются — растёт только T 🙃', after: { marks: { T: up('6') } } } },
+    { line: 'Что с T?', hi: 't', focus: ['nu', 'R', 'T'], ask: { options: ['↑ 6', '↓ 6', '—'], correct: '↑ 6', hint: '«Ню» и R не меняются — растёт только T 🙃', after: { marks: { T: up('6') } } } },
 ]
 const TASK_C = 'В объёме дырка. {{vt|Объём и температура те же}}, а {{n|молекул стало в 2 раза меньше}}. Как изменится {{p|давление}}?'
 const SOLVE_C: SolveStep[] = [
     { line: 'Что под V и T?', hi: 'vt', focus: ['V', 'T'], ask: { options: PICK, correct: '—', hint: 'Не меняются — прочерки 🙃', after: { marks: { V: 'flat', T: 'flat' } } }, btn: 'Понял, V и T те же' },
-    { line: 'Что под ν?', hi: 'n', focus: ['nu'], ask: { options: PICK, correct: '↓ 2', hint: 'Молекулы улетели — ν меньше 🙃', after: { marks: { nu: down('2') } } }, btn: 'Понял, ν вниз в 2' },
-    { line: 'Что с правой частью?', set: { right: 'box' }, focus: ['nu', 'R', 'T'], ask: { options: PICK, correct: '↓ 2', hint: 'ν упало в 2 раза — вся часть тоже 🙃', after: { right: down('2') } }, btn: 'Понял, правая вниз в 2' },
+    { line: 'Что под «ню»?', hi: 'n', focus: ['nu'], ask: { options: PICK, correct: '↓ 2', hint: 'Молекулы улетели — «ню» меньше 🙃', after: { marks: { nu: down('2') } } }, btn: 'Понял, «ню» вниз в 2' },
+    { line: 'Что с правой частью?', set: { right: 'box' }, focus: ['nu', 'R', 'T'], ask: { options: PICK, correct: '↓ 2', hint: '«Ню» упало в 2 раза — вся часть тоже 🙃', after: { right: down('2') } }, btn: 'Понял, правая вниз в 2' },
     { line: 'А с левой?', set: { left: 'box' }, focus: ['P', 'V'], ask: { options: PICK, correct: '↓ 2', hint: 'Знак «=»: что справа, то и слева 🙃', after: { left: down('2') } }, btn: 'Понял, левая тоже вниз в 2' },
     { line: 'Что с давлением?', hi: 'p', focus: ['P', 'V'], ask: { options: PICK, correct: '↓ 2', hint: 'V тот же — значит падает P 🙃', after: { marks: { P: down('2') } } } },
 ]
@@ -131,8 +128,8 @@ const solve = (task: string, steps: SolveStep[], figure?: React.ReactNode): Part
 const scenes: Scene[] = [
     { title: 'V, P, T', next: 'Понял, T в кельвинах', parts: [{ t: 'custom', plain: true, keep: true, render: (done) => <Story steps={TANK_STEPS} fig={(at) => <Tank stage={at} />} onDone={done} /> }] },
     { title: 'Тест по буквам', next: 'Буквы выучил', parts: [{ t: 'custom', render: (done) => <ChoiceGame rounds={QUIZ} difficulty onDone={done} /> }] },
-    { title: 'Уравнение МДК', next: 'Понял, это ν, а не μ', parts: [{ t: 'custom', plain: true, keep: true, render: (done) => <Story steps={MDK_STEPS} fig={MDK} onDone={done} /> }] },
-    { title: 'Чай или кофе', next: 'Понял, ν — это порции', parts: [{ t: 'custom', plain: true, keep: true, render: (done) => <SugarGame onDone={done} /> }] },
+    { title: 'Уравнение МДК', next: 'Понял, это «ню»', parts: [{ t: 'custom', plain: true, keep: true, render: (done) => <Story steps={MDK_STEPS} fig={MDK} onDone={done} /> }] },
+    { title: 'Чай или кофе', next: 'Понял, «ню» — это порции', parts: [{ t: 'custom', plain: true, keep: true, render: (done) => <SugarGame onDone={done} /> }] },
     { title: 'Число Авогадро', next: 'Понял, там 6·10²³', parts: [{ t: 'custom', plain: true, keep: true, render: (done) => <Story steps={NA_STEPS} fig={() => <BigSpoon />} onDone={done} /> }] },
     { title: 'Считаем ложки', next: 'Молекулы посчитаны', parts: [{ t: 'custom', render: (done) => <ChoiceGame rounds={SPOON_ROUNDS} difficulty onDone={done} /> }] },
     { title: 'Задача: греем', next: 'Понял, P вверх в 2', parts: [solve(TASK_A, SOLVE_A)] },
@@ -144,15 +141,15 @@ const ANSWERS = ['↑ в 2', '↓ в 2', 'как было']
 
 export const GAS_MKT: SceneLesson = {
     question: 'Уравнение Менделеева-Клапейрона',
-    mascot: 'PV = νRT — и газ твой!',
+    mascot: 'МДК — и газ твой!',
     last: 'Газ мне по зубам!',
     scenes,
     trials: [
         { tag: 'Греем', hideTag: true, text: '$V$ тот же, $T$ выросла в 3 раза. Что с $P$?', options: ['↑ в 3', '↓ в 3', 'как было'], answer: '↑ в 3', hint: 'Справа в 3 раза больше — значит и слева 🙃' },
         { tag: 'Растянули', hideTag: true, text: '$T$ та же, объём вырос в 2 раза. Что с $P$?', options: ANSWERS, answer: '↓ в 2', hint: 'Правая часть та же: V вверх, значит P вниз 🙃' },
         { tag: 'Комбо', hideTag: true, text: '$P$ выросло в 2 раза и $V$ в 2 раза. Что с $T$?', options: ['↑ в 4', '↑ в 2', 'как было'], answer: '↑ в 4', hint: 'Левая часть: 2 · 2 🙃' },
-        { tag: 'Насос', hideTag: true, text: '$V$ и $T$ те же, газа накачали в 2 раза больше. Что с $P$?', options: ANSWERS, answer: '↑ в 2', hint: 'ν вверх в 2 — вся правая часть вверх в 2 🙃' },
-        { tag: 'Ложки', hideTag: true, text: '$\\nu = 2$. Сколько молекул?', options: ['$2 \\cdot N_A$', '$N_A : 2$', '$2 + N_A$'], answer: '$2 \\cdot N_A$', hint: '2 порции по N_A частиц 🙃' },
+        { tag: 'Насос', hideTag: true, text: '$V$ и $T$ те же, газа накачали в 2 раза больше. Что с $P$?', options: ANSWERS, answer: '↑ в 2', hint: '«Ню» вверх в 2 — вся правая часть вверх в 2 🙃' },
+        { tag: 'Ложки', hideTag: true, figure: <div className="text-center text-6xl font-black text-[#F2F7FB]"><Letter s="nu" /> = 2</div>, text: 'Сколько молекул?', options: ['$2 \\cdot N_A$', '$N_A : 2$', '$2 + N_A$'], answer: '$2 \\cdot N_A$', hint: '2 порции по N_A частиц 🙃' },
         { tag: 'Константа', hideTag: true, text: 'Чему равно $R$?', options: ['$8{,}31$', '$6 \\cdot 10^{23}$', '$9{,}8$'], answer: '$8{,}31$', hint: 'R всегда 8,31 🙃' },
         { tag: 'Жиза', hideTag: true, text: 'Все молекулы улетели в дырку. Что с $P$?', options: ['Давить некому: $P = 0$', 'Зовём их: кис-кис', 'Плачем в пустую бочку', 'Ставим P по памяти'], answer: 'Давить некому: $P = 0$', hint: 'Нет ударов — нет давления 🙃' },
         { ...dessert('Какое у тебя сейчас давление?', ['Давлю ЕГЭ на 100', 'Мозг расширился', 'Киплю, но держусь', 'Во мне моль знаний']), hideTag: true },

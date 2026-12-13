@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { walkthroughButtonClass, walkthroughButtonStyle } from '@/components/geometry/WalkthroughLog'
 import { Typewriter } from '@/components/geometry/Typewriter'
+import { Nu } from '@/components/geometry/formula-reveal'
 import { EgeTaskCard } from '@/components/geometry/ege-task-card'
 import { Note, shuffleOptions } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
@@ -34,7 +35,7 @@ const FONT = 'var(--font-nunito), sans-serif'
 export const Letter = ({ s, className }: { s: Sym; className?: string }) => (
     <motion.span className={cn('inline-block rounded-[3px] px-[5px] leading-tight', className)} style={{ background: C[s], color: DARK }}
         initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={POP}>
-        <MathText>{`$${TEX[s]}$`}</MathText>
+        {s === 'nu' ? <span className="inline-flex h-[1.25em] items-center"><Nu /></span> : <MathText>{`$${TEX[s]}$`}</MathText>}
     </motion.span>
 )
 
@@ -134,6 +135,41 @@ const Pointer = ({ x1, y1, x2, y2, color }: { x1: number; y1: number; x2: number
         </g>
     )
 }
+// Лупа: в газе всё хаотично, поэтому молекула прилетает к стенке под разными углами и отскакивает так же
+// (угол падения равен углу отражения). Стенка толкается вправо в момент каждого удара.
+const HITS = [
+    { from: [232, 110], to: [232, 50] },     // снизу вверх
+    { from: [232, 50], to: [232, 110] },     // сверху вниз
+    { from: [222, 80], to: [222, 80] },      // прямо
+] as const
+const WALL = [276, 80] as const
+const WallHits = () => {
+    const [k, setK] = useState(0)
+    const { from, to } = HITS[k % HITS.length]
+    useEffect(() => { const t = setTimeout(() => setK((v) => v + 1), 1400); return () => clearTimeout(t) }, [k])
+    return (
+        <g key={k}>
+            <motion.path d={`M${from[0]},${from[1]} L${WALL[0]},${WALL[1]} L${to[0]},${to[1]}`} fill="none" stroke="#9FE3FF" strokeWidth={2} strokeDasharray="3 6" opacity={0.45}
+                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease: 'linear' }} />
+            <motion.g initial={{ x: from[0], y: from[1] }} animate={{ x: [from[0], WALL[0], to[0]], y: [from[1], WALL[1], to[1]] }}
+                transition={{ duration: 1.2, times: [0, 0.5, 1], ease: 'linear' }}>
+                <circle r={12} fill="#9FE3FF" />
+            </motion.g>
+            <motion.g initial={{ opacity: 0 }} animate={{ opacity: [0, 0, 1, 0], x: [0, 0, 8, 10] }} transition={{ duration: 1.2, times: [0, 0.48, 0.64, 1] }}>
+                <path d="M298 80 H312 M306 73 L314 80 L306 87" fill="none" stroke={C.P} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+            </motion.g>
+        </g>
+    )
+}
+// Ассоциативная картинка уравнения МДК: бочка с молекулами
+export const GasPicture = () => (
+    <svg viewBox="0 0 190 106" className="h-auto w-full" style={{ maxWidth: 170 }} aria-hidden>
+        <rect x={5} y={4} width={180} height={98} rx={18} fill="#1F2C32" stroke="#C9D6DE" strokeWidth={4} />
+        <Molecules box={PICTURE_BOX} count={10} speed={60} flash />
+    </svg>
+)
+const PICTURE_BOX: Box = { x: 8, y: 7, w: 174, h: 92 }
+
 export const Tank = ({ stage }: { stage: number }) => {
     const open = stage >= 2
     return (
@@ -164,11 +200,7 @@ export const Tank = ({ stage }: { stage: number }) => {
                     <path d="M200 70 L262 22 M202 90 L262 138" stroke={ARROW} strokeWidth={1.5} />
                     <circle cx={265} cy={80} r={58} fill="#1F2C32" stroke={ARROW} strokeWidth={3} />
                     <rect x={288} y={38} width={8} height={84} rx={3} fill="#C9D6DE" />
-                    <motion.circle cy={80} r={14} fill="#9FE3FF" initial={{ cx: 226 }} animate={{ cx: [226, 273, 226] }}
-                        transition={{ duration: 1.3, repeat: Infinity, times: [0, 0.5, 1], ease: 'linear' }} />
-                    <motion.g animate={{ opacity: [0, 0, 1, 0], x: [0, 0, 8, 10] }} transition={{ duration: 1.3, repeat: Infinity, times: [0, 0.48, 0.62, 1] }}>
-                        <path d="M298 80 H312 M306 73 L314 80 L306 87" fill="none" stroke={C.P} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
-                    </motion.g>
+                    <WallHits />
                 </motion.g>
             )}
             {stage >= 4 && <VLabel x={stage === 4 ? 265 : 108} y={stage === 4 ? 172 : 20} s="P" on={stage === 4} />}
