@@ -17,10 +17,10 @@ const TOKENS: FormulaToken[] = [
     { id: 'R', node: <Letter s="R" /> },
     { id: 'T', node: <Letter s="T" />, tag: 'темп.', color: C.T },
 ]
-const STYLES: [RevealStyle, string][] = [['bounce', 'Падают'], ['fly', 'Из картинки'], ['stamp', 'Штамп']]
+const STYLES: [RevealStyle, string][] = [['stamp', 'Штамп'], ['fly', 'Из картинки'], ['bounce', 'Падают']]
 
 export default function Page() {
-    const [style, setStyle] = useState<RevealStyle>('bounce')
+    const [style, setStyle] = useState<RevealStyle>('stamp')
     const [run, setRun] = useState(0)
     return (
         <div className="min-h-screen bg-[#161F23] p-4">

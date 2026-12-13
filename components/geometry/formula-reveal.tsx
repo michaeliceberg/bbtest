@@ -2,7 +2,8 @@
 
 // Шаблон «появления формулы» (CLAUDE.md, «Появление формулы»): важная формула — это событие.
 // Порядок (по очереди, не одновременно): золотая рамка с ассоциативной картинкой → название печатается →
-// буквы падают по одной → под ними подписи. Варианты и демонстрация — /test-formula-reveal.
+// буквы по одной «штампуются» → под ними подписи. Штамп — выбор пользователя (запасной — 'fly', «из картинки»).
+// Варианты и демонстрация — /test-formula-reveal.
 
 import { useEffect, useRef } from 'react'
 import { motion, type TargetAndTransition, type Transition } from 'framer-motion'
@@ -32,7 +33,7 @@ const ENTER: Record<RevealStyle, (i: number, n: number) => { from: TargetAndTran
     stamp: () => ({ from: { scale: 3.6, rotate: -16, opacity: 0 }, spring: { type: 'spring', stiffness: 520, damping: 22 } }),
 }
 
-export const FormulaReveal = ({ name, sub, picture, tokens, variant = 'bounce', focus, under, onDone }: {
+export const FormulaReveal = ({ name, sub, picture, tokens, variant = 'stamp', focus, under, onDone }: {
     name: string
     sub?: string
     picture?: React.ReactNode
