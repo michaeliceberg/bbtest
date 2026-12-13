@@ -169,6 +169,9 @@ export const PREVIEW_BY_ID: Record<number, PreviewSpec> = {
     49: fm('orbit', ['a_{цс}', '\\omega^2R'], ['\\omega', '2\\pi\\nu']),
     255: m(['15\\,м/с', '54\\,км/ч'], ['72\\,км/ч', '20\\,м/с']),
 
+    // ===== Физика: газ =====
+    537: { art: 'gas', frames: [['$PV$', '$\\nu RT$']], sep: '=' },
+
     // ===== Физика: газ и нагрев =====
     14: m(['\\rho', '\\tfrac{m}{V}'], ['Q', 'A+\\Delta U']),
     15: fm('gas', ['p', 'nkT'], ['E_{кин}', '\\tfrac{mv^2}{2}']),
