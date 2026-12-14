@@ -125,8 +125,8 @@ const RideGame = ({ onDone }: { onDone: () => void }) => {
             <div className="min-h-[36px] text-2xl font-black text-[#F2F7FB]">
                 {state === 'done' && <>Прямая идёт <Mk c={color}>{l.k > 0 ? 'вверх' : 'ВНИЗ'}</Mk></>}
             </div>
-            {state === 'idle' && <button type="button" onClick={go} className={bigButton}>{i === 0 ? 'Прокатиться' : 'Вжух ещё раз'}</button>}
-            {state === 'done' && i < HILLS.length - 1 && <button type="button" onClick={() => { playJustClick(); setI(i + 1); setState('idle') }} className={bigButton}>Другую горку</button>}
+            {state === 'idle' && <button type="button" onClick={go} className={bigButton}>{i === 0 ? 'Поехали вверх' : 'Вжух вниз'}</button>}
+            {state === 'done' && i < HILLS.length - 1 && <button type="button" onClick={() => { playJustClick(); setI(i + 1); setState('idle') }} className={bigButton}>В другую сторону</button>}
         </div>
     )
 }
@@ -141,8 +141,9 @@ const View = ({ children, k, b }: { children: React.ReactNode; k: number; b: num
 const choice = (rounds: ChoiceRound[]): Part => ({ t: 'custom', label: 'Игра', render: (done) => <ChoiceGame rounds={rounds} onDone={done} difficulty /> })
 
 const DIRS = ['Вверх', 'Вниз', 'Ровно']
-const dirRound = (k: number, b: number, correct: string, ok: string): ChoiceRound => ({
-    prompt: `dir${k}`, options: DIRS, correct, ok, hint: 'Веди пальцем слева направо',
+// small: с длинной подписью «Резко вниз» три плитки всё равно стоят в один ряд
+const dirRound = (k: number, b: number, correct: string, ok: string, options = DIRS): ChoiceRound => ({
+    prompt: `dir${k}`, options, small: options !== DIRS, correct, ok, hint: 'Веди пальцем слева направо',
     view: <View k={k} b={b}>Куда идёт <HandUnderline c={SLOPE}>прямая</HandUnderline>?</View>,
 })
 const bRound = (k: number, b: number, options: number[]): ChoiceRound => ({
@@ -552,19 +553,19 @@ const scenes: Scene[] = [
             { t: 'say', text: 'Прямая — это горка. Катнёмся?' },
             sticker(R(20)),
             custom('Прокатиться', (d) => <RideGame onDone={d} />),
-            { t: 'ack', label: 'Понял, катимся слева направо' },
+            { t: 'ack', label: 'Горки бывают вверх, а бывают вниз' },
             choice([
                 dirRound(2, 0, 'Вверх', 'Вверх. Настроение тоже'),
                 dirRound(-1, 1, 'Вниз', 'Вниз. Как заряд на уроке'),
                 dirRound(0, 2, 'Ровно', 'Ровно. Кот разлёгся'),
-                dirRound(-3, 0, 'Вниз', 'Вниз, и очень резко'),
+                dirRound(-3, 0, 'Резко вниз', 'Вниз, и очень резко', ['Вверх', 'Резко вниз', 'Ровно']),
             ]),
         ],
     },
     {
-        title: 'Наклон', next: 'Наклон 3 понял', parts: [
-            { t: 'say', text: 'Горки бывают разные' },
-            storyFig(1, 3),
+        title: 'Наклон', next: 'Давай ещё потренируемся', parts: [
+            kept(line('У прямых бывает разный наклон')),
+            storyFig(1, 3, 250),
             line('Давай узнаем её ', { u: 'наклон', c: SLOPE }),
             { t: 'pause', ms: 900 },
             storyStage_(1),
@@ -575,7 +576,6 @@ const scenes: Scene[] = [
             { t: 'pause', ms: 4200 },
             line('Вверх на ', { m: '3', c: UP }),
             { t: 'ack', label: 'Понял, вверх на 3' },
-            line('Наклон — это буква ', { m: 'k', c: SLOPE }),
             frac(1, 3, true),
         ],
     },

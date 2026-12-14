@@ -100,7 +100,7 @@ const ZoomLabel = ({ x, y, text, color, delay, anchor = 'middle' }: { x: number;
     )
 }
 type Quest = { phase: number; runLabel: string | null; riseLabel: string | null; onBase: () => void; onTop: () => void }
-export const SlopeZoom = ({ run, rise, stage, fast = false, quest, lineColor = LINE, angle = false }: { run: number; rise: number; stage: number; fast?: boolean; quest?: Quest; lineColor?: string; angle?: boolean }) => {
+export const SlopeZoom = ({ run, rise, stage, fast = false, quest, lineColor = LINE, angle = false, maxH }: { run: number; rise: number; stage: number; fast?: boolean; quest?: Quest; lineColor?: string; angle?: boolean; maxH?: number }) => {
     const cols = run + 3, rows = Math.abs(rise) + 3
     const base: Pt = [1, rise > 0 ? 1 : Math.abs(rise) + 1]
     const corner: Pt = [base[0] + run, base[1]]
@@ -136,7 +136,7 @@ export const SlopeZoom = ({ run, rise, stage, fast = false, quest, lineColor = L
         </g>
     )
     return (
-        <svg viewBox={`-10 -10 ${cols * S + 20} ${rows * S + 20}`} className="w-full max-w-[340px] select-none overflow-visible">
+        <svg viewBox={`-10 -10 ${cols * S + 20} ${rows * S + 20}`} className="w-full max-w-[340px] select-none overflow-visible" style={maxH ? { maxHeight: maxH } : undefined}>
             {Array.from({ length: cols + 1 }, (_, i) => <line key={`v${i}`} x1={X(i)} y1={0} x2={X(i)} y2={rows * S} stroke="#26333B" strokeWidth={1.5} />)}
             {Array.from({ length: rows + 1 }, (_, i) => <line key={`h${i}`} x1={0} y1={Y(i)} x2={cols * S} y2={Y(i)} stroke="#26333B" strokeWidth={1.5} />)}
             {angle && <AngleArc px={X(base[0])} py={Y(base[1])} slope={rise / run} r={30} gap={24} label="α" delay={1} />}
@@ -386,17 +386,17 @@ let storyStage = 0
 const storyListeners = new Set<() => void>()
 const setStoryStage = (n: number) => { storyStage = n; storyListeners.forEach((l) => l()) }
 const subscribeStory = (l: () => void) => { storyListeners.add(l); return () => { storyListeners.delete(l) } }
-const StoryFig = ({ run, rise, onDone }: { run: number; rise: number; onDone: () => void }) => {
+const StoryFig = ({ run, rise, onDone, maxH }: { run: number; rise: number; onDone: () => void; maxH?: number }) => {
     const stage = useSyncExternalStore(subscribeStory, () => storyStage, () => 0)
     useEffect(() => { setStoryStage(0); const t = setTimeout(onDone, 1300); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-    return <SlopeZoom run={run} rise={rise} stage={stage} />
+    return <SlopeZoom run={run} rise={rise} stage={stage} maxH={maxH} />
 }
 const StageSet = ({ n, onDone }: { n: number; onDone: () => void }) => {
     useEffect(() => { setStoryStage(n); const t = setTimeout(onDone, 50); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return null
 }
 // Рисунок появляется ниже и затемняет всё, что выше; сам не бледнеет при следующих «Понял»
-export const storyFig = (run: number, rise: number): Part => ({ t: 'custom', keep: true, render: (d) => <StoryFig run={run} rise={rise} onDone={d} /> })
+export const storyFig = (run: number, rise: number, maxH?: number): Part => ({ t: 'custom', keep: true, render: (d) => <StoryFig run={run} rise={rise} maxH={maxH} onDone={d} /> })
 export const storyStage_ = (n: number): Part => ({ t: 'custom', plain: true, render: (d) => <StageSet n={n} onDone={d} /> })
 export const line = (...segs: Seg[]): Part => ({ t: 'custom', plain: true, render: (d) => <ColorLine segs={segs} onDone={d} /> })
 export const frac = (run: number, rise: number, k?: boolean): Part => ({ t: 'custom', plain: true, render: (d) => <FractionEq run={run} rise={rise} onDone={d} k={k} /> })
