@@ -115,6 +115,7 @@ export const PREVIEW_BY_ID: Record<number, PreviewSpec> = {
     483: m(['\\log_6 4+\\log_6 9', '2'], ['3^{\\log_3 7}', '7'], ['\\log_2 \\tfrac18', '-3']),
     520: arrow([[t('\\log_2 x>3'), t('x>8')], [t('\\log_3 x<2'), t('0<x<9')]]),
     515: { art: 'line', frames: [['$y=2x+1$', '$k=2$'], ['$y=-x+3$', '$k=-1$']], sep: '→' },
+    540: { art: 'line', frames: [['две точки', '$k, b$'], ['$f(-5)=$', '$-10$']], sep: '→' },
     538: { art: 'parabola', frames: [['$y=x^2$', 'вверх'], ['$y=-x^2$', 'вниз']], sep: '→' },
     539: { art: 'hyperbola', frames: [['$y=\\dfrac{4}{x}$', '$k=4$'], ['$y=\\dfrac{4}{x}+1$', '$a=1$']], sep: '→' },
     533: { art: 'tangent', frames: [['наклон вверх', '$+$'], ['на вершине', '$0$']], sep: '→' },
