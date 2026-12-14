@@ -20,7 +20,7 @@ import { bounce, DARK, FONT, GOLD, HandUnderline, Mk } from '@/components/geomet
 import { clipPart } from '@/components/meme-clip'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
 import {
-    DOWN, UP, R, PickSlopeGame, SlopeFractionGame, SlopeQuest, SlopeZoom, sticker, storyFig, storyStage_, line, frac, TiltDemo,
+    DOWN, UP, R, PickSlopeGame, SlopeFractionGame, SlopeQuest, SlopeZoom, sticker, storyFig, storyStage_, line, frac, TiltDemo, K,
 } from './derivativeMeaning'
 import type { SceneLesson, SceneTrial } from './types'
 
@@ -200,50 +200,49 @@ const FormulaTable = ({ onDone }: { onDone: () => void }) => {
     )
 }
 
-// Мини-игра «найди k / b»: знак тоже часть числа
-const askKB = (formula: string, letter: 'k' | 'b', options: string[], correct: string, ok: string): ChoiceRound => ({
-    prompt: `${formula}${letter}`, options, correct, ok, hint: letter === 'k' ? 'k стоит перед x. Знак бери с собой' : 'b стоит без x. Знак бери с собой',
+// Мини-игра «найди k»: про b пока не спрашиваем — его объясняет следующий этап
+const askK = (formula: string, options: string[], correct: string, ok: string): ChoiceRound => ({
+    prompt: formula, options, correct, ok, hint: 'k стоит перед x. Знак бери с собой',
     view: (
         <div className="w-full flex flex-col items-center gap-3">
             <div className="text-3xl whitespace-nowrap"><MathText>{formula}</MathText></div>
-            <div className="text-2xl">Чему равно <Mk c={letter === 'k' ? SLOPE : B_COL}>{letter}</Mk>?</div>
+            <div className="text-2xl">Чему равно <Mk c={SLOPE}>k</Mk>?</div>
         </div>
     ),
 })
 
-// ===== Что такое b на графике: стикер b стрелкой показывает на число, где прямая режет ось y =====
+// ===== Что такое b на графике: по очереди формула → вопрос → чертёж → горит ось y → дуга → число → b =====
+const SHOWB_MS = [900, 1000, 1700, 1000, 800, 900]
 const ShowB = ({ onDone }: { onDone: () => void }) => {
-    const [n, setN] = useState(0)   // 0 прямая · 1 горит ось y · 2 число на оси · 3 стикер b и стрелка
+    const [n, setN] = useState(0)   // 0 формула · 1 вопрос · 2 чертёж · 3 горит ось y · 4 дуга · 5 число на оси · 6 буква b
     useEffect(() => {
-        if (n >= 3) { const t = setTimeout(onDone, 1500); return () => clearTimeout(t) }
-        const t = setTimeout(() => setN(n + 1), n === 0 ? 1600 : 1300)
+        if (n >= SHOWB_MS.length) { const t = setTimeout(onDone, 1400); return () => clearTimeout(t) }
+        const t = setTimeout(() => setN(n + 1), SHOWB_MS[n])
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [n])
     const pop = { initial: { scale: 0 }, animate: { scale: 1 }, transition: bounce, style: { transformBox: 'fill-box' as const, transformOrigin: 'center' } }
+    const mark = (x: number, y: number, w: number, h: number, text: string, size: number) => (
+        <motion.g {...pop}>
+            <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={5} fill={B_COL} />
+            <text x={x} y={y + 1} textAnchor="middle" dominantBaseline="central" fontSize={size} fontWeight={900} fill={DARK} style={FONT}>{text}</text>
+        </motion.g>
+    )
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <div className={question}>А что такое <Mk c={B_COL}>b</Mk> на графике?</div>
             <div className="text-4xl font-black text-[#F2F7FB]">y = 2x + <Mk c={B_COL}>1</Mk></div>
-            <Axes lines={[{ k: 2, b: 1 }]} max={270} spotY={n >= 1 ? B_COL : undefined}>{({ X, Y }) => n >= 2 && (
-                <>
-                    <Point x={X(0)} y={Y(1)} color={B_COL} />
-                    <motion.g {...pop}>
-                        <rect x={X(0) - 44} y={Y(1) - 17} width={28} height={34} rx={5} fill={B_COL} />
-                        <text x={X(0) - 30} y={Y(1) + 1} textAnchor="middle" dominantBaseline="central" fontSize={28} fontWeight={900} fill={DARK} style={FONT}>1</text>
-                    </motion.g>
-                    {n >= 3 && (
-                        <>
-                            <motion.g {...pop}>
-                                <rect x={X(-1.9)} y={Y(3.7)} width={62} height={62} rx={10} fill={B_COL} stroke={WHITE} strokeWidth={4} />
-                                <text x={X(-1.9) + 31} y={Y(3.7) + 30} textAnchor="middle" dominantBaseline="central" fontSize={44} fontWeight={900} fill={DARK} style={FONT}>b</text>
-                            </motion.g>
-                            <motion.path d={`M ${X(-1.3)} ${Y(2.45)} L ${X(0) - 38} ${Y(1) - 23} m -24 -1 l 24 1 l -9 -23`} stroke={GOLD} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none"
-                                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, delay: 0.5 }} />
-                        </>
-                    )}
-                </>
-            )}</Axes>
+            <motion.div className={question} initial={false} animate={{ opacity: n >= 1 ? 1 : 0 }}>А что такое <span className="inline-block rounded-[3px] px-[5px]" style={{ background: B_COL, color: DARK }}>b</span> на графике?</motion.div>
+            <div className="w-full flex justify-center min-h-[367px]">
+                {n >= 2 && <Axes lines={[{ k: 2, b: 1 }]} max={270} spotY={n >= 3 ? B_COL : undefined}>{({ X, Y }) => (
+                    <>
+                        {n >= 4 && <motion.path d={`M ${X(-0.98)} ${Y(2.65)} Q ${X(-0.53)} ${Y(2.65)} ${X(-0.57)} ${Y(1.45)} m 12 -13 l -12 13 l -8 -16`}
+                            stroke={B_COL} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" fill="none"
+                            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />}
+                        {n >= 5 && <><Point x={X(0)} y={Y(1)} color={B_COL} />{mark(X(0) - 30, Y(1), 28, 34, '1', 28)}</>}
+                        {n >= 6 && mark(X(-1.45), Y(2.65), 46, 52, 'b', 40)}
+                    </>
+                )}</Axes>}
+            </div>
         </div>
     )
 }
@@ -580,7 +579,7 @@ const scenes: Scene[] = [
         ],
     },
     {
-        title: 'Теперь сам', next: 'Больше число — круче', parts: [
+        title: 'Теперь сам', next: 'Больше k — круче наклон', parts: [
             { t: 'say', text: 'Теперь сам. Звучит как изи' },
             sticker('/diff-catdogs/easy-12.webp'),
             kept(line('Найдём тут наклон ', { m: 'k', c: SLOPE }, ':')),
@@ -590,8 +589,8 @@ const scenes: Scene[] = [
             line('Больше ', { m: 'k', c: SLOPE }, ': круче горка'),
             clipPart('gosling-hand'),
             custom('Построй сам', (d) => <PickSlopeGame onDone={d} rounds={[
-                { k: 4, base: [1, 1], prompt: 'Выбери точку:', goal: 'наклон k = 4', ok: 'k = 4. Почти стена' },
-                { k: 1, base: [1, 1], prompt: 'Теперь', goal: 'наклон k = 1', ok: 'k = 1. Чилл-горка' },
+                { k: 4, base: [1, 1], prompt: 'Выбери точку:', goal: <>наклон <K /> = 4</>, ok: <><K /> = 4. Почти стена</> },
+                { k: 1, base: [1, 1], prompt: 'Теперь', goal: <>наклон <K /> = 1</>, ok: <><K /> = 1. Чилл-горка</> },
             ]} />),
         ],
     },
@@ -605,8 +604,8 @@ const scenes: Scene[] = [
             { t: 'ack', label: 'Понял, ВНИЗ значит МИНУС' },
             custom('Собери наклон', (d) => <SlopeFractionGame run={1} rise={-3} onDone={d} k />),
             custom('Построй сам', (d) => <PickSlopeGame onDone={d} rounds={[
-                { k: -4, base: [1, 5], prompt: 'Выбери точку:', goal: 'наклон k = −4', ok: 'k = −4. Ух, понеслась' },
-                { k: -1, base: [1, 5], prompt: 'Теперь', goal: 'наклон k = −1', ok: 'k = −1. Мягкий спуск' },
+                { k: -4, base: [1, 5], prompt: 'Выбери точку:', goal: <>наклон <K /> = −4</>, ok: <><K /> = −4. Ух, понеслась</> },
+                { k: -1, base: [1, 5], prompt: 'Теперь', goal: <>наклон <K /> = −1</>, ok: <><K /> = −1. Мягкий спуск</> },
             ]} />),
             { t: 'custom', plain: true, render: (d) => <SignPlate onDone={d} /> },
         ],
@@ -624,16 +623,15 @@ const scenes: Scene[] = [
         ],
     },
     {
-        title: 'Общая формула', next: 'k и b различаю', parts: [
+        title: 'Общая формула', next: 'А что такое b?', parts: [
             { t: 'say', text: 'У прямой есть общая формула' },
             { t: 'custom', plain: true, render: (d) => <FormulaTable onDone={d} /> },
             { t: 'ack', label: 'Понял, k — это наклон' },
             { t: 'say', text: 'Теперь найди сам' },
             choice([
-                askKB('$y = -4x + 9$', 'k', ['$-4$', '$4$', '$9$'], '$-4$', 'k = −4. Минус не потерялся'),
-                askKB('$y = 3x - 7$', 'b', ['$-7$', '$7$', '$3$'], '$-7$', 'b = −7. Знак забрал с собой'),
-                askKB('$y = -\\dfrac{1}{8}x + 2$', 'k', ['$-\\dfrac{1}{8}$', '$\\dfrac{1}{8}$', '$2$'], '$-\\dfrac{1}{8}$', 'Дробь с минусом тоже k'),
-                askKB('$y = x - \\dfrac{1}{2}$', 'b', ['$-\\dfrac{1}{2}$', '$\\dfrac{1}{2}$', '$1$'], '$-\\dfrac{1}{2}$', 'Чисто. Ни минуса мимо'),
+                askK('$y = 3x - 7$', ['$3$', '$-7$', '$-3$'], '$3$', 'k = 3. Стоит прямо перед x'),
+                askK('$y = -\\dfrac{1}{8}x + 2$', ['$-\\dfrac{1}{8}$', '$\\dfrac{1}{8}$', '$2$'], '$-\\dfrac{1}{8}$', 'Дробь с минусом тоже k'),
+                askK('$y = x - \\dfrac{1}{2}$', ['$1$', '$-\\dfrac{1}{2}$', '$0$'], '$1$', 'k = 1. Единичка-невидимка поймана'),
             ]),
         ],
     },

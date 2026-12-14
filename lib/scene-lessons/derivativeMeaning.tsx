@@ -238,7 +238,7 @@ const Num = ({ bg, children }: { bg: string; children: React.ReactNode }) => (
         initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{children}</motion.span>
 )
 // Буква k на фиолетовом маркере (урок «Прямая»: наклон — это k)
-const K = () => <span className="inline-block rounded-[3px] px-[6px]" style={{ background: GGEGE_PALETTE.purple.button, color: DARK }}>k</span>
+export const K = () => <span className="inline-block rounded-[3px] px-[6px]" style={{ background: GGEGE_PALETTE.purple.button, color: DARK }}>k</span>
 const SlopeName = ({ k }: { k?: boolean }) => <span className="whitespace-nowrap">наклон {k && <><K /> </>}=</span>
 // Дробь «наклон = подъём / шаг вправо = результат»: части появляются по одной, место под них держим заранее
 const FractionEq = ({ run, rise, onDone, k }: { run: number; rise: number; onDone: () => void; k?: boolean }) => {
@@ -335,7 +335,7 @@ export const TiltDemo = ({ onDone, k }: { onDone: () => void; k?: boolean }) => 
         timers.push(setTimeout(() => tilt(3), 2000))
         timers.push(setTimeout(() => tilt(2), 5600))
         timers.push(setTimeout(() => tilt(3), 9200))
-        timers.push(setTimeout(onDone, 13200))
+        timers.push(setTimeout(onDone, k ? 9900 : 13200))
         return () => timers.forEach(clearTimeout)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
@@ -404,7 +404,7 @@ export const sticker = (name: string, h?: number): Part => ({ t: 'custom', plain
 export const R = (n: number) => `/answer-meme-right/${n}.webp`
 
 // ===== Игра: выбери вторую точку, чтобы наклон был k =====
-type PickRound = { k: number; base: Pt; prompt: string; goal: string; ok: string }
+type PickRound = { k: number; base: Pt; prompt: string; goal: React.ReactNode; ok: React.ReactNode }
 export const PickSlopeGame = ({ rounds, onDone }: { rounds: PickRound[]; onDone: () => void }) => {
     const [r, setR] = useState(0)
     const [picked, setPicked] = useState<number | null>(null)
