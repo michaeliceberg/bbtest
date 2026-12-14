@@ -328,12 +328,12 @@ export const DebtBar = ({ n, k }: { n: number; k: number }) => (
         <div className="flex w-full gap-[2px]">
             {Array.from({ length: n }, (_, j) => (
                 <div key={j} className="relative h-7 flex-1 rounded-[3px] border" style={{ borderColor: '#4A5862', backgroundColor: '#161F23' }}>
-                    <motion.div className="absolute inset-0 rounded-[2px]" style={{ backgroundColor: CT.A }}
+                    <motion.div className="absolute inset-0 rounded-[2px]" style={{ backgroundColor: CT.D }}
                         initial={false} animate={{ opacity: j < k ? 1 : 0, scale: j < k ? 1 : 0.2 }} transition={{ type: 'spring', stiffness: 380, damping: 16 }} />
                 </div>
             ))}
         </div>
-        <div className="relative h-[42px]" style={{ color: CT.A }}>
+        <div className="relative h-[42px]" style={{ color: CT.D }}>
             <motion.div className="absolute left-0 top-0 flex w-full flex-col items-center" style={{ transformOrigin: 'left center' }}
                 initial={false} animate={{ scaleX: Math.max(k, 0.001) / n, opacity: k > 0 ? 1 : 0 }} transition={{ duration: 0.5, ease: 'easeOut' }}>
                 <BraceSvg flip />
@@ -347,8 +347,10 @@ export type Step =
     | { do: 'bar'; k: number | null }
     | { do: 'chips'; q: boolean }          // чипы под строкой: только n или n и q
     | { do: 'unclause' }                   // убрать карточку условия (экран короче)
+    | { do: 'unline' }                     // убрать строку-подсказку
+    | { do: 'hideTable'; on: boolean }     // спрятать таблицу, пока разбираем условие
     | { do: 'line'; text: string }
-    | { do: 'clause'; text: string; focus: string | string[] }
+    | { do: 'clause'; text: string; focus: string | string[]; same?: boolean }   // same — та же карточка, не появляется заново
     | { do: 'table'; props: Partial<TableProps> }
     | { do: 'wait'; ms: number }
     | { do: 'button'; label: string }
@@ -365,6 +367,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
     const [eq, setEq] = useState<{ tex: string; k: number } | null>(null)
     const [bar, setBar] = useState<number | null>(null)
     const [withQ, setWithQ] = useState(false)
+    const [noTable, setNoTable] = useState(false)
     const [formulas, setFormulas] = useState<{ tex: string; title?: string; k: number }[]>([])
     const advance = (idx: number) => setI((v) => (v === idx ? idx + 1 : v))
     const step = steps[i]
@@ -374,9 +377,11 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
         switch (step.do) {
             case 'chips': setWithQ(step.q); t = setTimeout(() => advance(i), 0); break
             case 'unclause': setClause(null); t = setTimeout(() => advance(i), 0); break
+            case 'unline': setLine(null); t = setTimeout(() => advance(i), 0); break
+            case 'hideTable': setNoTable(step.on); t = setTimeout(() => advance(i), 0); break
             case 'bar': setBar(step.k); t = setTimeout(() => advance(i), 0); break
             case 'line': setLine({ text: step.text, k: i }); setEq(null); break          // дальше — когда допечатается
-            case 'clause': setClause({ text: step.text, focus: step.focus, k: i }); t = setTimeout(() => advance(i), 1100); break
+            case 'clause': setClause((c) => ({ text: step.text, focus: step.focus, k: step.same && c ? c.k : i })); t = setTimeout(() => advance(i), step.same ? 0 : 1100); break
             case 'table': setTp((p) => ({ ...p, anim: null, ...step.props })); t = setTimeout(() => advance(i), 0); break
             case 'wait': t = setTimeout(() => advance(i), step.ms); break
             case 'formula': setFormulas((f) => (f.some((x) => x.k === i) ? f : [...f, { tex: step.tex, title: step.title, k: i }])); t = setTimeout(() => advance(i), 1000); break
@@ -397,7 +402,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
             {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
             {(withQ || bar === null) && <DraftChips items={withQ ? CREDIT_CHIPS : CREDIT_CHIPS.slice(0, 1)} />}
             {bar !== null && <DebtBar n={24} k={bar} />}
-            <CreditTable {...tp} />
+            <div className={noTable ? 'hidden' : 'contents'}><CreditTable {...tp} /></div>
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}
             {step?.do === 'choice' && <ChoiceGame key={i} rounds={[step.round]} onDone={() => advance(i)} />}
             {step?.do === 'button' && <AckButton key={i} label={step.label} onDone={() => advance(i)} />}
