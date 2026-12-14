@@ -369,17 +369,28 @@ export const Ready = ({ onDone, children }: { onDone: () => void; children: Reac
 const custom = (label: string, render: (done: () => void) => React.ReactNode): Part => ({ t: 'custom', label, render })
 // строка остаётся яркой, пока идут игры под ней
 const kept = (p: Part): Part => (p.t === 'custom' ? { ...p, keep: true } : p)
-// «ЗАПОМНИ»: знак наклона буквой k
+// «ЗАПОМНИ»: знак наклона буквой k, справа схема прямой — вверх, вниз, ровно (рисуются по очереди слева направо)
+const SIGN_ROWS = [
+    { word: 'Вверх', sign: '> 0', d: 'M 6 38 L 58 6', color: UP },
+    { word: 'Вниз', sign: '< 0', d: 'M 6 6 L 58 38', color: DOWN },
+    { word: 'Ровно', sign: '= 0', d: 'M 6 22 L 58 22', color: GOLD },
+]
 const SignPlate = ({ onDone }: { onDone: () => void }) => (
     <>
         <RememberPlate title="ЗАПОМНИ">
-            <div className="flex flex-col gap-2 text-2xl font-black text-[#F2F7FB]">
-                {[['Вверх', '> 0'], ['Вниз', '< 0'], ['Ровно', '= 0']].map(([word, sign]) => (
-                    <div key={word}>{word}: <span className="inline-block rounded-[3px] px-[6px]" style={{ background: SLOPE, color: DARK }}>k</span> {sign}</div>
+            <div className="flex flex-col items-center gap-2 text-xl font-black text-[#F2F7FB]">
+                {SIGN_ROWS.map(({ word, sign, d, color }, i) => (
+                    <div key={word} className="grid grid-cols-[134px_48px] items-center gap-2">
+                        <span className="whitespace-nowrap text-left">{word}: <span className="inline-block rounded-[3px] px-[6px]" style={{ background: SLOPE, color: DARK }}>k</span> {sign}</span>
+                        <svg viewBox="0 0 64 44" className="w-[48px] h-[33px]">
+                            <motion.path d={d} stroke={color} strokeWidth={6} strokeLinecap="round" fill="none"
+                                initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.45, delay: 0.3 + i * 0.5 }} />
+                        </svg>
+                    </div>
                 ))}
             </div>
         </RememberPlate>
-        <After ms={1500} onDone={onDone} />
+        <After ms={2200} onDone={onDone} />
     </>
 )
 
