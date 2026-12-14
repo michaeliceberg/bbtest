@@ -1,6 +1,6 @@
 'use client'
 
-// «Уравнение Менделеева-Клапейрона» (ЕГЭ Физика, тема «Газ»). Буквы V, P, T на бочке с молекулами → тест →
+// «Уравнение Менделеева-Клапейрона» (ЕГЭ Физика, тема «Газ»). Буквы V, P, T на баллоне с молекулами → тест →
 // PV = νRT, R = 8,31, «ню» → количество вещества на ложках сахара → три задачи, решённые прочерками и стрелками.
 
 import { ChoiceGame, type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
@@ -13,7 +13,7 @@ import { BigSpoon, C, GasPicture, HoleTank, Letter, LetterCard, Solve, Spoons, S
 
 const INK_L = 'text-2xl font-black text-[#F2F7FB]'
 
-// ===== 1. Три буквы на одной бочке =====
+// ===== 1. Три буквы на одном баллоне =====
 const TANK_STEPS: StoryStep[] = [
     { at: 0, text: 'Представь: есть некоторый объём', ms: 900 },
     { at: 1, body: <LetterCard s="V" name="объём" unit="$м^3$" />, btn: 'Ага, вижу объём V', ms: 1400 },
@@ -29,7 +29,7 @@ const what = (s: Sym, correct: string, wrong: string[], hint: string): ChoiceRou
 const unit = (s: Sym, correct: string, wrong: string[], hint: string): ChoiceRound =>
     ({ prompt: '', options: [correct, ...wrong], correct, hint, view: <span className="text-xl">В чём <Letter s={s} />?</span> })
 const QUIZ: ChoiceRound[] = [
-    what('V', 'объём', ['давление', 'темпера­тура'], 'V — это сколько места внутри бочки 🙃'),
+    what('V', 'объём', ['давление', 'темпера­тура'], 'V — это сколько места внутри баллона 🙃'),
     unit('P', 'Па', ['К', '$м^3$'], 'Давление — в паскалях 🙃'),
     what('T', 'темпера­тура', ['объём', 'давление'], 'T — насколько молекулы тёплые 🙃'),
     unit('V', '$м^3$', ['Па', 'К'], 'Объём — в кубометрах 🙃'),
@@ -151,7 +151,7 @@ export const GAS_MKT: SceneLesson = {
         { tag: 'Насос', hideTag: true, text: '$V$ и $T$ те же, газа накачали в 2 раза больше. Что с $P$?', options: ANSWERS, answer: '↑ в 2', hint: '«Ню» вверх в 2 — вся правая часть вверх в 2 🙃' },
         { tag: 'Ложки', hideTag: true, figure: <div className="text-center text-6xl font-black text-[#F2F7FB]"><Letter s="nu" /> = 2</div>, text: 'Сколько молекул?', options: ['$2 \\cdot N_A$', '$N_A : 2$', '$2 + N_A$'], answer: '$2 \\cdot N_A$', hint: '2 порции по N_A частиц 🙃' },
         { tag: 'Константа', hideTag: true, text: 'Чему равно $R$?', options: ['$8{,}31$', '$6 \\cdot 10^{23}$', '$9{,}8$'], answer: '$8{,}31$', hint: 'R всегда 8,31 🙃' },
-        { tag: 'Жиза', hideTag: true, text: 'Все молекулы улетели в дырку. Что с $P$?', options: ['Давить некому: $P = 0$', 'Зовём их: кис-кис', 'Плачем в пустую бочку', 'Ставим P по памяти'], answer: 'Давить некому: $P = 0$', hint: 'Нет ударов — нет давления 🙃' },
+        { tag: 'Жиза', hideTag: true, text: 'Все молекулы улетели в дырку. Что с $P$?', options: ['Давить некому: $P = 0$', 'Зовём их: кис-кис', 'Плачем в пустой баллон', 'Ставим P по памяти'], answer: 'Давить некому: $P = 0$', hint: 'Нет ударов — нет давления 🙃' },
         { ...dessert('Какое у тебя сейчас давление?', ['Давлю ЕГЭ на 100', 'Мозг расширился', 'Киплю, но держусь', 'Во мне моль знаний']), hideTag: true },
     ],
 }

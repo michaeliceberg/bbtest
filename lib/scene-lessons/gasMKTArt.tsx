@@ -1,6 +1,6 @@
 'use client'
 
-// Рисунки и мини-сцены урока «Уравнение Менделеева-Клапейрона» (gasMKT.tsx): бочка с молекулами, доска PV = νRT,
+// Рисунки и мини-сцены урока «Уравнение Менделеева-Клапейрона» (gasMKT.tsx): баллон с молекулами, доска PV = νRT,
 // чашка с сахаром, ложка. Одна величина — один цвет во всём уроке (C ниже), буквы выделены маркером.
 
 import { useEffect, useRef, useState } from 'react'
@@ -113,10 +113,17 @@ const Molecules = ({ box, count, speed, hole, flash }: { box: Box; count: number
     )
 }
 
-// ===== Бочка =====
-// stage: 0 целая бочка; 1 стрелка и V; 2 стенки прозрачные, внутри молекулы; 3 удары о стенку и лупа;
+// ===== Баллон =====
+// Картинка public/gas-balloon.webp (растянута в ширину только ровной полосой). glass — «стеклянный»: видно молекулы.
+// x, y, w, h — вся картинка с горлышком и ножками; корпус занимает по высоте от 12% до 94%.
+const Balloon = ({ x, y, w, h, glass }: { x: number; y: number; w: number; h: number; glass: boolean }) => (
+    <motion.image href="/gas-balloon.webp" x={x} y={y} width={w} height={h} preserveAspectRatio="none"
+        initial={false} animate={{ opacity: glass ? 0.22 : 1 }} transition={{ duration: 1.1 }} />
+)
+
+// stage: 0 целый баллон; 1 стрелка и V; 2 стенки прозрачные, внутри молекулы; 3 удары о стенку и лупа;
 // 4 давление P; 5 температура T.
-const TANK: Box = { x: 22, y: 42, w: 170, h: 150 }
+const TANK: Box = { x: 24, y: 66, w: 166, h: 137 }
 const VLabel = ({ x, y, s, on }: { x: number; y: number; s: Sym; on: boolean }) => (
     <motion.g initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: on ? 1 : 0.35 }} transition={POP}
         style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
@@ -161,30 +168,24 @@ const WallHits = () => {
         </g>
     )
 }
-// Ассоциативная картинка уравнения МДК: бочка с молекулами
+// Ассоциативная картинка уравнения МДК: прозрачный баллон с молекулами
 export const GasPicture = () => (
-    <svg viewBox="0 0 190 106" className="h-auto w-full" style={{ maxWidth: 170 }} aria-hidden>
-        <rect x={5} y={4} width={180} height={98} rx={18} fill="#1F2C32" stroke="#C9D6DE" strokeWidth={4} />
+    <svg viewBox="0 0 150 128" className="h-auto w-full" style={{ maxWidth: 132 }} aria-hidden>
+        <Balloon x={12} y={2} w={126} h={124} glass />
+        <rect x={14} y={17} width={122} height={102} rx={17} fill="none" stroke="#C9D6DE" strokeWidth={3.5} />
         <Molecules box={PICTURE_BOX} count={10} speed={60} flash />
     </svg>
 )
-const PICTURE_BOX: Box = { x: 8, y: 7, w: 174, h: 92 }
+const PICTURE_BOX: Box = { x: 17, y: 20, w: 116, h: 96 }
 
 export const Tank = ({ stage }: { stage: number }) => {
     const open = stage >= 2
     return (
         <svg viewBox="0 0 330 222" className="w-full h-auto" style={{ maxWidth: 420 }}>
-            {/* крышка и дно */}
-            <rect x={18} y={38} width={178} height={158} rx={22} fill="#1F2C32" />
+            <Balloon x={15} y={38} w={184} h={180} glass={open} />
+            <motion.rect x={18} y={60} width={178} height={148} rx={23} fill="none" stroke="#C9D6DE" strokeWidth={5}
+                initial={false} animate={{ opacity: open ? 1 : 0 }} transition={{ duration: 1.1 }} />
             {open && <Molecules box={TANK} count={14} speed={stage >= 5 ? 95 : 65} flash={stage >= 3} />}
-            {/* передняя стенка: уходит в прозрачность */}
-            <motion.g initial={false} animate={{ opacity: open ? 0 : 1 }} transition={{ duration: 1.1 }}>
-                <rect x={18} y={38} width={178} height={158} rx={22} fill="#A06A3C" />
-                {[62, 92, 122, 152].map((x) => <line key={x} x1={x} y1={42} x2={x} y2={192} stroke="#8A5830" strokeWidth={3} />)}
-                <rect x={14} y={62} width={186} height={12} rx={4} fill="#5B666D" />
-                <rect x={14} y={160} width={186} height={12} rx={4} fill="#5B666D" />
-            </motion.g>
-            <rect x={18} y={38} width={178} height={158} rx={22} fill="none" stroke="#C9D6DE" strokeWidth={5} />
 
             {stage >= 1 && (
                 <g>
@@ -383,14 +384,15 @@ export const Solve = ({ task, steps, figure, onDone }: { task: string; steps: So
     )
 }
 
-// ===== Объём с дыркой =====
-const HOLE = { y: 62, h: 46 }
-const HOLE_BOX: Box = { x: 40, y: 14, w: 180, h: 112 }
+// ===== Баллон с дыркой =====
+const HOLE = { y: 68, h: 46 }
+const HOLE_BOX: Box = { x: 40, y: 27, w: 180, h: 126 }
 export const HoleTank = () => (
-    <svg viewBox="0 0 330 140" className="w-full h-auto" style={{ maxWidth: 330 }}>
-        <rect x={36} y={10} width={188} height={120} rx={14} fill="#1F2C32" />
+    <svg viewBox="0 0 330 168" className="w-full h-auto" style={{ maxWidth: 330 }}>
+        <Balloon x={33} y={4} w={194} h={162} glass />
         {/* стенка с разрывом справа */}
-        <path d={`M224 ${HOLE.y} V24 Q224 10 210 10 H50 Q36 10 36 24 V116 Q36 130 50 130 H210 Q224 130 224 116 V${HOLE.y + HOLE.h}`}
+        <rect x={218} y={HOLE.y} width={14} height={HOLE.h} fill="#161F23" />
+        <path d={`M224 ${HOLE.y} V46 Q224 23 201 23 H59 Q36 23 36 46 V134 Q36 157 59 157 H201 Q224 157 224 134 V${HOLE.y + HOLE.h}`}
             fill="none" stroke="#C9D6DE" strokeWidth={5} strokeLinecap="round" />
         <Molecules box={HOLE_BOX} count={14} speed={80} hole={HOLE} />
         <text x={276} y={HOLE.y - 8} textAnchor="middle" fontSize={17} fontWeight={900} fill={ARROW} fontFamily={FONT}>дырка</text>
