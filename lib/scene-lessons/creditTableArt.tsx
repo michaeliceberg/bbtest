@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
-import { EgeTaskCard } from '@/components/geometry/ege-task-card'
+import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
 import { AckButton, CalcLine, ChoiceGame, FormulaCard, TypedLine, type ChoiceRound } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
 import { hexToRgba } from '@/src/constants/lessonButtonColors'
@@ -274,24 +274,39 @@ export const GivenPanel = ({ shown, total }: { shown: number; total: boolean }) 
     </div>
 )
 
+// Условие «читаем глазами»: сначала всё бледное, слова загораются по очереди; дочитали важный кусок — маркер,
+// потом его значение падает в «Дано», и только после паузы читаем дальше.
+const INTRO_WORDS = readWords(ALL_TEXT)
+const wordMs = (w: string) => 60 + 11 * w.length + (/[.:;]$/.test(w) ? 300 : /,$/.test(w) ? 150 : 0)
+
 export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
+    const [lit, setLit] = useState(0)
     const [marks, setMarks] = useState<string[]>([])
     const [cols, setCols] = useState(0)
     const [total, setTotal] = useState(false)
     useEffect(() => {
-        const steps: [number, () => void][] = [
-            [900, () => setMarks(['a'])], [1500, () => setCols(1)],
-            [2900, () => setMarks((m) => [...m, 'n'])], [3500, () => setCols(2)],
-            [4900, () => setMarks((m) => [...m, 'r'])], [5500, () => setCols(3)], [6900, () => setCols(4)],
-            [8400, () => setMarks((m) => [...m, 's'])], [9000, () => setTotal(true)],
-            [10500, onDone],
-        ]
-        const ts = steps.map(([ms, f]) => setTimeout(f, ms))
+        const ts: ReturnType<typeof setTimeout>[] = []
+        let t = 800
+        const at = (f: () => void) => ts.push(setTimeout(f, t))
+        INTRO_WORDS.forEach(({ word, key, last }, i) => {
+            at(() => setLit(i + 1))
+            t += wordMs(word)
+            if (!key || !last) return
+            at(() => setMarks((m) => [...m, key]))
+            t += 500
+            if (key === 'a') at(() => setCols(1))
+            if (key === 'n') at(() => setCols(2))
+            if (key === 'r') { at(() => setCols(3)); t += 1100; at(() => setCols(4)) }
+            if (key === 's') at(() => setTotal(true))
+            t += 700
+        })
+        t += 500
+        at(onDone)
         return () => ts.forEach(clearTimeout)
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <div className="flex w-full flex-col items-center gap-4">
-            <EgeTaskCard num={16} text={ALL_TEXT} focus={marks} markColors={MARK_COLORS} />
+            <EgeTaskCard num={16} text={ALL_TEXT} lit={lit} focus={marks} markColors={MARK_COLORS} />
             <GivenPanel shown={cols} total={total} />
         </div>
     )

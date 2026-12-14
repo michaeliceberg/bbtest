@@ -35,11 +35,26 @@ const parseSegs = (text: string): Seg[] => {
     return out
 }
 
+// Режим «читаем глазами» (проп lit): всё условие сразу на месте, но бледное, и загорается по словам.
+// Формулу $…$ вместе с прилипшей пунктуацией считаем одним словом.
+const WORD_RE = /\$[^$]+\$[^\s$]*|[^\s$]+|\s+/g
+const tokens = (t: string): string[] => t.match(WORD_RE) ?? []
+
+// Слова условия по порядку: ключ куска {{ключ|…}} и признак «последнее слово куска» — по ним зажигается маркер.
+export const readWords = (text: string) => parseSegs(text).flatMap((s) => {
+    const words = tokens(s.text).filter((w) => w.trim())
+    return words.map((word, i) => ({ word, key: s.key, last: i === words.length - 1 }))
+})
+
 // typed — условие печатается по буквам (onTyped — когда допечаталось), потом рисуется с разметкой для подсветки.
 // focus — один ключ или несколько сразу; markColors — свой цвет маркера у ключа (иначе жёлтый).
-export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onTyped, markColors, badge = true }: { num?: number; badge?: boolean; text: string; focus?: string | string[] | null; focusMode?: EgeFocusMode; typed?: boolean; onTyped?: () => void; markColors?: Record<string, string> }) {
+export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onTyped, markColors, badge = true, lit }: { num?: number; lit?: number; badge?: boolean; text: string; focus?: string | string[] | null; focusMode?: EgeFocusMode; typed?: boolean; onTyped?: () => void; markColors?: Record<string, string> }) {
     const segs = parseSegs(text)
     const [typing, setTyping] = useState(!!typed)
+    let wordNo = 0 // сквозной номер слова для режима чтения
+    const body = (t: string) => lit === undefined ? <MathText>{t}</MathText> : tokens(t).map((w, k) => !w.trim() ? w : (
+        <span key={k} className="transition-opacity duration-300" style={{ opacity: wordNo++ < lit ? 1 : 0.3 }}><MathText>{w}</MathText></span>
+    ))
     return (
         <motion.div className={`relative w-full ${badge ? 'mt-6' : 'mt-1'}`}
             initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}
@@ -63,7 +78,7 @@ export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onT
                             return (
                                 <span key={i} className="rounded-[3px] px-[3px] font-bold transition-colors duration-500"
                                     style={{ backgroundColor: on ? markColors[s.key] : 'transparent', color: on ? MARK_INK : INK, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>
-                                    <MathText>{s.text}</MathText>
+                                    {body(s.text)}
                                 </span>
                             )
                         }
@@ -79,7 +94,7 @@ export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onT
                                         initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 12 }}>
                                         <MathText>{s.text}</MathText>
                                     </motion.span>
-                                ) : <span className="relative"><MathText>{s.text}</MathText></span>}
+                                ) : <span className="relative">{body(s.text)}</span>}
                             </span>
                         )
                     })}
