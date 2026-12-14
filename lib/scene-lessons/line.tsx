@@ -8,8 +8,8 @@
 import { useEffect, useId, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { ChoiceGame, Note, shuffleOptions, type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
-import { useWalkthroughCombo } from '@/components/geometry/WalkthroughLog'
+import { After, ChoiceGame, Note, shuffleOptions, type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
+import { RememberPlate, useWalkthroughCombo } from '@/components/geometry/WalkthroughLog'
 import { MathText } from '@/components/geometry/plain-math'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
@@ -95,16 +95,6 @@ export const Label = ({ x, y, text, color, anchor = 'start' }: { x: number; y: n
         stroke={DARK} strokeWidth={7} paintOrder="stroke" style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
         initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: 0.2 }}>{text}</motion.text>
 )
-// Кружок, на который можно нажать
-const Cand = ({ x, y, bad, hint, onTap }: { x: number; y: number; bad?: boolean; hint?: boolean; onTap: () => void }) => (
-    <g onClick={onTap} style={{ cursor: 'pointer' }}>
-        <circle cx={x} cy={y} r={27} fill="transparent" />
-        <motion.circle cx={x} cy={y} r={bad ? 13 : 10} fill={bad ? DOWN : '#3A464E'} stroke={bad ? DOWN : hint ? SLOPE : '#8FA3AE'} strokeWidth={3}
-            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-            animate={hint ? { scale: [1, 1.35, 1] } : { scale: 1 }} transition={hint ? { duration: 1, repeat: Infinity, repeatDelay: 0.8 } : undefined} />
-    </g>
-)
-
 export const bigButton = 'rounded-xl border-2 border-b-4 active:border-b-0 border-[#C07C2B] bg-[#F09B38] px-5 py-2.5 font-black text-[#151F24]'
 export const chipClass = 'rounded-xl border-2 border-b-4 active:border-b-0 py-3 text-2xl font-black text-[#F2F7FB]'
 export const chipStyle = (bad: boolean) => ({ background: bad ? '#3A1F1E' : '#1F2C32', borderColor: bad ? DOWN : '#37464F', opacity: bad ? 0.6 : 1 })
@@ -156,73 +146,102 @@ const dirRound = (k: number, b: number, correct: string, ok: string): ChoiceRoun
 })
 const bRound = (k: number, b: number, options: number[]): ChoiceRound => ({
     prompt: `b${k}${b}`, options: options.map((o) => `$${o}$`), correct: `$${b}$`, hint: 'Где прямая режет ось y?', ok: `b = ${num(b)}. Засчитано`,
-    view: <View k={k} b={b}>Чему равно <HandUnderline c={B_COL}>b</HandUnderline>?</View>,
+    view: <View k={k} b={b}>Чему равно <Mk c={B_COL}>b</Mk>?</View>,
 })
 
-// «y = kx + b» буквами: k фиолетовая, b на зелёном маркере
-const KxB = ({ className = 'text-2xl' }: { className?: string }) => (
-    <div className={`font-black text-[#F2F7FB] ${className}`}>y = <span style={{ color: SLOPE }}>k</span>x + <span className="inline-block rounded-[3px] px-[6px]" style={{ background: B_COL, color: DARK }}>b</span></div>
+// ===== Общая формула: y = kx + b, под ней примеры столбиком — k под k, b под b =====
+const Frac = ({ top, bottom }: { top: number; bottom: number }) => (
+    <span className="inline-flex flex-col items-center align-middle text-2xl leading-none">
+        <span>{top}</span><span className="my-[2px] h-[3px] w-full rounded" style={{ background: DARK }} /><span>{bottom}</span>
+    </span>
 )
-
-// ===== Паспорт прямой: y = kx + b с подписями, под ним пример y = 2x + 1 =====
-const Passport = ({ onDone }: { onDone: () => void }) => {
-    const [n, setN] = useState(0)   // 1 k · 2 b · 3 пример
+type Row = { k: React.ReactNode; sign: string; b: string }
+const ROWS_EX: Row[] = [
+    { k: '2', sign: '+', b: '1' },
+    { k: '−5', sign: '+', b: '7' },
+    { k: <Frac top={1} bottom={3} />, sign: '', b: '−4' },   // минус входит в b
+]
+const FormulaRow = ({ k, sign, b }: Row) => (
+    <>
+        <span className="text-right whitespace-nowrap">y =</span>
+        <span className="flex justify-center"><Mk c={SLOPE}>{k}</Mk></span>
+        <span>x</span>
+        <span className="text-center">{sign}</span>
+        <span className="flex justify-start"><Mk c={B_COL}>{b}</Mk></span>
+    </>
+)
+const FormulaTable = ({ onDone }: { onDone: () => void }) => {
+    const [n, setN] = useState(0)   // 1 подпись «наклон» · 2.. примеры
+    const last = 1 + ROWS_EX.length
     useEffect(() => {
-        if (n >= 3) { const t = setTimeout(onDone, 1400); return () => clearTimeout(t) }
-        const t = setTimeout(() => setN(n + 1), n === 0 ? 1000 : 1800)
+        if (n >= last) { const t = setTimeout(onDone, 1000); return () => clearTimeout(t) }
+        const t = setTimeout(() => setN(n + 1), n === 0 ? 900 : 1500)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [n])
-    const cell = (value: string, on: boolean, color: string, words: string[]) => (
-        <span className="relative inline-flex flex-col items-center">
-            {on ? <Mk c={color}>{value}</Mk> : <span className="px-[5px]">{value}</span>}
-            <span className="absolute top-full mt-2 text-base leading-tight text-center whitespace-nowrap" style={{ color, opacity: on ? 1 : 0 }}>
-                {words.map((w) => <span key={w} className="block">{w}</span>)}
-            </span>
-        </span>
-    )
+    const grid = 'grid grid-cols-[68px_52px_24px_36px_58px] items-center justify-center'
     return (
-        <motion.div className="w-full rounded-2xl border-2 border-[#3A464E] bg-[#161F23] pt-4 pb-4 flex flex-col items-center text-[#F2F7FB] font-black"
+        <motion.div className="w-full rounded-2xl border-2 border-[#3A464E] bg-[#161F23] py-4 flex flex-col items-center gap-3 text-[#F2F7FB] font-black"
             initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>
-            <div className="flex items-center justify-center gap-3 text-5xl pb-14">
-                <span>y</span><span>=</span>
-                <span className="inline-flex items-center">{cell('k', n >= 1, SLOPE, ['(наклон)'])}<span>x</span></span>
-                <span>+</span>
-                {cell('b', n >= 2, B_COL, ['(где режет', 'ось y)'])}
+            <div className={`${grid} text-4xl`}><FormulaRow k="k" sign="+" b="b" /></div>
+            <div className={`${grid} -mt-2 h-[20px] text-base`}>
+                <span /><span className="flex justify-center whitespace-nowrap" style={{ color: SLOPE, opacity: n >= 1 ? 1 : 0 }}>(наклон)</span>
             </div>
-            <div className="h-[52px] text-3xl">
-                {n >= 3 && (
-                    <motion.div initial={{ scale: 1.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>
-                        <span className="text-xl text-[#8A99A3]">Например: </span>y = <Mk c={SLOPE}>2</Mk>x + <Mk c={B_COL}>1</Mk>
-                    </motion.div>
-                )}
-            </div>
+            <div className="h-[3px] w-[80%] rounded bg-[#2C3B44]" />
+            {ROWS_EX.map((row, i) => (
+                <motion.div key={i} className={`${grid} min-h-[52px] text-3xl`} initial={false}
+                    animate={n >= i + 2 ? { opacity: 1, y: 0 } : { opacity: 0, y: -14 }} transition={bounce}>
+                    {n >= i + 2 && <FormulaRow {...row} />}
+                </motion.div>
+            ))}
         </motion.div>
     )
 }
 
-// ===== Что такое b: ось y горит, стрелка показывает, где её пересекла прямая =====
+// Мини-игра «найди k / b»: знак тоже часть числа
+const askKB = (formula: string, letter: 'k' | 'b', options: string[], correct: string, ok: string): ChoiceRound => ({
+    prompt: `${formula}${letter}`, options, correct, ok, hint: letter === 'k' ? 'k стоит перед x. Знак бери с собой' : 'b стоит без x. Знак бери с собой',
+    view: (
+        <div className="w-full flex flex-col items-center gap-3">
+            <div className="text-3xl whitespace-nowrap"><MathText>{formula}</MathText></div>
+            <div className="text-2xl">Чему равно <Mk c={letter === 'k' ? SLOPE : B_COL}>{letter}</Mk>?</div>
+        </div>
+    ),
+})
+
+// ===== Что такое b на графике: стикер b стрелкой показывает на число, где прямая режет ось y =====
 const ShowB = ({ onDone }: { onDone: () => void }) => {
-    const [n, setN] = useState(0)   // 0 прямая · 1 горит ось y · 2 стрелка · 3 b = 1
+    const [n, setN] = useState(0)   // 0 прямая · 1 горит ось y · 2 число на оси · 3 стикер b и стрелка
     useEffect(() => {
-        if (n >= 3) { const t = setTimeout(onDone, 1200); return () => clearTimeout(t) }
+        if (n >= 3) { const t = setTimeout(onDone, 1500); return () => clearTimeout(t) }
         const t = setTimeout(() => setN(n + 1), n === 0 ? 1600 : 1300)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [n])
+    const pop = { initial: { scale: 0 }, animate: { scale: 1 }, transition: bounce, style: { transformBox: 'fill-box' as const, transformOrigin: 'center' } }
     return (
         <div className="w-full flex flex-col items-center gap-3">
+            <div className={question}>А что такое <Mk c={B_COL}>b</Mk> на графике?</div>
             <div className="text-4xl font-black text-[#F2F7FB]">y = 2x + <Mk c={B_COL}>1</Mk></div>
             <Axes lines={[{ k: 2, b: 1 }]} max={270} spotY={n >= 1 ? B_COL : undefined}>{({ X, Y }) => n >= 2 && (
                 <>
-                    <motion.path d={`M ${X(-1.45)} ${Y(2.5)} L ${X(0) - 20} ${Y(1) - 14} m -26 -3 l 26 3 l -9 -25`} stroke={GOLD} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none"
-                        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />
                     <Point x={X(0)} y={Y(1)} color={B_COL} />
+                    <motion.g {...pop}>
+                        <rect x={X(0) - 44} y={Y(1) - 17} width={28} height={34} rx={5} fill={B_COL} />
+                        <text x={X(0) - 30} y={Y(1) + 1} textAnchor="middle" dominantBaseline="central" fontSize={28} fontWeight={900} fill={DARK} style={FONT}>1</text>
+                    </motion.g>
+                    {n >= 3 && (
+                        <>
+                            <motion.g {...pop}>
+                                <rect x={X(-1.9)} y={Y(3.7)} width={62} height={62} rx={10} fill={B_COL} stroke={WHITE} strokeWidth={4} />
+                                <text x={X(-1.9) + 31} y={Y(3.7) + 30} textAnchor="middle" dominantBaseline="central" fontSize={44} fontWeight={900} fill={DARK} style={FONT}>b</text>
+                            </motion.g>
+                            <motion.path d={`M ${X(-1.3)} ${Y(2.45)} L ${X(0) - 38} ${Y(1) - 23} m -24 -1 l 24 1 l -9 -23`} stroke={GOLD} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none"
+                                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, delay: 0.5 }} />
+                        </>
+                    )}
                 </>
             )}</Axes>
-            <div className="h-[48px] text-4xl font-black text-[#F2F7FB]">
-                {n >= 3 && <motion.div initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}><Mk c={B_COL}>b = 1</Mk></motion.div>}
-            </div>
         </div>
     )
 }
@@ -232,6 +251,7 @@ const TARGETS = [3, -2]
 const MoveGame = ({ onDone }: { onDone: () => void }) => {
     const [r, setR] = useState(0)
     const [b, setB] = useState(0)
+    const [moved, setMoved] = useState(false)   // до первого нажатия в формуле стоит буква b
     const target = TARGETS[r]
     const done = b === target
     useEffect(() => {
@@ -244,22 +264,22 @@ const MoveGame = ({ onDone }: { onDone: () => void }) => {
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [done])
-    const move = (d: number) => { if (!done) { playJustClick(); setB((v) => Math.max(-3, Math.min(3, v + d))) } }
+    const move = (d: number) => { if (!done) { playJustClick(); setMoved(true); setB((v) => Math.max(-3, Math.min(3, v + d))) } }
     return (
         <div className="w-full flex flex-col items-center gap-3">
             <TrialDifficulty n={r + 1} total={TARGETS.length} noLamp figure={
                 <div className="w-full flex flex-col items-center gap-2">
+                    <div className="text-4xl font-black text-[#F2F7FB] whitespace-nowrap">
+                        y = x {(!moved || b >= 0) && '+ '}
+                        <motion.span key={moved ? b : 'b'} className="inline-block rounded-[3px] px-[8px]" style={{ background: B_COL, color: DARK }}
+                            initial={{ scale: 1.8 }} animate={{ scale: 1 }} transition={bounce}>{moved ? num(b) : 'b'}</motion.span>
+                    </div>
                     <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className={question}>
-                        <KxB />
-                        <div className="mt-2">Сделай <span className="text-3xl"><Mk c={B_COL}>b = {num(target)}</Mk></span></div>
+                        Сделай <span className="text-3xl"><Mk c={B_COL}>b = {num(target)}</Mk></span>
                     </motion.div>
                     <Axes lines={[{ k: 1, b }]} max={250}>{({ X, Y }) => <motion.circle r={11} fill={B_COL} stroke="#131D22" strokeWidth={3} initial={false} animate={{ cx: X(0), cy: Y(b) }} transition={bounce} />}</Axes>
                 </div>
             }><TrialCounter n={r + 1} total={TARGETS.length} /></TrialDifficulty>
-            <div className="text-3xl font-black text-[#F2F7FB]">
-                y = x + <motion.span key={b} className="inline-block" initial={{ scale: 1.8 }} animate={{ scale: 1 }} transition={bounce}>
-                    <span className="inline-block rounded-[3px] px-[8px]" style={{ background: B_COL, color: DARK }}>{b < 0 ? `(${num(b)})` : num(b)}</span></motion.span>
-            </div>
             {done
                 ? <Note ok>{target > 0 ? 'Повелитель прямых' : 'Минус 2: прямая ушла в подвал'}</Note>
                 : <div className="grid grid-cols-2 gap-3 w-full max-w-[340px]">
@@ -285,82 +305,14 @@ const Equation = ({ k, b, step }: { k: number | null; b: number | null; step: 'k
     </div>
 )
 
-// ===== Читаем прямую: тапаем b на оси y, потом точку через шаг вправо =====
-const READ: { k: number; b: number; ok: string }[] = [
-    { k: 2, b: -1, ok: 'Паспорт выдан' },
-    { k: -3, b: 2, ok: 'Вниз на 3, значит минус. Шаришь' },
-    { k: 1, b: 1, ok: 'Наклон 1 пишут просто «x». Лайфхак' },
-]
-const ReadGame = ({ onDone }: { onDone: () => void }) => {
-    const [r, setR] = useState(0)
-    const [step, setStep] = useState<0 | 1 | 2>(0)   // 0 точка b · 1 точка правее · 2 готово
-    const [bad, setBad] = useState<number | null>(null)
-    const [missed, setMissed] = useState(false)
-    const combo = useWalkthroughCombo()
-    const { k, b, ok } = READ[r]
-    const tap = (y: number) => {
-        if (step === 2) return
-        if (y !== (step === 0 ? b : b + k)) {
-            setBad(y); setMissed(true); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false)
-            setTimeout(() => setBad((v) => (v === y ? null : v)), 800)
-            return
-        }
-        setBad(null); playJustClick()
-        if (step === 0) { setStep(1); return }
-        setStep(2); showAnswerMeme(true); combo(!missed)
-        setTimeout(() => {
-            if (r + 1 >= READ.length) { onDone(); return }
-            setR(r + 1); setStep(0); setMissed(false)
-        }, 2600)
-    }
-    const ys = Array.from({ length: WIN.y[1] - WIN.y[0] + 1 }, (_, i) => WIN.y[0] + i)
-    return (
-        <div className="w-full flex flex-col items-center gap-3">
-            <TrialDifficulty n={r + 1} total={READ.length} noLamp figure={
-                <div className="w-full flex flex-col items-center gap-2">
-                    <motion.div key={`${r}-${step > 0}`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className={question}>
-                        {step === 0
-                            ? <>Нажми <HandUnderline c={B_COL}>b</HandUnderline> на оси y</>
-                            : <>Шаг <Mk c={GOLD}>вправо</Mk>. <HandUnderline c={SLOPE}>Куда пришли</HandUnderline>?</>}
-                    </motion.div>
-                    <Axes key={r} lines={[{ k, b }]}>{({ X, Y }) => (
-                        <>
-                            {step === 0 && ys.slice(1, -1).map((y) => <Cand key={y} x={X(0)} y={Y(y)} bad={bad === y} onTap={() => tap(y)} />)}
-                            {step >= 1 && (
-                                <>
-                                    <motion.line x1={X(0)} y1={Y(b)} x2={X(1)} y2={Y(b)} stroke={GOLD} strokeWidth={7} strokeDasharray="8 9" strokeLinecap="round"
-                                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} />
-                                    <Point x={X(0)} y={Y(b)} color={B_COL} />
-                                </>
-                            )}
-                            {step === 1 && ys.slice(1, -1).map((y) => <Cand key={`s${y}`} x={X(1)} y={Y(y)} bad={bad === y} onTap={() => tap(y)} />)}
-                            {step === 2 && (
-                                <>
-                                    <motion.line x1={X(1)} y1={Y(b)} x2={X(1)} y2={Y(b + k)} stroke={k > 0 ? UP : DOWN} strokeWidth={7} strokeDasharray="8 9" strokeLinecap="round"
-                                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} />
-                                    <Point x={X(1)} y={Y(b + k)} color={k > 0 ? UP : DOWN} />
-                                    <Label x={X(1) + 16} y={(Y(b) + Y(b + k)) / 2} text={num(Math.abs(k))} color={k > 0 ? UP : DOWN} />
-                                </>
-                            )}
-                        </>
-                    )}</Axes>
-                </div>
-            }><TrialCounter n={r + 1} total={READ.length} /></TrialDifficulty>
-            <Equation key={r} k={step === 2 ? k : null} b={step >= 1 ? b : null} step={step === 0 ? 'b' : step === 1 ? 'k' : null} />
-            {step === 2 && <Note ok>{ok}</Note>}
-            {bad !== null && <Note ok={false}>{step === 0 ? 'Ищи, где прямая режет ось y' : 'Иди по прямой: где она на 1 правее?'}</Note>}
-        </div>
-    )
-}
-
-// ===== Сборка без подсказок: сначала k, потом b =====
+// ===== Читаем прямую по рисунку: сначала b, потом k =====
 const BUILD: { k: number; b: number; ks: number[]; bs: number[] }[] = [
     { k: -2, b: 3, ks: [-2, 2, 3, -3], bs: [3, -3, -2, 1] },
     { k: 3, b: -2, ks: [3, -3, -2, 2], bs: [-2, 2, 3, 1] },
     { k: 0.5, b: 1, ks: [0.5, 2, -0.5, 1], bs: [1, -1, 2, 0.5] },
     { k: -1, b: -1, ks: [-1, 1, -2, 2], bs: [-1, 1, 2, -2] },
 ]
-const BUILD_OK = ['Собрано как лего', 'Имба', 'Половинка тоже наклон', 'Паспортный стол доволен']
+const BUILD_OK = ['Считано с лёту', 'Имба', 'Половинка тоже наклон', 'Прямая раскрыта']
 const BuildEq = ({ onDone }: { onDone: () => void }) => {
     const [r, setR] = useState(0)
     const [k, setK] = useState<number | null>(null)
@@ -371,13 +323,13 @@ const BuildEq = ({ onDone }: { onDone: () => void }) => {
     const [orders] = useState(() => BUILD.map((x) => ({ ks: shuffleOptions(x.ks, x.k), bs: shuffleOptions(x.bs, x.b) })))
     const round = BUILD[r]
     const done = k !== null && b !== null
-    const stage = k === null ? 'k' : b === null ? 'b' : null
+    const stage = b === null ? 'b' : k === null ? 'k' : null
     const tap = (v: number) => {
         if (done || bad.includes(v)) return
         if (v !== (stage === 'k' ? round.k : round.b)) { setBad([...bad, v]); setMissed(true); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return }
         playJustClick(); setBad([])
-        if (stage === 'k') { setK(v); return }
-        setB(v); showAnswerMeme(true); combo(!missed)
+        if (stage === 'b') { setB(v); return }
+        setK(v); showAnswerMeme(true); combo(!missed)
         setTimeout(() => {
             if (r + 1 >= BUILD.length) { onDone(); return }
             setR(r + 1); setK(null); setB(null); setMissed(false)
@@ -387,16 +339,15 @@ const BuildEq = ({ onDone }: { onDone: () => void }) => {
         <div className="w-full flex flex-col items-center gap-3">
             <TrialDifficulty n={r + 1} total={BUILD.length} noLamp figure={
                 <div className="w-full flex flex-col items-center gap-2">
-                    <motion.div key={r} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className={question}>
-                        Собери <HandUnderline c={SLOPE}>паспорт</HandUnderline>
+                    <motion.div key={`q${r}`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className={question}>
+                        Чему равно <Mk key={stage ?? 'k'} c={stage === 'b' ? B_COL : SLOPE}>{stage === 'b' ? 'b' : 'k'}</Mk>?
                     </motion.div>
-                    <Axes key={r} lines={[{ k: round.k, b: round.b, color: done ? OK : WHITE }]} />
+                    <Axes key={`g${r}`} lines={[{ k: round.k, b: round.b, color: done ? OK : WHITE }]} />
                 </div>
             }><TrialCounter n={r + 1} total={BUILD.length} /></TrialDifficulty>
             <Equation key={r} k={k} b={b} step={stage} />
             {stage && (
                 <>
-                    <div className="text-base font-black" style={{ color: stage === 'k' ? SLOPE : B_COL }}>{stage === 'k' ? 'k: наклон' : 'b: где режет ось y'}</div>
                     <div key={`${r}${stage}`} className="drop-in-options grid grid-cols-4 gap-2 w-full max-w-[340px]">
                         {(stage === 'k' ? orders[r].ks : orders[r].bs).map((v) => (
                             <button key={v} type="button" onClick={() => tap(v)} disabled={bad.includes(v)} className={chipClass} style={chipStyle(bad.includes(v))}>{num(v)}</button>
@@ -405,7 +356,7 @@ const BuildEq = ({ onDone }: { onDone: () => void }) => {
                 </>
             )}
             {done && <Note ok>{BUILD_OK[r]}</Note>}
-            {!done && bad.length > 0 && <Note ok={false}>{stage === 'k' ? 'Шаг вправо: вверх или вниз? На сколько?' : 'Где прямая режет ось y?'}</Note>}
+            {!done && bad.length > 0 && <Note ok={false}>{stage === 'k' ? 'k это наклон: вверх делить на вправо' : 'Где прямая режет ось y?'}</Note>}
         </div>
     )
 }
@@ -415,7 +366,21 @@ export const Ready = ({ onDone, children }: { onDone: () => void; children: Reac
     return <>{children}</>
 }
 const custom = (label: string, render: (done: () => void) => React.ReactNode): Part => ({ t: 'custom', label, render })
-const PURPLE_K: Part = line('В ЕГЭ наклон зовут ', { m: 'k', c: SLOPE })
+// строка остаётся яркой, пока идут игры под ней
+const kept = (p: Part): Part => (p.t === 'custom' ? { ...p, keep: true } : p)
+// «ЗАПОМНИ»: знак наклона буквой k
+const SignPlate = ({ onDone }: { onDone: () => void }) => (
+    <>
+        <RememberPlate title="ЗАПОМНИ">
+            <div className="flex flex-col gap-2 text-2xl font-black text-[#F2F7FB]">
+                {[['Вверх', '> 0'], ['Вниз', '< 0'], ['Ровно', '= 0']].map(([word, sign]) => (
+                    <div key={word}>{word}: <span className="inline-block rounded-[3px] px-[6px]" style={{ background: SLOPE, color: DARK }}>k</span> {sign}</div>
+                ))}
+            </div>
+        </RememberPlate>
+        <After ms={1500} onDone={onDone} />
+    </>
+)
 
 // ===== Задачи ЕГЭ №11 из задачника (уроки «Линейная функция по графику»): чертежи и ответы те же =====
 type Pt = [number, number]
@@ -588,7 +553,7 @@ const scenes: Scene[] = [
         title: 'Наклон', next: 'Наклон 3 понял', parts: [
             { t: 'say', text: 'Горки бывают разные' },
             storyFig(1, 3),
-            line('Насколько она ', { u: 'крутая', c: SLOPE }, '?'),
+            line('Давай узнаем её ', { u: 'наклон', c: SLOPE }),
             { t: 'pause', ms: 900 },
             storyStage_(1),
             { t: 'pause', ms: 2400 },
@@ -598,61 +563,71 @@ const scenes: Scene[] = [
             { t: 'pause', ms: 4200 },
             line('Вверх на ', { m: '3', c: UP }),
             { t: 'ack', label: 'Понял, вверх на 3' },
-            frac(1, 3),
-            PURPLE_K,
+            line('Наклон — это буква ', { m: 'k', c: SLOPE }),
+            frac(1, 3, true),
         ],
     },
     {
         title: 'Теперь сам', next: 'Больше число — круче', parts: [
             { t: 'say', text: 'Теперь сам. Звучит как изи' },
             sticker('/diff-catdogs/easy-12.webp'),
-            { t: 'say', text: 'Найдём тут наклон:', keep: true },
+            kept(line('Найдём тут наклон ', { m: 'k', c: SLOPE }, ':')),
             custom('Найди наклон', (d) => <SlopeQuest run={1} rise={2} onDone={d} />),
-            custom('Собери наклон', (d) => <SlopeFractionGame run={1} rise={2} onDone={d} hints />),
-            custom('Наклоны', (d) => <TiltDemo onDone={d} />),
-            { t: 'say', text: 'Больше число — круче горка' },
+            custom('Собери наклон', (d) => <SlopeFractionGame run={1} rise={2} onDone={d} hints k />),
+            custom('Наклоны', (d) => <TiltDemo onDone={d} k />),
+            line('Больше ', { m: 'k', c: SLOPE }, ': круче горка'),
             clipPart('gosling-hand'),
             custom('Построй сам', (d) => <PickSlopeGame onDone={d} rounds={[
-                { k: 4, base: [1, 1], prompt: 'Выбери точку:', goal: 'наклон 4', ok: 'Вправо 1, вверх 4. Почти стена' },
-                { k: 1, base: [1, 1], prompt: 'Теперь', goal: 'наклон 1', ok: 'Вправо 1, вверх 1. Чилл-горка' },
+                { k: 4, base: [1, 1], prompt: 'Выбери точку:', goal: 'наклон k = 4', ok: 'k = 4. Почти стена' },
+                { k: 1, base: [1, 1], prompt: 'Теперь', goal: 'наклон k = 1', ok: 'k = 1. Чилл-горка' },
             ]} />),
         ],
     },
     {
         title: 'Вниз', next: 'Минус не потеряю', parts: [
             { t: 'say', text: 'А если горка вниз?' },
-            { t: 'say', text: 'Найдём наклон:', keep: true },
+            kept(line('Найдём наклон ', { m: 'k', c: SLOPE }, ':')),
             custom('Найди наклон', (d) => <SlopeQuest run={1} rise={-3} onDone={d} />),
             { t: 'pause', ms: 600 },
             line('Вниз — значит ', { m: 'минус', c: DOWN }),
             { t: 'ack', label: 'Понял, ВНИЗ значит МИНУС' },
-            custom('Собери наклон', (d) => <SlopeFractionGame run={1} rise={-3} onDone={d} />),
+            custom('Собери наклон', (d) => <SlopeFractionGame run={1} rise={-3} onDone={d} k />),
             custom('Построй сам', (d) => <PickSlopeGame onDone={d} rounds={[
-                { k: -4, base: [1, 5], prompt: 'Выбери точку:', goal: 'наклон −4', ok: 'Вправо 1, вниз 4. Ух, понеслась' },
-                { k: -1, base: [1, 5], prompt: 'Теперь', goal: 'наклон −1', ok: 'Вправо 1, вниз 1. Наклон −1' },
+                { k: -4, base: [1, 5], prompt: 'Выбери точку:', goal: 'наклон k = −4', ok: 'k = −4. Ух, понеслась' },
+                { k: -1, base: [1, 5], prompt: 'Теперь', goal: 'наклон k = −1', ok: 'k = −1. Мягкий спуск' },
             ]} />),
-            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Вверх: плюс', 'Вниз: минус', 'Ровно: ноль'] },
+            { t: 'custom', plain: true, render: (d) => <SignPlate onDone={d} /> },
         ],
     },
     {
         title: 'Слабый наклон', next: 'Полклетки мне по силам', parts: [
-            { t: 'say', text: 'Бывает слабый наклон' },
-            { t: 'say', text: 'Найдём и его:', keep: true },
+            { t: 'custom', plain: true, keep: true, render: (d) => <Ready onDone={d}><div className={question}>Бывает слабый наклон</div></Ready> },
+            kept(line('Давай найдём ', { m: 'k', c: SLOPE }, ':')),
             custom('Найди наклон', (d) => <SlopeQuest run={2} rise={1} onDone={d} />),
-            custom('Собери наклон', (d) => <SlopeFractionGame run={2} rise={1} onDone={d} />),
-            line('Наклон ', { m: '0,5', c: SLOPE }, '. Меньше 1'),
+            custom('Собери наклон', (d) => <SlopeFractionGame run={2} rise={1} onDone={d} k />),
+            line('Да, ', { m: 'k', c: SLOPE }, ' бывает меньше 1'),
+            { t: 'pause', ms: 700 },
+            line('Наклон вверх, но слабый'),
             sticker('/diff-catdogs/norm-3.webp'),
         ],
     },
     {
-        title: 'Паспорт прямой', next: 'k и b выучены', parts: [
-            { t: 'say', text: 'У прямой есть паспорт' },
-            custom('Паспорт', (d) => <Passport onDone={d} />),
+        title: 'Общая формула', next: 'k и b различаю', parts: [
+            { t: 'say', text: 'У прямой есть общая формула' },
+            { t: 'custom', plain: true, render: (d) => <FormulaTable onDone={d} /> },
             { t: 'ack', label: 'Понял, k — это наклон' },
-            { t: 'say', text: 'А что такое b?' },
+            { t: 'say', text: 'Теперь найди сам' },
+            choice([
+                askKB('$y = -4x + 9$', 'k', ['$-4$', '$4$', '$9$'], '$-4$', 'k = −4. Минус не потерялся'),
+                askKB('$y = 3x - 7$', 'b', ['$-7$', '$7$', '$3$'], '$-7$', 'b = −7. Знак забрал с собой'),
+                askKB('$y = -\\dfrac{1}{8}x + 2$', 'k', ['$-\\dfrac{1}{8}$', '$\\dfrac{1}{8}$', '$2$'], '$-\\dfrac{1}{8}$', 'Дробь с минусом тоже k'),
+                askKB('$y = x - \\dfrac{1}{2}$', 'b', ['$-\\dfrac{1}{2}$', '$\\dfrac{1}{2}$', '$1$'], '$-\\dfrac{1}{2}$', 'Чисто. Ни минуса мимо'),
+            ]),
+        ],
+    },
+    {
+        title: 'b на графике', next: 'Понял, b — это где пересекаем ось y', parts: [
             custom('Где b', (d) => <ShowB onDone={d} />),
-            { t: 'ack', label: 'Понял, b — это пересечение с y' },
-            clipPart('blinking'),
         ],
     },
     {
@@ -665,22 +640,13 @@ const scenes: Scene[] = [
                 bRound(-1, -1, [-1, 1, 0]),
                 bRound(2, -2, [-2, 2, 1]),
             ]),
-            { t: 'remember', title: 'ЗАПОМНИ', lines: ['b: где прямая режет ось y', 'y = 5x + 2: b = 2', 'y = 5x − 2: b = −2'] },
         ],
     },
     {
         title: 'Читаем прямую', next: 'Читаю прямые как мемы', parts: [
-            { t: 'say', text: 'Всё вместе. Два шага' },
-            { t: 'say', text: 'Сначала b, потом k' },
-            custom('Читаем прямую', (d) => <ReadGame onDone={d} />),
-            clipPart('dicaprio-glass'),
-        ],
-    },
-    {
-        title: 'Собери паспорт', next: 'Паспортный стол закрыт', parts: [
-            { t: 'say', text: 'А теперь без подсказок' },
+            { t: 'say', text: 'Всё вместе: b и k' },
             sticker('/diff-catdogs/hard-12.webp'),
-            custom('Собери паспорт', (d) => <BuildEq onDone={d} />),
+            custom('Читаем прямую', (d) => <BuildEq onDone={d} />),
             clipPart('cillian-oppenheimer'),
         ],
     },
@@ -744,8 +710,8 @@ export const LINE_LESSON: SceneLesson = {
     last: 'Прямые мои',
     scenes,
     trials: [
-        T('Какой это паспорт?', [tex(2, 1), tex(-2, 1), tex(1, 2)], tex(2, 1), 'Сначала b на оси y, потом шаг вправо', <Fig lines={[{ k: 2, b: 1 }]} />),
-        T('А это чей паспорт?', [tex(-1, 2), tex(1, 2), tex(2, -1)], tex(-1, 2), 'Горка вниз — перед x минус', <Fig lines={[{ k: -1, b: 2 }]} />),
+        T('Какая это прямая?', [tex(2, 1), tex(-2, 1), tex(1, 2)], tex(2, 1), 'Сначала b на оси y, потом шаг вправо', <Fig lines={[{ k: 2, b: 1 }]} />),
+        T('А тут какая прямая?', [tex(-1, 2), tex(1, 2), tex(2, -1)], tex(-1, 2), 'Горка вниз — перед x минус', <Fig lines={[{ k: -1, b: 2 }]} />),
         T('Какая прямая идёт вниз?', ['$y = -4x + 9$', '$y = 4x - 9$', '$y = x - 1$'], '$y = -4x + 9$', 'Смотри на число перед x'),
         T('Чему равно b: $y = 5x + 3$?', ['$3$', '$5$', '$-3$'], '$3$', 'b стоит без x'),
         T('Какая прямая круче?', ['B', 'A', 'Равны'], 'B', 'За один шаг вправо кто поднялся выше?', <TwoLines />),

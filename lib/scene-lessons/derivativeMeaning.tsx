@@ -237,8 +237,11 @@ const Num = ({ bg, children }: { bg: string; children: React.ReactNode }) => (
     <motion.span className="inline-block rounded-[3px] px-[8px]" style={{ background: bg, color: DARK }}
         initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{children}</motion.span>
 )
+// Буква k на фиолетовом маркере (урок «Прямая»: наклон — это k)
+const K = () => <span className="inline-block rounded-[3px] px-[6px]" style={{ background: GGEGE_PALETTE.purple.button, color: DARK }}>k</span>
+const SlopeName = ({ k }: { k?: boolean }) => <span className="whitespace-nowrap">наклон {k && <><K /> </>}=</span>
 // Дробь «наклон = подъём / шаг вправо = результат»: части появляются по одной, место под них держим заранее
-const FractionEq = ({ run, rise, onDone }: { run: number; rise: number; onDone: () => void }) => {
+const FractionEq = ({ run, rise, onDone, k }: { run: number; rise: number; onDone: () => void; k?: boolean }) => {
     const [n, setN] = useState(0)
     const c = triColor(rise)
     useEffect(() => {
@@ -248,14 +251,14 @@ const FractionEq = ({ run, rise, onDone }: { run: number; rise: number; onDone: 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [n])
     return (
-        <div className="flex items-center justify-center gap-3 text-3xl md:text-4xl font-black text-[#F2F7FB]">
-            <span>наклон =</span>
+        <div className={`flex items-center justify-center font-black text-[#F2F7FB] md:text-4xl ${k ? 'gap-2 text-2xl' : 'gap-3 text-3xl'}`}>
+            <SlopeName k={k} />
             <div className="flex flex-col items-center gap-1 min-w-[56px]">
                 <div className="h-[44px] flex items-center">{n >= 1 && <Num bg={c}>{fmt(rise)}</Num>}</div>
                 <div className="h-[3px] w-full rounded bg-[#F2F7FB]" />
                 <div className="h-[44px] flex items-center">{n >= 2 && <Num bg={GOLD}>{fmt(run)}</Num>}</div>
             </div>
-            <div className="min-w-[90px] h-[44px] flex items-center">{n >= 3 && <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>= {fmt(rise / run)}</motion.span>}</div>
+            <div className={`${k ? 'min-w-[56px]' : 'min-w-[90px]'} h-[44px] flex items-center whitespace-nowrap`}>{n >= 3 && <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>= {fmt(rise / run)}</motion.span>}</div>
         </div>
     )
 }
@@ -266,7 +269,7 @@ const Slot = ({ val, color, active, word }: { val: number | null; color: string;
     : <span className={`inline-flex h-[44px] ${word ? 'min-w-[96px] px-2 text-xl' : 'w-[52px] text-2xl'} items-center justify-center rounded-md border-[3px] border-dashed`}
         style={{ borderColor: color, color, opacity: active ? 1 : 0.35 }}>{word ?? '?'}</span>
 // «Собери наклон:» — числитель синий (красный вниз), знаменатель жёлтый; подсказка цветом пустого места, готовые цифры остаются цветными
-export const SlopeFractionGame = ({ run, rise, onDone, hints = false }: { run: number; rise: number; onDone: () => void; hints?: boolean }) => {
+export const SlopeFractionGame = ({ run, rise, onDone, hints = false, k }: { run: number; rise: number; onDone: () => void; hints?: boolean; k?: boolean }) => {
     const [top, setTop] = useState<number | null>(null)
     const [bot, setBot] = useState<number | null>(null)
     const [bad, setBad] = useState<number | null>(null)
@@ -289,16 +292,16 @@ export const SlopeFractionGame = ({ run, rise, onDone, hints = false }: { run: n
     const done = top !== null && bot !== null
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <div className="text-lg md:text-xl font-black text-[#F2F7FB]">Собери наклон:</div>
+            <div className="text-lg md:text-xl font-black text-[#F2F7FB]">Собери наклон{k && <> <K /></>}:</div>
             {row && (
-                <motion.div className="flex items-center justify-center gap-3 text-3xl md:text-4xl font-black text-[#F2F7FB]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                    <span>наклон =</span>
+                <motion.div className={`flex items-center justify-center font-black text-[#F2F7FB] md:text-4xl ${k ? 'gap-2 text-2xl' : 'gap-3 text-3xl'}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <SlopeName k={k} />
                     <div className="flex flex-col items-center gap-1 min-w-[56px]">
                         <Slot val={top} color={c} active={top === null} word={hints ? (rise > 0 ? 'вверх' : 'вниз') : undefined} />
                         <div className="h-[3px] w-full rounded bg-[#F2F7FB]" />
                         <Slot val={bot} color={GOLD} active={top !== null && bot === null} word={hints ? 'вправо' : undefined} />
                     </div>
-                    <div className="min-w-[90px] h-[44px] flex items-center">{done && <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>= {fmt(rise / run)}</motion.span>}</div>
+                    <div className={`${k ? 'min-w-[56px]' : 'min-w-[90px]'} h-[44px] flex items-center whitespace-nowrap`}>{done && <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>= {fmt(rise / run)}</motion.span>}</div>
                 </motion.div>
             )}
             {row && !done && (
@@ -320,7 +323,7 @@ export const SlopeFractionGame = ({ run, rise, onDone, hints = false }: { run: n
 
 // Прямая качается вокруг точки: наклон 2 → 3 → 2 → 3. Клетки на месте: шаг вправо 1 (жёлтый), подъём — синий пунктир с точкой,
 // которая едет вверх на 2 или 3 клетки; подпись «наклон N» — вдоль прямой.
-export const TiltDemo = ({ onDone }: { onDone: () => void }) => {
+export const TiltDemo = ({ onDone, k }: { onDone: () => void; k?: boolean }) => {
     const deg = (k: number) => (Math.atan(k) * 180) / Math.PI
     const rot = useMotionValue(deg(2))
     const [angle, setAngle] = useState(deg(2))
@@ -359,7 +362,7 @@ export const TiltDemo = ({ onDone }: { onDone: () => void }) => {
                 initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{label}</motion.text>}
             <g transform={`translate(${bx} ${by}) rotate(${-angle})`}>
                 <g transform="translate(135 -18)">
-                    <text x={0} y={0} textAnchor="end" fontSize={20} fontWeight={900} fill={LINE} style={FONT}>наклон</text>
+                    <text x={0} y={0} textAnchor="end" fontSize={k ? 24 : 20} fontWeight={900} fill={k ? GGEGE_PALETTE.purple.button : LINE} style={FONT}>{k ? 'k =' : 'наклон'}</text>
                     {label !== null && <motion.text key={`n${label}`} x={8} y={0} fontSize={24} fontWeight={900} fill={UP} style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
                         initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{label}</motion.text>}
                 </g>
@@ -396,7 +399,7 @@ const StageSet = ({ n, onDone }: { n: number; onDone: () => void }) => {
 export const storyFig = (run: number, rise: number): Part => ({ t: 'custom', keep: true, render: (d) => <StoryFig run={run} rise={rise} onDone={d} /> })
 export const storyStage_ = (n: number): Part => ({ t: 'custom', plain: true, render: (d) => <StageSet n={n} onDone={d} /> })
 export const line = (...segs: Seg[]): Part => ({ t: 'custom', plain: true, render: (d) => <ColorLine segs={segs} onDone={d} /> })
-export const frac = (run: number, rise: number): Part => ({ t: 'custom', plain: true, render: (d) => <FractionEq run={run} rise={rise} onDone={d} /> })
+export const frac = (run: number, rise: number, k?: boolean): Part => ({ t: 'custom', plain: true, render: (d) => <FractionEq run={run} rise={rise} onDone={d} k={k} /> })
 export const sticker = (name: string, h?: number): Part => ({ t: 'custom', plain: true, render: (d) => <Sticker src={name} h={h} onDone={d} /> })
 export const R = (n: number) => `/answer-meme-right/${n}.webp`
 
