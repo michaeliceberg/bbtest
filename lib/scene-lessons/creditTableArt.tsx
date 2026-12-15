@@ -409,7 +409,7 @@ const BraceSvg = ({ flip }: { flip?: boolean }) => (
         <path d="M0,10 Q0,5 5,5 L45,5 Q50,5 50,0 Q50,5 55,5 L95,5 Q100,5 100,10" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
 )
-export const DebtBar = ({ n, k, intro, go = true }: { n: number; k: number; intro?: boolean; go?: boolean }) => {
+export const DebtBar = ({ n, k, intro, go = true, shake = null }: { n: number; k: number; intro?: boolean; go?: boolean; shake?: number | null }) => {
     // intro: длинный прямоугольник «Весь долг A» → режем справа на n долек → скобка сверху → скобка снизу
     const [s, setS] = useState(intro ? 0 : n)      // сколько долек уже отрезано справа
     const [ph, setPh] = useState(intro ? 0 : 3)    // 0 целый, 1 режем, 2 скобка сверху, 3 скобка снизу
@@ -436,7 +436,7 @@ export const DebtBar = ({ n, k, intro, go = true }: { n: number; k: number; intr
                 <div className="flex w-full gap-[2px]">
                     {Array.from({ length: n }, (_, j) => (
                         <motion.div key={j} className="relative h-7 flex-1 rounded-[3px] border" style={{ borderColor: '#4A5862', backgroundColor: '#161F23' }}
-                            initial={false} animate={{ opacity: j >= n - s ? 1 : 0, scale: j >= n - s ? 1 : 0.5 }} transition={{ type: 'spring', stiffness: 420, damping: 15 }}>
+                            initial={false} animate={{ opacity: j >= n - s ? 1 : 0, scale: j >= n - s ? 1 : 0.5, x: shake === j ? [0, -3, 3, -3, 3, -2, 2, 0] : 0 }} transition={{ type: 'spring', stiffness: 420, damping: 15, x: shake === j ? { duration: 0.9 } : { duration: 0 } }}>
                             <motion.div className="absolute inset-0 rounded-[2px]" style={{ backgroundColor: CT.D }}
                                 initial={false} animate={{ opacity: j < k ? 1 : 0, scale: j < k ? 1 : 0.2 }} transition={{ type: 'spring', stiffness: 380, damping: 16 }} />
                         </motion.div>
@@ -456,11 +456,11 @@ export const DebtBar = ({ n, k, intro, go = true }: { n: number; k: number; intr
             <motion.div className="relative h-[42px]" style={{ color: CT.D }} initial={false}
                 animate={{ opacity: ph >= 3 ? 1 : 0, scale: ph >= 3 ? 1 : 0.6 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
                 <motion.div className="absolute left-0 top-0 flex w-full flex-col items-center" style={{ transformOrigin: 'left center' }}
-                    initial={false} animate={{ scaleX: Math.max(k, 0.001) / n, opacity: k > 0 ? 1 : 0 }} transition={{ duration: 0.5, ease: 'easeOut' }}>
+                    initial={false} animate={{ scaleX: Math.max(k, 0.001) / n, opacity: k > 0 ? 1 : 0 }} transition={{ duration: 0.5, ease: 'easeOut', delay: 0.25 }}>
                     <BraceSvg flip />
-                    <motion.span className="whitespace-nowrap text-xl font-black leading-none" initial={false} animate={{ scaleX: n / Math.max(k, 1) }} transition={{ duration: 0.5, ease: 'easeOut' }}>
+                    <motion.span className="whitespace-nowrap text-xl font-black leading-none" initial={false} animate={{ scaleX: n / Math.max(k, 1) }} transition={{ duration: 0.5, ease: 'easeOut', delay: 0.25 }}>
                         осталось{' '}
-                        <motion.span key={k} data-fly="left" className="inline-block" initial={{ scale: ph >= 3 && k < n ? 2.4 : 1 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>{k}</motion.span>
+                        <motion.span key={k} data-fly="left" className="inline-block" initial={{ scale: ph >= 3 && k < n ? 2.4 : 1, opacity: ph >= 3 && k < n ? 0 : 1 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11, delay: 0.7 }}>{k}</motion.span>
                         {' '}{declensionRu(k, 'долька', 'дольки', 'долек')}
                     </motion.span>
                 </motion.div>
@@ -470,7 +470,7 @@ export const DebtBar = ({ n, k, intro, go = true }: { n: number; k: number; intr
 }
 
 export type Step =
-    | { do: 'bar'; k: number | null; intro?: boolean }   // intro — сначала целый прямоугольник, режем на дольки
+    | { do: 'bar'; k: number | null; intro?: boolean; shake?: boolean }   // intro — сначала целый прямоугольник, режем на дольки
     | { do: 'barcut' }                     // кнопка нажата: режем прямоугольник на дольки
     | { do: 'flyq'; p: number }            // ячейка столбца «Долг» собирается: число из «осталось» и «n = 24» летят вниз, потом A
     | { do: 'chips'; q: boolean }          // чипы под строкой: только n или n и q
@@ -498,6 +498,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
     const [noTable, setNoTable] = useState(false)
     const [barIntro, setBarIntro] = useState(false)
     const [barGo, setBarGo] = useState(false)
+    const [barShake, setBarShake] = useState<number | null>(null)
     const { ref: flyRef, flights, fly } = useFlights()
     const scrolled = useRef(-1)
     const [formulas, setFormulas] = useState<{ tex: string; title?: string; k: number }[]>([])
@@ -513,7 +514,12 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
             case 'unclause': setClauses([]); t = setTimeout(() => advance(i), 0); break
             case 'unline': setLine(null); t = setTimeout(() => advance(i), 0); break
             case 'hideTable': setNoTable(step.on); t = setTimeout(() => advance(i), 0); break
-            case 'bar': setBar(step.k); setBarIntro(!!step.intro); t = setTimeout(() => advance(i), 0); break
+            case 'bar':
+                if (step.shake && step.k !== null) {      // правая долька дрожит, исчезает, скобка сдвигается, число баунсом
+                    setBarShake(step.k)
+                    later(950, () => { setBarShake(null); setBar(step.k); advance(i) })
+                } else { setBar(step.k); setBarIntro(!!step.intro); t = setTimeout(() => advance(i), 0) }
+                break
             case 'line': setLine({ text: step.text, k: i }); setEq(null); break          // дальше — когда допечатается
             case 'clause': setClauses((c) => [...(step.add ? c : []), { text: step.text, focus: step.focus, k: i, add: !!step.add }]); break   // дальше — когда допечаталось
             case 'table': setTp((p) => ({ ...p, anim: null, ...step.props })); t = setTimeout(() => advance(i), 0); break
@@ -560,7 +566,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
             {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
             {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
             {withQ && <DraftChips items={CREDIT_CHIPS} />}
-            {bar !== null && <DebtBar n={24} k={bar} intro={barIntro} go={barGo} />}
+            {bar !== null && <DebtBar n={24} k={bar} intro={barIntro} go={barGo} shake={barShake} />}
             <FlightLayer flights={flights} />
             <div className={noTable ? 'hidden' : 'contents'}><CreditTable {...tp} /></div>
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}
