@@ -8,7 +8,7 @@ import type { Scene, Part, ChoiceRound } from '@/components/geometry/scene-engin
 import type { SceneLesson } from './types'
 import { dessert } from './logHelpers'
 import { clipPart } from '@/components/meme-clip'
-import { CT, FULL, ROWS_2028, ROWS_ALL, ClauseCard, CreditStory, TaskIntro, tableView, type Step } from './creditTableArt'
+import { CT, FULL, ROWS_2028, ROWS_ALL, ClauseCard, CreditStory, TaskIntro, tableView, type Step, type TableProps } from './creditTableArt'
 
 const CLAUSE_R = '— 1-го числа каждого месяца сумма долга {{r|возрастает на 3%}} по сравнению с концом предыдущего месяца;'
 const CLAUSE_P = '— {{p|со 2-го по 14-е число каждого месяца необходимо выплатить одним платежом часть долга}};'
@@ -75,7 +75,7 @@ const RAW: Step[] = [
     { do: 'table', props: { c1: FULL, anim: 1, animFrom: 7 } }, { do: 'wait', ms: 1300 },
     { do: 'bar', k: null },
     { do: 'table', props: { shine: 1 } }, { do: 'wait', ms: 2200 },
-    { do: 'button', label: 'Долг заполнен' },
+    { do: 'seg' },
     // ---- долг + проценты: каждую строку переносим вправо и умножаем на q ----
     { do: 'chips', q: true },
     { do: 'table', props: { focusCol: 2, shine: 0 } },
@@ -95,50 +95,62 @@ const RAW: Step[] = [
     { do: 'line', text: 'Третья строка — теперь ты' },
     { do: 'table', props: { c2: 2, c2step: null, arrow: null, only: 2, mark: { '1-2': GREY }, ask: { col: 2, row: 2 } } },
     { do: 'choice', round: Rp('', '$\\tfrac{22}{24}Aq$', ['$\\tfrac{22}{24}A$', '$\\tfrac{22}{24}A+q$', '$\\tfrac{21}{24}Aq$'], 'Переносим долг и умножаем на q 🙃') },
-    { do: 'table', props: { ask: null, c2: 3, anim: 2, animFrom: 2, only: null, mark: {} } }, { do: 'wait', ms: 1200 },
+    { do: 'table', props: { ask: null, c2: 3, anim: 2, animFrom: 2, mark: {} } }, { do: 'wait', ms: 1200 },
+    { do: 'line', text: 'Четвёртая строка — тоже ты' },
+    { do: 'table', props: { only: 3, mark: { '1-3': GREY }, ask: { col: 2, row: 3 } } },
+    { do: 'choice', round: Rp('', '$\\tfrac{21}{24}Aq$', ['$\\tfrac{21}{24}A$', '$\\tfrac{21}{24}A+q$', '$\\tfrac{20}{24}Aq$'], 'Переносим долг и умножаем на q 🙃') },
+    { do: 'table', props: { ask: null, c2: 4, anim: 2, animFrom: 3, only: null, mark: {} } }, { do: 'wait', ms: 1200 },
     { do: 'line', text: 'Остальные строки — так же' },
-    { do: 'table', props: { c2: FULL, anim: 2, animFrom: 3, step: 140 } }, { do: 'wait', ms: 5 * 140 + 800 },
+    { do: 'table', props: { c2: FULL, anim: 2, animFrom: 4, step: 140 } }, { do: 'wait', ms: 4 * 140 + 800 },
     { do: 'table', props: { shine: 2 } }, { do: 'wait', ms: 2200 },
-    { do: 'button', label: 'Умножил на q каждую строку' },
+    { do: 'seg' },
     // ---- выплаты по диагонали ----
     { do: 'table', props: { focusCol: 3, shine: 0 } },
+    { do: 'chips', q: false },
     { do: 'clause', text: CLAUSE_P, focus: 'p' },
     { do: 'unline' }, { do: 'payeq', on: true }, { do: 'wait', ms: 600 },
     { do: 'table', props: { anim: null, mark: PAIR0 } }, { do: 'wait', ms: 1600 },       // ячейки-слагаемые баунсом
-    { do: 'table', props: { c3step: { p: 0, stage: 1 } } }, { do: 'wait', ms: 1600 },     // «Долг + %» переезжает вправо
-    { do: 'table', props: { c3step: { p: 0, stage: 2 } } }, { do: 'wait', ms: 1300 },     // минус
-    { do: 'table', props: { c3step: { p: 0, stage: 3 } } }, { do: 'wait', ms: 1800 },     // прилетает будущий долг
+    { do: 'payfly', p: 0 }, { do: 'wait', ms: 500 },
     { do: 'button', label: 'Понял: долг + % минус будущий долг' },
     { do: 'table', props: { c3: 1, c3step: null, mark: PAIR1 } }, { do: 'wait', ms: 1600 },
-    { do: 'table', props: { c3step: { p: 1, stage: 1 } } }, { do: 'wait', ms: 1600 },
-    { do: 'table', props: { c3step: { p: 1, stage: 2 } } }, { do: 'wait', ms: 1300 },
-    { do: 'table', props: { c3step: { p: 1, stage: 3 } } }, { do: 'wait', ms: 1800 },
+    { do: 'payfly', p: 1 }, { do: 'wait', ms: 500 },
     { do: 'unclause' },
     { do: 'line', text: 'Третья выплата — сам' },
     { do: 'table', props: { c3: 2, c3step: null, mark: { '2-2': CT.PINK, '1-3': CT.D }, ask: { col: 3, row: 2 } } },
     { do: 'choice', round: Rp2('', '$\\tfrac{22}{24}Aq-\\tfrac{21}{24}A$', '$\\tfrac{22}{24}Aq-\\tfrac{22}{24}A$', 'Долг + % минус будущий долг из следующей строки 🙃') },
     { do: 'table', props: { ask: null, c3: 3, anim: 3, animFrom: 2, mark: {} } }, { do: 'wait', ms: 1200 },
+    { do: 'line', text: 'Четвёртая выплата — тоже сам' },
+    { do: 'table', props: { mark: { '2-3': CT.PINK, '1-4': CT.D }, ask: { col: 3, row: 3 } } },
+    { do: 'choice', round: Rp2('', '$\\tfrac{21}{24}Aq-\\tfrac{20}{24}A$', '$\\tfrac{21}{24}Aq-\\tfrac{21}{24}A$', 'Долг + % минус будущий долг из следующей строки 🙃') },
+    { do: 'table', props: { ask: null, c3: 4, anim: 3, animFrom: 3, mark: {} } }, { do: 'wait', ms: 1200 },
     { do: 'line', text: 'Дальше — так же' },
-    { do: 'table', props: { c3: 6, anim: 3, animFrom: 3, step: 140 } }, { do: 'wait', ms: 3 * 140 + 900 },
+    { do: 'table', props: { c3: 6, anim: 3, animFrom: 4, step: 140 } }, { do: 'wait', ms: 2 * 140 + 900 },
     { do: 'line', text: 'А последняя выплата — снова сам' },
     { do: 'table', props: { mark: { '2-23': CT.PINK, '1-24': CT.D }, ask: { col: 3, row: 23 } } },
     { do: 'choice', round: Rp2('', '$\\tfrac{1}{24}Aq-0$', '$\\tfrac{1}{24}Aq-\\tfrac{1}{24}A$', 'Долг + % минус будущий долг: в конце будущий долг 0 🙃') },
     { do: 'table', props: { ask: null, c3: FULL, anim: 3, animFrom: 6, mark: {} } }, { do: 'wait', ms: 1200 },
-    { do: 'button', label: 'Выплата по диагонали' },
     { do: 'payeq', on: false },
+    { do: 'table', props: { shine: 3 } }, { do: 'wait', ms: 2200 },
+    { do: 'seg' },
     // ---- первая задача: все платежи ----
-    { do: 'table', props: { focusCol: null } },
+    { do: 'table', props: { focusCol: 3, shine: 0 } },
     { do: 'clause', text: CLAUSE_S_ALL, focus: 's' },
-    { do: 'line', text: 'Нужны все 24 платежа — весь третий столбец' },
+    { do: 'line', text: 'Нужно сложить весь столбец выплаты' },
     { do: 'table', props: { anim: null, hl: { col: 3, from: 0, to: FULL } } }, { do: 'wait', ms: 1200 },
-    { do: 'button', label: 'Беру все 24 строки' },
-    { do: 'line', text: 'Складываем 24 платежа' },
-    { do: 'formula', tex: '{\\tfrac{24}{24}Aq+\\tfrac{23}{24}Aq+\\dots+\\tfrac{1}{24}Aq}' },
-    { do: 'formula', tex: '-\\left(\\tfrac{23}{24}A+\\tfrac{22}{24}A+\\dots+0\\right)' },
+    { do: 'button', label: 'Складываем все 24 строки выплат' },
+    { do: 'line', text: 'Сначала складываем все левые слагаемые' },
+    { do: 'table', props: { payHl: 'left' } }, { do: 'wait', ms: 1200 },
+    { do: 'sum', side: 'left' },
+    { do: 'button', label: 'Вижу сумму левых слагаемых' },
+    { do: 'line', text: 'Теперь все правые, с минусом' },
+    { do: 'table', props: { payHl: 'right' } }, { do: 'wait', ms: 1200 },
+    { do: 'sum', side: 'right' },
+    { do: 'button', label: 'Вижу сумму правых слагаемых' },
     { do: 'line', text: 'Выносим общее за скобки' },
     { do: 'formula', tex: '{\\tfrac{Aq}{24}(24+23+\\dots+1)}' },
     { do: 'formula', tex: '-\\tfrac{A}{24}(23+22+\\dots+0)' },
     { do: 'button', label: 'Скобки готовы' },
+    { do: 'sum', side: 'off' }, { do: 'table', props: { payHl: null } },
     { do: 'clear' },
     { do: 'line', text: 'Числа идут подряд — сумма просто' },
     { do: 'formula', title: 'ПЕРВОЕ + ПОСЛЕДНЕЕ', tex: '\\frac{24+1}{2}\\cdot 24=300' },
@@ -151,7 +163,7 @@ const RAW: Step[] = [
     { do: 'formula', tex: '\\tfrac{A}{24}\\cdot 33=41{,}25' },
     { do: 'choice', round: R('$A=?$', '$30$', ['$1{,}25$', '$24$', '$990$'], '41,25 : 33 = 1,25, а потом ещё · 24 🙃') },
     { do: 'line', text: 'Ответ: 30 миллионов' }, { do: 'wait', ms: 700 },
-    { do: 'button', label: 'Ответ найден' },
+    { do: 'seg' },
     { do: 'clear' },
     // ---- настоящая №16: только 2028 год ----
     { do: 'clause', text: CLAUSE_S_YEAR, focus: 's' },
@@ -181,6 +193,18 @@ const RAW: Step[] = [
 // A, q и 24 в формулах красим теми же цветами, что в таблице
 const STORY: Step[] = RAW.map((st) => (st.do === 'formula' || st.do === 'math' ? { ...st, tex: P(st.tex) } : st))
 
+const SEGS: Step[][] = [[]]
+STORY.forEach((st) => { if (st.do === 'seg') SEGS.push([]); else SEGS[SEGS.length - 1].push(st) })
+const seg = (title: string, next: string, k: number, init: Partial<TableProps>, last = false): Scene => ({
+    title, next, parts: [
+        { t: 'custom', plain: true, keep: true, render: (done) => <CreditStory steps={SEGS[k]} init={init} onDone={done} /> },
+        ...(last ? [
+            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Три столбца: долг, долг + %, выплаты', 'Платёж — разность по диагонали', 'Сумма подряд: (первое + последнее) : 2 · сколько'] } as Part,
+            clipPart('gosling-hand'),
+        ] : []),
+    ],
+})
+
 const scenes: Scene[] = [
     {
         title: 'Условие', next: 'Готово. Заполнил ДАНО', parts: [
@@ -188,13 +212,11 @@ const scenes: Scene[] = [
             { t: 'custom', plain: true, keep: true, render: (done) => <TaskIntro onDone={done} /> },
         ],
     },
-    {
-        title: 'Таблица и ответ', next: 'Таблицу освоил', parts: [
-            { t: 'custom', plain: true, keep: true, render: (done) => <CreditStory steps={STORY} onDone={done} /> },
-            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Три столбца: долг, долг + %, выплаты', 'Платёж — разность по диагонали', 'Сумма подряд: (первое + последнее) : 2 · сколько'] },
-            clipPart('gosling-hand'),
-        ],
-    },
+    seg('Долг', 'Долг заполнен', 0, {}),
+    seg('Долг + %', 'Долг + % заполнен', 1, { headers: 3, c1: FULL, anim: null }),
+    seg('Выплаты', 'Столбец выплаты готов', 2, { headers: 3, c1: FULL, c2: FULL, anim: null }),
+    seg('Сумма платежей', 'Ответ найден', 3, { headers: 3, c1: FULL, c2: FULL, c3: FULL, anim: null }),
+    seg('Только 2028 год', 'Таблицу освоил', 4, { headers: 3, c1: FULL, c2: FULL, c3: FULL, anim: null }, true),
 ]
 
 // ===== Тренировка: только последние 3 месяца (6 месяцев) =====
