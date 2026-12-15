@@ -70,6 +70,7 @@ const RAW: Step[] = [
     { do: 'line', text: 'Сколько осталось?' },
     { do: 'table', props: { ask: { col: 1, row: 23 } } },
     { do: 'choice', round: Rp('', '$\\tfrac{1}{24}A$', ['$\\tfrac{2}{24}A$', '$\\tfrac{1}{23}A$', '$\\tfrac{0}{24}A$'], 'Одна долька из 24 🙃') },
+    { do: 'unline' },
     { do: 'table', props: { ask: null, c1: 7, anim: 1, animFrom: 6 } }, { do: 'wait', ms: 900 },
     { do: 'bar', k: 0, shake: true }, { do: 'wait', ms: 700 },
     { do: 'table', props: { c1: FULL, anim: 1, animFrom: 7 } }, { do: 'wait', ms: 1300 },
@@ -208,7 +209,6 @@ const seg = (title: string, next: string, k: number, init: Partial<TableProps>, 
 const scenes: Scene[] = [
     {
         title: 'Условие', next: 'Готово. Заполнил ДАНО', parts: [
-            { t: 'say', text: 'Задача про кредит' },
             { t: 'custom', plain: true, keep: true, render: (done) => <TaskIntro onDone={done} /> },
         ],
     },

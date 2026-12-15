@@ -322,8 +322,8 @@ const QCalc = ({ stage }: { stage: number }) => (stage < 1 || stage > 3 ? null :
 const DIM_T = 'w-full transition-[opacity,filter] duration-500'
 const DIM = { opacity: 0.3, filter: 'grayscale(1)' }
 export const GivenPanel = ({ g, qStage, total, qFocus = false }: { g: GivenMap; qStage: number; total: boolean; qFocus?: boolean }) => (
-    <div className="w-full rounded-2xl border-2 border-[#3A464E] bg-[#161F23] p-3" style={{ boxShadow: '0 6px 0 0 #0F171B' }}>
-        <div className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#6B7A83]">Дано</div>
+    <div className="w-full rounded-2xl border-2 border-[#3A464E] bg-[#161F23] p-2.5" style={{ boxShadow: '0 4px 0 0 #0F171B' }}>
+        <div className="mb-1.5 text-xs font-black uppercase tracking-[0.2em] text-[#6B7A83]">Дано</div>
         <div className="grid grid-cols-4 gap-2">
             {GIVEN.map((it) => (
                 <div key={it.key} className="transition-[opacity,filter] duration-500" style={qFocus && it.key !== 'r' && it.key !== 'q' ? DIM : undefined}>
@@ -332,7 +332,7 @@ export const GivenPanel = ({ g, qStage, total, qFocus = false }: { g: GivenMap; 
                 </div>
             ))}
         </div>
-        <motion.div className="mt-2 flex items-center justify-between rounded-xl border-2 px-3 py-2"
+        <motion.div className="mt-2 flex items-center justify-between rounded-xl border-2 px-3 py-1.5"
             style={{ borderColor: CT.S, backgroundColor: hexToRgba(CT.S, 0.1) }}
             animate={total ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
             <span className="text-sm font-black uppercase tracking-wide" style={{ color: CT.S }}>Выплаты всего</span>
@@ -404,8 +404,8 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
         return () => ts.forEach(clearTimeout)
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
-        <div ref={ref} className="relative flex w-full flex-col items-center gap-4">
-            <div className={DIM_T} style={qFocus ? DIM : undefined}><EgeTaskCard num={16} text={ALL_TEXT} lit={lit} focus={marks} markColors={MARK_COLORS} /></div>
+        <div ref={ref} className="relative flex w-full flex-col items-center gap-3">
+            <div className={DIM_T} style={qFocus ? DIM : undefined}><EgeTaskCard num={16} title="Задача про кредит" compact text={ALL_TEXT} lit={lit} focus={marks} markColors={MARK_COLORS} /></div>
             <GivenPanel g={g} qStage={qStage} total={total} qFocus={qFocus} />
             <FlightLayer flights={flights} />
         </div>

@@ -48,7 +48,7 @@ export const readWords = (text: string) => parseSegs(text).flatMap((s) => {
 
 // typed — условие печатается по буквам (onTyped — когда допечаталось), потом рисуется с разметкой для подсветки.
 // focus — один ключ или несколько сразу; markColors — свой цвет маркера у ключа (иначе жёлтый).
-export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onTyped, markColors, badge = true, lit, bounce }: { num?: number; lit?: number; bounce?: boolean; badge?: boolean; text: string; focus?: string | string[] | null; focusMode?: EgeFocusMode; typed?: boolean; onTyped?: () => void; markColors?: Record<string, string> }) {
+export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'marker', typed, onTyped, markColors, badge = true, lit, bounce }: { num?: number; title?: string; compact?: boolean; lit?: number; bounce?: boolean; badge?: boolean; text: string; focus?: string | string[] | null; focusMode?: EgeFocusMode; typed?: boolean; onTyped?: () => void; markColors?: Record<string, string> }) {
     const segs = parseSegs(text)
     const [typing, setTyping] = useState(!!typed)
     let wordNo = 0 // сквозной номер слова для режима чтения
@@ -59,14 +59,15 @@ export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onT
         <motion.div className={`relative w-full ${badge ? 'mt-6' : 'mt-1'}`}
             initial={bounce ? { opacity: 0, y: -26, scale: 0.8 } : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={bounce ? { type: 'spring', stiffness: 300, damping: 9 } : { type: 'spring', stiffness: 260, damping: 18 }}>
-            <div className={`relative rounded-3xl border border-[#4B3A6B] p-4 ${badge ? 'pt-7' : 'py-3'}`} style={{ background: 'linear-gradient(135deg, #25303A 0%, #171F25 100%)' }}>
+            <div className={`relative rounded-3xl border border-[#4B3A6B] ${compact ? 'px-3 pb-3' : 'p-4'} ${badge ? (compact ? 'pt-6' : 'pt-7') : 'py-3'}`} style={{ background: 'linear-gradient(135deg, #25303A 0%, #171F25 100%)' }}>
                 {badge && <motion.div className="absolute -top-4 left-4 flex items-baseline gap-1 rounded-xl px-3 py-1" style={{ background: BADGE, color: MARK_INK }}
                     initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
                     transition={{ delay: 0.3, type: 'spring', stiffness: 420, damping: 14 }}>
                     <span className="text-xs font-black uppercase tracking-widest">ЕГЭ</span>
                     {num !== undefined && <span className="text-2xl font-black leading-none">{num}</span>}
+                    {title && <span className="ml-1 text-sm font-black leading-none">{title}</span>}
                 </motion.div>}
-                <div className="relative text-left text-[17px] font-medium leading-[1.55] whitespace-pre-line" style={{ color: INK }}>
+                <div className={`relative text-left font-medium whitespace-pre-line ${compact ? 'text-[14.5px] leading-[1.38]' : 'text-[17px] leading-[1.55]'}`} style={{ color: INK }}>
                     {typing ? (
                         <Typewriter text={segs.map((x) => x.text).join('').replace(/\$/g, '')} startDelay={700}
                             onDone={() => { setTyping(false); onTyped?.() }} />

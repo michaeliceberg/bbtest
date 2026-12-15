@@ -69,10 +69,10 @@ export const slotRect = (root: HTMLElement | null, key: string, slot: string): D
 const bounce = { type: 'spring', stiffness: 420, damping: 11 } as const
 
 export const GivenCell = ({ item, st, value, calc, valueY = 0 }: { item: GivenItem; st: GivenState; value: ReactNode; calc?: ReactNode; valueY?: number }) => (
-    <motion.div className="relative h-[84px] rounded-xl border-2" style={{ borderColor: item.color, backgroundColor: hexToRgba(item.color, 0.1) }}
+    <motion.div className="relative h-[70px] rounded-xl border-2" style={{ borderColor: item.color, backgroundColor: hexToRgba(item.color, 0.1) }}
         animate={st.box ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: -14, scale: 0.7 }}
         transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
-        <div data-slot={`${item.key}-sym`} className="absolute inset-x-0 top-2 flex h-[30px] items-center justify-center gap-1">
+        <div data-slot={`${item.key}-sym`} className="absolute inset-x-0 top-1.5 flex h-[30px] items-center justify-center gap-1">
             {st.sym && (
                 <motion.span className="flex items-baseline gap-1" initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>
                     <span className="font-serif text-3xl italic leading-none" style={{ color: item.color }}>{item.sym}</span>
@@ -81,7 +81,7 @@ export const GivenCell = ({ item, st, value, calc, valueY = 0 }: { item: GivenIt
             )}
         </div>
         {calc && <div className="absolute inset-0 flex items-center justify-center">{calc}</div>}
-        <div data-slot={`${item.key}-val`} className="absolute inset-x-0 bottom-2 flex h-[28px] items-center justify-center">
+        <div data-slot={`${item.key}-val`} className="absolute inset-x-0 bottom-1.5 flex h-[28px] items-center justify-center">
             {st.val && (
                 <motion.span className="text-2xl font-black leading-none text-[#F2F7FB]"
                     initial={{ scale: 0.3, opacity: 0, y: valueY }} animate={{ scale: 1, opacity: 1, y: valueY }} transition={bounce}>
