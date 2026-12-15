@@ -7,9 +7,7 @@
 import { useEffect } from 'react'
 import { EgeTaskCard } from '@/components/geometry/ege-task-card'
 import type { Scene, Part, ChoiceRound } from '@/components/geometry/scene-engine'
-import { clipPart } from '@/components/meme-clip'
 import type { SceneLesson } from './types'
-import { dessert } from './logHelpers'
 import { CreditStory, type RowSpec, type Step, type TableProps } from './creditTableArt'
 
 const TEXT = '15 декабря 2026 года планируется взять кредит размером $A$ миллионов рублей на 12 месяцев. Условия возврата кредита таковы:\n'
@@ -123,8 +121,7 @@ const FIND: Step[] = [
     { do: 'eq', tex: P('A\\cdot 1{,}26=31\\,500') },
     { do: 'choice', round: R('$31\\,500:1{,}26=?$', '$25\\,000$', ['$2\\,500$', '$39\\,690$', '$24\\,000$'], 'Проверь умножением: 25 000 · 1,26 🙃', { noHint: true }) },
     { do: 'eq', tex: 'A=25\\,000', final: true },
-    { do: 'choice', round: R('$A$ в миллионах — в ответ пишем', '$25$', ['$25\\,000$', '$2{,}5$', '$250$'], '1000 тысяч — это 1 миллион 🙃', { noHint: true }) },
-    { do: 'eq', text: 'Ответ: 25. Всё сделано тобой' },
+    { do: 'eq', text: 'Ответ: 25.000 тысяч' },
 ]
 
 const BASE: Partial<TableProps> = { n: 12, rows: ROWS }
@@ -163,17 +160,9 @@ export const CREDIT_TABLE_SELF: SceneLesson = {
         story('Долг + %', 'Долг + % заполнен', AFTER, { headers: 1, c1: FULL }),
         story('Выплаты', 'Выплаты заполнены', PAY, { headers: 2, c1: FULL, c2: FULL }),
         story('Суммы', 'Обе суммы готовы', SUM, { headers: 3, c1: FULL, c2: FULL, c3: FULL }),
-        story('Находим A', 'Нашёл A сам!', FIND, { headers: 3 }, [
-            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Долг гасят равными дольками', 'Платёж — разность по диагонали', 'Суммы с q и без q считаем отдельно'] },
-            clipPart('gosling-hand'),
+        story('Находим A', 'Теперь я решу кредиты!', FIND, { headers: 3 }, [
+            { t: 'remember', title: 'ЗАПОМНИ 3 СТОЛБЦА', lines: [], cols: ['Долг', 'Долг + %', 'Выплаты'] },
         ]),
     ],
-    trials: [
-        { tag: 'Долг', text: 'Кредит на 12 месяцев. Долг после 3 платежей?', options: ['$\\frac{9}{12}A$', '$\\frac{3}{12}A$', '$\\frac{8}{12}A$', '$\\frac{12}{9}A$'], answer: '$\\frac{9}{12}A$', hint: 'Из 12 долек погасили 3 🙃' },
-        { tag: 'Проценты', text: 'Долг растёт на 4%. На сколько умножаем?', options: ['$1{,}04$', '$0{,}04$', '$1{,}4$', '$4$'], answer: '$1{,}04$', hint: '100% + 4% 🙃' },
-        { tag: 'Сумма', text: '$10+9+\\dots+1=?$', options: ['$55$', '$45$', '$110$', '$50$'], answer: '$55$', hint: '(10 + 1) : 2 · 10 🙃' },
-        { tag: 'Единицы', text: 'Вышло $12\\,000$ тысяч. Сколько это миллионов?', options: ['$12$', '$120$', '$1{,}2$', '$12\\,000$'], answer: '$12$', hint: '1000 тысяч — это 1 миллион 🙃' },
-        { tag: 'Жиза', text: 'Банк прислал условие на полстраницы. Твой ход?', options: ['Рисую три столбца', 'Плачу в подушку', 'Закрываю тетрадь', 'Звоню банку и ругаюсь'], answer: 'Рисую три столбца', hint: 'Три столбца решают всё 🙃' },
-        dessert('Как теперь называть тебя?', ['Повелитель таблиц', 'Гроза процентов', 'Кредитный самурай', 'Диагональный гений']),
-    ],
+    trials: [],
 }
