@@ -87,7 +87,12 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
         setAdvancing(true)
         setTimeout(() => {
             setAdvancing(false)
-            if (step + 1 >= SCENES.length) { setPhase('practice'); return }
+            if (step + 1 >= SCENES.length) {
+                // у урока без заданий «Проверим себя» последняя кнопка сцены сразу его завершает
+                if (TRIALS.length) setPhase('practice')
+                else { onComplete(true); onAnswer('right') }
+                return
+            }
             setStep((s) => s + 1)
             setStepReady(false)
         }, SCENE_TRANSITION_PAUSE_MS)
@@ -141,7 +146,7 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
         ...TRIALS.map((tr, i) => ({ dotKey: `t${i}`, label: `Задание ${i + 1}: ${tr.tag}`, jumpKey: `trial-${i}`, isActive: phase === 'practice' && trialIndex === i, color: MAP_PRACTICE_COLOR })),
     ]
 
-    const t = TRIALS[trialIndex]
+    const t = TRIALS[trialIndex] ?? { tag: '', text: '', options: [], answer: '', hint: '' }
     const optLen = Math.max(...t.options.map((o) => o.replace(/\$|\\[a-z]+|[{}]/g, '').length))
     // три варианта — в один ряд (длинные — столбиком, но не «два сверху, один снизу»), два и четыре — по два
     const cols = t.options.length === 3 ? (optLen > 11 ? 'grid-cols-1' : 'grid-cols-3') : optLen > (t.options.length === 4 ? 12 : 9) ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2'

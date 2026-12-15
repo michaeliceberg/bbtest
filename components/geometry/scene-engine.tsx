@@ -42,7 +42,7 @@ export type Part =
     | { t: 'pause'; ms: number }
     | { t: 'card'; title: string; tex: string }
     | { t: 'calc'; tex: string; keep?: boolean; small?: boolean }
-    | { t: 'remember'; title: string; lines: string[] }
+    | { t: 'remember'; title: string; lines: string[]; cols?: string[] }   // cols — названия столбцов таблицы в ряд
     | { t: 'choice'; label?: string; rounds: ChoiceRound[] }
     | { t: 'build'; prompt: string; tpl: Tok[]; chips: string[]; slots: string[]; any?: number[][]; hint: string }
     // rows: строки системы; slots — ожидаемые значения по номерам слотов; sameRows — строки, порядок которых не важен;
@@ -478,6 +478,11 @@ export const SceneRunner = ({ parts, onSettled }: { parts: Part[]; onSettled?: (
                                     {p.lines.map((l, j) => /^\$[^$]*\$$/.test(l)
                                         ? <div key={j} className="text-3xl md:text-4xl font-black py-1"><MathText>{l}</MathText></div>
                                         : <div key={j}><L>{l}</L></div>)}
+                                    {p.cols && (
+                                        <div className="-mx-2.5 flex justify-center gap-1">
+                                            {p.cols.map((c) => <div key={c} className="whitespace-nowrap rounded-lg border-2 border-b-4 border-[#4A5862] bg-[#1F292E] px-1.5 py-1.5 text-[13px] md:text-base font-black">{c}</div>)}
+                                        </div>
+                                    )}
                                 </div>
                             </RememberPlate>
                             {i === reached && <After ms={1500} onDone={d} />}
