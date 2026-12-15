@@ -266,11 +266,15 @@ const GIVEN: (GivenItem & { value: string })[] = [
 type GivenMap = Record<string, GivenState>
 const GIVEN0: GivenMap = { a: EMPTY_GIVEN, n: EMPTY_GIVEN, r: EMPTY_GIVEN, q: EMPTY_GIVEN }
 
-// как получили q: (100 + 3) : 100 → 1,03 (stage 1 — «100 + 3», 2 — делим на 100, 3 — готовое число)
-const QCalc = ({ stage }: { stage: number }) => (stage < 1 || stage > 2 ? null : (
-    <div className="flex flex-col items-center text-[17px] font-black leading-none text-[#F2F7FB]">
-        <motion.span key="top" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>100 + 3</motion.span>
-        {stage >= 2 && <>
+// как получили q: (100 + 3) : 100 → 1,03
+// stage 1 — «100 +», 2 — тройка из r долетела («100 + 3»), 3 — делим на 100; потом ячейка показывает 1,03
+const QCalc = ({ stage }: { stage: number }) => (stage < 1 || stage > 3 ? null : (
+    <div className="flex flex-col items-center text-[19px] font-black leading-none text-[#F2F7FB]">
+        <span className="flex items-center gap-[5px]">
+            <motion.span key="top" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>100 +</motion.span>
+            <span data-slot="q-three" style={{ opacity: stage >= 2 ? 1 : 0 }}>3</span>
+        </span>
+        {stage >= 3 && <>
             <motion.span key="bar" className="my-[3px] h-[2px] w-full origin-left bg-[#F2F7FB]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.25 }} />
             <motion.span key="bot" initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>100</motion.span>
         </>}
@@ -283,7 +287,7 @@ export const GivenPanel = ({ g, qStage, total }: { g: GivenMap; qStage: number; 
         <div className="grid grid-cols-4 gap-2">
             {GIVEN.map((it) => (
                 <GivenCell key={it.key} item={it} st={g[it.key]} value={it.value}
-                    calc={it.key === 'q' ? <QCalc stage={qStage} /> : undefined} valueY={it.key === 'q' && qStage < 4 ? -20 : 0} />
+                    calc={it.key === 'q' ? <QCalc stage={qStage} /> : undefined} valueY={it.key === 'q' && qStage < 5 ? -20 : 0} />
             ))}
         </div>
         <motion.div className="mt-2 flex items-center justify-between rounded-xl border-2 px-3 py-2"
@@ -338,10 +342,14 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
                 at(() => flyTo('r', '3%', 'val', '3', { first: true, scale: 1.4 }, () => set('r', { val: true }))); t += 1100
                 at(() => set('r', { sym: true })); t += 1100
                 at(() => set('q', { box: true })); t += 700
-                at(() => setQStage(1)); t += 1100
-                at(() => setQStage(2)); t += 1500
-                at(() => { setQStage(3); set('q', { val: true }) }); t += 1200
-                at(() => setQStage(4)); t += 400
+                at(() => setQStage(1)); t += 1100          // «100 +»
+                at(() => {                                 // тройка из r переезжает к «100 +»
+                    const from = slotRect(ref.current, 'r', 'val'), to = slotRect(ref.current, 'q', 'three')
+                    if (from && to) fly(from, to, '3', { scale: 0.8, onArrive: () => setQStage(2) }); else setQStage(2)
+                }); t += 1500
+                at(() => setQStage(3)); t += 1700          // делим на 100
+                at(() => { setQStage(4); set('q', { val: true }) }); t += 1200   // 1,03
+                at(() => setQStage(5)); t += 400
                 at(() => set('q', { sym: true })); t += 900
             }
             if (key === 's') at(() => setTotal(true))
@@ -370,7 +378,7 @@ const BraceSvg = ({ flip }: { flip?: boolean }) => (
 export const DebtBar = ({ n, k }: { n: number; k: number }) => (
     <div className="flex w-full max-w-[400px] flex-col">
         <div className="flex flex-col items-center" style={{ color: CT.N }}>
-            <span className="text-2xl font-black leading-none"><i className="font-serif">n</i> = {n}</span>
+            <span className="text-2xl font-black leading-none"><i className="font-serif">n</i> = {n} месяца</span>
             <BraceSvg />
         </div>
         <div className="flex w-full gap-[2px]">
@@ -385,7 +393,7 @@ export const DebtBar = ({ n, k }: { n: number; k: number }) => (
             <motion.div className="absolute left-0 top-0 flex w-full flex-col items-center" style={{ transformOrigin: 'left center' }}
                 initial={false} animate={{ scaleX: Math.max(k, 0.001) / n, opacity: k > 0 ? 1 : 0 }} transition={{ duration: 0.5, ease: 'easeOut' }}>
                 <BraceSvg flip />
-                <motion.span className="text-2xl font-black leading-none" initial={false} animate={{ scaleX: n / Math.max(k, 1) }} transition={{ duration: 0.5, ease: 'easeOut' }}>{k}</motion.span>
+                <motion.span className="text-2xl font-black leading-none" initial={false} animate={{ scaleX: n / Math.max(k, 1) }} transition={{ duration: 0.5, ease: 'easeOut' }}>осталось {k}</motion.span>
             </motion.div>
         </div>
     </div>
@@ -451,7 +459,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
             ))}
             {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
             {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
-            {(withQ || bar === null) && <DraftChips items={withQ ? CREDIT_CHIPS : CREDIT_CHIPS.slice(0, 1)} />}
+            {withQ && <DraftChips items={CREDIT_CHIPS} />}
             {bar !== null && <DebtBar n={24} k={bar} />}
             <div className={noTable ? 'hidden' : 'contents'}><CreditTable {...tp} /></div>
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}

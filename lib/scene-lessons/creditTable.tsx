@@ -10,7 +10,7 @@ import { dessert } from './logHelpers'
 import { clipPart } from '@/components/meme-clip'
 import { CT, FULL, ROWS_2028, ROWS_ALL, ClauseCard, CreditStory, TaskIntro, tableView, type Step } from './creditTableArt'
 
-const CLAUSE_D = '— 15-го числа каждого месяца долг должен быть {{d|на одну и ту же величину меньше}} долга на 15-е число предыдущего месяца;'
+const CLAUSE_D = '— 15-го числа каждого месяца {{d|долг должен быть на одну и ту же величину меньше}} долга на 15-е число предыдущего месяца;'
 const CLAUSE_R = '— 1-го числа каждого месяца сумма долга {{r|возрастает на 3%}} по сравнению с концом предыдущего месяца;'
 const CLAUSE_P = '— {{p|со 2-го по 14-е число каждого месяца необходимо выплатить одним платежом часть долга}};'
 const CLAUSE_S_ALL = 'Чему равно $A$, если {{s|общая сумма платежей составит 41 250 тысяч рублей}}?'
@@ -34,28 +34,27 @@ const PAIR1 = { '2-1': CT.PINK, '1-2': CT.D }
 
 const RAW: Step[] = [
     // ---- таблица и заголовки ----
-    { do: 'line', text: 'Заполним три столбца по очереди' },
+    { do: 'line', text: 'Давай заполним 3 столбца:' },
     { do: 'table', props: { headers: 3, anim: 0 } }, { do: 'wait', ms: 1700 },
-    { do: 'button', label: 'Сначала долг' },
+    { do: 'button', label: 'Сначала столбец «Долг»' },
     // ---- долг: плитка из 24 долек ----
     { do: 'table', props: { focusCol: 1 } },
     { do: 'clause', text: CLAUSE_D, focus: 'd' },
     { do: 'line', text: 'Долг уменьшается на одну и ту же величину' },
     { do: 'button', label: 'Уменьшим долг на одну и ту же величину' },
     // снова условие: сначала срок (24 месяца), ниже — пункт про долг, и только потом дольки
-    { do: 'unline' }, { do: 'hideTable', on: true }, { do: 'unclause' },
-    { do: 'clause', text: CLAUSE_N, focus: 'n' },
-    { do: 'clause', text: CLAUSE_D, focus: 'd', add: true },
+    { do: 'unline' }, { do: 'hideTable', on: true },
+    { do: 'clause', text: CLAUSE_N, focus: 'n', add: true },
     { do: 'bar', k: 24 }, { do: 'wait', ms: 900 },
-    { do: 'button', label: 'Понял, по 1 дольке в месяц' },
+    { do: 'button', label: 'Гасим долг по одной дольке в месяц' },
     { do: 'unclause' }, { do: 'hideTable', on: false },
-    { do: 'line', text: 'Сначала долг целый: 24 из 24' },
+    { do: 'line', text: 'Сначала долг весь: 24 из 24' },
     { do: 'table', props: { c1: 1, anim: 1, animFrom: 0 } }, { do: 'wait', ms: 1500 },
     { do: 'button', label: 'Понял, в начале весь долг: 24 из 24' },
-    { do: 'line', text: 'Гасим долг: осталось 23 из 24' }, { do: 'bar', k: 23 }, { do: 'math', tex: '\\tfrac{24}{24}-\\tfrac{1}{24}=\\tfrac{23}{24}' },
+    { do: 'line', text: 'Гасим долг: останется 23 из 24' }, { do: 'bar', k: 23 }, { do: 'math', tex: '\\tfrac{24}{24}-\\tfrac{1}{24}=\\tfrac{23}{24}' },
     { do: 'table', props: { c1: 2, anim: 1, animFrom: 1 } }, { do: 'wait', ms: 1500 },
     { do: 'button', label: 'Понял, осталось 23 из 24' },
-    { do: 'line', text: 'Гасим долг: осталось 22 из 24' }, { do: 'bar', k: 22 }, { do: 'math', tex: '\\tfrac{23}{24}-\\tfrac{1}{24}=\\tfrac{22}{24}' },
+    { do: 'line', text: 'Гасим долг: останется 22 из 24' }, { do: 'bar', k: 22 }, { do: 'math', tex: '\\tfrac{23}{24}-\\tfrac{1}{24}=\\tfrac{22}{24}' },
     { do: 'table', props: { c1: 3, anim: 1, animFrom: 2 } }, { do: 'wait', ms: 1500 },
     { do: 'button', label: 'Понял, осталось 22 из 24' },
     { do: 'line', text: 'Теперь ты: гаси ещё одну дольку' },

@@ -63,7 +63,7 @@ export const wordRect = (root: HTMLElement | null, key: string, word: string, fi
     }
     return el.getBoundingClientRect()
 }
-export const slotRect = (root: HTMLElement | null, key: string, slot: 'val' | 'sym'): DOMRect | null =>
+export const slotRect = (root: HTMLElement | null, key: string, slot: string): DOMRect | null =>
     root?.querySelector<HTMLElement>(`[data-slot="${key}-${slot}"]`)?.getBoundingClientRect() ?? null
 
 const bounce = { type: 'spring', stiffness: 420, damping: 11 } as const
