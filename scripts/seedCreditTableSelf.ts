@@ -16,7 +16,7 @@ async function main() {
     let lesson = await db.query.t_lessons.findFirst({ where: (l, { and, eq }) => and(eq(l.t_unitId, prev.t_unitId), eq(l.title, TITLE)) })
     if (!lesson) {
         await db.execute(sql`UPDATE t_lessons SET "order" = "order" + 1 WHERE t_unit_id = ${prev.t_unitId} AND "order" > ${prev.order}`)
-        const [l] = await db.insert(t_lessons).values({ id: 540, title: TITLE, t_unitId: prev.t_unitId, order: (prev.order ?? 1) + 1, badge: '№16' } as any).returning()
+        const [l] = await db.insert(t_lessons).values({ id: 541, title: TITLE, t_unitId: prev.t_unitId, order: (prev.order ?? 1) + 1, badge: '№16' } as any).returning()
         lesson = l as any
         await db.insert(t_challenges).values({
             t_lessonId: lesson!.id, type: 'SCENEWALK' as any, question: TITLE, order: 1, points: 10,
