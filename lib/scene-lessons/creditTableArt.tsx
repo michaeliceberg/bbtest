@@ -65,9 +65,9 @@ const afterCell = (n: number, i: number, bounce?: boolean) => <><Fr n={n - i} d=
 // payHl: 'left' — светится уменьшаемое, остальное бледное; 'right' — светится вычитаемое
 const payCell = (n: number, i: number, payHl: 'left' | 'right' | null = null) => (
     <>
-        <span className="inline-flex items-center transition-opacity duration-500" style={{ opacity: payHl === 'right' ? 0.25 : 1 }}>{afterCell(n, i)}</span>
+        <span data-part="left" className="inline-flex items-center transition-opacity duration-500" style={{ opacity: payHl === 'right' ? 0.25 : 1 }}>{afterCell(n, i)}</span>
         <span className="mx-[3px] transition-opacity duration-500" style={{ opacity: payHl ? 0.25 : 1 }}>−</span>
-        <span className="inline-flex items-center transition-opacity duration-500" style={{ opacity: payHl === 'left' ? 0.25 : 1 }}><Part k={n - 1 - i} n={n} /></span>
+        <span data-part="right" className="inline-flex items-center transition-opacity duration-500" style={{ opacity: payHl === 'left' ? 0.25 : 1 }}><Part k={n - 1 - i} n={n} /></span>
     </>
 )
 const cellContent = (col: 1 | 2 | 3, n: number, i: number, payHl: 'left' | 'right' | null = null) => (col === 1 ? debtCell(n, i) : col === 2 ? afterCell(n, i) : payCell(n, i, payHl))
@@ -99,6 +99,7 @@ export type TableProps = {
     arrow?: number | null            // стрелка «вправо» между долгом и долгом + % в этой строке
     focusCol?: 1 | 2 | 3 | null      // работаем с этим столбцом, остальные бледные
     c2step?: { p: number; stage: 1 | 2 } | null  // перенос: 1 — значение приехало вправо, 2 — появилось q
+    frame?: boolean                  // весь столбец «Выплаты» в одном зелёном овале
     payHl?: 'left' | 'right' | null   // в «Выплатах» светится левое или правое слагаемое
     shine?: number                   // золотой блеск: 1 — «Долг», 2 — «Долг» и «Долг + %», 3 — «Выплаты», 0 — нет
     c1fly?: { p: number; stage: number } | null  // ячейка долга собирается: 0 пустая, 1 числитель, 2 черта, 3 знаменатель, 4 A
@@ -113,7 +114,7 @@ const Pop = ({ children, delay, anim, className, style, bump }: { children: Reac
     </motion.div>
 )
 
-export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null, c3step = null, c1fly = null, shine = 0, payHl = null, focusCol = null }: TableProps) => {
+export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null, c3step = null, c1fly = null, shine = 0, payHl = null, frame = false, focusCol = null }: TableProps) => {
     const counts = [c1, c2, c3]
     const rows: RowSpec[] = rowsProp ?? Array.from({ length: n }, (_, i) => i)
     const total = rows.length + 1   // последняя строка — долг 0
@@ -134,6 +135,11 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                 ))}
             </div>
             <div className="relative mt-[3px]">
+                {frame && (
+                    <motion.div className="pointer-events-none absolute -inset-y-[3px] z-10 rounded-2xl border-[3px]"
+                        style={{ borderColor: CT.S, left: `calc((100% - ${YEAR_W + 3 * GAP}px) * 2.05 / 3.9 + ${YEAR_W + 3 * GAP}px - 3px)`, width: `calc((100% - ${YEAR_W + 3 * GAP}px) * 1.85 / 3.9 + 6px)` }}
+                        initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16 }} />
+                )}
                 {shine > 0 && (
                     <div key={shine} className="pointer-events-none absolute inset-y-0 z-10 overflow-hidden rounded-lg"
                         style={{ left: shine === 3 ? `calc((100% - ${YEAR_W + 3 * GAP}px) * 2.05 / 3.9 + ${YEAR_W + 3 * GAP}px)` : YEAR_W + GAP, width: shine === 1 ? `calc((100% - ${YEAR_W + 3 * GAP}px) / 3.9)` : shine === 3 ? `calc((100% - ${YEAR_W + 3 * GAP}px) * 1.85 / 3.9)` : `calc((100% - ${YEAR_W + 3 * GAP}px) * 2.05 / 3.9 + ${GAP}px)` }}>
@@ -483,18 +489,20 @@ export const DebtBar = ({ n, k, intro, go = true, shake = null }: { n: number; k
 }
 
 // сумма «левых» и «правых» слагаемых столбца выплат: слагаемые падают сверху по одному
-const LEFTK: (number | '…')[] = [24, 23, '…', 1]
 const RIGHTK: (number | '…')[] = [23, 22, '…', 1]
 const dropIn = { initial: { y: -28, opacity: 0 }, animate: { y: 0, opacity: 1 }, transition: { type: 'spring', stiffness: 380, damping: 14 } } as const
-const PaySum = ({ l, r }: { l: number; r: number }) => (l <= 0 ? null : (
+const bounceIn = (on: boolean) => ({ initial: false as const, animate: { opacity: on ? 1 : 0, scale: on ? 1 : 2.4 }, transition: { type: 'spring', stiffness: 420, damping: 11 } as const })
+// l: -1 нет, 0 — пустые места, 1 первое слагаемое, 2 плюс, 3 второе, 4 плюс, 5 многоточие, 6 плюс, 7 последнее (слагаемые прилетают плитками снизу)
+const PaySum = ({ l, r }: { l: number; r: number }) => (l < 0 ? null : (
     <div className="flex w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[19px] font-black text-[#F2F7FB]">
         <span className="flex flex-wrap items-center justify-center gap-x-1.5 transition-opacity duration-500" style={{ opacity: r > 0 ? 0.35 : 1 }}>
-            {LEFTK.map((k, j) => j < l && (
-                <motion.span key={j} className="inline-flex items-center" {...dropIn}>
-                    {j > 0 && <span className="mr-1.5">+</span>}
-                    {k === '…' ? <span>…</span> : <><Fr n={k} d={24} /><IA /><IQ /></>}
-                </motion.span>
-            ))}
+            <span data-sum="L0" className="inline-flex items-center" style={{ opacity: l >= 1 ? 1 : 0 }}><Fr n={24} d={24} /><IA /><IQ /></span>
+            <motion.span className="inline-block" {...bounceIn(l >= 2)}>+</motion.span>
+            <span data-sum="L1" className="inline-flex items-center" style={{ opacity: l >= 3 ? 1 : 0 }}><Fr n={23} d={24} /><IA /><IQ /></span>
+            <motion.span className="inline-block" {...bounceIn(l >= 4)}>+</motion.span>
+            <motion.span data-sum="Ld" className="inline-block" {...bounceIn(l >= 5)}>…</motion.span>
+            <motion.span className="inline-block" {...bounceIn(l >= 6)}>+</motion.span>
+            <span data-sum="L3" className="inline-flex items-center" style={{ opacity: l >= 7 ? 1 : 0 }}><Fr n={1} d={24} /><IA /><IQ /></span>
         </span>
         {r > 0 && <motion.span key="m" className="inline-block" {...dropIn}>− (</motion.span>}
         {RIGHTK.map((k, j) => j < r - 1 && (
@@ -507,7 +515,7 @@ const PaySum = ({ l, r }: { l: number; r: number }) => (l <= 0 ? null : (
     </div>
 ))
 
-type Tile = { id: number; x: number; y: number; w: number; h: number; dx: number; dy: number; node: React.ReactNode; color: string }
+type Tile = { shrink?: boolean; id: number; x: number; y: number; w: number; h: number; dx: number; dy: number; node: React.ReactNode; color: string }
 
 // формула выплаты: Выплата = [Долг + %] − [будущий долг], рамки того же цвета, что у ячеек таблицы
 const PayBox = ({ color, show, children }: { color: string; show: boolean; children: React.ReactNode }) => (
@@ -559,7 +567,7 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
     const [barGo, setBarGo] = useState(false)
     const [dimText, setDimText] = useState(false)    // пока дрожит долька и летят числа, строки-пояснения бледные
     const [payEq, setPayEq] = useState<number | null>(null)
-    const [sumL, setSumL] = useState(0)
+    const [sumL, setSumL] = useState(-1)
     const [sumR, setSumR] = useState(0)
     const [tiles, setTiles] = useState<Tile[]>([])
     const tileId = useRef(0)
@@ -568,12 +576,12 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
     const scrolled = useRef(-1)
     const [formulas, setFormulas] = useState<{ tex: string; title?: string; k: number }[]>([])
     // плитка с содержимым ячейки переезжает в другую ячейку
-    const flyTile = (fromSel: string, toSel: string, node: React.ReactNode, color: string, onArrive: () => void) => {
+    const flyTile = (fromSel: string, toSel: string, node: React.ReactNode, color: string, onArrive: () => void, shrink = false) => {
         const root = flyRef.current
         const a = root?.querySelector<HTMLElement>(fromSel)?.getBoundingClientRect(), b = root?.querySelector<HTMLElement>(toSel)?.getBoundingClientRect(), box = root?.getBoundingClientRect()
         if (!a || !b || !box) { onArrive(); return }
         const id = ++tileId.current
-        setTiles((t) => [...t, { id, x: a.left - box.left, y: a.top - box.top, w: a.width, h: a.height, dx: b.left + b.width / 2 - (a.left + a.width / 2), dy: b.top + b.height / 2 - (a.top + a.height / 2), node, color }])
+        setTiles((t) => [...t, { id, x: a.left - box.left, y: a.top - box.top, shrink, w: a.width, h: a.height, dx: b.left + b.width / 2 - (a.left + a.width / 2), dy: b.top + b.height / 2 - (a.top + a.height / 2), node, color }])
         setTimeout(() => { setTiles((t) => t.filter((x) => x.id !== id)); onArrive() }, 1250)
     }
     const advance = (idx: number) => setI((v) => (v === idx ? idx + 1 : v))
@@ -604,10 +612,37 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
                 later(150, () => setPayEq(1)); later(750, () => setPayEq(2)); later(1450, () => setPayEq(3)); later(2050, () => setPayEq(4)); later(3000, () => advance(i))
                 break
             case 'sum': {
-                if (step.side === 'off') { setSumL(0); setSumR(0); t = setTimeout(() => advance(i), 0); break }
-                const L = step.side === 'left', total = L ? 4 : 5
-                for (let j = 1; j <= total; j++) later(j * 520, () => (L ? setSumL(j) : setSumR(j)))
-                later(total * 520 + 900, () => advance(i))
+                if (step.side === 'off') { setSumL(-1); setSumR(0); t = setTimeout(() => advance(i), 0); break }
+                if (step.side === 'right') {
+                    for (let j = 1; j <= 5; j++) later(j * 520, () => setSumR(j))
+                    later(5 * 520 + 900, () => advance(i))
+                    break
+                }
+                // левые слагаемые стикерами прилетают из таблицы снизу вверх
+                const src = (pp: number) => `[data-cell="3-${pp}"] [data-part="left"]`
+                const node = (ii: number) => afterCell(24, ii)
+                const fl = (pp: number, ii: number, to: string, done: () => void, shrink = false) => flyTile(src(pp), `[data-sum="${to}"]`, node(ii), CT.PINK, done, shrink)
+                setSumL(0)
+                later(500, () => fl(0, 0, 'L0', () => {
+                    setSumL(1)
+                    later(350, () => { setSumL(2)
+                        later(500, () => fl(1, 1, 'L1', () => {
+                            setSumL(3)
+                            later(350, () => { setSumL(4)
+                                later(450, () => { setSumL(5)
+                                    later(600, () => {
+                                        [2, 3, 4].forEach((pp, j) => later(j * 380, () => fl(pp, pp, 'Ld', () => {
+                                            if (j !== 2) return
+                                            later(300, () => { setSumL(6)
+                                                later(450, () => fl(6, 23, 'L3', () => { setSumL(7); later(900, () => advance(i)) }))
+                                            })
+                                        }, true)))
+                                    })
+                                })
+                            })
+                        }))
+                    })
+                }))
                 break
             }
             case 'payfly': {
@@ -685,7 +720,7 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
                 {tiles.map((tl) => (
                     <motion.div key={tl.id} className="absolute flex items-center justify-center rounded-lg border-2 text-[21px] font-black whitespace-nowrap text-[#F2F7FB]"
                         style={{ left: tl.x, top: tl.y, width: tl.w, height: tl.h, borderColor: tl.color, backgroundColor: '#22313A' }}
-                        initial={{ x: 0, y: 0, scale: 1 }} animate={{ x: tl.dx, y: tl.dy, scale: [1, 1.1, 1] }} transition={{ duration: 1.2, ease: 'easeInOut' }}>
+                        initial={{ x: 0, y: 0, scale: 1 }} animate={{ x: tl.dx, y: tl.dy, scale: tl.shrink ? [1, 1.1, 0.35] : [1, 1.1, 1], opacity: tl.shrink ? [1, 1, 0.5] : 1 }} transition={{ duration: 1.2, ease: 'easeInOut' }}>
                         {tl.node}
                     </motion.div>
                 ))}
