@@ -529,15 +529,32 @@ const Coef = ({ top }: { top: React.ReactNode }) => (
         <span className="pt-[2px]" style={{ color: CT.N }}>24</span>
     </span>
 )
-const PROG = ({ n }: { n: 24 | 23 }) => (
-    <div className="flex items-center justify-center gap-2 text-[22px] font-black">
-        <span className="inline-flex flex-col items-center leading-none">
-            <span className="border-b-2 border-[#F2F7FB] px-1 pb-[2px]">{n} + 1</span><span className="pt-[2px]">2</span>
-        </span>
-        <span>· {n} =</span>
-        <motion.span className="inline-block text-[26px]" initial={{ scale: 2.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11, delay: 0.5 }}>{n === 24 ? 300 : 276}</motion.span>
-    </div>
-)
+// красивая карточка суммы прогрессии: пауза → подпись → формула → «=» → пауза → ответ баунсом
+const ProgCard = ({ n, title }: { n: 24 | 23; title?: string }) => {
+    const [st, setSt] = useState(0)
+    useEffect(() => {
+        const ts = [1100, 2100, 3100, 4100].map((ms, k) => setTimeout(() => setSt(k + 1), ms))
+        return () => ts.forEach(clearTimeout)
+    }, [])
+    const pop = (on: boolean) => ({ initial: false as const, animate: { opacity: on ? 1 : 0, scale: on ? 1 : 2.2 }, transition: { type: 'spring', stiffness: 420, damping: 12 } as const })
+    return (
+        <div ref={(el) => { if (el && st > 0) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }} className="flex w-full scroll-mb-24 flex-col items-center gap-2">
+            {title && (
+                <motion.div className="text-center text-base" initial={false} animate={{ opacity: st >= 1 ? 1 : 0, y: st >= 1 ? 0 : 8 }}>{title}</motion.div>
+            )}
+            <motion.div className="flex items-center justify-center gap-2 rounded-2xl border-2 border-b-4 px-4 py-3 text-[22px]"
+                style={{ borderColor: CT.D, backgroundColor: hexToRgba(CT.D, 0.1) }}
+                initial={false} animate={{ opacity: st >= 2 ? 1 : 0, scale: st >= 2 ? 1 : 0.6 }} transition={{ type: 'spring', stiffness: 360, damping: 16 }}>
+                <span className="inline-flex flex-col items-center leading-none">
+                    <span className="border-b-2 border-[#F2F7FB] px-1.5 pb-[3px]">{n} + 1</span><span className="pt-[3px]">2</span>
+                </span>
+                <span>· {n}</span>
+                <motion.span className="inline-block" {...pop(st >= 3)}>=</motion.span>
+                <motion.span className="inline-block rounded-md px-2 py-0.5 text-[26px] text-[#10181C]" style={{ backgroundColor: CT.D }} {...pop(st >= 4)}>{n === 24 ? 300 : 276}</motion.span>
+            </motion.div>
+        </div>
+    )
+}
 const Factored = ({ n, focus, right }: { n: number; focus: 'left' | 'right' | null; right: boolean }) => {
     const fade = (on: boolean) => ({ className: 'inline-flex items-center gap-1 transition-opacity duration-500', style: { opacity: on ? 1 : 0.25 } })
     const item = (k: number, node: React.ReactNode) => <motion.span className="inline-block" {...bounceIn(n >= k)}>{node}</motion.span>
@@ -554,15 +571,14 @@ const Factored = ({ n, focus, right }: { n: number; focus: 'left' | 'right' | nu
                 <span {...fade(focus !== 'left')}>{item(6, '(')}{item(7, '23')}{item(8, '+ 22')}{item(9, '+ …')}{item(10, '+ 1 )')}</span>
             </div>
             {focus && (
-                <div className="flex w-full flex-col items-center gap-2 transition-opacity duration-500" style={{ opacity: focus === 'right' ? 0.35 : 1 }}>
-                    <div className="text-center text-base">Это сумма арифметической прогрессии</div>
-                    <PROG n={24} />
+                <div className="flex w-full flex-col items-center transition-opacity duration-500" style={{ opacity: focus === 'right' ? 0.35 : 1 }}>
+                    <ProgCard n={24} title="Это сумма арифметической прогрессии" />
                 </div>
             )}
             {focus === 'right' && (
                 <div className="flex w-full flex-col items-center gap-2">
-                    <div className="text-center text-base">И это сумма арифметической прогрессии</div>
-                    {right && <PROG n={23} />}
+                    <motion.div className="text-center text-base" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1 }}>И это сумма арифметической прогрессии</motion.div>
+                    {right && <ProgCard n={23} />}
                 </div>
             )}
         </div>
@@ -612,7 +628,8 @@ export type Step =
     | { do: 'clear' }
     | { do: 'choice'; round: ChoiceRound }
 
-export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: () => void; init?: Partial<TableProps> }) => {
+// factored — этап начинается с уже вынесенных общих множителей (без таблицы)
+export const CreditStory = ({ steps, onDone, init, factored = false }: { steps: Step[]; onDone: () => void; init?: Partial<TableProps>; factored?: boolean }) => {
     const [i, setI] = useState(0)
     const [line, setLine] = useState<{ text: string; k: number } | null>(null)
     const [clauses, setClauses] = useState<{ text: string; focus: string | string[]; k: number; add: boolean }[]>([])
@@ -620,7 +637,7 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
     const [eq, setEq] = useState<{ tex: string; k: number } | null>(null)
     const [bar, setBar] = useState<number | null>(null)
     const [withQ, setWithQ] = useState(false)
-    const [noTable, setNoTable] = useState(false)
+    const [noTable, setNoTable] = useState(factored)
     const [barIntro, setBarIntro] = useState(false)
     const [barGo, setBarGo] = useState(false)
     const [dimText, setDimText] = useState(false)    // пока дрожит долька и летят числа, строки-пояснения бледные
@@ -628,7 +645,7 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
     const [sumL, setSumL] = useState(-1)
     const [sumR, setSumR] = useState(-1)
     const [dimTop, setDimTop] = useState(false)      // всё наверху бледное, работаем с выражением внизу
-    const [fac, setFac] = useState(-1)
+    const [fac, setFac] = useState(factored ? 10 : -1)
     const [facFocus, setFacFocus] = useState<'left' | 'right' | null>(null)
     const [facRight, setFacRight] = useState(false)
     const [tiles, setTiles] = useState<Tile[]>([])
@@ -735,7 +752,7 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
                 for (let j = 0; j <= 10; j++) later(300 + j * 420, () => setFac(j))
                 later(300 + 10 * 420 + 900, () => advance(i))
                 break
-            case 'facFocus': setFacFocus(step.side); t = setTimeout(() => advance(i), step.side === 'left' ? 1800 : 900); break
+            case 'facFocus': setFacFocus(step.side); t = setTimeout(() => advance(i), step.side === 'left' ? 5200 : 2000); break
             case 'payfly': {
                 const p = step.p
                 const stage = (v: 0 | 1 | 2 | 3) => setTp((pr) => ({ ...pr, c3step: { p, stage: v } }))

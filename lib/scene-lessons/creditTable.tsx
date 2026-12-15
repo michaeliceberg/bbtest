@@ -149,15 +149,14 @@ const RAW: Step[] = [
     { do: 'button', label: 'Вижу сумму правых слагаемых' },
     { do: 'dimTop', on: true },
     { do: 'factor', on: true },
-    { do: 'button', label: 'Вынесли общие множители' },
+    { do: 'seg' },
+    { do: 'wait', ms: 600 },
     { do: 'facFocus', side: 'left' },
-    { do: 'button', label: 'Понял, слева 300' },
+    { do: 'button', label: 'Первая сумма готова' },
     { do: 'facFocus', side: 'right' },
-    { do: 'build', prompt: 'Собери сумму правой скобки' }, { do: 'wait', ms: 1300 },
+    { do: 'build', prompt: 'Собери сумму правой скобки' }, { do: 'wait', ms: 4600 },
     { do: 'button', label: 'Понял, справа 276' },
-    { do: 'factor', on: false }, { do: 'dimTop', on: false },
-    { do: 'sum', side: 'off' }, { do: 'table', props: { payHl: null, frame: false } },
-    { do: 'clear' },
+    { do: 'factor', on: false },
     { do: 'choice', round: R('$41\\,250$ тысяч — это $?$ млн', '$41{,}25$', ['$412{,}5$', '$4{,}125$', '$4125$'], 'В миллионе 1000 тысяч — делим на 1000 🙃') },
     { do: 'formula', tex: '\\tfrac{A}{24}\\,(300\\cdot 1{,}03-276)=41{,}25' },
     { do: 'choice', round: R('$300\\cdot 1{,}03=?$', '$309$', ['$303$', '$30{,}9$', '$390$'], '300 + 3% от 300: 300 + 9 🙃') },
@@ -196,9 +195,9 @@ const STORY: Step[] = RAW.map((st) => (st.do === 'formula' || st.do === 'math' ?
 
 const SEGS: Step[][] = [[]]
 STORY.forEach((st) => { if (st.do === 'seg') SEGS.push([]); else SEGS[SEGS.length - 1].push(st) })
-const seg = (title: string, next: string, k: number, init: Partial<TableProps>, last = false): Scene => ({
+const seg = (title: string, next: string, k: number, init: Partial<TableProps>, last = false, factored = false): Scene => ({
     title, next, parts: [
-        { t: 'custom', plain: true, keep: true, render: (done) => <CreditStory steps={SEGS[k]} init={init} onDone={done} /> },
+        { t: 'custom', plain: true, keep: true, render: (done) => <CreditStory steps={SEGS[k]} init={init} factored={factored} onDone={done} /> },
         ...(last ? [
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['Три столбца: долг, долг + %, выплаты', 'Платёж — разность по диагонали', 'Сумма подряд: (первое + последнее) : 2 · сколько'] } as Part,
             clipPart('gosling-hand'),
@@ -215,8 +214,9 @@ const scenes: Scene[] = [
     seg('Долг', 'Долг заполнен', 0, {}),
     seg('Долг + %', 'Долг + % заполнен', 1, { headers: 3, c1: FULL, anim: null }),
     seg('Выплаты', 'Столбец выплаты готов', 2, { headers: 3, c1: FULL, c2: FULL, anim: null }),
-    seg('Сумма платежей', 'Ответ найден', 3, { headers: 3, c1: FULL, c2: FULL, c3: FULL, anim: null }),
-    seg('Только 2028 год', 'Таблицу освоил', 4, { headers: 3, c1: FULL, c2: FULL, c3: FULL, anim: null }, true),
+    seg('Сумма платежей', 'Вынесли общие множители', 3, { headers: 3, c1: FULL, c2: FULL, c3: FULL, anim: null }),
+    seg('Суммы прогрессий', 'Ответ найден', 4, {}, false, true),
+    seg('Только 2028 год', 'Таблицу освоил', 5, { headers: 3, c1: FULL, c2: FULL, c3: FULL, anim: null }, true),
 ]
 
 // ===== Тренировка: только последние 3 месяца (6 месяцев) =====
