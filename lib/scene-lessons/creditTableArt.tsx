@@ -9,7 +9,7 @@ import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
 import { EMPTY_GIVEN, FlightLayer, GivenCell, slotRect, useFlights, wordRect, type GivenItem, type GivenState } from '@/components/geometry/given-panel'
-import { AckButton, BuildGame, CalcLine, ChoiceGame, FormulaCard, TypedLine, type ChoiceRound } from '@/components/geometry/scene-engine'
+import { AckButton, BuildGame, CalcLine, ChoiceGame, FormulaCard, TypedLine, type ChoiceRound, type Part } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
 import { hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
@@ -608,7 +608,8 @@ export type Step =
     | { do: 'dimTop'; on: boolean }
     | { do: 'factor'; on: boolean }        // выражение с общими множителями
     | { do: 'facFocus'; side: 'left' | 'right' }
-    | { do: 'build'; prompt: string }      // собрать формулу суммы правой скобки
+    | ({ do: 'build' } & Omit<Extract<Part, { t: 'build' }>, 't'>)   // собрать формулу из кнопок
+    | { do: 'eq'; tex?: string; text?: string; final?: boolean }      // строка решения уравнения карточкой, прежние бледнеют
     | { do: 'payfly'; p: number }          // плитки «Долг + %» и «будущий долг» переезжают в ячейку выплаты
     | { do: 'payeq'; on: boolean }          // формула выплаты по частям (on) или убрать
     | { do: 'barrun'; to: number; ms: number }   // дольки быстро исчезают одна за другой до to
@@ -648,6 +649,7 @@ export const CreditStory = ({ steps, onDone, init, factored = false }: { steps: 
     const [fac, setFac] = useState(factored ? 10 : -1)
     const [facFocus, setFacFocus] = useState<'left' | 'right' | null>(null)
     const [facRight, setFacRight] = useState(false)
+    const [eqs, setEqs] = useState<{ tex?: string; text?: string; final?: boolean; k: number }[]>([])
     const [tiles, setTiles] = useState<Tile[]>([])
     const tileId = useRef(0)
     const [barShake, setBarShake] = useState<number | null>(null)
@@ -746,6 +748,7 @@ export const CreditStory = ({ steps, onDone, init, factored = false }: { steps: 
                 }))
                 break
             }
+            case 'eq': setEqs((l) => (l.some((x) => x.k === i) ? l : [...l, { tex: step.tex, text: step.text, final: step.final, k: i }])); t = setTimeout(() => advance(i), 1100); break
             case 'dimTop': setDimTop(step.on); t = setTimeout(() => advance(i), 0); break
             case 'factor':
                 if (!step.on) { setFac(-1); setFacFocus(null); setFacRight(false); t = setTimeout(() => advance(i), 0); break }
@@ -836,9 +839,19 @@ export const CreditStory = ({ steps, onDone, init, factored = false }: { steps: 
             <div className={noTable ? 'hidden' : 'flex w-full justify-center transition-[opacity,filter] duration-500'} style={dimTop ? DIM : undefined}><CreditTable {...tp} /></div>
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}
             {fac >= 0 && <Factored n={fac} focus={facFocus} right={facRight} />}
+            {eqs.map((e, j) => (
+                <motion.div key={e.k} className="flex w-full scroll-mb-28 justify-center transition-opacity duration-500"
+                    ref={(el) => { if (el && !el.dataset.seen) { el.dataset.seen = '1'; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80) } }}
+                    initial={{ y: -24, scale: 0.85 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14 }}
+                    style={{ opacity: j === eqs.length - 1 || e.final ? 1 : 0.35 }}>
+                    <div className={`rounded-2xl border-2 border-b-4 px-4 py-3 text-center font-black ${e.final ? 'text-[26px] text-[#10181C]' : 'text-[19px] text-[#F2F7FB]'}`}
+                        style={{ borderColor: CT.D, backgroundColor: e.final ? CT.D : hexToRgba(CT.D, 0.1) }}>
+                        {e.tex ? <MathText>{`$${e.tex}$`}</MathText> : e.text}
+                    </div>
+                </motion.div>
+            ))}
             {step?.do === 'build' && (
-                <BuildGame key={i} t="build" prompt={step.prompt} tpl={[{ frac: [[{ s: 0 }, '+', { s: 1 }], ['2']] }, '·', { s: 2 }]}
-                    chips={['23', '24', '1', '23', '22']} slots={['23', '1', '23']} any={[[0, 1]]} hint="(первое + последнее) : 2 · сколько их 🙃"
+                <BuildGame key={i} t="build" prompt={step.prompt} tpl={step.tpl} chips={step.chips} slots={step.slots} any={step.any} hint={step.hint}
                     onDone={() => { setFacRight(true); advance(i) }} />
             )}
             {step?.do === 'choice' && <ChoiceGame key={i} rounds={[step.round]} onDone={() => advance(i)} />}
