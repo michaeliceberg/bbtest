@@ -2,16 +2,24 @@
 
 import { sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import db from '@/db/drizzle'
 import { auth } from '@/lib/server-auth'
 import { PIZZA_HAT } from '@/lib/wardrobe'
 import { grantItems } from '@/lib/wardrobeServer'
+import { issueCertificate } from '@/lib/pizzaCertificate'
+import { isRealPizzaCode } from '@/lib/pizzaLegends'
 import { sendMessageToTelegram } from '@/utils/telegram'
 
 const PREFIX = 'data:image/jpeg;base64,'
 const MAX_LEN = 900_000 // лимит тела server action — 1 МБ
 
 const currentUser = async () => (await auth())?.user?.id ?? null
+
+const isAdmin = async () => {
+    const userId = await currentUser()
+    return !!userId && (await db.execute(sql`SELECT 1 FROM user_progress WHERE user_id = ${userId} AND is_admin = 1`)).length > 0
+}
 
 const refresh = () => {
     revalidatePath('/pizza-hall')
@@ -49,10 +57,7 @@ export async function removePizzaPhoto() {
 }
 
 export async function moderatePizzaPhoto(formData: FormData) {
-    const userId = await currentUser()
-    if (!userId) return
-    const admin = await db.execute(sql`SELECT 1 FROM user_progress WHERE user_id = ${userId} AND is_admin = 1`)
-    if (!admin.length) return
+    if (!(await isAdmin())) return
     const id = Number(formData.get('id'))
     if (!Number.isInteger(id)) return
     if (formData.get('verdict') === 'approve') {
@@ -64,4 +69,19 @@ export async function moderatePizzaPhoto(formData: FormData) {
         await db.execute(sql`UPDATE pizza_winners SET photo = NULL, photo_status = 'rejected' WHERE id = ${id}`)
     }
     refresh()
+}
+
+/** Админ вписывает купленный сертификат: код ученику, минус 8 кусочков, запись в «Легендах пиццы». */
+export async function issuePizzaCertificate(formData: FormData) {
+    if (!(await isAdmin())) return
+    const userId = String(formData.get('userId') ?? '')
+    const code = String(formData.get('code') ?? '').trim()
+    const validUntil = String(formData.get('validUntil') ?? '') || null
+    const valid = userId && isRealPizzaCode(code) && code.length <= 100 && (!validUntil || /^\d{4}-\d{2}-\d{2}$/.test(validUntil))
+    const result = valid ? await db.transaction((tx) => issueCertificate(tx, userId, code, validUntil)) : 'bad_input'
+    if (result === 'ok') {
+        refresh()
+        revalidatePath('/trainer')
+    }
+    redirect(`/admin/pizza?result=${result}`)
 }

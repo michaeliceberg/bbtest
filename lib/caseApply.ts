@@ -14,6 +14,7 @@ import { revalidatePath } from 'next/cache';
 import { sendMessageToTelegram } from '@/utils/telegram';
 import { unlockAchievements } from '@/lib/achievements';
 import { grantRandomDdxPiece } from '@/lib/ddx';
+import { isRealPizzaCode } from '@/lib/pizzaLegends';
 import {
 	pickWeightedReward,
 	MAX_PIZZA_SLICES,
@@ -27,6 +28,13 @@ import {
 // путей начисления пиццы (обычный кейс, кейс за урок, гостевой claim,
 // реферальный бонус — все сходятся в applyResolvedReward).
 async function maybeAssignDodoPromoCode(userId: string, alreadyHasCode: string | null): Promise<string | null> {
+	// Настоящий сертификат уже был: ученик накопил на следующую пиццу — зовём админа выдать новый
+	// (кнопка в /admin/pizza спишет 8 кусочков). Заглушка DODO- — ещё ждёт выдачи, повторно не шлём.
+	if (isRealPizzaCode(alreadyHasCode)) {
+		const again = await db.query.userProgress.findFirst({ where: eq(userProgress.userId, userId) });
+		await sendMessageToTelegram(`🍕 Ученик "${again?.userName ?? userId}" снова собрал 8/8! Выдать сертификат: https://ggege.ru/admin/pizza`);
+		return null;
+	}
 	if (alreadyHasCode) return null;
 
 	// Атомарный "забрать одну свободную строку" — FOR UPDATE SKIP LOCKED
@@ -73,7 +81,7 @@ export async function applyResolvedReward(userId: string, reward: CaseReward): P
 	const currentPizza = current?.pizzaSlices ?? 0;
 
 	// Кусочков может быть больше 8 (9/8, 10/8…): это просто значит, что целая пицца
-	// уже готова. Промокод Додо выдаётся один раз — при переходе через 8.
+	// уже готова. 8 кусочков списываются при выдаче сертификата (lib/pizzaCertificate.ts).
 	const appliedReward = reward;
 
 	let pizzaSlicesNow = currentPizza;
