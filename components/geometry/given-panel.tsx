@@ -19,21 +19,21 @@ export type GivenItem = { key: string; color: string; sym: string; unit?: string
 export type GivenState = { box: boolean; sym: boolean; val: boolean }
 export const EMPTY_GIVEN: GivenState = { box: false, sym: false, val: false }
 
-type Flight = { id: number; text: string; x0: number; y0: number; dx: number; dy: number; scale: number; italic: boolean; ms: number }
+type Flight = { id: number; text: string; x0: number; y0: number; dx: number; dy: number; scale: number; italic: boolean; ms: number; color?: string }
 
 export const useFlights = () => {
     const ref = useRef<HTMLDivElement>(null)
     const [flights, setFlights] = useState<Flight[]>([])
     const idRef = useRef(0)
     // from — где слово на экране, to — куда прилетает; onArrive — когда копия долетела (и исчезла)
-    const fly = (from: DOMRect, to: DOMRect, text: string, opts: { scale?: number; italic?: boolean; ms?: number; onArrive?: () => void } = {}) => {
+    const fly = (from: DOMRect, to: DOMRect, text: string, opts: { scale?: number; italic?: boolean; ms?: number; color?: string; onArrive?: () => void } = {}) => {
         const box = ref.current?.getBoundingClientRect()
         if (!box) { opts.onArrive?.(); return }
         const ms = opts.ms ?? 950
         const id = ++idRef.current
         const x0 = from.left + from.width / 2 - box.left, y0 = from.top + from.height / 2 - box.top
         const dx = to.left + to.width / 2 - box.left - x0, dy = to.top + to.height / 2 - box.top - y0
-        setFlights((f) => [...f, { id, text, x0, y0, dx, dy, scale: opts.scale ?? 1.4, italic: !!opts.italic, ms }])
+        setFlights((f) => [...f, { id, text, x0, y0, dx, dy, scale: opts.scale ?? 1.4, italic: !!opts.italic, ms, color: opts.color }])
         setTimeout(() => { setFlights((f) => f.filter((x) => x.id !== id)); opts.onArrive?.() }, ms)
     }
     return { ref, flights, fly }
@@ -46,7 +46,7 @@ export const FlightLayer = ({ flights }: { flights: Flight[] }) => (
             <motion.div key={f.id} className="absolute" style={{ left: f.x0, top: f.y0, width: 0, height: 0 }}
                 initial={{ x: 0, y: 0, scale: 1 }} animate={{ x: f.dx, y: f.dy, scale: f.scale }}
                 transition={{ x: { duration: f.ms / 1000, ease: 'easeOut' }, y: { duration: f.ms / 1000, ease: 'easeIn' }, scale: { duration: f.ms / 1000 } }}>
-                <span className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[17px] font-black text-[#F2F7FB] drop-shadow-[0_0_4px_#10181C] ${f.italic ? 'font-serif italic' : ''}`}>{f.text}</span>
+                <span style={f.color ? { color: f.color } : undefined} className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[17px] font-black text-[#F2F7FB] drop-shadow-[0_0_4px_#10181C] ${f.italic ? 'font-serif italic' : ''}`}>{f.text}</span>
             </motion.div>
         ))}
     </div>

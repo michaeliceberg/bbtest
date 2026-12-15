@@ -28,9 +28,9 @@ const HEAD_H = 44
 const YEAR_W = 20
 
 // ---------- дробь и ячейки ----------
-const Fr = ({ n, d }: { n: number; d: number }) => (
+const Fr = ({ n, d, nc }: { n: number; d: number; nc?: string }) => (
     <span className="mx-[1px] inline-flex flex-col items-center align-middle leading-none">
-        <span className="border-b-2 border-current px-[3px] pb-[1px] text-[17px]">{n}</span>
+        <span className="border-b-2 border-[#F2F7FB] px-[3px] pb-[1px] text-[17px]" style={nc ? { color: nc } : undefined}>{n}</span>
         <span className="pt-[1px] text-[17px]" style={{ color: CT.N }}>{d}</span>
     </span>
 )
@@ -39,7 +39,7 @@ const IA = () => <i className="mx-[1px] font-serif text-[23px]" style={{ color: 
 const IQ = ({ bounce }: { bounce?: boolean }) => bounce
     ? <motion.i className="mx-[1px] inline-block font-serif text-[23px]" style={{ color: CT.R }} initial={{ scale: 2.8, opacity: 0, y: -10 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>q</motion.i>
     : <i className="mx-[1px] font-serif text-[23px]" style={{ color: CT.R }}>q</i>
-const Part = ({ k, n }: { k: number; n: number }) => (k === 0 ? <span>0</span> : <><Fr n={k} d={n} /><IA /></>)
+const Part = ({ k, n }: { k: number; n: number }) => (k === 0 ? <span>0</span> : <><Fr n={k} d={n} nc={CT.D} /><IA /></>)
 
 // ячейка долга, которая собирается по шагам: 1 — числитель, 2 — черта, 3 — знаменатель, 4 — A
 const bnc = { type: 'spring', stiffness: 420, damping: 11 } as const
@@ -47,8 +47,8 @@ const FlyPart = ({ k, n, stage }: { k: number; n: number; stage: number }) => (
     <>
         <span className="mx-[1px] inline-flex flex-col items-center align-middle leading-none">
             <span data-slot="c1-num" className="relative border-b-2 border-transparent px-[3px] pb-[1px] text-[17px]">
-                {stage >= 1 ? <motion.span className="inline-block" initial={{ scale: 1.7 }} animate={{ scale: 1 }} transition={bnc}>{k}</motion.span> : <span className="opacity-0">{k}</span>}
-                <motion.span className="absolute inset-x-0 -bottom-[2px] h-[2px] origin-left bg-current" initial={false} animate={{ scaleX: stage >= 2 ? 1 : 0 }} transition={{ duration: 0.25 }} />
+                {stage >= 1 ? <motion.span className="inline-block" style={{ color: CT.D }} initial={{ scale: 1.7 }} animate={{ scale: 1 }} transition={bnc}>{k}</motion.span> : <span className="opacity-0">{k}</span>}
+                <motion.span className="absolute inset-x-0 -bottom-[2px] h-[2px] origin-left bg-[#F2F7FB]" initial={false} animate={{ scaleX: stage >= 2 ? 1 : 0 }} transition={{ duration: 0.25 }} />
             </span>
             <span data-slot="c1-den" className="pt-[1px] text-[17px]" style={{ color: CT.N }}>
                 {stage >= 3 ? <motion.span className="inline-block" initial={{ scale: 1.7 }} animate={{ scale: 1 }} transition={bnc}>{n}</motion.span> : <span className="opacity-0">{n}</span>}
@@ -62,14 +62,12 @@ const FlyPart = ({ k, n, stage }: { k: number; n: number; stage: number }) => (
 
 const debtCell = (n: number, i: number) => (i >= n ? <span>0</span> : <Part k={n - i} n={n} />)
 const afterCell = (n: number, i: number, bounce?: boolean) => <><Fr n={n - i} d={n} /><IA /><IQ bounce={bounce} /></>
-// payHl: 'left' — светится уменьшаемое (розовая рамка), правое бледное; 'right' — наоборот (зелёная рамка)
+// payHl: 'left' — светится уменьшаемое, остальное бледное; 'right' — светится вычитаемое
 const payCell = (n: number, i: number, payHl: 'left' | 'right' | null = null) => (
     <>
-        <span className="inline-flex items-center rounded-md px-[2px] transition-opacity duration-500"
-            style={{ opacity: payHl === 'right' ? 0.25 : 1, boxShadow: payHl === 'left' ? `0 0 0 2px ${CT.PINK}` : undefined, backgroundColor: payHl === 'left' ? hexToRgba(CT.PINK, 0.22) : undefined }}>{afterCell(n, i)}</span>
-        <span className="mx-[3px]">−</span>
-        <span className="inline-flex items-center rounded-md px-[2px] transition-opacity duration-500"
-            style={{ opacity: payHl === 'left' ? 0.25 : 1, boxShadow: payHl === 'right' ? `0 0 0 2px ${CT.D}` : undefined, backgroundColor: payHl === 'right' ? hexToRgba(CT.D, 0.22) : undefined }}><Part k={n - 1 - i} n={n} /></span>
+        <span className="inline-flex items-center transition-opacity duration-500" style={{ opacity: payHl === 'right' ? 0.25 : 1 }}>{afterCell(n, i)}</span>
+        <span className="mx-[3px] transition-opacity duration-500" style={{ opacity: payHl ? 0.25 : 1 }}>−</span>
+        <span className="inline-flex items-center transition-opacity duration-500" style={{ opacity: payHl === 'left' ? 0.25 : 1 }}><Part k={n - 1 - i} n={n} /></span>
     </>
 )
 const cellContent = (col: 1 | 2 | 3, n: number, i: number, payHl: 'left' | 'right' | null = null) => (col === 1 ? debtCell(n, i) : col === 2 ? afterCell(n, i) : payCell(n, i, payHl))
@@ -485,8 +483,8 @@ export const DebtBar = ({ n, k, intro, go = true, shake = null }: { n: number; k
 }
 
 // сумма «левых» и «правых» слагаемых столбца выплат: слагаемые падают сверху по одному
-const LEFTK: (number | '…')[] = [24, 23, 22, '…', 1]
-const RIGHTK: (number | '…')[] = [23, 22, 21, '…', 0]
+const LEFTK: (number | '…')[] = [24, 23, '…', 1]
+const RIGHTK: (number | '…')[] = [23, 22, '…', 1]
 const dropIn = { initial: { y: -28, opacity: 0 }, animate: { y: 0, opacity: 1 }, transition: { type: 'spring', stiffness: 380, damping: 14 } } as const
 const PaySum = ({ l, r }: { l: number; r: number }) => (l <= 0 ? null : (
     <div className="flex w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[19px] font-black text-[#F2F7FB]">
@@ -502,10 +500,10 @@ const PaySum = ({ l, r }: { l: number; r: number }) => (l <= 0 ? null : (
         {RIGHTK.map((k, j) => j < r - 1 && (
             <motion.span key={`r${j}`} className="inline-flex items-center" {...dropIn}>
                 {j > 0 && <span className="mr-1.5">+</span>}
-                {k === '…' ? <span>…</span> : k === 0 ? <span>0</span> : <><Fr n={k} d={24} /><IA /></>}
+                {k === '…' ? <span>…</span> : <><Fr n={k} d={24} /><IA /></>}
             </motion.span>
         ))}
-        {r >= 6 && <motion.span key="c" className="inline-block" {...dropIn}>)</motion.span>}
+        {r >= 5 && <motion.span key="c" className="inline-block" {...dropIn}>)</motion.span>}
     </div>
 ))
 
@@ -607,7 +605,7 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
                 break
             case 'sum': {
                 if (step.side === 'off') { setSumL(0); setSumR(0); t = setTimeout(() => advance(i), 0); break }
-                const L = step.side === 'left', total = L ? 5 : 6
+                const L = step.side === 'left', total = L ? 4 : 5
                 for (let j = 1; j <= total; j++) later(j * 520, () => (L ? setSumL(j) : setSumR(j)))
                 later(total * 520 + 900, () => advance(i))
                 break
@@ -637,17 +635,17 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
             case 'flyq': {      // числа летят вниз в ячейку: «осталось k» → числитель, черта, «n = 24» → знаменатель, A баунсом
                 const p = step.p, kk = 24 - p
                 const stage = (v: number) => setTp((pr) => ({ ...pr, c1fly: { p, stage: v } }))
-                const go = (from: string, to: string, text: string, done: () => void) => {
+                const go = (from: string, to: string, text: string, color: string, done: () => void) => {
                     const a = flyRef.current?.querySelector<HTMLElement>(from)?.getBoundingClientRect()
                     const b = flyRef.current?.querySelector<HTMLElement>(to)?.getBoundingClientRect()
-                    if (a && b) fly(a, b, text, { scale: 1, ms: 900, onArrive: done }); else done()
+                    if (a && b) fly(a, b, text, { scale: 1, ms: 900, color, onArrive: done }); else done()
                 }
                 setDimText(true)
                 setTp((pr) => ({ ...pr, anim: null, c1: p, c1fly: { p, stage: 0 } }))
-                later(900, () => go('[data-fly="left"]', '[data-slot="c1-num"]', String(kk), () => {
+                later(900, () => go('[data-fly="left"]', '[data-slot="c1-num"]', String(kk), CT.D, () => {
                     stage(1)
                     later(500, () => { stage(2)
-                        later(700, () => go('[data-fly="n"]', '[data-slot="c1-den"]', '24', () => {
+                        later(700, () => go('[data-fly="n"]', '[data-slot="c1-den"]', '24', CT.N, () => {
                             stage(3)
                             later(500, () => { stage(4)
                                 later(1100, () => { setTp((pr) => ({ ...pr, c1: p + 1, c1fly: null })); setDimText(false); advance(i) })
