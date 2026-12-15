@@ -74,13 +74,13 @@ const RAW: Step[] = [
     { do: 'bar', k: 0, shake: true }, { do: 'wait', ms: 700 },
     { do: 'table', props: { c1: FULL, anim: 1, animFrom: 7 } }, { do: 'wait', ms: 1300 },
     { do: 'bar', k: null },
-    { do: 'table', props: { shine: true } }, { do: 'wait', ms: 2200 },
+    { do: 'table', props: { shine: 1 } }, { do: 'wait', ms: 2200 },
     { do: 'button', label: 'Долг заполнен' },
     // ---- долг + проценты: каждую строку переносим вправо и умножаем на q ----
     { do: 'chips', q: true },
-    { do: 'table', props: { focusCol: 2, shine: false } },
+    { do: 'table', props: { focusCol: 2, shine: 0 } },
     { do: 'clause', text: CLAUSE_R, focus: 'r' },
-    { do: 'line', text: 'Левый столбик умножаем на q' },
+    { do: 'line', text: 'Просто левый столбик умножаем на q' },
     { do: 'table', props: { only: 0, mark: { '1-0': GREY } } }, { do: 'wait', ms: 1000 },
     { do: 'table', props: { arrow: 0 } }, { do: 'wait', ms: 800 },
     { do: 'table', props: { c2step: { p: 0, stage: 1 } } }, { do: 'wait', ms: 1300 },
@@ -98,17 +98,20 @@ const RAW: Step[] = [
     { do: 'table', props: { ask: null, c2: 3, anim: 2, animFrom: 2, only: null, mark: {} } }, { do: 'wait', ms: 1200 },
     { do: 'line', text: 'Остальные строки — так же' },
     { do: 'table', props: { c2: FULL, anim: 2, animFrom: 3, step: 140 } }, { do: 'wait', ms: 5 * 140 + 800 },
+    { do: 'table', props: { shine: 2 } }, { do: 'wait', ms: 2200 },
     { do: 'button', label: 'Умножил на q каждую строку' },
     // ---- выплаты по диагонали ----
-    { do: 'table', props: { focusCol: 3 } },
+    { do: 'table', props: { focusCol: 3, shine: 0 } },
     { do: 'clause', text: CLAUSE_P, focus: 'p' },
-    { do: 'line', text: 'Выплата — это долг + % минус будущий долг' },
-    { do: 'table', props: { anim: null, mark: PAIR0, c3step: { p: 0, stage: 1 } } }, { do: 'wait', ms: 1500 },
-    { do: 'table', props: { c3step: { p: 0, stage: 2 } } }, { do: 'wait', ms: 1400 },
-    { do: 'table', props: { c3step: { p: 0, stage: 3 } } }, { do: 'wait', ms: 1800 },
+    { do: 'unline' }, { do: 'payeq', on: true }, { do: 'wait', ms: 600 },
+    { do: 'table', props: { anim: null, mark: PAIR0 } }, { do: 'wait', ms: 1600 },       // ячейки-слагаемые баунсом
+    { do: 'table', props: { c3step: { p: 0, stage: 1 } } }, { do: 'wait', ms: 1600 },     // «Долг + %» переезжает вправо
+    { do: 'table', props: { c3step: { p: 0, stage: 2 } } }, { do: 'wait', ms: 1300 },     // минус
+    { do: 'table', props: { c3step: { p: 0, stage: 3 } } }, { do: 'wait', ms: 1800 },     // прилетает будущий долг
     { do: 'button', label: 'Понял: долг + % минус будущий долг' },
-    { do: 'table', props: { c3: 1, mark: PAIR1, c3step: { p: 1, stage: 1 } } }, { do: 'wait', ms: 1500 },
-    { do: 'table', props: { c3step: { p: 1, stage: 2 } } }, { do: 'wait', ms: 1400 },
+    { do: 'table', props: { c3: 1, c3step: null, mark: PAIR1 } }, { do: 'wait', ms: 1600 },
+    { do: 'table', props: { c3step: { p: 1, stage: 1 } } }, { do: 'wait', ms: 1600 },
+    { do: 'table', props: { c3step: { p: 1, stage: 2 } } }, { do: 'wait', ms: 1300 },
     { do: 'table', props: { c3step: { p: 1, stage: 3 } } }, { do: 'wait', ms: 1800 },
     { do: 'unclause' },
     { do: 'line', text: 'Третья выплата — сам' },
@@ -122,6 +125,7 @@ const RAW: Step[] = [
     { do: 'choice', round: Rp2('', '$\\tfrac{1}{24}Aq-0$', '$\\tfrac{1}{24}Aq-\\tfrac{1}{24}A$', 'Долг + % минус будущий долг: в конце будущий долг 0 🙃') },
     { do: 'table', props: { ask: null, c3: FULL, anim: 3, animFrom: 6, mark: {} } }, { do: 'wait', ms: 1200 },
     { do: 'button', label: 'Выплата по диагонали' },
+    { do: 'payeq', on: false },
     // ---- первая задача: все платежи ----
     { do: 'table', props: { focusCol: null } },
     { do: 'clause', text: CLAUSE_S_ALL, focus: 's' },

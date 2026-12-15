@@ -98,20 +98,20 @@ export type TableProps = {
     arrow?: number | null            // стрелка «вправо» между долгом и долгом + % в этой строке
     focusCol?: 1 | 2 | 3 | null      // работаем с этим столбцом, остальные бледные
     c2step?: { p: number; stage: 1 | 2 } | null  // перенос: 1 — значение приехало вправо, 2 — появилось q
-    shine?: boolean                  // золотой блеск пробегает вдоль столбца «Долг»
+    shine?: number                   // золотой блеск вдоль столбцов: 1 — «Долг», 2 — «Долг» и «Долг + %», 0 — нет
     c1fly?: { p: number; stage: number } | null  // ячейка долга собирается: 0 пустая, 1 числитель, 2 черта, 3 знаменатель, 4 A
     c3step?: { p: number; stage: 1 | 2 | 3 } | null  // выплата: 1 — «Долг + %» приехал вправо, 2 — минус, 3 — прилетел будущий долг
 }
 
-const Pop = ({ children, delay, anim, className, style }: { children: React.ReactNode; delay: number; anim: boolean; className?: string; style?: React.CSSProperties }) => (
+const Pop = ({ children, delay, anim, className, style, bump }: { children: React.ReactNode; delay: number; anim: boolean; className?: string; style?: React.CSSProperties; bump?: string }) => (
     <motion.div className={className} style={style}
-        initial={anim ? { opacity: 0, scale: 0.3, y: -14 } : false} animate={{ opacity: 1, scale: 1, y: 0 }}
+        initial={anim ? { opacity: 0, scale: 0.3, y: -14 } : false} animate={{ opacity: 1, scale: bump ? [1, 1.16, 1] : 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 420, damping: 15, delay }}>
         {children}
     </motion.div>
 )
 
-export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null, c3step = null, c1fly = null, shine = false, focusCol = null }: TableProps) => {
+export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null, c3step = null, c1fly = null, shine = 0, focusCol = null }: TableProps) => {
     const counts = [c1, c2, c3]
     const rows: RowSpec[] = rowsProp ?? Array.from({ length: n }, (_, i) => i)
     const total = rows.length + 1   // последняя строка — долг 0
@@ -132,9 +132,9 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                 ))}
             </div>
             <div className="relative mt-[3px]">
-                {shine && (
-                    <div className="pointer-events-none absolute inset-y-0 z-10 overflow-hidden rounded-lg"
-                        style={{ left: YEAR_W + GAP, width: `calc((100% - ${YEAR_W + 3 * GAP}px) / 3.9)` }}>
+                {shine > 0 && (
+                    <div key={shine} className="pointer-events-none absolute inset-y-0 z-10 overflow-hidden rounded-lg"
+                        style={{ left: YEAR_W + GAP, width: shine === 1 ? `calc((100% - ${YEAR_W + 3 * GAP}px) / 3.9)` : `calc((100% - ${YEAR_W + 3 * GAP}px) * 2.05 / 3.9 + ${GAP}px)` }}>
                         <motion.div className="absolute inset-0 rounded-lg border-2" style={{ borderColor: '#FFC800' }}
                             initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: 3, times: [0, 0.15, 0.8, 1] }} />
                         <motion.div className="absolute inset-x-0 top-0 h-14"
@@ -239,7 +239,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                                     if (!visible && !isAsk) return <div key={col} className={base} style={{ borderColor: '#222D33', backgroundColor: 'transparent' }} />
                                     const doAnim = (anim === col && p >= animFrom) || isAsk
                                     return (
-                                        <Pop key={col} anim={doAnim} delay={isAsk ? 0 : Math.max(0, p - animFrom) * (step / 1000) + (p > animFrom ? lead / 1000 : 0)}
+                                        <Pop key={col} anim={doAnim} bump={tint === CT.PINK || tint === CT.D ? tint : undefined} delay={isAsk ? 0 : Math.max(0, p - animFrom) * (step / 1000) + (p > animFrom ? lead / 1000 : 0)}
                                             className={base}
                                             style={{
                                                 borderColor: isAsk ? CT.OK : tint ?? CT.BORDER, backgroundColor: tint ? hexToRgba(tint, 0.18) : isAsk ? hexToRgba(CT.OK, 0.12) : '#161F23',
@@ -484,8 +484,23 @@ export const DebtBar = ({ n, k, intro, go = true, shake = null }: { n: number; k
     )
 }
 
+// формула выплаты: Выплата = [Долг + %] − [будущий долг], рамки того же цвета, что у ячеек таблицы
+const PayBox = ({ color, show, children }: { color: string; show: boolean; children: React.ReactNode }) => (
+    <motion.span className="inline-block rounded-lg border-2 px-2 py-0.5" style={{ borderColor: color, backgroundColor: hexToRgba(color, 0.16) }}
+        initial={false} animate={{ opacity: show ? 1 : 0, scale: show ? 1 : 0.3 }} transition={{ type: 'spring', stiffness: 420, damping: 12 }}>{children}</motion.span>
+)
+const PayEq = ({ stage }: { stage: number }) => (
+    <div className="flex w-full flex-wrap items-center justify-center gap-2 text-[19px] font-black text-[#F2F7FB]">
+        <motion.span initial={false} animate={{ opacity: stage >= 1 ? 1 : 0, y: stage >= 1 ? 0 : -8 }} transition={{ duration: 0.3 }}>Выплата =</motion.span>
+        <PayBox color={CT.PINK} show={stage >= 2}>Долг + %</PayBox>
+        <motion.span className="inline-block" initial={false} animate={{ opacity: stage >= 3 ? 1 : 0, scale: stage >= 3 ? 1 : 2.6 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>−</motion.span>
+        <PayBox color={CT.D} show={stage >= 4}>будущий долг</PayBox>
+    </div>
+)
+
 export type Step =
     | { do: 'bar'; k: number | null; intro?: boolean; shake?: boolean }   // intro — сначала целый прямоугольник, режем на дольки
+    | { do: 'payeq'; on: boolean }          // формула выплаты по частям (on) или убрать
     | { do: 'barrun'; to: number; ms: number }   // дольки быстро исчезают одна за другой до to
     | { do: 'barcut' }                     // кнопка нажата: режем прямоугольник на дольки
     | { do: 'flyq'; p: number }            // ячейка столбца «Долг» собирается: число из «осталось» и «n = 24» летят вниз, потом A
@@ -514,6 +529,8 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
     const [noTable, setNoTable] = useState(false)
     const [barIntro, setBarIntro] = useState(false)
     const [barGo, setBarGo] = useState(false)
+    const [dimText, setDimText] = useState(false)    // пока дрожит долька и летят числа, строки-пояснения бледные
+    const [payEq, setPayEq] = useState<number | null>(null)
     const [barShake, setBarShake] = useState<number | null>(null)
     const { ref: flyRef, flights, fly } = useFlights()
     const scrolled = useRef(-1)
@@ -533,12 +550,18 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
             case 'bar':
                 if (step.shake && step.k !== null) {      // правая долька дрожит, исчезает, скобка сдвигается, число баунсом
                     setBarShake(step.k)
+                    if (step.k > 0) setDimText(true)
                     later(950, () => { setBarShake(null); setBar(step.k); advance(i) })
                 } else { setBar(step.k); setBarIntro(!!step.intro); t = setTimeout(() => advance(i), 0) }
                 break
             case 'line': setLine({ text: step.text, k: i }); setEq(null); break          // дальше — когда допечатается
             case 'clause': setClauses((c) => [...(step.add ? c : []), { text: step.text, focus: step.focus, k: i, add: !!step.add }]); break   // дальше — когда допечаталось
             case 'table': setTp((p) => ({ ...p, anim: null, ...step.props })); t = setTimeout(() => advance(i), 0); break
+            case 'payeq':
+                if (!step.on) { setPayEq(null); t = setTimeout(() => advance(i), 0); break }
+                setPayEq(0)
+                later(150, () => setPayEq(1)); later(750, () => setPayEq(2)); later(1450, () => setPayEq(3)); later(2050, () => setPayEq(4)); later(3000, () => advance(i))
+                break
             case 'barrun': {
                 let kk = bar ?? 0
                 const iv = setInterval(() => { kk -= 1; setBar(kk); if (kk <= step.to) { clearInterval(iv); advance(i) } }, step.ms)
@@ -554,6 +577,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
                     const b = flyRef.current?.querySelector<HTMLElement>(to)?.getBoundingClientRect()
                     if (a && b) fly(a, b, text, { scale: 1, ms: 900, onArrive: done }); else done()
                 }
+                setDimText(true)
                 setTp((pr) => ({ ...pr, anim: null, c1: p, c1fly: { p, stage: 0 } }))
                 later(900, () => go('[data-fly="left"]', '[data-slot="c1-num"]', String(kk), () => {
                     stage(1)
@@ -561,7 +585,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
                         later(700, () => go('[data-fly="n"]', '[data-slot="c1-den"]', '24', () => {
                             stage(3)
                             later(500, () => { stage(4)
-                                later(1100, () => { setTp((pr) => ({ ...pr, c1: p + 1, c1fly: null })); advance(i) })
+                                later(1100, () => { setTp((pr) => ({ ...pr, c1: p + 1, c1fly: null })); setDimText(false); advance(i) })
                             })
                         }))
                     })
@@ -587,8 +611,11 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
             ))}
             {withQ && <DraftChips items={CREDIT_CHIPS} />}
             {bar !== null && <DebtBar n={24} k={bar} intro={barIntro} go={barGo} shake={barShake} />}
-            {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
-            {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
+            <div className="flex w-full flex-col items-center gap-3 transition-[opacity,filter] duration-500" style={dimText ? DIM : undefined}>
+                {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
+                {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
+            </div>
+            {payEq !== null && <PayEq stage={payEq} />}
             <FlightLayer flights={flights} />
             <div className={noTable ? 'hidden' : 'contents'}><CreditTable {...tp} /></div>
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}
