@@ -52,8 +52,8 @@ export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onT
     const segs = parseSegs(text)
     const [typing, setTyping] = useState(!!typed)
     let wordNo = 0 // сквозной номер слова для режима чтения
-    const body = (t: string) => lit === undefined ? <MathText>{t}</MathText> : tokens(t).map((w, k) => !w.trim() ? w : (
-        <span key={k} className="transition-opacity duration-300" style={{ opacity: wordNo++ < lit ? 1 : 0.3 }}><MathText>{w}</MathText></span>
+    const body = (t: string, key: string | null) => lit === undefined ? <MathText>{t}</MathText> : tokens(t).map((w, k) => !w.trim() ? w : (
+        <span key={k} data-key={key ?? ''} data-word={w} className="transition-opacity duration-300" style={{ opacity: wordNo++ < lit ? 1 : 0.3 }}><MathText>{w}</MathText></span>
     ))
     return (
         <motion.div className={`relative w-full ${badge ? 'mt-6' : 'mt-1'}`}
@@ -78,7 +78,7 @@ export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onT
                             return (
                                 <span key={i} className="rounded-[3px] px-[3px] font-bold transition-colors duration-500"
                                     style={{ backgroundColor: on ? markColors[s.key] : 'transparent', color: on ? MARK_INK : INK, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>
-                                    {body(s.text)}
+                                    {body(s.text, s.key)}
                                 </span>
                             )
                         }
@@ -94,7 +94,7 @@ export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onT
                                         initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 12 }}>
                                         <MathText>{s.text}</MathText>
                                     </motion.span>
-                                ) : <span className="relative">{body(s.text)}</span>}
+                                ) : <span className="relative">{body(s.text, s.key)}</span>}
                             </span>
                         )
                     })}

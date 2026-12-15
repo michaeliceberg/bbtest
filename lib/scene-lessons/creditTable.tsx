@@ -173,7 +173,7 @@ const STORY: Step[] = RAW.map((st) => (st.do === 'formula' || st.do === 'math' ?
 
 const scenes: Scene[] = [
     {
-        title: 'Условие', next: 'Вижу главное', parts: [
+        title: 'Условие', next: 'Готово. Заполнил ДАНО', parts: [
             { t: 'say', text: 'Задача про кредит' },
             { t: 'custom', plain: true, keep: true, render: (done) => <TaskIntro onDone={done} /> },
         ],

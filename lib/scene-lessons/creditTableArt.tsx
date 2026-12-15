@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
+import { EMPTY_GIVEN, FlightLayer, GivenCell, slotRect, useFlights, wordRect, type GivenItem, type GivenState } from '@/components/geometry/given-panel'
 import { AckButton, CalcLine, ChoiceGame, FormulaCard, TypedLine, type ChoiceRound } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
 import { hexToRgba } from '@/src/constants/lessonButtonColors'
@@ -255,30 +256,34 @@ const BODY =
 export const ALL_TEXT = BODY + 'Чему равно $A$, если {{s|общая сумма платежей составит 41 250 тысяч рублей}}?'
 export const FULL_TEXT = BODY + 'Чему равно $A$, если {{s|общая сумма платежей в 2028 году составит 17 925 тысяч рублей}}?'
 
-// ---------- панель «Дано»: символ сверху, значение под ним ----------
-const GIVEN: { key: string; color: string; sym: string; value: string; unit?: string; note?: string }[] = [
-    { key: 'a', color: CT.A, sym: 'A', value: '?', unit: 'млн ₽' },
-    { key: 'n', color: CT.N, sym: 'n', value: '24', unit: 'мес' },
-    { key: 'r', color: CT.R, sym: 'r', value: '3', unit: '%' },
-    { key: 'q', color: CT.R, sym: 'q', value: '1,03', note: '(100+r):100' },
+// ---------- панель «Дано»: значения спускаем из условия (общий приём — components/geometry/given-panel.tsx) ----------
+const GIVEN: (GivenItem & { value: string })[] = [
+    { key: 'a', color: CT.A, sym: 'A', unit: 'млн ₽', value: '?' },
+    { key: 'n', color: CT.N, sym: 'n', unit: 'мес', value: '24' },
+    { key: 'r', color: CT.R, sym: 'r', unit: '%', value: '3' },
+    { key: 'q', color: CT.R, sym: 'q', value: '1,03' },
 ]
+type GivenMap = Record<string, GivenState>
+const GIVEN0: GivenMap = { a: EMPTY_GIVEN, n: EMPTY_GIVEN, r: EMPTY_GIVEN, q: EMPTY_GIVEN }
 
-export const GivenPanel = ({ shown, total }: { shown: number; total: boolean }) => (
+// как получили q: (100 + 3) : 100 → 1,03 (stage 1 — «100 + 3», 2 — делим на 100, 3 — готовое число)
+const QCalc = ({ stage }: { stage: number }) => (stage < 1 || stage > 2 ? null : (
+    <div className="flex flex-col items-center text-[17px] font-black leading-none text-[#F2F7FB]">
+        <motion.span key="top" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>100 + 3</motion.span>
+        {stage >= 2 && <>
+            <motion.span key="bar" className="my-[3px] h-[2px] w-full origin-left bg-[#F2F7FB]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.25 }} />
+            <motion.span key="bot" initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>100</motion.span>
+        </>}
+    </div>
+))
+
+export const GivenPanel = ({ g, qStage, total }: { g: GivenMap; qStage: number; total: boolean }) => (
     <div className="w-full rounded-2xl border-2 border-[#3A464E] bg-[#161F23] p-3" style={{ boxShadow: '0 6px 0 0 #0F171B' }}>
         <div className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#6B7A83]">Дано</div>
         <div className="grid grid-cols-4 gap-2">
-            {GIVEN.map((g, k) => (
-                <motion.div key={g.key} className="flex flex-col items-center rounded-xl border-2 px-1 py-2"
-                    style={{ borderColor: g.color, backgroundColor: hexToRgba(g.color, 0.1) }}
-                    animate={k < shown ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: -14, scale: 0.7 }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
-                    <div className="flex items-baseline gap-1">
-                        <span className="font-serif text-3xl italic leading-none" style={{ color: g.color }}>{g.sym}</span>
-                        {g.unit && <span className="text-xs font-bold leading-none text-[#8A99A3]">{g.unit}</span>}
-                    </div>
-                    <span className="mt-2 text-2xl font-black leading-none text-[#F2F7FB]">{g.value}</span>
-                    <span className="mt-1 h-3 whitespace-nowrap text-center text-[10px] font-bold leading-none text-[#8A99A3]">{g.note ?? ''}</span>
-                </motion.div>
+            {GIVEN.map((it) => (
+                <GivenCell key={it.key} item={it} st={g[it.key]} value={it.value}
+                    calc={it.key === 'q' ? <QCalc stage={qStage} /> : undefined} valueY={it.key === 'q' && qStage < 4 ? -20 : 0} />
             ))}
         </div>
         <motion.div className="mt-2 flex items-center justify-between rounded-xl border-2 px-3 py-2"
@@ -290,40 +295,67 @@ export const GivenPanel = ({ shown, total }: { shown: number; total: boolean }) 
     </div>
 )
 
-// Условие «читаем глазами»: сначала всё бледное, слова загораются по очереди; дочитали важный кусок — маркер,
-// потом его значение падает в «Дано», и только после паузы читаем дальше.
+// Условие «читаем глазами»: сначала всё бледное, слова загораются по очереди. Дочитали важный кусок — маркер,
+// ячейка «Дано» появляется, и буква или число из этого куска летит вниз в неё; потом читаем дальше.
 const INTRO_WORDS = readWords(ALL_TEXT)
 const wordMs = (w: string) => 60 + 11 * w.length + (/[.:;]$/.test(w) ? 300 : /,$/.test(w) ? 150 : 0)
 
 export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
     const [lit, setLit] = useState(0)
     const [marks, setMarks] = useState<string[]>([])
-    const [cols, setCols] = useState(0)
+    const [g, setG] = useState<GivenMap>(GIVEN0)
+    const [qStage, setQStage] = useState(0)
     const [total, setTotal] = useState(false)
+    const { ref, flights, fly } = useFlights()
     useEffect(() => {
         const ts: ReturnType<typeof setTimeout>[] = []
         let t = 800
         const at = (f: () => void) => ts.push(setTimeout(f, t))
+        const set = (k: string, p: Partial<GivenState>) => setG((m) => ({ ...m, [k]: { ...m[k], ...p } }))
+        // слово из условия → место в ячейке; по прилёте — onArrive
+        const flyTo = (key: string, word: string, slot: 'val' | 'sym', text: string, opts: { first?: boolean; scale?: number; italic?: boolean }, onArrive: () => void) => {
+            const from = wordRect(ref.current, key, word, opts.first), to = slotRect(ref.current, key, slot)
+            if (from && to) fly(from, to, text, { scale: opts.scale, italic: opts.italic, onArrive }); else onArrive()
+        }
         INTRO_WORDS.forEach(({ word, key, last }, i) => {
             at(() => setLit(i + 1))
             t += wordMs(word)
             if (!key || !last) return
             at(() => setMarks((m) => [...m, key]))
             t += 500
-            if (key === 'a') at(() => setCols(1))
-            if (key === 'n') at(() => setCols(2))
-            if (key === 'r') { at(() => setCols(3)); t += 1100; at(() => setCols(4)) }
+            if (key === 'a') {        // A летит в ячейку, потом «?»
+                at(() => set('a', { box: true })); t += 600
+                at(() => flyTo('a', '$A$', 'sym', 'A', { italic: true, scale: 1.7 }, () => set('a', { sym: true }))); t += 1100
+                at(() => set('a', { val: true })); t += 900
+            }
+            if (key === 'n') {        // 24 летит вниз, потом сверху «n мес»
+                at(() => set('n', { box: true })); t += 600
+                at(() => flyTo('n', '24', 'val', '24', { scale: 1.4 }, () => set('n', { val: true }))); t += 1100
+                at(() => set('n', { sym: true })); t += 900
+            }
+            if (key === 'r') {        // 3 летит вниз, потом сверху «r %»; затем считаем q
+                at(() => set('r', { box: true })); t += 600
+                at(() => flyTo('r', '3%', 'val', '3', { first: true, scale: 1.4 }, () => set('r', { val: true }))); t += 1100
+                at(() => set('r', { sym: true })); t += 1100
+                at(() => set('q', { box: true })); t += 700
+                at(() => setQStage(1)); t += 1100
+                at(() => setQStage(2)); t += 1500
+                at(() => { setQStage(3); set('q', { val: true }) }); t += 1200
+                at(() => setQStage(4)); t += 400
+                at(() => set('q', { sym: true })); t += 900
+            }
             if (key === 's') at(() => setTotal(true))
-            t += 700
+            t += 600
         })
         t += 500
         at(onDone)
         return () => ts.forEach(clearTimeout)
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
-        <div className="flex w-full flex-col items-center gap-4">
+        <div ref={ref} className="relative flex w-full flex-col items-center gap-4">
             <EgeTaskCard num={16} text={ALL_TEXT} lit={lit} focus={marks} markColors={MARK_COLORS} />
-            <GivenPanel shown={cols} total={total} />
+            <GivenPanel g={g} qStage={qStage} total={total} />
+            <FlightLayer flights={flights} />
         </div>
     )
 }
