@@ -73,7 +73,7 @@ const RAW: Step[] = [
     { do: 'table', props: { ask: null, c1: 7, anim: 1, animFrom: 6 } }, { do: 'wait', ms: 900 },
     { do: 'bar', k: 0, shake: true }, { do: 'wait', ms: 700 },
     { do: 'table', props: { c1: FULL, anim: 1, animFrom: 7 } }, { do: 'wait', ms: 1300 },
-    { do: 'bar', k: null },
+    { do: 'bar', k: null }, { do: 'unline' }, { do: 'wait', ms: 500 },
     { do: 'table', props: { shine: 1 } }, { do: 'wait', ms: 2200 },
     { do: 'seg' },
     // ---- долг + проценты: каждую строку переносим вправо и умножаем на q ----
