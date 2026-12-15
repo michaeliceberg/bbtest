@@ -309,13 +309,17 @@ const QCalc = ({ stage }: { stage: number }) => (stage < 1 || stage > 3 ? null :
     </div>
 ))
 
-export const GivenPanel = ({ g, qStage, total }: { g: GivenMap; qStage: number; total: boolean }) => (
+const DIM_T = 'w-full transition-[opacity,filter] duration-500'
+const DIM = { opacity: 0.3, filter: 'grayscale(1)' }
+export const GivenPanel = ({ g, qStage, total, qFocus = false }: { g: GivenMap; qStage: number; total: boolean; qFocus?: boolean }) => (
     <div className="w-full rounded-2xl border-2 border-[#3A464E] bg-[#161F23] p-3" style={{ boxShadow: '0 6px 0 0 #0F171B' }}>
         <div className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#6B7A83]">Дано</div>
         <div className="grid grid-cols-4 gap-2">
             {GIVEN.map((it) => (
-                <GivenCell key={it.key} item={it} st={g[it.key]} value={it.value}
-                    calc={it.key === 'q' ? <QCalc stage={qStage} /> : undefined} valueY={it.key === 'q' && qStage < 5 ? -20 : 0} />
+                <div key={it.key} className="transition-[opacity,filter] duration-500" style={qFocus && it.key !== 'r' && it.key !== 'q' ? DIM : undefined}>
+                    <GivenCell item={it} st={g[it.key]} value={it.value}
+                        calc={it.key === 'q' ? <QCalc stage={qStage} /> : undefined} valueY={it.key === 'q' && qStage < 5 ? -20 : 0} />
+                </div>
             ))}
         </div>
         <motion.div className="mt-2 flex items-center justify-between rounded-xl border-2 px-3 py-2"
@@ -338,6 +342,7 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
     const [g, setG] = useState<GivenMap>(GIVEN0)
     const [qStage, setQStage] = useState(0)
     const [total, setTotal] = useState(false)
+    const [qFocus, setQFocus] = useState(false)   // считаем q: всё остальное бледное, кроме ячейки r
     const { ref, flights, fly } = useFlights()
     useEffect(() => {
         const ts: ReturnType<typeof setTimeout>[] = []
@@ -369,7 +374,7 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
                 at(() => set('r', { box: true })); t += 600
                 at(() => flyTo('r', '3%', 'val', '3', { first: true, scale: 1.4 }, () => set('r', { val: true }))); t += 1100
                 at(() => set('r', { sym: true })); t += 1100
-                at(() => set('q', { box: true })); t += 700
+                at(() => { setQFocus(true); set('q', { box: true }) }); t += 700
                 at(() => setQStage(1)); t += 1100          // «100 +»
                 at(() => {                                 // тройка из r переезжает к «100 +»
                     const from = slotRect(ref.current, 'r', 'val'), to = slotRect(ref.current, 'q', 'three')
@@ -378,7 +383,8 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
                 at(() => setQStage(3)); t += 1700          // делим на 100
                 at(() => { setQStage(4); set('q', { val: true }) }); t += 1200   // 1,03
                 at(() => setQStage(5)); t += 400
-                at(() => set('q', { sym: true })); t += 900
+                at(() => set('q', { sym: true })); t += 1200
+                at(() => setQFocus(false)); t += 700
             }
             if (key === 's') at(() => setTotal(true))
             t += 600
@@ -389,8 +395,8 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <div ref={ref} className="relative flex w-full flex-col items-center gap-4">
-            <EgeTaskCard num={16} text={ALL_TEXT} lit={lit} focus={marks} markColors={MARK_COLORS} />
-            <GivenPanel g={g} qStage={qStage} total={total} />
+            <div className={DIM_T} style={qFocus ? DIM : undefined}><EgeTaskCard num={16} text={ALL_TEXT} lit={lit} focus={marks} markColors={MARK_COLORS} /></div>
+            <GivenPanel g={g} qStage={qStage} total={total} qFocus={qFocus} />
             <FlightLayer flights={flights} />
         </div>
     )
@@ -403,27 +409,27 @@ const BraceSvg = ({ flip }: { flip?: boolean }) => (
         <path d="M0,10 Q0,5 5,5 L45,5 Q50,5 50,0 Q50,5 55,5 L95,5 Q100,5 100,10" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
 )
-export const DebtBar = ({ n, k, intro }: { n: number; k: number; intro?: boolean }) => {
+export const DebtBar = ({ n, k, intro, go = true }: { n: number; k: number; intro?: boolean; go?: boolean }) => {
     // intro: длинный прямоугольник «Весь долг A» → режем справа на n долек → скобка сверху → скобка снизу
     const [s, setS] = useState(intro ? 0 : n)      // сколько долек уже отрезано справа
     const [ph, setPh] = useState(intro ? 0 : 3)    // 0 целый, 1 режем, 2 скобка сверху, 3 скобка снизу
     useEffect(() => {
-        if (!intro) return
+        if (!intro || !go) return
         const ts: ReturnType<typeof setTimeout>[] = []
-        let t = 1900
+        let t = 200
         ts.push(setTimeout(() => setPh(1), t))
         for (let j = 1; j <= n; j++) ts.push(setTimeout(() => setS(j), t + j * 95))
         t += n * 95 + 500
         ts.push(setTimeout(() => setPh(2), t)); t += 1300
         ts.push(setTimeout(() => setPh(3), t))
         return () => ts.forEach(clearTimeout)
-    }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    }, [go]) // eslint-disable-line react-hooks/exhaustive-deps
     const left = (n - s) / n
     return (
         <div className="flex w-full max-w-[400px] flex-col">
             <motion.div className="flex flex-col items-center" style={{ color: CT.N }} initial={false}
                 animate={{ opacity: ph >= 2 ? 1 : 0, scale: ph >= 2 ? 1 : 0.6 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
-                <span className="whitespace-nowrap text-2xl font-black leading-none"><i className="font-serif">n</i> = <span data-fly="n" className="inline-block">{n}</span> части</span>
+                <span className="whitespace-nowrap text-2xl font-black leading-none"><i className="font-serif">n</i> = <span data-fly="n" className="inline-block">{n}</span> месяца</span>
                 <BraceSvg />
             </motion.div>
             <div className="relative">
@@ -465,6 +471,7 @@ export const DebtBar = ({ n, k, intro }: { n: number; k: number; intro?: boolean
 
 export type Step =
     | { do: 'bar'; k: number | null; intro?: boolean }   // intro — сначала целый прямоугольник, режем на дольки
+    | { do: 'barcut' }                     // кнопка нажата: режем прямоугольник на дольки
     | { do: 'flyq'; p: number }            // ячейка столбца «Долг» собирается: число из «осталось» и «n = 24» летят вниз, потом A
     | { do: 'chips'; q: boolean }          // чипы под строкой: только n или n и q
     | { do: 'unclause' }                   // убрать карточку условия (экран короче)
@@ -490,6 +497,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
     const [withQ, setWithQ] = useState(false)
     const [noTable, setNoTable] = useState(false)
     const [barIntro, setBarIntro] = useState(false)
+    const [barGo, setBarGo] = useState(false)
     const { ref: flyRef, flights, fly } = useFlights()
     const scrolled = useRef(-1)
     const [formulas, setFormulas] = useState<{ tex: string; title?: string; k: number }[]>([])
@@ -509,6 +517,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
             case 'line': setLine({ text: step.text, k: i }); setEq(null); break          // дальше — когда допечатается
             case 'clause': setClauses((c) => [...(step.add ? c : []), { text: step.text, focus: step.focus, k: i, add: !!step.add }]); break   // дальше — когда допечаталось
             case 'table': setTp((p) => ({ ...p, anim: null, ...step.props })); t = setTimeout(() => advance(i), 0); break
+            case 'barcut': setBarGo(true); t = setTimeout(() => advance(i), 0); break
             case 'flyq': {      // числа летят вниз в ячейку: «осталось k» → числитель, черта, «n = 24» → знаменатель, A баунсом
                 const p = step.p, kk = 24 - p
                 const stage = (v: number) => setTp((pr) => ({ ...pr, c1fly: { p, stage: v } }))
@@ -551,7 +560,7 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
             {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
             {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
             {withQ && <DraftChips items={CREDIT_CHIPS} />}
-            {bar !== null && <DebtBar n={24} k={bar} intro={barIntro} />}
+            {bar !== null && <DebtBar n={24} k={bar} intro={barIntro} go={barGo} />}
             <FlightLayer flights={flights} />
             <div className={noTable ? 'hidden' : 'contents'}><CreditTable {...tp} /></div>
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}

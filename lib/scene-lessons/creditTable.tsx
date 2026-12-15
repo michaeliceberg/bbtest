@@ -10,7 +10,6 @@ import { dessert } from './logHelpers'
 import { clipPart } from '@/components/meme-clip'
 import { CT, FULL, ROWS_2028, ROWS_ALL, ClauseCard, CreditStory, TaskIntro, tableView, type Step } from './creditTableArt'
 
-const CLAUSE_D = '— 15-го числа каждого месяца {{d|долг должен быть на одну и ту же величину меньше}} долга на 15-е число предыдущего месяца;'
 const CLAUSE_R = '— 1-го числа каждого месяца сумма долга {{r|возрастает на 3%}} по сравнению с концом предыдущего месяца;'
 const CLAUSE_P = '— {{p|со 2-го по 14-е число каждого месяца необходимо выплатить одним платежом часть долга}};'
 const CLAUSE_S_ALL = 'Чему равно $A$, если {{s|общая сумма платежей составит 41 250 тысяч рублей}}?'
@@ -39,13 +38,11 @@ const RAW: Step[] = [
     { do: 'button', label: 'Сначала столбец «Долг»' },
     // ---- долг: плитка из 24 долек ----
     { do: 'table', props: { focusCol: 1 } },
-    { do: 'clause', text: CLAUSE_D, focus: 'd' },
-    { do: 'line', text: 'Долг уменьшается на одну и ту же величину' },
-    { do: 'button', label: 'Уменьшим долг на одну и ту же величину' },
-    // снова условие: сначала срок (24 месяца), ниже — пункт про долг, и только потом дольки
     { do: 'unline' }, { do: 'hideTable', on: true },
-    { do: 'clause', text: CLAUSE_N, focus: 'n', add: true },
-    { do: 'bar', k: 24, intro: true }, { do: 'wait', ms: 6800 },
+    { do: 'clause', text: CLAUSE_N, focus: 'n' },
+    { do: 'bar', k: 24, intro: true }, { do: 'wait', ms: 1800 },
+    { do: 'button', label: 'Разбить долг на 24 месяца' },
+    { do: 'barcut' }, { do: 'wait', ms: 5200 },
     { do: 'button', label: 'Гасим долг по одной дольке в месяц' },
     { do: 'unclause' }, { do: 'hideTable', on: false },
     { do: 'line', text: 'Сначала долг весь: 24 из 24' },
