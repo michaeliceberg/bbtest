@@ -235,7 +235,7 @@ const ShowB = ({ onDone }: { onDone: () => void }) => {
             <div className="w-full flex justify-center min-h-[367px]">
                 {n >= 2 && <Axes lines={[{ k: 2, b: 1 }]} max={270} spotY={n >= 3 ? B_COL : undefined}>{({ X, Y }) => (
                     <>
-                        {n >= 4 && <motion.path d={`M ${X(-0.98)} ${Y(2.65)} Q ${X(-0.53)} ${Y(2.65)} ${X(-0.57)} ${Y(1.45)} m 12 -13 l -12 13 l -8 -16`}
+                        {n >= 4 && <motion.path d={`M ${X(-1.45)} ${Y(2.65) + 32} Q ${X(-1.45)} ${Y(1)} ${X(-1.45) + 40} ${Y(1)} L ${X(0) - 52} ${Y(1)} m -13 -12 l 13 12 l -13 12`}
                             stroke={B_COL} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" fill="none"
                             initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />}
                         {n >= 5 && <><Point x={X(0)} y={Y(1)} color={B_COL} />{mark(X(0) - 30, Y(1), 28, 34, '1', 28)}</>}
@@ -641,15 +641,14 @@ const scenes: Scene[] = [
         ],
     },
     {
-        title: 'Двигаем прямую', next: 'Рулю прямыми', parts: [
-            { t: 'say', text: 'Покрутим b' },
-            custom('Двигай', (d) => <MoveGame onDone={d} />),
-            { t: 'say', text: 'Теперь на глаз' },
+        title: 'Читаем b', next: 'Рулю прямыми', parts: [
+            { t: 'say', text: 'Найди b на графике' },
             choice([
                 bRound(1, 2, [2, -2, 1]),
                 bRound(-1, -1, [-1, 1, 0]),
-                bRound(2, -2, [-2, 2, 1]),
             ]),
+            { t: 'say', text: 'Теперь покрутим b' },
+            custom('Двигай', (d) => <MoveGame onDone={d} />),
         ],
     },
     {
