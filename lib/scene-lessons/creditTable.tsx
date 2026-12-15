@@ -26,6 +26,8 @@ const GREY = '#8FA3AF'
 // цвета ролей и в формулах: A — фиолетовая, q — оранжевая, 24 в знаменателе — синяя (как в таблице)
 const P = (t: string) => t.replace(/\}\{24\}|A|q/g, (m) => (m === '}{24}' ? '}{{\\color{#53ADEF}24}}' : m === 'A' ? '{\\color{#C385F7}A}' : '{\\color{#F09B38}q}'))
 const Rp = (prompt: string, correct: string, wrong: string[], hint: string): ChoiceRound => R(P(prompt), P(correct), wrong.map(P), hint, { row: true, noHint: true })
+// длинные варианты: всего два, рядом
+const Rp2 = (prompt: string, correct: string, wrong: string, hint: string): ChoiceRound => R(P(prompt), P(correct), [P(wrong)], hint, { pair: true, noHint: true })
 
 const PAIR0 = { '2-0': CT.PINK, '1-1': CT.D }
 const PAIR1 = { '2-1': CT.PINK, '1-2': CT.D }
@@ -42,10 +44,8 @@ const RAW: Step[] = [
     { do: 'button', label: 'Уменьшим долг на одну и ту же величину' },
     // снова условие: сначала срок (24 месяца), ниже — пункт про долг, и только потом дольки
     { do: 'unline' }, { do: 'hideTable', on: true }, { do: 'unclause' },
-    { do: 'clause', text: CLAUSE_N, focus: [] }, { do: 'wait', ms: 900 },
-    { do: 'clause', text: CLAUSE_N, focus: 'n', same: true }, { do: 'wait', ms: 900 },
-    { do: 'clause', text: `${CLAUSE_N}\n${CLAUSE_D}`, focus: 'n', same: true }, { do: 'wait', ms: 1800 },
-    { do: 'clause', text: `${CLAUSE_N}\n${CLAUSE_D}`, focus: ['n', 'd'], same: true }, { do: 'wait', ms: 900 },
+    { do: 'clause', text: CLAUSE_N, focus: 'n' },
+    { do: 'clause', text: CLAUSE_D, focus: 'd', add: true },
     { do: 'bar', k: 24 }, { do: 'wait', ms: 900 },
     { do: 'button', label: 'Понял, по 1 дольке в месяц' },
     { do: 'unclause' }, { do: 'hideTable', on: false },
@@ -96,18 +96,25 @@ const RAW: Step[] = [
     // ---- выплаты по диагонали ----
     { do: 'table', props: { focusCol: 3 } },
     { do: 'clause', text: CLAUSE_P, focus: 'p' },
-    { do: 'line', text: 'Платёж: что стало минус что осталось' },
-    { do: 'table', props: { anim: 3, animFrom: 0, mark: PAIR0 } }, { do: 'wait', ms: 1700 },
-    { do: 'table', props: { c3: 1, anim: 3, animFrom: 0, mark: { ...PAIR0, '3-0': CT.S } } }, { do: 'wait', ms: 1300 },
-    { do: 'button', label: 'Понял: стало минус осталось' },
-    { do: 'table', props: { anim: 3, mark: PAIR1 } }, { do: 'wait', ms: 1700 },
-    { do: 'table', props: { c3: 2, anim: 3, animFrom: 1, mark: { ...PAIR1, '3-1': CT.S } } }, { do: 'wait', ms: 1400 },
+    { do: 'line', text: 'Выплата — это долг + % минус будущий долг' },
+    { do: 'table', props: { anim: null, mark: PAIR0, c3step: { p: 0, stage: 1 } } }, { do: 'wait', ms: 1500 },
+    { do: 'table', props: { c3step: { p: 0, stage: 2 } } }, { do: 'wait', ms: 1400 },
+    { do: 'table', props: { c3step: { p: 0, stage: 3 } } }, { do: 'wait', ms: 1800 },
+    { do: 'button', label: 'Понял: долг + % минус будущий долг' },
+    { do: 'table', props: { c3: 1, mark: PAIR1, c3step: { p: 1, stage: 1 } } }, { do: 'wait', ms: 1500 },
+    { do: 'table', props: { c3step: { p: 1, stage: 2 } } }, { do: 'wait', ms: 1400 },
+    { do: 'table', props: { c3step: { p: 1, stage: 3 } } }, { do: 'wait', ms: 1800 },
     { do: 'unclause' },
-    { do: 'line', text: 'Третий платёж — сам' },
-    { do: 'table', props: { mark: { '2-2': CT.PINK, '1-3': CT.D }, ask: { col: 3, row: 2 } } },
-    { do: 'choice', round: Rp('', '$\\tfrac{22}{24}Aq-\\tfrac{21}{24}A$', ['$\\tfrac{22}{24}Aq-\\tfrac{22}{24}A$', '$\\tfrac{21}{24}Aq-\\tfrac{22}{24}A$', '$\\tfrac{22}{24}A-\\tfrac{21}{24}A$'], 'Что стало (с q) минус что осталось в следующей строке 🙃') },
+    { do: 'line', text: 'Третья выплата — сам' },
+    { do: 'table', props: { c3: 2, c3step: null, mark: { '2-2': CT.PINK, '1-3': CT.D }, ask: { col: 3, row: 2 } } },
+    { do: 'choice', round: Rp2('', '$\\tfrac{22}{24}Aq-\\tfrac{21}{24}A$', '$\\tfrac{22}{24}Aq-\\tfrac{22}{24}A$', 'Долг + % минус будущий долг из следующей строки 🙃') },
     { do: 'table', props: { ask: null, c3: 3, anim: 3, animFrom: 2, mark: {} } }, { do: 'wait', ms: 1200 },
-    { do: 'table', props: { c3: FULL, anim: 3, animFrom: 3, step: 140 } }, { do: 'wait', ms: 5 * 140 + 900 },
+    { do: 'line', text: 'Дальше — так же' },
+    { do: 'table', props: { c3: 6, anim: 3, animFrom: 3, step: 140 } }, { do: 'wait', ms: 3 * 140 + 900 },
+    { do: 'line', text: 'А последняя выплата — снова сам' },
+    { do: 'table', props: { mark: { '2-23': CT.PINK, '1-24': CT.D }, ask: { col: 3, row: 23 } } },
+    { do: 'choice', round: Rp2('', '$\\tfrac{1}{24}Aq-0$', '$\\tfrac{1}{24}Aq-\\tfrac{1}{24}A$', 'Долг + % минус будущий долг: в конце будущий долг 0 🙃') },
+    { do: 'table', props: { ask: null, c3: FULL, anim: 3, animFrom: 6, mark: {} } }, { do: 'wait', ms: 1200 },
     { do: 'button', label: 'Выплата по диагонали' },
     // ---- первая задача: все платежи ----
     { do: 'table', props: { focusCol: null } },

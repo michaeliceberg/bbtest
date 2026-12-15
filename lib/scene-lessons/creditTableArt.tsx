@@ -4,7 +4,7 @@
 // Строки появляются баунсом сверху вниз; ячейки считаются по номеру строки, поэтому одна и та же таблица
 // годится и для разбора на 24 строки, и для тренировок на 5–6 строк.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
@@ -77,6 +77,7 @@ export type TableProps = {
     arrow?: number | null            // стрелка «вправо» между долгом и долгом + % в этой строке
     focusCol?: 1 | 2 | 3 | null      // работаем с этим столбцом, остальные бледные
     c2step?: { p: number; stage: 1 | 2 } | null  // перенос: 1 — значение приехало вправо, 2 — появилось q
+    c3step?: { p: number; stage: 1 | 2 | 3 } | null  // выплата: 1 — «Долг + %» приехал вправо, 2 — минус, 3 — прилетел будущий долг
 }
 
 const Pop = ({ children, delay, anim, className, style }: { children: React.ReactNode; delay: number; anim: boolean; className?: string; style?: React.CSSProperties }) => (
@@ -87,7 +88,7 @@ const Pop = ({ children, delay, anim, className, style }: { children: React.Reac
     </motion.div>
 )
 
-export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null, focusCol = null }: TableProps) => {
+export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null, c3step = null, focusCol = null }: TableProps) => {
     const counts = [c1, c2, c3]
     const rows: RowSpec[] = rowsProp ?? Array.from({ length: n }, (_, i) => i)
     const total = rows.length + 1   // последняя строка — долг 0
@@ -180,6 +181,21 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                                             </motion.div>
                                         )
                                     }
+                                    if (col === 3 && !!c3step && c3step.p === p) {
+                                        const st = c3step.stage
+                                        return (
+                                            <motion.div key={col} className={base}
+                                                style={{ borderColor: CT.S, backgroundColor: hexToRgba(CT.S, 0.14), color: '#F2F7FB', borderWidth: 2 }}
+                                                initial={{ x: '-105%', opacity: 0.4 }} animate={{ x: 0, opacity: 1 }}
+                                                transition={{ type: 'spring', stiffness: 170, damping: 20 }}>
+                                                {afterCell(n, i)}
+                                                {st >= 2 && <motion.span key="minus" className="mx-[3px] inline-block" initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                                                    transition={{ type: 'spring', stiffness: 420, damping: 11 }}>−</motion.span>}
+                                                {st >= 3 && <motion.span key="part" className="relative z-10 inline-flex items-center" initial={{ x: -200, y: 56, opacity: 0 }} animate={{ x: 0, y: 0, opacity: 1 }}
+                                                    transition={{ type: 'spring', stiffness: 120, damping: 17 }}><Part k={n - 1 - i} n={n} /></motion.span>}
+                                            </motion.div>
+                                        )
+                                    }
                                     if (!visible && !isAsk) return <div key={col} className={base} style={{ borderColor: '#222D33', backgroundColor: 'transparent' }} />
                                     const doAnim = (anim === col && p >= animFrom) || isAsk
                                     return (
@@ -194,7 +210,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                                     )
                                     })()
                                     return (
-                                        <div key={col} className="flex min-w-0 transition-opacity duration-500 [&>*]:min-w-0 [&>*]:flex-1" style={{ opacity: focusCol && focusCol !== col ? 0.25 : 1 }}>{cell}</div>
+                                        <div key={col} className="flex min-w-0 transition-opacity duration-500 [&>*]:min-w-0 [&>*]:flex-1" style={{ opacity: focusCol && focusCol !== col && !mark[`${col}-${i}`] ? 0.25 : 1 }}>{cell}</div>
                                     )
                                 })}
                             </div>
@@ -350,7 +366,7 @@ export type Step =
     | { do: 'unline' }                     // убрать строку-подсказку
     | { do: 'hideTable'; on: boolean }     // спрятать таблицу, пока разбираем условие
     | { do: 'line'; text: string }
-    | { do: 'clause'; text: string; focus: string | string[]; same?: boolean }   // same — та же карточка, не появляется заново
+    | { do: 'clause'; text: string; focus: string | string[]; add?: boolean }   // карточка баунсом, текст печатается; add — ещё одна под прежней
     | { do: 'table'; props: Partial<TableProps> }
     | { do: 'wait'; ms: number }
     | { do: 'button'; label: string }
@@ -362,12 +378,13 @@ export type Step =
 export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => void }) => {
     const [i, setI] = useState(0)
     const [line, setLine] = useState<{ text: string; k: number } | null>(null)
-    const [clause, setClause] = useState<{ text: string; focus: string | string[]; k: number } | null>(null)
+    const [clauses, setClauses] = useState<{ text: string; focus: string | string[]; k: number; add: boolean }[]>([])
     const [tp, setTp] = useState<TableProps>({ n: 24, rows: ROWS_ALL, headers: 0 })
     const [eq, setEq] = useState<{ tex: string; k: number } | null>(null)
     const [bar, setBar] = useState<number | null>(null)
     const [withQ, setWithQ] = useState(false)
     const [noTable, setNoTable] = useState(false)
+    const scrolled = useRef(-1)
     const [formulas, setFormulas] = useState<{ tex: string; title?: string; k: number }[]>([])
     const advance = (idx: number) => setI((v) => (v === idx ? idx + 1 : v))
     const step = steps[i]
@@ -376,12 +393,12 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
         let t: ReturnType<typeof setTimeout> | undefined
         switch (step.do) {
             case 'chips': setWithQ(step.q); t = setTimeout(() => advance(i), 0); break
-            case 'unclause': setClause(null); t = setTimeout(() => advance(i), 0); break
+            case 'unclause': setClauses([]); t = setTimeout(() => advance(i), 0); break
             case 'unline': setLine(null); t = setTimeout(() => advance(i), 0); break
             case 'hideTable': setNoTable(step.on); t = setTimeout(() => advance(i), 0); break
             case 'bar': setBar(step.k); t = setTimeout(() => advance(i), 0); break
             case 'line': setLine({ text: step.text, k: i }); setEq(null); break          // дальше — когда допечатается
-            case 'clause': setClause((c) => ({ text: step.text, focus: step.focus, k: step.same && c ? c.k : i })); t = setTimeout(() => advance(i), step.same ? 0 : 1100); break
+            case 'clause': setClauses((c) => [...(step.add ? c : []), { text: step.text, focus: step.focus, k: i, add: !!step.add }]); break   // дальше — когда допечаталось
             case 'table': setTp((p) => ({ ...p, anim: null, ...step.props })); t = setTimeout(() => advance(i), 0); break
             case 'wait': t = setTimeout(() => advance(i), step.ms); break
             case 'formula': setFormulas((f) => (f.some((x) => x.k === i) ? f : [...f, { tex: step.tex, title: step.title, k: i }])); t = setTimeout(() => advance(i), 1000); break
@@ -393,11 +410,13 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
     }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <div className="flex w-full flex-col items-center gap-3">
-            {clause && (
-                <div className="w-full">
-                    <EgeTaskCard key={clause.k} badge={false} text={clause.text} focus={clause.focus} markColors={MARK_COLORS} />
+            {clauses.map((c) => (
+                <div key={c.k} className="w-full scroll-mt-28"
+                    ref={(el) => { if (el && !c.add && scrolled.current !== c.k) { scrolled.current = c.k; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) } }}>
+                    <EgeTaskCard badge={false} bounce typed text={c.text} focus={c.focus} markColors={MARK_COLORS}
+                        onTyped={() => setTimeout(() => advance(c.k), 900)} />
                 </div>
-            )}
+            ))}
             {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
             {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
             {(withQ || bar === null) && <DraftChips items={withQ ? CREDIT_CHIPS : CREDIT_CHIPS.slice(0, 1)} />}

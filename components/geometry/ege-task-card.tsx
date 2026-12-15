@@ -48,7 +48,7 @@ export const readWords = (text: string) => parseSegs(text).flatMap((s) => {
 
 // typed — условие печатается по буквам (onTyped — когда допечаталось), потом рисуется с разметкой для подсветки.
 // focus — один ключ или несколько сразу; markColors — свой цвет маркера у ключа (иначе жёлтый).
-export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onTyped, markColors, badge = true, lit }: { num?: number; lit?: number; badge?: boolean; text: string; focus?: string | string[] | null; focusMode?: EgeFocusMode; typed?: boolean; onTyped?: () => void; markColors?: Record<string, string> }) {
+export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onTyped, markColors, badge = true, lit, bounce }: { num?: number; lit?: number; bounce?: boolean; badge?: boolean; text: string; focus?: string | string[] | null; focusMode?: EgeFocusMode; typed?: boolean; onTyped?: () => void; markColors?: Record<string, string> }) {
     const segs = parseSegs(text)
     const [typing, setTyping] = useState(!!typed)
     let wordNo = 0 // сквозной номер слова для режима чтения
@@ -57,8 +57,8 @@ export function EgeTaskCard({ num, text, focus, focusMode = 'marker', typed, onT
     ))
     return (
         <motion.div className={`relative w-full ${badge ? 'mt-6' : 'mt-1'}`}
-            initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 18 }}>
+            initial={bounce ? { opacity: 0, y: -26, scale: 0.8 } : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={bounce ? { type: 'spring', stiffness: 300, damping: 9 } : { type: 'spring', stiffness: 260, damping: 18 }}>
             <div className={`relative rounded-3xl border border-[#4B3A6B] p-4 ${badge ? 'pt-7' : 'py-3'}`} style={{ background: 'linear-gradient(135deg, #25303A 0%, #171F25 100%)' }}>
                 {badge && <motion.div className="absolute -top-4 left-4 flex items-baseline gap-1 rounded-xl px-3 py-1" style={{ background: BADGE, color: MARK_INK }}
                     initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
