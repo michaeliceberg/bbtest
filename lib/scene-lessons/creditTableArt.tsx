@@ -13,6 +13,7 @@ import { AckButton, CalcLine, ChoiceGame, FormulaCard, TypedLine, type ChoiceRou
 import { MathText } from '@/components/geometry/plain-math'
 import { hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
+import { declensionRu } from '@/usefulFunctions'
 
 // Цвета ролей: A — «ищем», n — срок, r — проценты, s — известная сумма; столбцы таблицы — свои
 export const CT = { A: '#C385F7', N: '#53ADEF', R: '#F09B38', S: '#78C93C', D: '#5CC99F', OK: '#A1D151', BAD: '#DC605B', BORDER: '#3A464E', PINK: '#BC418A' }
@@ -39,6 +40,25 @@ const IQ = ({ bounce }: { bounce?: boolean }) => bounce
     ? <motion.i className="mx-[1px] inline-block font-serif text-[23px]" style={{ color: CT.R }} initial={{ scale: 2.8, opacity: 0, y: -10 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>q</motion.i>
     : <i className="mx-[1px] font-serif text-[23px]" style={{ color: CT.R }}>q</i>
 const Part = ({ k, n }: { k: number; n: number }) => (k === 0 ? <span>0</span> : <><Fr n={k} d={n} /><IA /></>)
+
+// ячейка долга, которая собирается по шагам: 1 — числитель, 2 — черта, 3 — знаменатель, 4 — A
+const bnc = { type: 'spring', stiffness: 420, damping: 11 } as const
+const FlyPart = ({ k, n, stage }: { k: number; n: number; stage: number }) => (
+    <>
+        <span className="mx-[1px] inline-flex flex-col items-center align-middle leading-none">
+            <span data-slot="c1-num" className="relative border-b-2 border-transparent px-[3px] pb-[1px] text-[17px]">
+                {stage >= 1 ? <motion.span className="inline-block" initial={{ scale: 1.7 }} animate={{ scale: 1 }} transition={bnc}>{k}</motion.span> : <span className="opacity-0">{k}</span>}
+                <motion.span className="absolute inset-x-0 -bottom-[2px] h-[2px] origin-left bg-current" initial={false} animate={{ scaleX: stage >= 2 ? 1 : 0 }} transition={{ duration: 0.25 }} />
+            </span>
+            <span data-slot="c1-den" className="pt-[1px] text-[17px]" style={{ color: CT.N }}>
+                {stage >= 3 ? <motion.span className="inline-block" initial={{ scale: 1.7 }} animate={{ scale: 1 }} transition={bnc}>{n}</motion.span> : <span className="opacity-0">{n}</span>}
+            </span>
+        </span>
+        {stage >= 4
+            ? <motion.i className="mx-[1px] inline-block font-serif text-[23px]" style={{ color: CT.A }} initial={{ scale: 2.8, opacity: 0, y: -10 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={bnc}>A</motion.i>
+            : <i className="mx-[1px] font-serif text-[23px] opacity-0">A</i>}
+    </>
+)
 
 const debtCell = (n: number, i: number) => (i >= n ? <span>0</span> : <Part k={n - i} n={n} />)
 const afterCell = (n: number, i: number, bounce?: boolean) => <><Fr n={n - i} d={n} /><IA /><IQ bounce={bounce} /></>
@@ -78,6 +98,7 @@ export type TableProps = {
     arrow?: number | null            // стрелка «вправо» между долгом и долгом + % в этой строке
     focusCol?: 1 | 2 | 3 | null      // работаем с этим столбцом, остальные бледные
     c2step?: { p: number; stage: 1 | 2 } | null  // перенос: 1 — значение приехало вправо, 2 — появилось q
+    c1fly?: { p: number; stage: number } | null  // ячейка долга собирается: 0 пустая, 1 числитель, 2 черта, 3 знаменатель, 4 A
     c3step?: { p: number; stage: 1 | 2 | 3 } | null  // выплата: 1 — «Долг + %» приехал вправо, 2 — минус, 3 — прилетел будущий долг
 }
 
@@ -89,7 +110,7 @@ const Pop = ({ children, delay, anim, className, style }: { children: React.Reac
     </motion.div>
 )
 
-export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null, c3step = null, focusCol = null }: TableProps) => {
+export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null, c3step = null, c1fly = null, focusCol = null }: TableProps) => {
     const counts = [c1, c2, c3]
     const rows: RowSpec[] = rowsProp ?? Array.from({ length: n }, (_, i) => i)
     const total = rows.length + 1   // последняя строка — долг 0
@@ -195,6 +216,13 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                                                 {st >= 3 && <motion.span key="part" className="relative z-10 inline-flex items-center" initial={{ x: -200, y: 56, opacity: 0 }} animate={{ x: 0, y: 0, opacity: 1 }}
                                                     transition={{ type: 'spring', stiffness: 120, damping: 17 }}><Part k={n - 1 - i} n={n} /></motion.span>}
                                             </motion.div>
+                                        )
+                                    }
+                                    if (col === 1 && !!c1fly && c1fly.p === p) {
+                                        return (
+                                            <Pop key={col} anim delay={0} className={base} style={{ borderColor: CT.BORDER, backgroundColor: '#161F23', color: '#F2F7FB', borderWidth: 1 }}>
+                                                <FlyPart k={n - i} n={n} stage={c1fly.stage} />
+                                            </Pop>
                                         )
                                     }
                                     if (!visible && !isAsk) return <div key={col} className={base} style={{ borderColor: '#222D33', backgroundColor: 'transparent' }} />
@@ -375,32 +403,69 @@ const BraceSvg = ({ flip }: { flip?: boolean }) => (
         <path d="M0,10 Q0,5 5,5 L45,5 Q50,5 50,0 Q50,5 55,5 L95,5 Q100,5 100,10" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
 )
-export const DebtBar = ({ n, k }: { n: number; k: number }) => (
-    <div className="flex w-full max-w-[400px] flex-col">
-        <div className="flex flex-col items-center" style={{ color: CT.N }}>
-            <span className="text-2xl font-black leading-none"><i className="font-serif">n</i> = {n} месяца</span>
-            <BraceSvg />
-        </div>
-        <div className="flex w-full gap-[2px]">
-            {Array.from({ length: n }, (_, j) => (
-                <div key={j} className="relative h-7 flex-1 rounded-[3px] border" style={{ borderColor: '#4A5862', backgroundColor: '#161F23' }}>
-                    <motion.div className="absolute inset-0 rounded-[2px]" style={{ backgroundColor: CT.D }}
-                        initial={false} animate={{ opacity: j < k ? 1 : 0, scale: j < k ? 1 : 0.2 }} transition={{ type: 'spring', stiffness: 380, damping: 16 }} />
+export const DebtBar = ({ n, k, intro }: { n: number; k: number; intro?: boolean }) => {
+    // intro: длинный прямоугольник «Весь долг A» → режем справа на n долек → скобка сверху → скобка снизу
+    const [s, setS] = useState(intro ? 0 : n)      // сколько долек уже отрезано справа
+    const [ph, setPh] = useState(intro ? 0 : 3)    // 0 целый, 1 режем, 2 скобка сверху, 3 скобка снизу
+    useEffect(() => {
+        if (!intro) return
+        const ts: ReturnType<typeof setTimeout>[] = []
+        let t = 1900
+        ts.push(setTimeout(() => setPh(1), t))
+        for (let j = 1; j <= n; j++) ts.push(setTimeout(() => setS(j), t + j * 95))
+        t += n * 95 + 500
+        ts.push(setTimeout(() => setPh(2), t)); t += 1300
+        ts.push(setTimeout(() => setPh(3), t))
+        return () => ts.forEach(clearTimeout)
+    }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    const left = (n - s) / n
+    return (
+        <div className="flex w-full max-w-[400px] flex-col">
+            <motion.div className="flex flex-col items-center" style={{ color: CT.N }} initial={false}
+                animate={{ opacity: ph >= 2 ? 1 : 0, scale: ph >= 2 ? 1 : 0.6 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
+                <span className="whitespace-nowrap text-2xl font-black leading-none"><i className="font-serif">n</i> = <span data-fly="n" className="inline-block">{n}</span> части</span>
+                <BraceSvg />
+            </motion.div>
+            <div className="relative">
+                <div className="flex w-full gap-[2px]">
+                    {Array.from({ length: n }, (_, j) => (
+                        <motion.div key={j} className="relative h-7 flex-1 rounded-[3px] border" style={{ borderColor: '#4A5862', backgroundColor: '#161F23' }}
+                            initial={false} animate={{ opacity: j >= n - s ? 1 : 0, scale: j >= n - s ? 1 : 0.5 }} transition={{ type: 'spring', stiffness: 420, damping: 15 }}>
+                            <motion.div className="absolute inset-0 rounded-[2px]" style={{ backgroundColor: CT.D }}
+                                initial={false} animate={{ opacity: j < k ? 1 : 0, scale: j < k ? 1 : 0.2 }} transition={{ type: 'spring', stiffness: 380, damping: 16 }} />
+                        </motion.div>
+                    ))}
                 </div>
-            ))}
-        </div>
-        <div className="relative h-[42px]" style={{ color: CT.D }}>
-            <motion.div className="absolute left-0 top-0 flex w-full flex-col items-center" style={{ transformOrigin: 'left center' }}
-                initial={false} animate={{ scaleX: Math.max(k, 0.001) / n, opacity: k > 0 ? 1 : 0 }} transition={{ duration: 0.5, ease: 'easeOut' }}>
-                <BraceSvg flip />
-                <motion.span className="text-2xl font-black leading-none" initial={false} animate={{ scaleX: n / Math.max(k, 1) }} transition={{ duration: 0.5, ease: 'easeOut' }}>осталось {k}</motion.span>
+                {intro && s < n && (
+                    <>
+                        <motion.div className="absolute inset-y-0 left-0 w-full rounded-[4px]" style={{ backgroundColor: CT.D, transformOrigin: 'left center' }}
+                            initial={{ scaleX: 0 }} animate={{ scaleX: left }} transition={{ duration: ph === 0 ? 0.6 : 0.09, ease: 'easeOut' }} />
+                        <motion.div className="absolute inset-0 flex items-center justify-center text-[17px] font-black text-[#10181C]"
+                            initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: ph === 0 ? 1 : 0, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 15, delay: ph === 0 ? 0.5 : 0 }}>
+                            Весь долг&nbsp;<i className="font-serif text-[21px]">A</i>
+                        </motion.div>
+                    </>
+                )}
+            </div>
+            <motion.div className="relative h-[42px]" style={{ color: CT.D }} initial={false}
+                animate={{ opacity: ph >= 3 ? 1 : 0, scale: ph >= 3 ? 1 : 0.6 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
+                <motion.div className="absolute left-0 top-0 flex w-full flex-col items-center" style={{ transformOrigin: 'left center' }}
+                    initial={false} animate={{ scaleX: Math.max(k, 0.001) / n, opacity: k > 0 ? 1 : 0 }} transition={{ duration: 0.5, ease: 'easeOut' }}>
+                    <BraceSvg flip />
+                    <motion.span className="whitespace-nowrap text-xl font-black leading-none" initial={false} animate={{ scaleX: n / Math.max(k, 1) }} transition={{ duration: 0.5, ease: 'easeOut' }}>
+                        осталось{' '}
+                        <motion.span key={k} data-fly="left" className="inline-block" initial={{ scale: ph >= 3 && k < n ? 2.4 : 1 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>{k}</motion.span>
+                        {' '}{declensionRu(k, 'долька', 'дольки', 'долек')}
+                    </motion.span>
+                </motion.div>
             </motion.div>
         </div>
-    </div>
-)
+    )
+}
 
 export type Step =
-    | { do: 'bar'; k: number | null }
+    | { do: 'bar'; k: number | null; intro?: boolean }   // intro — сначала целый прямоугольник, режем на дольки
+    | { do: 'flyq'; p: number }            // ячейка столбца «Долг» собирается: число из «осталось» и «n = 24» летят вниз, потом A
     | { do: 'chips'; q: boolean }          // чипы под строкой: только n или n и q
     | { do: 'unclause' }                   // убрать карточку условия (экран короче)
     | { do: 'unline' }                     // убрать строку-подсказку
@@ -424,6 +489,8 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
     const [bar, setBar] = useState<number | null>(null)
     const [withQ, setWithQ] = useState(false)
     const [noTable, setNoTable] = useState(false)
+    const [barIntro, setBarIntro] = useState(false)
+    const { ref: flyRef, flights, fly } = useFlights()
     const scrolled = useRef(-1)
     const [formulas, setFormulas] = useState<{ tex: string; title?: string; k: number }[]>([])
     const advance = (idx: number) => setI((v) => (v === idx ? idx + 1 : v))
@@ -431,25 +498,49 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
     useEffect(() => {
         if (!step) { onDone(); return }
         let t: ReturnType<typeof setTimeout> | undefined
+        const ts: ReturnType<typeof setTimeout>[] = []
+        const later = (ms: number, f: () => void) => { ts.push(setTimeout(f, ms)) }
         switch (step.do) {
             case 'chips': setWithQ(step.q); t = setTimeout(() => advance(i), 0); break
             case 'unclause': setClauses([]); t = setTimeout(() => advance(i), 0); break
             case 'unline': setLine(null); t = setTimeout(() => advance(i), 0); break
             case 'hideTable': setNoTable(step.on); t = setTimeout(() => advance(i), 0); break
-            case 'bar': setBar(step.k); t = setTimeout(() => advance(i), 0); break
+            case 'bar': setBar(step.k); setBarIntro(!!step.intro); t = setTimeout(() => advance(i), 0); break
             case 'line': setLine({ text: step.text, k: i }); setEq(null); break          // дальше — когда допечатается
             case 'clause': setClauses((c) => [...(step.add ? c : []), { text: step.text, focus: step.focus, k: i, add: !!step.add }]); break   // дальше — когда допечаталось
             case 'table': setTp((p) => ({ ...p, anim: null, ...step.props })); t = setTimeout(() => advance(i), 0); break
+            case 'flyq': {      // числа летят вниз в ячейку: «осталось k» → числитель, черта, «n = 24» → знаменатель, A баунсом
+                const p = step.p, kk = 24 - p
+                const stage = (v: number) => setTp((pr) => ({ ...pr, c1fly: { p, stage: v } }))
+                const go = (from: string, to: string, text: string, done: () => void) => {
+                    const a = flyRef.current?.querySelector<HTMLElement>(from)?.getBoundingClientRect()
+                    const b = flyRef.current?.querySelector<HTMLElement>(to)?.getBoundingClientRect()
+                    if (a && b) fly(a, b, text, { scale: 1, ms: 900, onArrive: done }); else done()
+                }
+                setTp((pr) => ({ ...pr, anim: null, c1: p, c1fly: { p, stage: 0 } }))
+                later(900, () => go('[data-fly="left"]', '[data-slot="c1-num"]', String(kk), () => {
+                    stage(1)
+                    later(500, () => { stage(2)
+                        later(700, () => go('[data-fly="n"]', '[data-slot="c1-den"]', '24', () => {
+                            stage(3)
+                            later(500, () => { stage(4)
+                                later(1100, () => { setTp((pr) => ({ ...pr, c1: p + 1, c1fly: null })); advance(i) })
+                            })
+                        }))
+                    })
+                }))
+                break
+            }
             case 'wait': t = setTimeout(() => advance(i), step.ms); break
             case 'formula': setFormulas((f) => (f.some((x) => x.k === i) ? f : [...f, { tex: step.tex, title: step.title, k: i }])); t = setTimeout(() => advance(i), 1000); break
             case 'math': setEq({ tex: step.tex, k: i }); t = setTimeout(() => advance(i), 900); break
             case 'clear': setFormulas([]); setEq(null); t = setTimeout(() => advance(i), 0); break
             default: break                                                    // button / choice ждут ученика
         }
-        return () => { if (t) clearTimeout(t) }
+        return () => { if (t) clearTimeout(t); ts.forEach(clearTimeout) }
     }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
     return (
-        <div className="flex w-full flex-col items-center gap-3">
+        <div ref={flyRef} className="relative flex w-full flex-col items-center gap-3">
             {clauses.map((c) => (
                 <div key={c.k} className="w-full scroll-mt-28"
                     ref={(el) => { if (el && !c.add && scrolled.current !== c.k) { scrolled.current = c.k; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) } }}>
@@ -460,7 +551,8 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
             {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
             {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
             {withQ && <DraftChips items={CREDIT_CHIPS} />}
-            {bar !== null && <DebtBar n={24} k={bar} />}
+            {bar !== null && <DebtBar n={24} k={bar} intro={barIntro} />}
+            <FlightLayer flights={flights} />
             <div className={noTable ? 'hidden' : 'contents'}><CreditTable {...tp} /></div>
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}
             {step?.do === 'choice' && <ChoiceGame key={i} rounds={[step.round]} onDone={() => advance(i)} />}
