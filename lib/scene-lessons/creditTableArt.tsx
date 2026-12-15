@@ -9,7 +9,7 @@ import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
 import { EMPTY_GIVEN, FlightLayer, GivenCell, slotRect, useFlights, wordRect, type GivenItem, type GivenState } from '@/components/geometry/given-panel'
-import { AckButton, CalcLine, ChoiceGame, FormulaCard, TypedLine, type ChoiceRound } from '@/components/geometry/scene-engine'
+import { AckButton, BuildGame, CalcLine, ChoiceGame, FormulaCard, TypedLine, type ChoiceRound } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
 import { hexToRgba } from '@/src/constants/lessonButtonColors'
 import { cn } from '@/lib/utils'
@@ -182,7 +182,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                             return (
                                 <div key={`g${p}`} className="grid" style={{ ...rowStyle, height: 26 }}>
                                     <div />
-                                    {([1, 2, 3] as const).map((col) => <div key={col} style={{ opacity: p < counts[col - 1] ? 1 : 0 }}>{dots}</div>)}
+                                    {([1, 2, 3] as const).map((col) => <div key={col} data-cell={`${col}-${p}`} style={{ opacity: p < counts[col - 1] ? 1 : 0 }}>{dots}</div>)}
                                 </div>
                             )
                         }
@@ -489,13 +489,13 @@ export const DebtBar = ({ n, k, intro, go = true, shake = null }: { n: number; k
 }
 
 // сумма «левых» и «правых» слагаемых столбца выплат: слагаемые падают сверху по одному
-const RIGHTK: (number | '…')[] = [23, 22, '…', 1]
 const dropIn = { initial: { y: -28, opacity: 0 }, animate: { y: 0, opacity: 1 }, transition: { type: 'spring', stiffness: 380, damping: 14 } } as const
 const bounceIn = (on: boolean) => ({ initial: false as const, animate: { opacity: on ? 1 : 0, scale: on ? 1 : 2.4 }, transition: { type: 'spring', stiffness: 420, damping: 11 } as const })
-// l: -1 нет, 0 — пустые места, 1 первое слагаемое, 2 плюс, 3 второе, 4 плюс, 5 многоточие, 6 плюс, 7 последнее (слагаемые прилетают плитками снизу)
-const PaySum = ({ l, r }: { l: number; r: number }) => (l < 0 ? null : (
-    <div className="flex w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[19px] font-black text-[#F2F7FB]">
-        <span className="flex flex-wrap items-center justify-center gap-x-1.5 transition-opacity duration-500" style={{ opacity: r > 0 ? 0.35 : 1 }}>
+// Слагаемые прилетают стикерами из таблицы. l (левые): -1 нет, 0 пустые места, 1 первое, 2 плюс, 3 второе, 4 плюс, 5 многоточие, 6 плюс, 7 последнее.
+// r (правые, с новой строки): 1 «− (», 2 первое, 3 плюс, 4 второе, 5 плюс, 6 многоточие, 7 плюс, 8 последнее, 9 «)», 10 «=»
+const PaySum = ({ l, r, dim }: { l: number; r: number; dim: boolean }) => (l < 0 ? null : (
+    <div className="flex w-full flex-col items-center gap-2 text-[19px] font-black text-[#F2F7FB] transition-[opacity,filter] duration-500" style={dim ? { opacity: 0.3, filter: 'grayscale(1)' } : undefined}>
+        <div className="flex flex-wrap items-center justify-center gap-x-1.5 transition-opacity duration-500" style={{ opacity: r >= 1 ? 0.35 : 1 }}>
             <span data-sum="L0" className="inline-flex items-center" style={{ opacity: l >= 1 ? 1 : 0 }}><Fr n={24} d={24} /><IA /><IQ /></span>
             <motion.span className="inline-block" {...bounceIn(l >= 2)}>+</motion.span>
             <span data-sum="L1" className="inline-flex items-center" style={{ opacity: l >= 3 ? 1 : 0 }}><Fr n={23} d={24} /><IA /><IQ /></span>
@@ -503,19 +503,73 @@ const PaySum = ({ l, r }: { l: number; r: number }) => (l < 0 ? null : (
             <motion.span data-sum="Ld" className="inline-block" {...bounceIn(l >= 5)}>…</motion.span>
             <motion.span className="inline-block" {...bounceIn(l >= 6)}>+</motion.span>
             <span data-sum="L3" className="inline-flex items-center" style={{ opacity: l >= 7 ? 1 : 0 }}><Fr n={1} d={24} /><IA /><IQ /></span>
-        </span>
-        {r > 0 && <motion.span key="m" className="inline-block" {...dropIn}>− (</motion.span>}
-        {RIGHTK.map((k, j) => j < r - 1 && (
-            <motion.span key={`r${j}`} className="inline-flex items-center" {...dropIn}>
-                {j > 0 && <span className="mr-1.5">+</span>}
-                {k === '…' ? <span>…</span> : <><Fr n={k} d={24} /><IA /></>}
-            </motion.span>
-        ))}
-        {r >= 5 && <motion.span key="c" className="inline-block" {...dropIn}>)</motion.span>}
+        </div>
+        {r >= 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-x-1.5">
+                <motion.span className="inline-block" {...bounceIn(r >= 1)}>− (</motion.span>
+                <span data-sum="R0" className="inline-flex items-center" style={{ opacity: r >= 2 ? 1 : 0 }}><Fr n={23} d={24} /><IA /></span>
+                <motion.span className="inline-block" {...bounceIn(r >= 3)}>+</motion.span>
+                <span data-sum="R1" className="inline-flex items-center" style={{ opacity: r >= 4 ? 1 : 0 }}><Fr n={22} d={24} /><IA /></span>
+                <motion.span className="inline-block" {...bounceIn(r >= 5)}>+</motion.span>
+                <motion.span data-sum="Rd" className="inline-block" {...bounceIn(r >= 6)}>…</motion.span>
+                <motion.span className="inline-block" {...bounceIn(r >= 7)}>+</motion.span>
+                <span data-sum="R3" className="inline-flex items-center" style={{ opacity: r >= 8 ? 1 : 0 }}><Fr n={1} d={24} /><IA /></span>
+                <motion.span className="inline-block" {...bounceIn(r >= 9)}>)</motion.span>
+                <motion.span className="inline-block" {...bounceIn(r >= 10)}>=</motion.span>
+            </div>
+        )}
     </div>
 ))
 
-type Tile = { shrink?: boolean; id: number; x: number; y: number; w: number; h: number; dx: number; dy: number; node: React.ReactNode; color: string }
+// «Выносим общее за скобки»: числа в скобках выпрыгивают по одному, потом скобки по очереди подсвечиваются и складываются.
+// n: сколько кусков показано (0…10); focus — какая скобка сейчас в центре внимания
+const Coef = ({ top }: { top: React.ReactNode }) => (
+    <span className="inline-flex flex-col items-center align-middle leading-none">
+        <span className="border-b-2 border-[#F2F7FB] px-1 pb-[2px]">{top}</span>
+        <span className="pt-[2px]" style={{ color: CT.N }}>24</span>
+    </span>
+)
+const PROG = ({ n }: { n: 24 | 23 }) => (
+    <div className="flex items-center justify-center gap-2 text-[22px] font-black">
+        <span className="inline-flex flex-col items-center leading-none">
+            <span className="border-b-2 border-[#F2F7FB] px-1 pb-[2px]">{n} + 1</span><span className="pt-[2px]">2</span>
+        </span>
+        <span>· {n} =</span>
+        <motion.span className="inline-block text-[26px]" initial={{ scale: 2.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11, delay: 0.5 }}>{n === 24 ? 300 : 276}</motion.span>
+    </div>
+)
+const Factored = ({ n, focus, right }: { n: number; focus: 'left' | 'right' | null; right: boolean }) => {
+    const fade = (on: boolean) => ({ className: 'inline-flex items-center gap-1 transition-opacity duration-500', style: { opacity: on ? 1 : 0.25 } })
+    const item = (k: number, node: React.ReactNode) => <motion.span className="inline-block" {...bounceIn(n >= k)}>{node}</motion.span>
+    return (
+        <div ref={(el) => { if (el && !el.dataset.seen) { el.dataset.seen = '1'; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80) } }}
+            className="flex w-full flex-col items-center gap-3 text-[20px] font-black text-[#F2F7FB]">
+            <div className="text-lg transition-opacity duration-500" style={{ opacity: focus ? 0.25 : 1 }}>Выносим общее за скобки</div>
+            <div className="flex items-center justify-center gap-1.5">
+                <span {...fade(!focus)}>{item(1, <Coef top={<><IA /><IQ /></>} />)}</span>
+                <span {...fade(focus !== 'right')}>{item(1, '(')}{item(2, '24')}{item(3, '+ 23')}{item(4, '+ …')}{item(5, '+ 1 )')}</span>
+            </div>
+            <div className="flex items-center justify-center gap-1.5">
+                <span {...fade(!focus)}>{item(6, '−')}{item(6, <Coef top={<IA />} />)}</span>
+                <span {...fade(focus !== 'left')}>{item(6, '(')}{item(7, '23')}{item(8, '+ 22')}{item(9, '+ …')}{item(10, '+ 1 )')}</span>
+            </div>
+            {focus && (
+                <div className="flex w-full flex-col items-center gap-2 transition-opacity duration-500" style={{ opacity: focus === 'right' ? 0.35 : 1 }}>
+                    <div className="text-center text-base">Это сумма арифметической прогрессии</div>
+                    <PROG n={24} />
+                </div>
+            )}
+            {focus === 'right' && (
+                <div className="flex w-full flex-col items-center gap-2">
+                    <div className="text-center text-base">И это сумма арифметической прогрессии</div>
+                    {right && <PROG n={23} />}
+                </div>
+            )}
+        </div>
+    )
+}
+
+type Tile = { bare?: boolean; shrink?: boolean; id: number; x: number; y: number; w: number; h: number; dx: number; dy: number; node: React.ReactNode; color: string }
 
 // формула выплаты: Выплата = [Долг + %] − [будущий долг], рамки того же цвета, что у ячеек таблицы
 const PayBox = ({ color, show, children }: { color: string; show: boolean; children: React.ReactNode }) => (
@@ -535,6 +589,10 @@ export type Step =
     | { do: 'bar'; k: number | null; intro?: boolean; shake?: boolean }   // intro — сначала целый прямоугольник, режем на дольки
     | { do: 'seg' }                        // граница этапа (отдельная сцена для админской карты)
     | { do: 'sum'; side: 'left' | 'right' | 'off' }   // сумма слагаемых падает сверху по одному
+    | { do: 'dimTop'; on: boolean }
+    | { do: 'factor'; on: boolean }        // выражение с общими множителями
+    | { do: 'facFocus'; side: 'left' | 'right' }
+    | { do: 'build'; prompt: string }      // собрать формулу суммы правой скобки
     | { do: 'payfly'; p: number }          // плитки «Долг + %» и «будущий долг» переезжают в ячейку выплаты
     | { do: 'payeq'; on: boolean }          // формула выплаты по частям (on) или убрать
     | { do: 'barrun'; to: number; ms: number }   // дольки быстро исчезают одна за другой до to
@@ -568,7 +626,11 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
     const [dimText, setDimText] = useState(false)    // пока дрожит долька и летят числа, строки-пояснения бледные
     const [payEq, setPayEq] = useState<number | null>(null)
     const [sumL, setSumL] = useState(-1)
-    const [sumR, setSumR] = useState(0)
+    const [sumR, setSumR] = useState(-1)
+    const [dimTop, setDimTop] = useState(false)      // всё наверху бледное, работаем с выражением внизу
+    const [fac, setFac] = useState(-1)
+    const [facFocus, setFacFocus] = useState<'left' | 'right' | null>(null)
+    const [facRight, setFacRight] = useState(false)
     const [tiles, setTiles] = useState<Tile[]>([])
     const tileId = useRef(0)
     const [barShake, setBarShake] = useState<number | null>(null)
@@ -576,12 +638,12 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
     const scrolled = useRef(-1)
     const [formulas, setFormulas] = useState<{ tex: string; title?: string; k: number }[]>([])
     // плитка с содержимым ячейки переезжает в другую ячейку
-    const flyTile = (fromSel: string, toSel: string, node: React.ReactNode, color: string, onArrive: () => void, shrink = false) => {
+    const flyTile = (fromSel: string, toSel: string, node: React.ReactNode, color: string, onArrive: () => void, shrink = false, bare = false) => {
         const root = flyRef.current
         const a = root?.querySelector<HTMLElement>(fromSel)?.getBoundingClientRect(), b = root?.querySelector<HTMLElement>(toSel)?.getBoundingClientRect(), box = root?.getBoundingClientRect()
         if (!a || !b || !box) { onArrive(); return }
         const id = ++tileId.current
-        setTiles((t) => [...t, { id, x: a.left - box.left, y: a.top - box.top, shrink, w: a.width, h: a.height, dx: b.left + b.width / 2 - (a.left + a.width / 2), dy: b.top + b.height / 2 - (a.top + a.height / 2), node, color }])
+        setTiles((t) => [...t, { id, x: a.left - box.left, y: a.top - box.top, shrink, bare, w: a.width, h: a.height, dx: b.left + b.width / 2 - (a.left + a.width / 2), dy: b.top + b.height / 2 - (a.top + a.height / 2), node, color }])
         setTimeout(() => { setTiles((t) => t.filter((x) => x.id !== id)); onArrive() }, 1250)
     }
     const advance = (idx: number) => setI((v) => (v === idx ? idx + 1 : v))
@@ -612,16 +674,38 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
                 later(150, () => setPayEq(1)); later(750, () => setPayEq(2)); later(1450, () => setPayEq(3)); later(2050, () => setPayEq(4)); later(3000, () => advance(i))
                 break
             case 'sum': {
-                if (step.side === 'off') { setSumL(-1); setSumR(0); t = setTimeout(() => advance(i), 0); break }
-                if (step.side === 'right') {
-                    for (let j = 1; j <= 5; j++) later(j * 520, () => setSumR(j))
-                    later(5 * 520 + 900, () => advance(i))
+                if (step.side === 'off') { setSumL(-1); setSumR(-1); t = setTimeout(() => advance(i), 0); break }
+                if (step.side === 'right') {      // «− (» и правые слагаемые стикерами из таблицы, потом «)» и «=»
+                    const fr = (from: string, k: number, to: string, done: () => void, shrink = false) => flyTile(from, `[data-sum="${to}"]`, <Part k={k} n={24} />, CT.D, done, shrink, true)
+                    const right = (pp: number) => `[data-cell="3-${pp}"] [data-part="right"]`
+                    setSumR(0)
+                    later(300, () => setSumR(1))
+                    later(900, () => fr(right(0), 23, 'R0', () => { setSumR(2)
+                        later(350, () => { setSumR(3)
+                            later(500, () => fr(right(1), 22, 'R1', () => { setSumR(4)
+                                later(350, () => { setSumR(5)
+                                    later(450, () => { setSumR(6)
+                                        later(600, () => {
+                                            [2, 3, 4].forEach((pp, j) => later(j * 380, () => fr(right(pp), 23 - pp, 'Rd', () => {
+                                                if (j !== 2) return
+                                                later(300, () => { setSumR(7)        // 1/24 — из скрытых строк (многоточие)
+                                                    later(450, () => fr('[data-cell="3-5"]', 1, 'R3', () => { setSumR(8)
+                                                        later(450, () => { setSumR(9); later(600, () => { setSumR(10); later(900, () => advance(i)) }) })
+                                                    }))
+                                                })
+                                            }, true)))
+                                        })
+                                    })
+                                })
+                            }))
+                        })
+                    }))
                     break
                 }
                 // левые слагаемые стикерами прилетают из таблицы снизу вверх
                 const src = (pp: number) => `[data-cell="3-${pp}"] [data-part="left"]`
                 const node = (ii: number) => afterCell(24, ii)
-                const fl = (pp: number, ii: number, to: string, done: () => void, shrink = false) => flyTile(src(pp), `[data-sum="${to}"]`, node(ii), CT.PINK, done, shrink)
+                const fl = (pp: number, ii: number, to: string, done: () => void, shrink = false) => flyTile(src(pp), `[data-sum="${to}"]`, node(ii), CT.PINK, done, shrink, true)
                 setSumL(0)
                 later(500, () => fl(0, 0, 'L0', () => {
                     setSumL(1)
@@ -645,6 +729,13 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
                 }))
                 break
             }
+            case 'dimTop': setDimTop(step.on); t = setTimeout(() => advance(i), 0); break
+            case 'factor':
+                if (!step.on) { setFac(-1); setFacFocus(null); setFacRight(false); t = setTimeout(() => advance(i), 0); break }
+                for (let j = 0; j <= 10; j++) later(300 + j * 420, () => setFac(j))
+                later(300 + 10 * 420 + 900, () => advance(i))
+                break
+            case 'facFocus': setFacFocus(step.side); t = setTimeout(() => advance(i), step.side === 'left' ? 1800 : 900); break
             case 'payfly': {
                 const p = step.p
                 const stage = (v: 0 | 1 | 2 | 3) => setTp((pr) => ({ ...pr, c3step: { p, stage: v } }))
@@ -701,7 +792,7 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
     return (
         <div ref={flyRef} className="relative flex w-full flex-col items-center gap-3">
             {clauses.map((c) => (
-                <div key={c.k} className="w-full scroll-mt-28"
+                <div key={c.k} className="w-full scroll-mt-28 transition-opacity duration-500" style={{ opacity: dimTop ? 0.3 : 1 }}
                     ref={(el) => { if (el && !c.add && scrolled.current !== c.k) { scrolled.current = c.k; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) } }}>
                     <EgeTaskCard badge={false} bounce typed text={c.text} focus={c.focus} markColors={MARK_COLORS}
                         onTyped={() => setTimeout(() => advance(c.k), 900)} />
@@ -709,24 +800,30 @@ export const CreditStory = ({ steps, onDone, init }: { steps: Step[]; onDone: ()
             ))}
             {withQ && <DraftChips items={CREDIT_CHIPS} />}
             {bar !== null && <DebtBar n={24} k={bar} intro={barIntro} go={barGo} shake={barShake} />}
-            <div className="flex w-full flex-col items-center gap-3 transition-[opacity,filter] duration-500" style={dimText ? DIM : undefined}>
+            <div className="flex w-full flex-col items-center gap-3 transition-[opacity,filter] duration-500" style={dimText || dimTop ? DIM : undefined}>
                 {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
                 {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
             </div>
             {payEq !== null && <PayEq stage={payEq} />}
-            <PaySum l={sumL} r={sumR} />
+            <PaySum l={sumL} r={sumR} dim={dimTop} />
             <FlightLayer flights={flights} />
             <div className="pointer-events-none absolute inset-0 z-30">
                 {tiles.map((tl) => (
                     <motion.div key={tl.id} className="absolute flex items-center justify-center rounded-lg border-2 text-[21px] font-black whitespace-nowrap text-[#F2F7FB]"
-                        style={{ left: tl.x, top: tl.y, width: tl.w, height: tl.h, borderColor: tl.color, backgroundColor: '#22313A' }}
+                        style={{ left: tl.x, top: tl.y, width: tl.w, height: tl.h, borderColor: tl.bare ? 'transparent' : tl.color, backgroundColor: tl.bare ? 'transparent' : '#22313A' }}
                         initial={{ x: 0, y: 0, scale: 1 }} animate={{ x: tl.dx, y: tl.dy, scale: tl.shrink ? [1, 1.1, 0.35] : [1, 1.1, 1], opacity: tl.shrink ? [1, 1, 0.5] : 1 }} transition={{ duration: 1.2, ease: 'easeInOut' }}>
                         {tl.node}
                     </motion.div>
                 ))}
             </div>
-            <div className={noTable ? 'hidden' : 'contents'}><CreditTable {...tp} /></div>
+            <div className={noTable ? 'hidden' : 'flex w-full justify-center transition-[opacity,filter] duration-500'} style={dimTop ? DIM : undefined}><CreditTable {...tp} /></div>
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}
+            {fac >= 0 && <Factored n={fac} focus={facFocus} right={facRight} />}
+            {step?.do === 'build' && (
+                <BuildGame key={i} t="build" prompt={step.prompt} tpl={[{ frac: [[{ s: 0 }, '+', { s: 1 }], ['2']] }, '·', { s: 2 }]}
+                    chips={['23', '24', '1', '23', '22']} slots={['23', '1', '23']} any={[[0, 1]]} hint="(первое + последнее) : 2 · сколько их 🙃"
+                    onDone={() => { setFacRight(true); advance(i) }} />
+            )}
             {step?.do === 'choice' && <ChoiceGame key={i} rounds={[step.round]} onDone={() => advance(i)} />}
             {step?.do === 'button' && <AckButton key={i} label={step.label} onDone={() => advance(i)} />}
         </div>
