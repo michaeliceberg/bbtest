@@ -98,6 +98,7 @@ export type TableProps = {
     arrow?: number | null            // стрелка «вправо» между долгом и долгом + % в этой строке
     focusCol?: 1 | 2 | 3 | null      // работаем с этим столбцом, остальные бледные
     c2step?: { p: number; stage: 1 | 2 } | null  // перенос: 1 — значение приехало вправо, 2 — появилось q
+    shine?: boolean                  // золотой блеск пробегает вдоль столбца «Долг»
     c1fly?: { p: number; stage: number } | null  // ячейка долга собирается: 0 пустая, 1 числитель, 2 черта, 3 знаменатель, 4 A
     c3step?: { p: number; stage: 1 | 2 | 3 } | null  // выплата: 1 — «Долг + %» приехал вправо, 2 — минус, 3 — прилетел будущий долг
 }
@@ -110,7 +111,7 @@ const Pop = ({ children, delay, anim, className, style }: { children: React.Reac
     </motion.div>
 )
 
-export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null, c3step = null, c1fly = null, focusCol = null }: TableProps) => {
+export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3 = 0, anim = null, animFrom = 0, step = 110, lead = 0, hl = null, label = null, dim = null, ask = null, askDone = false, mark = {}, only = null, arrow = null, c2step = null, c3step = null, c1fly = null, shine = false, focusCol = null }: TableProps) => {
     const counts = [c1, c2, c3]
     const rows: RowSpec[] = rowsProp ?? Array.from({ length: n }, (_, i) => i)
     const total = rows.length + 1   // последняя строка — долг 0
@@ -131,6 +132,16 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                 ))}
             </div>
             <div className="relative mt-[3px]">
+                {shine && (
+                    <div className="pointer-events-none absolute inset-y-0 z-10 overflow-hidden rounded-lg"
+                        style={{ left: YEAR_W + GAP, width: `calc((100% - ${YEAR_W + 3 * GAP}px) / 3.9)` }}>
+                        <motion.div className="absolute inset-0 rounded-lg border-2" style={{ borderColor: '#FFC800' }}
+                            initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: 3, times: [0, 0.15, 0.8, 1] }} />
+                        <motion.div className="absolute inset-x-0 top-0 h-14"
+                            style={{ background: 'linear-gradient(180deg, transparent, rgba(255,200,0,0.55), transparent)' }}
+                            initial={{ y: -60 }} animate={{ y: 520 }} transition={{ duration: 1.3, ease: 'easeInOut', repeat: 1, repeatDelay: 0.2 }} />
+                    </div>
+                )}
                 {/* подпись («2028») слева от нужных строк */}
                 {label && (
                     <motion.div key={label.text} className="absolute flex items-center justify-center rounded-md text-[12px] font-black tracking-wide"
@@ -263,7 +274,6 @@ export const DraftChips = ({ items }: { items: { color: string; tex: string }[] 
 )
 
 export const CREDIT_CHIPS = [
-    { color: CT.N, tex: 'n=24' },
     { color: CT.R, tex: 'q=1{,}03' },
 ]
 
@@ -459,7 +469,7 @@ export const DebtBar = ({ n, k, intro, go = true, shake = null }: { n: number; k
                     initial={false} animate={{ scaleX: Math.max(k, 0.001) / n, opacity: k > 0 ? 1 : 0 }} transition={{ duration: 0.5, ease: 'easeOut', delay: 0.25 }}>
                     <BraceSvg flip />
                     <motion.span className="whitespace-nowrap text-xl font-black leading-none" initial={false} animate={{ scaleX: n / Math.max(k, 1) }} transition={{ duration: 0.5, ease: 'easeOut', delay: 0.25 }}>
-                        осталось{' '}
+                        {k === 1 ? 'осталась' : 'осталось'}{' '}
                         <motion.span key={k} data-fly="left" className="inline-block" initial={{ scale: ph >= 3 && k < n ? 2.4 : 1, opacity: ph >= 3 && k < n ? 0 : 1 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11, delay: 0.7 }}>{k}</motion.span>
                         {' '}{declensionRu(k, 'долька', 'дольки', 'долек')}
                     </motion.span>
@@ -471,6 +481,7 @@ export const DebtBar = ({ n, k, intro, go = true, shake = null }: { n: number; k
 
 export type Step =
     | { do: 'bar'; k: number | null; intro?: boolean; shake?: boolean }   // intro — сначала целый прямоугольник, режем на дольки
+    | { do: 'barrun'; to: number; ms: number }   // дольки быстро исчезают одна за другой до to
     | { do: 'barcut' }                     // кнопка нажата: режем прямоугольник на дольки
     | { do: 'flyq'; p: number }            // ячейка столбца «Долг» собирается: число из «осталось» и «n = 24» летят вниз, потом A
     | { do: 'chips'; q: boolean }          // чипы под строкой: только n или n и q
@@ -523,6 +534,12 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
             case 'line': setLine({ text: step.text, k: i }); setEq(null); break          // дальше — когда допечатается
             case 'clause': setClauses((c) => [...(step.add ? c : []), { text: step.text, focus: step.focus, k: i, add: !!step.add }]); break   // дальше — когда допечаталось
             case 'table': setTp((p) => ({ ...p, anim: null, ...step.props })); t = setTimeout(() => advance(i), 0); break
+            case 'barrun': {
+                let kk = bar ?? 0
+                const iv = setInterval(() => { kk -= 1; setBar(kk); if (kk <= step.to) { clearInterval(iv); advance(i) } }, step.ms)
+                ts.push(iv as unknown as ReturnType<typeof setTimeout>)
+                break
+            }
             case 'barcut': setBarGo(true); t = setTimeout(() => advance(i), 0); break
             case 'flyq': {      // числа летят вниз в ячейку: «осталось k» → числитель, черта, «n = 24» → знаменатель, A баунсом
                 const p = step.p, kk = 24 - p
