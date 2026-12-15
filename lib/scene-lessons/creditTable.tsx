@@ -67,7 +67,7 @@ const RAW: Step[] = [
     { do: 'line', text: 'И так до нуля' },
     { do: 'table', props: { c1: 6, anim: null } }, { do: 'wait', ms: 500 },
     { do: 'barrun', to: 1, ms: 170 }, { do: 'wait', ms: 1300 },
-    { do: 'line', text: 'Осталась одна долька. Сколько осталось?' },
+    { do: 'line', text: 'Сколько осталось?' },
     { do: 'table', props: { ask: { col: 1, row: 23 } } },
     { do: 'choice', round: Rp('', '$\\tfrac{1}{24}A$', ['$\\tfrac{2}{24}A$', '$\\tfrac{1}{23}A$', '$\\tfrac{0}{24}A$'], 'Одна долька из 24 🙃') },
     { do: 'table', props: { ask: null, c1: 7, anim: 1, animFrom: 6 } }, { do: 'wait', ms: 900 },
@@ -221,7 +221,7 @@ const T3: Scene = {
 
 export const CREDIT_TABLE: SceneLesson = {
     question: 'Кредит по таблице',
-    mascot: 'Таблица всё посчитает!',
+    mascot: 'Решаем вторую часть ЕГЭ!',
     last: 'Кредиты мне по зубам!',
     scenes: [...scenes, T3],
     trials: [

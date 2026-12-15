@@ -466,13 +466,18 @@ export const DebtBar = ({ n, k, intro, go = true, shake = null }: { n: number; k
             <motion.div className="relative h-[42px]" style={{ color: CT.D }} initial={false}
                 animate={{ opacity: ph >= 3 ? 1 : 0, scale: ph >= 3 ? 1 : 0.6 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
                 <motion.div className="absolute left-0 top-0 flex w-full flex-col items-center" style={{ transformOrigin: 'left center' }}
-                    initial={false} animate={{ scaleX: Math.max(k, 0.001) / n, opacity: k > 0 ? 1 : 0 }} transition={{ duration: 0.5, ease: 'easeOut', delay: 0.25 }}>
+                    initial={false} animate={{ scaleX: Math.max(k, 0.001) / n, opacity: k > 1 ? 1 : 0 }} transition={{ duration: 0.5, ease: 'easeOut', delay: 0.25 }}>
                     <BraceSvg flip />
                     <motion.span className="whitespace-nowrap text-xl font-black leading-none" initial={false} animate={{ scaleX: n / Math.max(k, 1) }} transition={{ duration: 0.5, ease: 'easeOut', delay: 0.25 }}>
-                        {k === 1 ? 'осталась' : 'осталось'}{' '}
+                        осталось{' '}
                         <motion.span key={k} data-fly="left" className="inline-block" initial={{ scale: ph >= 3 && k < n ? 2.4 : 1, opacity: ph >= 3 && k < n ? 0 : 1 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11, delay: 0.7 }}>{k}</motion.span>
                         {' '}{declensionRu(k, 'долька', 'дольки', 'долек')}
                     </motion.span>
+                </motion.div>
+                {/* последняя долька: без скобки, подпись по центру */}
+                <motion.div className="absolute inset-x-0 top-1 flex justify-center text-xl font-black leading-none"
+                    initial={false} animate={{ opacity: k === 1 ? 1 : 0, scale: k === 1 ? 1 : 0.6 }} transition={{ type: 'spring', stiffness: 420, damping: 12, delay: k === 1 ? 0.6 : 0 }}>
+                    осталась одна долька
                 </motion.div>
             </motion.div>
         </div>
@@ -580,10 +585,10 @@ export const CreditStory = ({ steps, onDone }: { steps: Step[]; onDone: () => vo
                         onTyped={() => setTimeout(() => advance(c.k), 900)} />
                 </div>
             ))}
-            {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
-            {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
             {withQ && <DraftChips items={CREDIT_CHIPS} />}
             {bar !== null && <DebtBar n={24} k={bar} intro={barIntro} go={barGo} shake={barShake} />}
+            {line && <TypedLine key={line.k} text={line.text} onDone={() => advance(line.k)} />}
+            {eq && <CalcLine key={eq.k} tex={eq.tex} small />}
             <FlightLayer flights={flights} />
             <div className={noTable ? 'hidden' : 'contents'}><CreditTable {...tp} /></div>
             {formulas.map((f) => (f.title ? <FormulaCard key={f.k} tex={f.tex} title={f.title} /> : <CalcLine key={f.k} tex={f.tex} small />))}
