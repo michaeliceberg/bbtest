@@ -261,13 +261,19 @@ const Step1Scene = ({ onSettled }: { onSettled?: () => void }) => {
 const Step2Scene = ({ onSettled }: { onSettled?: () => void }) => {
     const [drawOn, setDrawOn] = useState(false)
     const [joke, setJoke] = useState(false)
+    const [stretch, setStretch] = useState(false)
+    // шутка допечатана → слово на чертеже растягивается → возвращается «гипотенуза» → кнопка
+    const stretchWord = () => {
+        setTimeout(() => setStretch(true), 400)
+        setTimeout(() => { setStretch(false); onSettled?.() }, 2800)
+    }
     return (
         <div className="w-full flex flex-col gap-1">
             <div className={DIAGRAM_COMPACT}>
             <DiagramBlock>
                 <RightTriangleDiagram
                     {...INTRO_BOUNDS} alphaShown={false} rightAngleMarkShown legsLabelShown instantBase
-                    hypotenuseArrow={drawOn} hypotenuseHighlighted={drawOn} hypotenuseLabelShown={drawOn}
+                    hypotenuseArrow={drawOn} hypotenuseHighlighted={drawOn} hypotenuseLabelShown={drawOn} hypStretch={stretch}
                 />
             </DiagramBlock>
             </div>
@@ -282,7 +288,7 @@ const Step2Scene = ({ onSettled }: { onSettled?: () => void }) => {
                     setTimeout(() => setJoke(true), STEP2_ARROW_SETTLE_MS)
                 }}
             />
-            {joke && <Joke text="Самая длиииинная сторона треугольника" onDone={onSettled} />}
+            {joke && <Joke text="Самая длиииинная сторона треугольника" onDone={stretchWord} />}
         </div>
     )
 }
@@ -321,22 +327,8 @@ const Step3Scene = ({ onSettled }: { onSettled?: () => void }) => {
 
 // Шаг 4 (противолежащий катет) — без движения камеры, строго по очереди:
 // остальные стороны бледнеют → стрелка от α к катету → катет обводится зелёным →
-// слово «катет» превращается в «противолежащий катет» (стрелка уходит) → текст → машущая ручка.
+// слово «катет» превращается в «противолежащий катет» (стрелка уходит) → текст → ручка на чертеже.
 const STEP4_STAGES_MS = [300, 1100, 2000, 3200]
-
-// Ручка машет несколько раз и замирает
-const WavingHand = () => (
-    <motion.span
-        aria-hidden
-        className="ml-1.5 inline-block text-2xl align-middle"
-        style={{ transformOrigin: '70% 85%' }}
-        initial={{ opacity: 0, scale: 0 }}
-        animate={{ opacity: 1, scale: 1, rotate: [0, 22, -12, 22, -12, 18, 0] }}
-        transition={{ scale: { type: 'spring', duration: 0.5, bounce: 0.6 }, rotate: { duration: 1.6, delay: 0.35, repeat: 2, repeatDelay: 0.8 } }}
-    >
-        👋
-    </motion.span>
-)
 
 const Step4Scene = ({ onSettled }: { onSettled?: () => void }) => {
     const [stage, setStage] = useState(0)
@@ -353,7 +345,7 @@ const Step4Scene = ({ onSettled }: { onSettled?: () => void }) => {
             <div className={DIAGRAM_COMPACT}><DiagramBlock>
                 <RightTriangleDiagram
                     {...INTRO_BOUNDS} rightAngleMarkShown legsLabelShown instantBase hypotenuseHighlighted hypotenuseLabelShown
-                    keepLegWord dimOthers={stage >= 1} alphaArrow={stage >= 2}
+                    keepLegWord dimOthers={stage >= 1} alphaArrow={stage >= 2} oppositeWave={hand}
                     oppositeLegHighlighted={stage >= 3} oppositeLegLabelShown={stage >= 4}
                 />
             </DiagramBlock></div>
@@ -371,7 +363,6 @@ const Step4Scene = ({ onSettled }: { onSettled?: () => void }) => {
                             setTimeout(() => setJoke(true), 1200)
                         }}
                     />
-                    {hand && <WavingHand />}
                 </div>
             )}
             {joke && <Joke text="Сидит напротив и машет α ручкой." onDone={onSettled} />}
@@ -450,6 +441,12 @@ const AdjacentSwapScene = ({ onSettled }: { onSettled?: () => void }) => {
     const [textVisible, setTextVisible] = useState(false)
     const [swapped, setSwapped] = useState(false)
     const [joke, setJoke] = useState(false)
+    const [cat, setCat] = useState(false)
+    // сначала шутка про кота, потом приходит сам кот
+    const bringCat = () => {
+        setTimeout(() => setCat(true), 500)
+        setTimeout(() => onSettled?.(), 2000)
+    }
     useEffect(() => {
         const t = setTimeout(() => setTextVisible(true), STEP2_SETTLE_MS + DIAGRAM_TO_TEXT_PAUSE_MS)
         return () => clearTimeout(t)
@@ -461,7 +458,7 @@ const AdjacentSwapScene = ({ onSettled }: { onSettled?: () => void }) => {
             <div className={DIAGRAM_COMPACT}><DiagramBlock>
                 <RightTriangleDiagram
                     {...INTRO_BOUNDS} reserveLabels={WITH_ADJ} rightAngleMarkShown hypotenuseHighlighted hypotenuseLabelShown instantBase
-                    adjacentLegHighlighted={swapped} adjacentLegLabelShown={swapped}
+                    adjacentLegHighlighted={swapped} adjacentLegLabelShown={swapped} adjacentCat={cat}
                 />
             </DiagramBlock></div>
             {textVisible && (
@@ -483,7 +480,7 @@ const AdjacentSwapScene = ({ onSettled }: { onSettled?: () => void }) => {
                     }}
                 />
             )}
-            {joke && <Joke text="Прилёг рядом с α, как кот у батареи." onDone={onSettled} />}
+            {joke && <Joke text="Прилёг рядом с α, как кот у батареи." onDone={bringCat} />}
         </>
     )
 }

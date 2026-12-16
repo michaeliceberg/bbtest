@@ -351,6 +351,10 @@ export type RightTriangleVisual = {
     dimOthers?: boolean
     alphaArrow?: boolean
     keepLegWord?: boolean
+    // Эмоции прямо на чертеже — у той стороны, о которой речь:
+    oppositeWave?: boolean // машущая ручка рядом с подписью противолежащего катета
+    adjacentCat?: boolean // кот приходит и ложится на прилежащий катет рядом с α
+    hypStretch?: boolean // вместо «гипотенуза» на время растягивается «длиииииинная»
     reserveBounds?: boolean
     // Цвет дуги и буквы α (по умолчанию синий).
     alphaColor?: string
@@ -501,6 +505,9 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
         dimOthers = false,
         alphaArrow = false,
         keepLegWord = false,
+        oppositeWave = false,
+        adjacentCat = false,
+        hypStretch = false,
     } = props
 
     // Пока камера не "доехала" до цели (zoomFocus задан) — элемент,
@@ -993,10 +1000,18 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
                 />
                 <SideLabel
                     a={P} b={Q} labelPt={hypLabelPt}
-                    active={hypotenuseLabelShown} color={HYPOTENUSE_COLOR} text="гипотенуза" instant={instantBase}
+                    active={hypotenuseLabelShown && !hypStretch} color={HYPOTENUSE_COLOR} text="гипотенуза" instant={instantBase}
                     delay={hypotenuseHighlighted ? SIDE_DRAW_DURATION + (hypotenuseArrow ? HYP_ARROW_TOTAL_S : 0) : 0}
                 />
                 </motion.g>
+
+                {hypStretch && (
+                    <g transform={`rotate(${angleAlongLine(P, Q)} ${hypLabelPt.x} ${hypLabelPt.y})`}>
+                        <motion.g initial={{ scaleX: 0.55 }} animate={{ scaleX: [0.55, 1.5, 1.2, 1.4] }} transition={{ duration: 1.4, times: [0, 0.55, 0.78, 1], ease: 'easeInOut' }}>
+                            <text x={hypLabelPt.x} y={hypLabelPt.y} textAnchor="middle" dominantBaseline="middle" fontFamily="var(--font-nunito), sans-serif" fontSize={17} fontWeight={800} fill={HYPOTENUSE_COLOR}>длиииииинная</text>
+                        </motion.g>
+                    </g>
+                )}
 
                 {/* Стрелка от α к противолежащему катету; гаснет, когда катет получает имя */}
                 {alphaArrow && alphaArc && alphaVertex && (() => {
@@ -1156,6 +1171,35 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
                         </g>
                     )
                 })}
+
+                {oppositeWave && alphaVertex && (() => {
+                    // у конца катета, под коротким словом «катет»: близко к стороне и не наезжает на подпись
+                    const pt = alphaVertex === 'P' ? legRQLabelPtWide : legRPLabelPtWide
+                    const out = norm(sub(pt, alphaVertex === 'P' ? legRQMid : legRPMid))
+                    const along = norm(sub(alphaVertex === 'P' ? Q : P, R))
+                    const at = add(add(R, scale(out, 24)), scale(along, 8))
+                    return (
+                        <motion.g initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.6 }}>
+                            <motion.g style={{ originX: 0.6, originY: 0.9 }} animate={{ rotate: [0, 24, -14, 24, -14, 18, 0] }} transition={{ duration: 1.6, delay: 0.35, repeat: 2, repeatDelay: 0.8 }}>
+                                <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="middle" fontSize={26} aria-hidden>👋</text>
+                            </motion.g>
+                        </motion.g>
+                    )
+                })()}
+
+                {adjacentCat && alphaVertex && (() => {
+                    // кот «приходит» от прямого угла и плюхается на катет перед α
+                    const u = norm(sub(alphaVertex === 'P' ? P : Q, R))
+                    const at = add(R, scale(u, 55))
+                    const size = 54
+                    return (
+                        <motion.g initial={{ x: -u.x * 40, y: -u.y * 40 - 26, opacity: 0 }} animate={{ x: 0, y: 0, opacity: 1 }} transition={{ type: 'spring', duration: 0.9, bounce: 0.45 }}>
+                            <motion.g style={{ originX: 0.5, originY: 1 }} animate={{ scaleY: [1, 1, 0.8, 1.06, 1] }} transition={{ duration: 1.3, times: [0, 0.45, 0.62, 0.8, 1] }}>
+                                <image href="/diff-catdogs/easy-12.webp" x={at.x - size / 2} y={at.y - size - 3} width={size} height={size} preserveAspectRatio="xMidYMax meet" />
+                            </motion.g>
+                        </motion.g>
+                    )
+                })()}
 
                 {/* Вершины — маленькие точки, чтобы стороны читались как
                     отрезки одной фигуры, а не как три отдельные линии. */}
