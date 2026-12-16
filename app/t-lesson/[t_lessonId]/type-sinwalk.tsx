@@ -282,7 +282,7 @@ const Step2Scene = ({ onSettled }: { onSettled?: () => void }) => {
                     setTimeout(() => setJoke(true), STEP2_ARROW_SETTLE_MS)
                 }}
             />
-            {joke && <Joke text="Самая длинная. Королева треугольника." onDone={onSettled} />}
+            {joke && <Joke text="Самая длинная. Большая и добрая." onDone={onSettled} />}
         </div>
     )
 }
@@ -350,7 +350,7 @@ const Step4Scene = ({ onSettled }: { onSettled?: () => void }) => {
                     onSettled={() => setJoke(true)}
                 />
             )}
-            {joke && <Joke text="Сидит напротив и пялится на α." onDone={onSettled} />}
+            {joke && <Joke text="Сидит напротив и машет α ручкой." onDone={onSettled} />}
         </>
     )
 }
@@ -464,9 +464,27 @@ const AdjacentSwapScene = ({ onSettled }: { onSettled?: () => void }) => {
     )
 }
 
+// Треугольник со всеми подписями: даём рассмотреть, потом идут вопросы
+const RememberTriangle = ({ onDone }: { onDone: () => void }) => {
+    useEffect(() => { const t = setTimeout(onDone, 3500); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <div className="w-full overflow-hidden rounded-xl border-2 border-[#E8B636]/85">
+            <div className="border-b border-[#E8B636]/35 py-2 text-center text-lg font-black tracking-wide text-[#F2C35B]">ЗАПОМНИ</div>
+            <div className={DIAGRAM_COMPACT}>
+                <RightTriangleDiagram
+                    {...INTRO_BOUNDS} rightAngleMarkShown
+                    hypotenuseArrow hypotenuseHighlighted hypotenuseLabelShown
+                    oppositeLegHighlighted oppositeLegLabelShown adjacentLegHighlighted adjacentLegLabelShown
+                />
+            </div>
+        </div>
+    )
+}
+
 // Финал: шпаргалка, вопрос-шутка и десерт (любой ответ верный)
 const FINALE: Part[] = [
-    { t: 'remember', title: 'ЗАПОМНИ', lines: ['Напротив прямого угла — гипотенуза', 'Напротив α — противолежащий', 'Рядом с α — прилежащий'] },
+    // шпаргалка рисунком; keep — не бледнеет, пока не отвечены вопросы под ней
+    { t: 'custom', plain: true, keep: true, render: (done) => <RememberTriangle onDone={done} /> },
     {
         t: 'choice', rounds: [
             { prompt: 'Какой катет лежит рядом с α?', options: ['Прилежащий', 'Противолежащий', 'Гипотенуза'], correct: 'Прилежащий', hint: 'Прилежит — значит прилёг рядом', compact: true },
@@ -818,8 +836,23 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                     текстовыделителя (HighlightWord), единственного места в
                     этом разборе, где он использовался. */}
                 {i === BLOCK3_START && <div className="w-full text-center text-lg font-black text-[#F2F7FB]">А теперь всё вперемешку. Не расслабляемся</div>}
-                <TrialDifficulty big n={i + 1} total={trialConfigs.length} figure={<DiagramBlock>
+                {/* сложность — столбиком справа от вопроса, а рисунку отдаём всю ширину */}
+                <TrialDifficulty n={i + 1} total={trialConfigs.length}>
+                    <div className="flex flex-col items-start gap-3 w-full">
+                        <TrialCounter n={i + 1} total={trialConfigs.length} />
+                    <TypedLineWithSticker
+                        className="w-full text-center text-xl md:text-2xl font-bold text-[#F2F7FB]"
+                        before="Кликни по "
+                        plainTextForTyping={askForWord}
+                        stickerContent={askForWord}
+                        stickerColor={askForColor}
+                        after={cfg.askFor === 'hyp' ? '.' : ' катету.'}
+                    />
+                    </div>
+                </TrialDifficulty>
+                <DiagramBlock>
                     <RightTriangleDiagram
+                        fill
                         rotationDeg={cfg.rotationDeg}
                         mirror={cfg.mirror}
                         rightAngleMarkShown
@@ -830,19 +863,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                         correctSide={correctSide}
                         checked={isDone}
                     />
-                </DiagramBlock>}>
-<div className="flex items-start gap-3 w-full">
-                    <TrialCounter n={i + 1} total={trialConfigs.length} />
-                    <TypedLineWithSticker
-                        className="flex-1 text-base md:text-lg text-[#F2F7FB]"
-                        before="Кликни по "
-                        plainTextForTyping={askForWord}
-                        stickerContent={askForWord}
-                        stickerColor={askForColor}
-                        after={cfg.askFor === 'hyp' ? '.' : ' катету.'}
-                    />
-                </div>
-</TrialDifficulty>
+                </DiagramBlock>
                 {/* Режим "пробуй, пока не угадаешь" — неверный клик красит
                     сторону красным и блокирует её (см. RightTriangleDiagram.
                     wrongSides), но НЕ завершает задание; wrongFlash —

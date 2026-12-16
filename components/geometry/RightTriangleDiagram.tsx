@@ -301,6 +301,8 @@ export type RightTriangleVisual = {
     // контент за пределы этого узкого окна и обрезать его — полный
     // CANVAS-запас там нужен по-прежнему.
     compact?: boolean
+    // Задания: окно по самому треугольнику (в любом повороте), чтобы он занимал всё свободное место
+    fill?: boolean
     // Числовые подписи сторон — для урока sin/cos (TypeSinCosDefWalk),
     // где стороны подписаны своими ДЛИНАМИ, а не ролями "катет"/
     // "гипотенуза" (та система, catetLabelShown/hypotenuseLabelShown и
@@ -471,6 +473,7 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
         correctSide = null,
         checked = false,
         compact = false,
+        fill = false,
         sideNumberLabels,
         sideStickerLabels,
         sideStickerAlong = [],
@@ -627,8 +630,8 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
     // rotatedTextBounds/textFootprint), а не по одним только вершинам
     // треугольника — иначе длинные подписи вроде "противолежащий катет"
     // обрезались бы новым узким окном.
-    const compactViewBox = compact ? (() => {
-        const pad = 14
+    const compactViewBox = compact || fill ? (() => {
+        const pad = fill ? 24 : 14   // в заданиях запас под зону нажатия вокруг сторон
         let minX = Math.min(R.x, P.x, Q.x)
         let maxX = Math.max(R.x, P.x, Q.x)
         let minY = Math.min(R.y, P.y, Q.y)
@@ -785,7 +788,7 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
 
     return (
         <div className="flex items-center justify-center py-2 px-2 mb-2 bg-[#161F23] rounded-xl overflow-hidden">
-            <svg viewBox={compactViewBox ? `${compactViewBox.x} ${compactViewBox.y} ${compactViewBox.w} ${compactViewBox.h}` : `0 0 ${CANVAS} ${CANVAS}`} width="100%" height="auto" style={{ maxWidth: 580 }}>
+            <svg viewBox={compactViewBox ? `${compactViewBox.x} ${compactViewBox.y} ${compactViewBox.w} ${compactViewBox.h}` : `0 0 ${CANVAS} ${CANVAS}`} width="100%" height="auto" style={{ maxWidth: 580, maxHeight: fill ? '58vh' : undefined }}>
                 <motion.g
                     animate={panOffset ? {
                         // Зум на α → пауза → панорама (тот же scale, x/y едут
