@@ -38,7 +38,7 @@ import { useAchievementStore } from "@/store/use-achievement-store";
 import { useStreakCelebrationStore } from "@/store/use-streak-celebration-store";
 import { useLevelUpStore } from "@/store/use-level-up-store";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Footprints } from "lucide-react";
 import { LOTTIE_SKILL_ASK_LIST, getRandomLottie } from "@/src/constants/lottieConstants";
 import { HighlightedNumbersText } from "@/components/HighlightedNumbersText";
 import { getSkillTier, SKILL_PRACTICING_COLOR, SKILL_READY_GRADIENT, SKILL_READY_BORDER } from "@/lib/skillTier";
@@ -46,6 +46,8 @@ import { detectPanelOrientation, PanelOrientation } from "@/lib/graphPanel";
 import { SolveModeChoice } from "@/components/geometry/SolveModeChoice";
 import { TrapezoidWalkthrough } from "@/components/geometry/TrapezoidWalkthrough";
 import { TangentialQuadWalkthrough } from "@/components/geometry/TangentialQuadWalkthrough";
+import { CubicGuided } from "@/components/geometry/cubic-guided";
+import { parseCubic } from "@/lib/guided/cubic";
 import Lottie from '@/components/lottie-player'
 import { reportGagaAnswer } from '@/components/gaga-buddy'
 
@@ -817,7 +819,12 @@ export const Quiz = ({
     // по-прежнему доступен как раньше, просто выбор больше не запоминается
     // между визитами.
     const WalkthroughComponent = WALKTHROUGH_REGISTRY[challenge.id]
-    if (WalkthroughComponent && walkthroughMode !== 'self') {
+    // Тип задач с режимом «по шагам» (решение строится из чисел условия): на первой задаче типа сразу
+    // предлагаем выбор режима, на остальных — кнопкой под лампочкой подсказки.
+    const hasTypeSteps = parseCubic(challenge.question) !== null
+    const firstOfType = challenges.find((c) => parseCubic(c.question) !== null)?.id === challenge.id
+    const offerSteps = hasTypeSteps && (walkthroughMode === 'guided' || (walkthroughMode === null && firstOfType && !isDoneChallenge))
+    if ((WalkthroughComponent && walkthroughMode !== 'self') || offerSteps) {
         return (
             <HintProvider kind="u" lessonId={lessonId}>
             <div className="min-h-screen bg-[#151F23] flex flex-col">
@@ -854,16 +861,19 @@ export const Quiz = ({
 
                 <div className="flex-1 max-w-xl w-full mx-auto px-4 py-4">
                     {walkthroughMode === 'guided' ? (
-                        <WalkthroughComponent
-                            onComplete={(allCorrect) => {
+                        (() => {
+                            const finish = (allCorrect: boolean) => {
                                 handleWalkthroughComplete(allCorrect)
                                 // Переключаем на обычный экран СРАЗУ — верный
                                 // ответ уже подставлен (см. handleWalkthroughComplete),
                                 // дальше это обычный поток "ответ засчитан",
                                 // тот же, что и без разбора по шагам.
                                 setWalkthroughMode('self')
-                            }}
-                        />
+                            }
+                            return WalkthroughComponent
+                                ? <WalkthroughComponent onComplete={finish} />
+                                : <CubicGuided key={challenge.id} question={challenge.question} onComplete={finish} />
+                        })()
                     ) : (
                         <div className="w-full max-w-xl mx-auto flex flex-col gap-4">
                             {/* Условие задачи — по просьбе пользователя, ДО выбора
@@ -938,7 +948,15 @@ export const Quiz = ({
             {/* Основной контент */}
             <div className="flex-1 max-w-xl w-full mx-auto px-4 py-3 md:py-4">
                 <div className="w-full">
-                    <div className="mb-2 flex justify-end empty:hidden"><HintLamp /></div>
+                    <div className="mb-2 flex items-center justify-end gap-2 empty:hidden">
+                        {hasTypeSteps && status === 'none' && (
+                            <button type="button" onClick={() => setWalkthroughMode('guided')}
+                                className="mb-[3px] flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#7dd3fc]/55 bg-[#7dd3fc]/15 px-3 text-sm font-black text-[#7dd3fc] shadow-[0_3px_0_#3B7391] active:translate-y-[3px] active:shadow-none">
+                                <Footprints className="h-4 w-4" />По шагам
+                            </button>
+                        )}
+                        <HintLamp />
+                    </div>
                     {/* Для типов без QuestionBubble заголовок — это сам вопрос */}
                     {!hasQuestionBubble && (
                         <motion.div

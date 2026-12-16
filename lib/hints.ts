@@ -1,7 +1,7 @@
 import 'server-only'
 import { sql } from 'drizzle-orm'
 import db from '@/db/drizzle'
-import { handbookByNum, handbookByTUnit, type HandbookBlock } from '@/lib/egeHandbook'
+import { handbookByLesson, handbookByNum, handbookByTUnit, type HandbookBlock } from '@/lib/egeHandbook'
 import type { HintKind } from '@/lib/hintsConst'
 
 type Row = Record<string, unknown>
@@ -12,6 +12,8 @@ const MATH_T_COURSE = 'ЕГЭ Математика'
 /** Что подсказать на этом уроке. Пусто — подсказки нет, и кнопку не показываем. */
 export async function getHintBlocks(kind: HintKind, lessonId: number): Promise<HandbookBlock[]> {
     if (kind === 'u') {
+        // у типа задач есть своя подсказка — показываем только её
+        if (handbookByLesson[lessonId]) return handbookByLesson[lessonId]
         // задачник: юнит урока привязан к заданию ЕГЭ (ege_task_links kind='unit')
         const r = await rows(sql`
             SELECT DISTINCT t.num FROM lessons l

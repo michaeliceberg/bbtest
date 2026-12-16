@@ -42,6 +42,20 @@ import { UnitEgeKey } from '@/components/ege-task-grid';
 import { UnitSheetCoursePicker, type PickerCourse } from '@/components/unit-sheet-course-picker';
 import { useParallaxThemeStore, themeForSection } from '@/store/use-parallax-theme-store';
 
+// Номера заданий ЕГЭ в меню «Юниты»: ученик видит, ради какого задания этот тренажёр.
+const NavEgeNums = ({ tasks, small }: { tasks: number[]; small?: boolean }) => {
+    const nums = Array.from(new Set(tasks)).sort((a, b) => a - b);
+    if (!nums.length) return null;
+    return (
+        <span className={cn('flex flex-wrap items-center gap-1', small ? 'mt-0.5' : 'mt-1')}>
+            <span className={cn('font-black uppercase tracking-widest text-[#C385F7]', small ? 'text-[10px]' : 'text-[11px]')}>ЕГЭ</span>
+            {nums.map((n) => (
+                <span key={n} className={cn('rounded-md bg-[#C385F7] text-center font-black leading-none text-[#10181C]', small ? 'min-w-[18px] px-1 py-0.5 text-[11px]' : 'min-w-[22px] px-1 py-1 text-[13px]')}>{n}</span>
+            ))}
+        </span>
+    );
+};
+
 // Больше разнообразия по прямой просьбе пользователя ("яйцо щит меч —
 // хочется большее количество разных иконок, чтобы было интереснее") —
 // цикл теперь на 10 значков вместо 4, повторяется только на действительно
@@ -1584,10 +1598,11 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                     // («Степени и корни», «Теорема Виета») — пунктами идут его уроки.
                                     const single = gTopics.length === 1 && gTopics[0].title === groupLabel(g);
                                     const rows = single
-                                        ? gTopics[0].stages.map((s) => ({ id: s.id, title: s.title, percent: s.percentage, topicTitle: gTopics[0].title, here: false }))
+                                        ? gTopics[0].stages.map((s) => ({ id: s.id, title: s.title, percent: s.percentage, topicTitle: gTopics[0].title, here: false, egeTasks: undefined as number[] | undefined }))
                                         : gTopics.map((t) => ({
                                             id: t.id, title: t.title, percent: t.percentage, topicTitle: t.title,
                                             here: isActive && (menuTopicId != null ? menuTopicId === t.id : gTopics[0].id === t.id),
+                                            egeTasks: t.egeTasks,
                                         }));
                                     return (
                                         <div key={key} className="flex flex-col gap-2">
@@ -1604,6 +1619,7 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                             >
                                                 <span className="flex-1 min-w-0 text-[17px] font-black leading-tight tracking-wide" style={{ color: locked ? '#72838D' : '#FFFFFF' }}>
                                                     {groupLabel(g)}
+                                                    <NavEgeNums tasks={gTopics.flatMap((t) => t.egeTasks ?? [])} />
                                                 </span>
                                                 {locked ? <Lock className="w-5 h-5 text-[#72838D] flex-shrink-0" /> : <ChevronRight className="w-5 h-5 text-[#9FB0BA] flex-shrink-0" />}
                                             </button>
@@ -1619,7 +1635,11 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                                                 ? { background: 'rgba(242,247,251,0.1)', boxShadow: 'inset 0 0 0 2px rgba(242,247,251,0.6)' }
                                                                 : { background: 'rgba(255,255,255,0.03)' }}
                                                         >
-                                                            <span className="flex-1 min-w-0 text-[14px] font-extrabold leading-tight" style={{ color: r.here ? '#FFFFFF' : '#D5DEE4' }}>{r.title}</span>
+                                                            <span className="flex-1 min-w-0 text-[14px] font-extrabold leading-tight" style={{ color: r.here ? '#FFFFFF' : '#D5DEE4' }}>
+                                                                {r.title}
+                                                                {/* номер у пункта — только когда он отличается от номеров всего блока */}
+                                                                <NavEgeNums small tasks={r.egeTasks ?? []} />
+                                                            </span>
                                                             <NavMedal percent={r.percent} />
                                                         </button>
                                                     ))}

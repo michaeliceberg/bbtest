@@ -417,3 +417,18 @@ export function handbookByTUnit(tUnitId: number): HandbookBlock[] {
     const all = EGE_HANDBOOK.flatMap((t) => t.blocks).filter((b) => b.tUnits?.includes(tUnitId))
     return Array.from(new Set(all))
 }
+
+// Подсказки под конкретный тип задач задачника (lessons.id) — вместо всего справочника по номеру ЕГЭ.
+export const handbookByLesson: Record<number, HandbookBlock[]> = {
+    // №12, «Точки экстремума кубической функции»
+    389: [{
+        title: 'Максимум и минимум у x³',
+        rules: [
+            'Бери производную: $(x^3 - 27x + 5)\' = 3x^2 - 27$',
+            'Приравняй к нулю: $3x^2 = 27$, значит $x = \\pm 3$',
+            'Если есть $x^2$: $3x^2 + 12x = 0$, выноси $x$ за скобку',
+        ],
+        remember: ['Точка максимума — это $x$, а не $y$'],
+        hacks: ['У $x^3$ горка слева: максимум — меньший корень, минимум — больший'],
+    }],
+}
