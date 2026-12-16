@@ -354,6 +354,7 @@ export type RightTriangleVisual = {
     // Эмоции прямо на чертеже — у той стороны, о которой речь:
     oppositeWave?: boolean // машущая ручка рядом с подписью противолежащего катета
     adjacentCat?: boolean // кот приходит и ложится на прилежащий катет рядом с α
+    hypSleep?: boolean // гипотенуза не участвует: бледнеет и «спит»
     hypStretch?: boolean // вместо «гипотенуза» на время растягивается «длиииииинная»
     reserveBounds?: boolean
     // Цвет дуги и буквы α (по умолчанию синий).
@@ -508,6 +509,7 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
         oppositeWave = false,
         adjacentCat = false,
         hypStretch = false,
+        hypSleep = false,
     } = props
 
     // После растягивания слово «гипотенуза» возвращается сразу и с большим отскоком
@@ -907,7 +909,7 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
                     const showClickHint = interactive && !checked && !wrongSides.includes(side)
                     const oppSide = alphaVertex ? oppositeLegOf(alphaVertex) : null
                     return (
-                        <motion.g key={side} initial={false} animate={{ opacity: dimOthers && side !== oppSide ? DIMMED : 1 }} transition={{ duration: 0.5 }}>
+                        <motion.g key={side} initial={false} animate={{ opacity: (dimOthers && side !== oppSide) || (hypSleep && side === 'hyp') ? DIMMED : 1 }} transition={{ duration: 0.5 }}>
                             {showClickHint && (
                                 <motion.line
                                     x1={a.x} y1={a.y} x2={b.x} y2={b.y}
@@ -1176,6 +1178,14 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
                         </g>
                     )
                 })}
+
+                {hypSleep && (
+                    <motion.g initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', duration: 0.6, bounce: 0.6 }}>
+                        <motion.g animate={{ y: [0, -5, 0] }} transition={{ duration: 1.6, repeat: 2, ease: 'easeInOut' }}>
+                            <text x={hypLabelPt.x} y={hypLabelPt.y} textAnchor="middle" dominantBaseline="middle" fontSize={26} aria-hidden>💤</text>
+                        </motion.g>
+                    </motion.g>
+                )}
 
                 {oppositeWave && alphaVertex && (() => {
                     // у конца катета, под коротким словом «катет»: близко к стороне и не наезжает на подпись

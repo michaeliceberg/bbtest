@@ -67,11 +67,6 @@ type Props = {
 // Пауза ПОСЛЕ клика "Дальше", ДО начала следующей сцены — тот же принцип
 // (и то же значение), что и у SINWALK.
 const SCENE_TRANSITION_PAUSE_MS = 1000
-const DIAGRAM_TO_TEXT_PAUSE_MS = 900
-// Момент, когда собственная анимация диаграммы концепции (гипотенуза +
-// оба катета дорисовываются параллельно, все highlighted=true с самого
-// начала — не по очереди, как в SINWALK, там это разные ШАГИ) устаканивается.
-const CONCEPT_SETTLE_MS = (SIDE_DRAW_DURATION + 0.6) * 1000
 
 // ===== Боксовый стикер — тот же визуальный язык, что уже устоялся в
 // LOG*WALK/SINWALK-разборах — локальная копия, общего экспорта нет
@@ -131,53 +126,68 @@ const TypedFractionLine = ({
     )
 }
 
-// Сцена-концепция: треугольник СВЕРХУ, под ним формула — ТОЛЬКО одна
-// (sin или cos, по прямой просьбе пользователя: сначала говорим только про
-// sin, потом отдельной сценой — только про cos). На треугольнике подписан и
-// подсвечен ТОЛЬКО тот катет, который входит в формулу этой сцены.
-const ConceptScene = ({ kind, onSettled }: { kind: Kind; onSettled?: () => void }) => {
-    const [formulaVisible, setFormulaVisible] = useState(false)
-    useEffect(() => {
-        const t = setTimeout(() => setFormulaVisible(true), CONCEPT_SETTLE_MS + DIAGRAM_TO_TEXT_PAUSE_MS)
-        return () => clearTimeout(t)
-    }, [])
-    const isSin = kind === 'sin'
-    const isTg = kind === 'tg'
-    // На каждой сцене подписано только то, что входит в формулу: sin —
-    // противолежащий+гипотенуза, cos — прилежащий+гипотенуза, tg — оба
-    // катета (гипотенуза без подписи и подсветки).
-    const formulas: Record<Kind, { label: string; num: { text: string; color: string }; den: { text: string; color: string } }> = {
-        sin: { label: 'sin α', num: { text: 'противолежащий', color: LEG_COLOR }, den: { text: 'гипотенуза', color: HYPOTENUSE_COLOR } },
-        cos: { label: 'cos α', num: { text: 'прилежащий', color: ADJACENT_LEG_COLOR }, den: { text: 'гипотенуза', color: HYPOTENUSE_COLOR } },
-        tg: { label: 'tg α', num: { text: 'противолежащий', color: LEG_COLOR }, den: { text: 'прилежащий', color: ADJACENT_LEG_COLOR } },
-    }
-    const f = formulas[kind]
+// Короткая строка под формулой: чем запомнить (эмоция на чертеже → слова → кнопка)
+const Mnemonic = ({ text, onDone }: { text: string; onDone?: () => void }) => {
+    const [on, setOn] = useState(false)
+    useEffect(() => { const t = setTimeout(() => setOn(true), 600); return () => clearTimeout(t) }, [])
     return (
-        <div className="w-full flex flex-col items-center gap-4">
-            <div className="w-full max-w-[460px]">
-                <DiagramBlock>
-                    <RightTriangleDiagram
-                        compact rightAngleMarkShown alphaColor={WHITE}
-                        hypotenuseHighlighted={!isTg} hypotenuseLabelShown={!isTg}
-                        alphaVertex="P"
-                        oppositeLegHighlighted={isSin || isTg} oppositeLegLabelShown={isSin || isTg}
-                        adjacentLegHighlighted={!isSin} adjacentLegLabelShown={!isSin}
-                    />
-                </DiagramBlock>
-            </div>
-            <div className="w-full flex justify-center">
-                {formulaVisible && (
-                    <TypedFractionLine
-                        label={f.label}
-                        numerator={f.num}
-                        denominator={f.den}
-                        onSettled={onSettled}
-                    />
-                )}
-            </div>
+        <div className="w-full min-h-[1.75rem] text-center text-base md:text-lg text-[#9AA7B0]">
+            {on && <Typewriter text={text} onDone={() => onDone?.()} />}
         </div>
     )
 }
+
+// Сцены cos и tg: на одном треугольнике всё появляется по очереди (стороны → эмоция), потом формула.
+// cos — кот на прилежащем катете; tg — ручка сверху, кот снизу, гипотенуза спит.
+const CONCEPT_STAGES_MS: Record<'cos' | 'tg', number[]> = {
+    cos: [300, 1900, 3600, 5000],
+    tg: [300, 1900, 2600, 4200, 5300, 6100],
+}
+
+const ConceptScene = ({ kind, onSettled }: { kind: 'cos' | 'tg'; onSettled?: () => void }) => {
+    const [stage, setStage] = useState(0)
+    const [typed, setTyped] = useState(false)
+    const marks = CONCEPT_STAGES_MS[kind]
+    useEffect(() => {
+        const timers = marks.map((ms, i) => setTimeout(() => setStage(i + 1), ms))
+        return () => timers.forEach(clearTimeout)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+    const isTg = kind === 'tg'
+    const formula = isTg
+        ? { label: 'tg α', num: { text: 'противолежащий', color: LEG_COLOR }, den: { text: 'прилежащий', color: ADJACENT_LEG_COLOR } }
+        : { label: 'cos α', num: { text: 'прилежащий', color: ADJACENT_LEG_COLOR }, den: { text: 'гипотенуза', color: HYPOTENUSE_COLOR } }
+    const hypOn = !isTg && stage >= 1
+    const oppOn = isTg && stage >= 1
+    const adjOn = isTg ? stage >= 3 : stage >= 2
+    return (
+        <div className="w-full flex flex-col items-center gap-2">
+            <div className={CONCEPT_DIAGRAM}>
+                <DiagramBlock>
+                    <RightTriangleDiagram
+                        compact rightAngleMarkShown alphaColor={WHITE} alphaVertex="P"
+                        reserveLabels={isTg ? ['opp', 'adj'] : ['hyp', 'adj']}
+                        hypotenuseHighlighted={hypOn} hypotenuseLabelShown={hypOn}
+                        oppositeLegHighlighted={oppOn} oppositeLegLabelShown={oppOn}
+                        adjacentLegHighlighted={adjOn} adjacentLegLabelShown={adjOn}
+                        oppositeWave={isTg && stage >= 2}
+                        adjacentCat={isTg ? stage >= 4 : stage >= 3}
+                        hypSleep={isTg && stage >= 5}
+                    />
+                </DiagramBlock>
+            </div>
+            <div className="w-full flex justify-center min-h-[7rem]">
+                {stage >= marks.length && (
+                    <TypedFractionLine label={formula.label} numerator={formula.num} denominator={formula.den} onSettled={() => setTyped(true)} />
+                )}
+            </div>
+            {typed && <Mnemonic text={isTg ? 'Тангенсу гипотенуза не нужна. Пусть спит.' : 'Косинус там, где кот.'} onDone={onSettled} />}
+        </div>
+    )
+}
+
+// Чертёж не выше 36% экрана, чтобы формула и кнопка помещались на телефоне без прокрутки
+const CONCEPT_DIAGRAM = 'w-full max-w-[460px] [&_svg]:max-h-[36vh]'
 
 // ===== Сцена «формула sin» — последовательно (2026-10, по просьбе
 // пользователя): треугольник с белым прямым углом и белым α → гипотенуза
@@ -238,6 +248,8 @@ const SinConceptScene = ({
     const [hypFlight, setHypFlight] = useState<Flight | null>(null)
     const [oppLanded, setOppLanded] = useState(false)
     const [hypLanded, setHypLanded] = useState(false)
+    const [hand, setHand] = useState(false)
+    const [mnemonic, setMnemonic] = useState(false)
 
     // Диаграмма: прямой угол и α сразу → гипотенуза → противолежащий катет.
     useEffect(() => {
@@ -247,7 +259,8 @@ const SinConceptScene = ({
         const timers = [
             setTimeout(() => setHypOn(true), t1),
             setTimeout(() => setOppOn(true), t2),
-            setTimeout(() => onDiagramSettled?.(), t3),
+            setTimeout(() => setHand(true), t3),
+            setTimeout(() => onDiagramSettled?.(), t3 + 900),
         ]
         return () => timers.forEach(clearTimeout)
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -297,7 +310,7 @@ const SinConceptScene = ({
 
     useEffect(() => {
         if (!hypLanded) return
-        const t = setTimeout(() => onFormulaSettled?.(), 700)
+        const t = setTimeout(() => setMnemonic(true), 300)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [hypLanded])
@@ -310,8 +323,8 @@ const SinConceptScene = ({
     )
 
     return (
-        <div ref={rootRef} className="relative w-full flex flex-col items-center gap-4">
-            <div className="w-full max-w-[460px]">
+        <div ref={rootRef} className="relative w-full flex flex-col items-center gap-2">
+            <div className={CONCEPT_DIAGRAM}>
                 <DiagramBlock>
                     <RightTriangleDiagram
                         compact rightAngleMarkShown
@@ -319,6 +332,7 @@ const SinConceptScene = ({
                         hypotenuseHighlighted={hypOn} hypotenuseLabelShown={hypOn}
                         oppositeLegHighlighted={oppOn} oppositeLegLabelShown={oppOn}
                         reserveLabels={['hyp', 'opp']}
+                        oppositeWave={hand}
                     />
                 </DiagramBlock>
             </div>
@@ -342,6 +356,7 @@ const SinConceptScene = ({
                     </div>
                 )}
             </div>
+            {mnemonic && <Mnemonic text="Синус дружит с тем катетом, что машет." onDone={onFormulaSettled} />}
             {oppFlight && !oppLanded && <FlyingLabel f={oppFlight} onLanded={() => setOppLanded(true)} />}
             {hypFlight && !hypLanded && <FlyingLabel f={hypFlight} onLanded={() => setHypLanded(true)} />}
         </div>
@@ -390,6 +405,9 @@ const SCENES = [
     'intro-tg', 'trial-6', 'trial-7', 'trial-8',
 ] as const
 type SceneKey = typeof SCENES[number]
+// Подпись кнопки под формулой — тезис сцены
+const INTRO_NEXT: Record<string, string> = { 'intro-sin': 'Синус и ручка, понял', 'intro-cos': 'Косинус и кот, понял', 'intro-tg': 'Тангенс без гипотенузы' }
+
 const trialIdxOf = (key: string): number | null => (key.startsWith('trial-') ? Number(key.slice('trial-'.length)) : null)
 
 const makeTrials = (): TrialConfig[] => {
@@ -641,7 +659,7 @@ export const TypeSinCosDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Pro
                         onFormulaSettled={() => setReadyIntros((r) => ({ ...r, [key]: true }))}
                     />
                 ) : (
-                    <ConceptScene kind={kind} onSettled={() => setReadyIntros((r) => ({ ...r, [key]: true }))} />
+                    <ConceptScene kind={kind as 'cos' | 'tg'} onSettled={() => setReadyIntros((r) => ({ ...r, [key]: true }))} />
                 )}
             </Fragment>
         </SceneWrapper>
@@ -771,7 +789,7 @@ export const TypeSinCosDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Pro
                         className={walkthroughButtonClass(nextEnabled)}
                         style={walkthroughButtonStyle(nextEnabled)}
                     >
-                        {sinNeedsFormulaClick ? 'А что такое синус?' : isIntro ? 'Дальше' : isLastScene ? 'Готово' : trialNextLabel}
+                        {sinNeedsFormulaClick ? 'А что такое синус?' : isIntro ? INTRO_NEXT[latestSceneKey] : isLastScene ? 'Готово' : trialNextLabel}
                     </button>
                 </div>
             ) : (
