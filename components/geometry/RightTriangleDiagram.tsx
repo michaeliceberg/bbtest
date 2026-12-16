@@ -24,7 +24,7 @@
 // уже показал себя надёжным для однобуквенных подписей "43"/"73" в
 // TrapezoidDiagram.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
 
@@ -204,8 +204,8 @@ const textFootprint = (text: string, fontSize: number) => ({ w: text.length * fo
 // framer-motion корректно анимирует относительные смещения между tspan'ами
 // одного motion.text, только на абсолютные x/y самого текста).
 const SideLabel = ({
-    a, b, labelPt, active, color, text, lines, fontSize = 17, pulse = false, delay = 0, instant = false,
-}: { a: Pt; b: Pt; labelPt: Pt; active: boolean; color: string; text?: string; lines?: string[]; fontSize?: number; pulse?: boolean; delay?: number; instant?: boolean }) => {
+    a, b, labelPt, active, color, text, lines, fontSize = 17, pulse = false, delay = 0, instant = false, bounce = 0.45,
+}: { bounce?: number;  a: Pt; b: Pt; labelPt: Pt; active: boolean; color: string; text?: string; lines?: string[]; fontSize?: number; pulse?: boolean; delay?: number; instant?: boolean }) => {
     const rotation = angleAlongLine(a, b)
     const lineHeight = fontSize * 1.2
     const rows = lines ?? [text ?? '']
@@ -230,7 +230,7 @@ const SideLabel = ({
                 transition={
                     active && pulse
                         ? { opacity: { duration: 1.3, repeat: Infinity, ease: 'easeInOut', delay }, scale: { type: 'spring', duration: 0.6, bounce: 0.45, delay } }
-                        : { type: 'spring', duration: 0.6, bounce: 0.45, delay: active ? delay : 0 }
+                        : { type: 'spring', duration: bounce > 0.45 ? 0.9 : 0.6, bounce, delay: active ? delay : 0 }
                 }
             >
                 {rows.map((row, i) => (
@@ -509,6 +509,10 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
         adjacentCat = false,
         hypStretch = false,
     } = props
+
+    // После растягивания слово «гипотенуза» возвращается сразу и с большим отскоком
+    const stretched = useRef(false)
+    if (hypStretch) stretched.current = true
 
     // Пока камера не "доехала" до цели (zoomFocus задан) — элемент,
     // который сейчас рисуется, ещё не показан; как только зум-анимация
@@ -1001,13 +1005,14 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
                 <SideLabel
                     a={P} b={Q} labelPt={hypLabelPt}
                     active={hypotenuseLabelShown && !hypStretch} color={HYPOTENUSE_COLOR} text="гипотенуза" instant={instantBase}
-                    delay={hypotenuseHighlighted ? SIDE_DRAW_DURATION + (hypotenuseArrow ? HYP_ARROW_TOTAL_S : 0) : 0}
+                    delay={hypotenuseHighlighted && !stretched.current ? SIDE_DRAW_DURATION + (hypotenuseArrow ? HYP_ARROW_TOTAL_S : 0) : 0}
+                    bounce={stretched.current ? 0.72 : 0.45}
                 />
                 </motion.g>
 
                 {hypStretch && (
                     <g transform={`rotate(${angleAlongLine(P, Q)} ${hypLabelPt.x} ${hypLabelPt.y})`}>
-                        <motion.g initial={{ scaleX: 0.55 }} animate={{ scaleX: [0.55, 1.5, 1.2, 1.4] }} transition={{ duration: 1.4, times: [0, 0.55, 0.78, 1], ease: 'easeInOut' }}>
+                        <motion.g initial={{ scaleX: 0.55 }} animate={{ scaleX: [0.55, 1.5, 1.2, 1.4, 1.4, 0.35], opacity: [1, 1, 1, 1, 1, 0] }} transition={{ duration: 2.2, times: [0, 0.35, 0.48, 0.6, 0.86, 1], ease: 'easeInOut' }}>
                             <text x={hypLabelPt.x} y={hypLabelPt.y} textAnchor="middle" dominantBaseline="middle" fontFamily="var(--font-nunito), sans-serif" fontSize={17} fontWeight={800} fill={HYPOTENUSE_COLOR}>длиииииинная</text>
                         </motion.g>
                     </g>

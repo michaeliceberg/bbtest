@@ -202,81 +202,74 @@ const Joke = ({ text, onDone }: { text: string; onDone?: () => void }) => {
     )
 }
 
-const Step1Scene = ({ onSettled }: { onSettled?: () => void }) => {
-    const [rightOn, setRightOn] = useState(false)
+// Вводная часть (шаги 0-4) — ОДИН треугольник: он не перерисовывается заново, на нём по ходу
+// шагов дорисовывается новое, а внизу меняется только текст текущего шага.
+type IntroFlags = {
+    right: boolean; legs: boolean; hyp: boolean; hypArrow: boolean; stretch: boolean
+    alpha: boolean; marker: boolean; markerFade: boolean; stage: number; hand: boolean
+}
+type SetFlags = (patch: Partial<IntroFlags>) => void
+type StepTextProps = { set: SetFlags; onSettled: () => void }
+
+// всё, что пройдено на прошлых шагах, уже стоит на чертеже
+const flagsFor = (step: number): IntroFlags => ({
+    right: step > 1, legs: step > 1, hyp: step > 2, hypArrow: false, stretch: false,
+    alpha: step > 3, marker: false, markerFade: false, stage: 0, hand: false,
+})
+
+// Таймеры шага гасим при уходе на другой шаг, чтобы они не дорисовывали лишнее
+const useLater = () => {
+    const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+    useEffect(() => () => timers.current.forEach(clearTimeout), [])
+    return (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)) }
+}
+
+const STEP_TEXT = 'w-full text-base md:text-lg text-[#F2F7FB] leading-snug'
+
+const Step0Text = ({ onSettled }: StepTextProps) => (
+    <TypedLine className={STEP_TEXT} text="Это прямоугольный треугольник" onSettled={onSettled} />
+)
+
+// Прямой угол и катеты: «У него есть прямой угол.» → крупный bounce угла → вторая фраза → подписи «катет»
+const Step1Text = ({ set, onSettled }: StepTextProps) => {
+    const later = useLater()
+    const [first, setFirst] = useState(false)
     const [line2, setLine2] = useState(false)
     const [typed2, setTyped2] = useState(false)
-    const [legsOn, setLegsOn] = useState(false)
     return (
-        <div className="w-full flex flex-col gap-1">
-            <div className={DIAGRAM_COMPACT}>
-                <DiagramBlock>
-                    <RightTriangleDiagram {...INTRO_BOUNDS} alphaShown={false} rightAngleMarkShown={rightOn} rightAngleBigBounce legsLabelShown={legsOn} legsLabelDelay={0} />
-                </DiagramBlock>
-            </div>
-            {/* Оба предложения — одним абзацем сразу под чертежом. */}
-            <div className="w-full text-base md:text-lg text-[#F2F7FB] leading-snug">
-                {!rightOn ? (
-                    <Typewriter
-                        text="У него есть прямой угол."
-                        onDone={() => {
-                            setTimeout(() => {
-                                setRightOn(true)
-                                setTimeout(() => setLine2(true), 1300)
-                            }, 450)
-                        }}
-                    />
-                ) : (
-                    <span>У него есть прямой угол.</span>
-                )}
-                {line2 && (
-                    <>
-                        {' '}
-                        {!typed2 ? (
-                            <Typewriter
-                                text="Он находится между двумя катетами."
-                                onDone={() => {
-                                    setTyped2(true)
-                                    setTimeout(() => {
-                                        setLegsOn(true)
-                                        setTimeout(() => onSettled?.(), 1500)
-                                    }, 450)
-                                }}
-                            />
-                        ) : (
-                            <span>
-                                Он находится между двумя <Mk c={LEG_COLOR}>катетами</Mk>.
-                            </span>
-                        )}
-                    </>
-                )}
-            </div>
+        <div className={STEP_TEXT}>
+            {!first ? (
+                <Typewriter
+                    text="У него есть прямой угол."
+                    onDone={() => later(() => { setFirst(true); set({ right: true }); later(() => setLine2(true), 1300) }, 450)}
+                />
+            ) : <span>У него есть прямой угол.</span>}
+            {line2 && (
+                <>
+                    {' '}
+                    {!typed2 ? (
+                        <Typewriter
+                            text="Он находится между двумя катетами."
+                            onDone={() => { setTyped2(true); later(() => { set({ legs: true }); later(onSettled, 1500) }, 450) }}
+                        />
+                    ) : <span>Он находится между двумя <Mk c={LEG_COLOR}>катетами</Mk>.</span>}
+                </>
+            )}
         </div>
     )
 }
 
-// Шаг 2 (гипотенуза): треугольник с прямым углом и катетами УЖЕ нарисован →
-// печатается «Напротив прямого угла — гипотенуза.» → стрелка от прямого угла
-// → фиолетовая гипотенуза → подпись «гипотенуза» с bounce.
-const Step2Scene = ({ onSettled }: { onSettled?: () => void }) => {
-    const [drawOn, setDrawOn] = useState(false)
+// Гипотенуза: стрелка → линия → подпись; после шутки слово растягивается и отскакивает обратно
+const Step2Text = ({ set, onSettled }: StepTextProps) => {
+    const later = useLater()
     const [joke, setJoke] = useState(false)
-    const [stretch, setStretch] = useState(false)
-    // шутка допечатана → слово на чертеже растягивается → возвращается «гипотенуза» → кнопка
     const stretchWord = () => {
-        setTimeout(() => setStretch(true), 400)
-        setTimeout(() => { setStretch(false); onSettled?.() }, 2800)
+        later(() => set({ stretch: true }), 400)
+        later(() => set({ stretch: false }), 2600)
+        later(onSettled, 3600)
     }
     return (
-        <div className="w-full flex flex-col gap-1">
-            <div className={DIAGRAM_COMPACT}>
-            <DiagramBlock>
-                <RightTriangleDiagram
-                    {...INTRO_BOUNDS} alphaShown={false} rightAngleMarkShown legsLabelShown instantBase
-                    hypotenuseArrow={drawOn} hypotenuseHighlighted={drawOn} hypotenuseLabelShown={drawOn} hypStretch={stretch}
-                />
-            </DiagramBlock>
-            </div>
+        <>
             <TypedLineWithSticker
                 before="Напротив прямого угла — "
                 plainTextForTyping="гипотенуза"
@@ -284,89 +277,96 @@ const Step2Scene = ({ onSettled }: { onSettled?: () => void }) => {
                 stickerColor={HYPOTENUSE_COLOR}
                 after="."
                 onTyped={() => {
-                    setDrawOn(true)
-                    setTimeout(() => setJoke(true), STEP2_ARROW_SETTLE_MS)
+                    set({ hyp: true, hypArrow: true })
+                    later(() => setJoke(true), STEP2_ARROW_SETTLE_MS)
                 }}
             />
             {joke && <Joke text="Самая длиииинная сторона треугольника" onDone={stretchWord} />}
-        </div>
+        </>
     )
 }
 
-// Шаг 3 (угол α): без зума. Печатается «Пусть нижний угол равен альфа» → тем
-// же «фломастером» (стандартная обводка проекта) обводится ТОЛЬКО нижний угол →
-// обводка сразу исчезает → из нижнего угла с bounce вылетает α.
-const Step3Scene = ({ onSettled }: { onSettled?: () => void }) => {
-    const [markers, setMarkers] = useState<AlphaVertex[]>([])
-    const [fade, setFade] = useState(false)
-    const [alphaOn, setAlphaOn] = useState(false)
+// Угол α: текст → обводка нижнего угла → из него вылетает α → шутка
+const Step3Text = ({ set, onSettled }: StepTextProps) => {
+    const later = useLater()
     const [joke, setJoke] = useState(false)
-    const handleTyped = () => {
-        setMarkers(['P'])
-        setTimeout(() => { setFade(true); setAlphaOn(true) }, 700 + 500)
-        setTimeout(() => setJoke(true), 700 + 500 + 1000)
-    }
     return (
         <>
-            <div className={DIAGRAM_COMPACT}><DiagramBlock>
-                <RightTriangleDiagram
-                    {...INTRO_BOUNDS} rightAngleMarkShown legsLabelShown hypotenuseHighlighted hypotenuseLabelShown
-                    alphaShown={alphaOn} alphaFlyFromVertex
-                    angleMarkers={markers} angleMarkersHidden={fade}
-                />
-            </DiagramBlock></div>
             <TypedLine
-                className="w-full text-base md:text-lg text-[#F2F7FB]"
+                className={STEP_TEXT}
                 text="Пусть нижний угол равен альфа"
-                onSettled={handleTyped}
+                onSettled={() => {
+                    set({ marker: true })
+                    later(() => set({ markerFade: true, alpha: true }), 1200)
+                    later(() => setJoke(true), 2200)
+                }}
             />
             {joke && <Joke text="Знакомься: α. Теперь он тут главный." onDone={onSettled} />}
         </>
     )
 }
 
-// Шаг 4 (противолежащий катет) — без движения камеры, строго по очереди:
-// остальные стороны бледнеют → стрелка от α к катету → катет обводится зелёным →
-// слово «катет» превращается в «противолежащий катет» (стрелка уходит) → текст → ручка на чертеже.
+// Противолежащий катет, строго по очереди: остальные стороны бледнеют → стрелка от α →
+// катет обводится зелёным → «катет» превращается в «противолежащий катет» → текст → ручка на чертеже.
 const STEP4_STAGES_MS = [300, 1100, 2000, 3200]
 
-const Step4Scene = ({ onSettled }: { onSettled?: () => void }) => {
-    const [stage, setStage] = useState(0)
+const Step4Text = ({ set, onSettled }: StepTextProps) => {
+    const later = useLater()
     const [textVisible, setTextVisible] = useState(false)
-    const [hand, setHand] = useState(false)
     const [joke, setJoke] = useState(false)
     useEffect(() => {
-        const timers = STEP4_STAGES_MS.map((ms, i) => setTimeout(() => setStage(i + 1), ms))
-        timers.push(setTimeout(() => setTextVisible(true), STEP4_STAGES_MS[3] + DIAGRAM_TO_TEXT_PAUSE_MS))
-        return () => timers.forEach(clearTimeout)
+        STEP4_STAGES_MS.forEach((ms, i) => later(() => set({ stage: i + 1 }), ms))
+        later(() => setTextVisible(true), STEP4_STAGES_MS[3] + DIAGRAM_TO_TEXT_PAUSE_MS)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
     return (
         <>
-            <div className={DIAGRAM_COMPACT}><DiagramBlock>
-                <RightTriangleDiagram
-                    {...INTRO_BOUNDS} rightAngleMarkShown legsLabelShown instantBase hypotenuseHighlighted hypotenuseLabelShown
-                    keepLegWord dimOthers={stage >= 1} alphaArrow={stage >= 2} oppositeWave={hand}
-                    oppositeLegHighlighted={stage >= 3} oppositeLegLabelShown={stage >= 4}
-                />
-            </DiagramBlock></div>
             {textVisible && (
-                <div className="w-full text-base md:text-lg text-[#F2F7FB]">
-                    <TypedLineWithSticker
-                        className="inline"
-                        before="Катет напротив угла α называется "
-                        plainTextForTyping="противолежащий"
-                        stickerContent="противолежащий"
-                        stickerColor={LEG_COLOR}
-                        after=" катет."
-                        onSettled={() => {
-                            setHand(true)
-                            setTimeout(() => setJoke(true), 1200)
-                        }}
-                    />
-                </div>
+                // маркер только на «противолежащий», «катет» — обычным текстом
+                <TypedLineWithSticker
+                    before="Катет напротив угла α называется "
+                    plainTextForTyping="противолежащий"
+                    stickerContent="противолежащий"
+                    stickerColor={LEG_COLOR}
+                    after=" катет."
+                    onSettled={() => {
+                        set({ hand: true })
+                        later(() => setJoke(true), 1200)
+                    }}
+                />
             )}
             {joke && <Joke text="Сидит напротив и машет α ручкой." onDone={onSettled} />}
         </>
+    )
+}
+
+const STEP_TEXTS = [Step0Text, Step1Text, Step2Text, Step3Text, Step4Text]
+
+const IntroScene = ({ step, onSettled }: { step: number; onSettled: () => void }) => {
+    const [flags, setFlags] = useState<IntroFlags>(() => flagsFor(step))
+    const set: SetFlags = (patch) => setFlags((f) => ({ ...f, ...patch }))
+    const Text = STEP_TEXTS[step]
+    return (
+        <div className="w-full flex flex-col gap-1">
+            <div className={DIAGRAM_COMPACT}><DiagramBlock>
+                {/* instantBase: при появлении уже пройденное стоит на месте, анимируется только то, что меняется */}
+                <RightTriangleDiagram
+                    {...INTRO_BOUNDS} instantBase keepLegWord rightAngleBigBounce legsLabelDelay={0}
+                    rightAngleMarkShown={flags.right} legsLabelShown={flags.legs}
+                    hypotenuseArrow={step === 2 && flags.hypArrow} hypotenuseHighlighted={flags.hyp} hypotenuseLabelShown={flags.hyp}
+                    hypStretch={step === 2 && flags.stretch}
+                    alphaShown={flags.alpha} alphaFlyFromVertex={step === 3}
+                    angleMarkers={step === 3 && flags.marker ? ['P'] : []} angleMarkersHidden={flags.markerFade}
+                    dimOthers={step === 4 && flags.stage >= 1} alphaArrow={step === 4 && flags.stage >= 2}
+                    oppositeLegHighlighted={step === 4 && flags.stage >= 3} oppositeLegLabelShown={step === 4 && flags.stage >= 4}
+                    oppositeWave={step === 4 && flags.hand}
+                />
+            </DiagramBlock></div>
+            {/* высота под две фразы — кнопка не прыгает */}
+            <div key={step} className="w-full min-h-[6.5rem] flex flex-col gap-1">
+                <Text set={set} onSettled={onSettled} />
+            </div>
+        </div>
     )
 }
 
@@ -919,71 +919,14 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
         <div className={`w-full mx-auto flex flex-row items-start gap-3 ${isAdmin ? 'max-w-[46rem]' : 'max-w-2xl'}`}>
         <div className="min-w-0 flex-1 flex flex-col items-center gap-4">
             <div className="w-full flex flex-col gap-4">
-                {/* Шаг 0 — просто треугольник. Заголовок вопроса ("Что такое
-                    синус угла?") здесь НЕ дублируется — его уже показывает
-                    облако маскота над карточкой (TrainerMascot.taskMessage),
-                    свой <h2> с тем же текстом раньше был лишним повтором. */}
-                <SceneWrapper key="step-0" innerRef={sceneRef('step-0')} active={isSceneActive('step-0')}>
-                    <Fragment key={`step-0-${replayNonceFor('step-0')}`}>
-                        {/* compact — узкий viewBox без запаса под произвольный
-                            поворот (тут его и не будет — просто голый
-                            треугольник, никакого zoomFocus/вращения), по
-                            прямой просьбе пользователя убрать огромный
-                            пустой отступ сверху/снизу на самой первой сцене. */}
-                        <div className={DIAGRAM_COMPACT}><DiagramBlock><RightTriangleDiagram {...INTRO_BOUNDS} alphaShown={false} /></DiagramBlock></div>
-                        <TypedLine
-                            className="w-full text-base md:text-lg text-[#F2F7FB]"
-                            text="Это прямоугольный треугольник"
-                            onSettled={() => setStepReady(true)}
-                        />
-                    </Fragment>
+                {/* Шаги 0-4 — один общий треугольник (IntroScene). Перемонтируется только при «Повтор»/«Непонятно». */}
+                <SceneWrapper innerRef={sceneRef(`step-${phase === 'intro' ? step : INTRO_STEPS - 1}`)} active={isSceneActive(`step-${step}`)}>
+                    <IntroScene
+                        key={`intro-${[0, 1, 2, 3, 4].reduce((sum, n) => sum + Number(replayNonceFor(`step-${n}`)), 0)}`}
+                        step={Math.min(step, INTRO_STEPS - 1)}
+                        onSettled={() => setStepReady(true)}
+                    />
                 </SceneWrapper>
-
-                {/* Шаг 1 — появляется маркер прямого угла (с zoom-эффектом
-                    "смотри сюда" — камера ненадолго приближается к углу,
-                    рисует маркер, затем ПОЛНОСТЬЮ отдаляется обратно — и
-                    только ПОСЛЕ этого, поочерёдно, а не одновременно с
-                    зум-аутом, появляются зелёные подписи "катет" на обеих
-                    сторонах, см. RightTriangleDiagram). Слово "катетами" в
-                    тексте ниже — просто жирным зелёным (без текстовыделителя,
-                    по прямой просьбе пользователя убрать этот эффект). */}
-                {step >= 1 && (
-                    <SceneWrapper key="step-1" innerRef={sceneRef('step-1')} active={isSceneActive('step-1')}>
-                        <Fragment key={`step-1-${replayNonceFor('step-1')}`}>
-                            <Step1Scene onSettled={() => setStepReady(true)} />
-                        </Fragment>
-                    </SceneWrapper>
-                )}
-
-                {/* Шаг 2 — гипотенуза (ключевая фраза, подпись вдоль стороны).
-                    Текст ждёт, пока диаграмма сама себя доиграет (Step2Scene). */}
-                {step >= 2 && (
-                    <SceneWrapper key="step-2" innerRef={sceneRef('step-2')} active={isSceneActive('step-2')}>
-                        <Fragment key={`step-2-${replayNonceFor('step-2')}`}>
-                            <Step2Scene onSettled={() => setStepReady(true)} />
-                        </Fragment>
-                    </SceneWrapper>
-                )}
-
-                {/* Шаг 3 — выбираем угол α (тоже с zoom-эффектом на саму
-                    вершину, где рисуется дуга угла) — текст ждёт полного
-                    zoom-цикла (Step3Scene). */}
-                {step >= 3 && (
-                    <SceneWrapper key="step-3" innerRef={sceneRef('step-3')} active={isSceneActive('step-3')}>
-                        <Fragment key={`step-3-${replayNonceFor('step-3')}`}>
-                            <Step3Scene onSettled={() => setStepReady(true)} />
-                        </Fragment>
-                    </SceneWrapper>
-                )}
-
-                {/* Шаг 4 — противолежащий катет: стрелка от α, см. Step4Scene. */}
-                {step >= 4 && (
-                    <SceneWrapper key="step-4" innerRef={sceneRef('step-4')} active={isSceneActive('step-4')}>
-                        <Fragment key={`step-4-${replayNonceFor('step-4')}`}>
-                            <Step4Scene onSettled={() => setStepReady(true)} />
-                        </Fragment>
-                    </SceneWrapper>
-                )}
 
                 {/* (phase === 'practice' || 'adjacent') — не только
                     'practice': как только фаза переходит в 'adjacent'
