@@ -46,7 +46,7 @@ import type { QuestionType } from './page'
 import {
     RightTriangleDiagram, oppositeLegOf, adjacentLegOf,
     HYPOTENUSE_COLOR, LEG_COLOR, ADJACENT_LEG_COLOR,
-    ZOOM_TOTAL_S, PAN_TOTAL_S, SIDE_DRAW_DURATION, HYP_ARROW_TOTAL_S,
+    ZOOM_TOTAL_S, SIDE_DRAW_DURATION, HYP_ARROW_TOTAL_S,
     type AlphaVertex, type SideId,
 } from '@/components/geometry/RightTriangleDiagram'
 import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
@@ -89,9 +89,6 @@ const DIAGRAM_TO_TEXT_PAUSE_MS = 900
 const STEP2_SETTLE_MS = (SIDE_DRAW_DURATION + 0.6) * 1000
 // Сам шаг 2 (гипотенуза) теперь сначала рисует стрелку от прямого угла.
 const STEP2_ARROW_SETTLE_MS = (HYP_ARROW_TOTAL_S + SIDE_DRAW_DURATION + 0.6) * 1000
-// — шаг 4 (противолежащий катет, zoomFocus="alphaToOppositeLeg") —
-//   полный цикл панорамы PAN_TOTAL_S.
-const STEP4_SETTLE_MS = PAN_TOTAL_S * 1000
 
 type Props = {
     question: QuestionType
@@ -285,7 +282,7 @@ const Step2Scene = ({ onSettled }: { onSettled?: () => void }) => {
                     setTimeout(() => setJoke(true), STEP2_ARROW_SETTLE_MS)
                 }}
             />
-            {joke && <Joke text="Самая длинная. Большая и добрая." onDone={onSettled} />}
+            {joke && <Joke text="Самая длиииинная сторона треугольника" onDone={onSettled} />}
         </div>
     )
 }
@@ -322,36 +319,60 @@ const Step3Scene = ({ onSettled }: { onSettled?: () => void }) => {
     )
 }
 
-// Шаг 4 (противолежащий катет) — ждём полный цикл панорамы диаграммы
-// (STEP4_SETTLE_MS = PAN_TOTAL_S), потом паузу, потом текст.
+// Шаг 4 (противолежащий катет) — без движения камеры, строго по очереди:
+// остальные стороны бледнеют → стрелка от α к катету → катет обводится зелёным →
+// слово «катет» превращается в «противолежащий катет» (стрелка уходит) → текст → машущая ручка.
+const STEP4_STAGES_MS = [300, 1100, 2000, 3200]
+
+// Ручка машет несколько раз и замирает
+const WavingHand = () => (
+    <motion.span
+        aria-hidden
+        className="ml-1.5 inline-block text-2xl align-middle"
+        style={{ transformOrigin: '70% 85%' }}
+        initial={{ opacity: 0, scale: 0 }}
+        animate={{ opacity: 1, scale: 1, rotate: [0, 22, -12, 22, -12, 18, 0] }}
+        transition={{ scale: { type: 'spring', duration: 0.5, bounce: 0.6 }, rotate: { duration: 1.6, delay: 0.35, repeat: 2, repeatDelay: 0.8 } }}
+    >
+        👋
+    </motion.span>
+)
+
 const Step4Scene = ({ onSettled }: { onSettled?: () => void }) => {
+    const [stage, setStage] = useState(0)
     const [textVisible, setTextVisible] = useState(false)
+    const [hand, setHand] = useState(false)
     const [joke, setJoke] = useState(false)
     useEffect(() => {
-        const t = setTimeout(() => setTextVisible(true), STEP4_SETTLE_MS + DIAGRAM_TO_TEXT_PAUSE_MS)
-        return () => clearTimeout(t)
+        const timers = STEP4_STAGES_MS.map((ms, i) => setTimeout(() => setStage(i + 1), ms))
+        timers.push(setTimeout(() => setTextVisible(true), STEP4_STAGES_MS[3] + DIAGRAM_TO_TEXT_PAUSE_MS))
+        return () => timers.forEach(clearTimeout)
     }, [])
     return (
         <>
             <div className={DIAGRAM_COMPACT}><DiagramBlock>
                 <RightTriangleDiagram
-                    {...INTRO_BOUNDS} rightAngleMarkShown legsLabelShown hypotenuseHighlighted hypotenuseLabelShown zoomFocus="alphaToOppositeLeg"
-                    oppositeLegHighlighted oppositeLegLabelShown
+                    {...INTRO_BOUNDS} rightAngleMarkShown legsLabelShown instantBase hypotenuseHighlighted hypotenuseLabelShown
+                    keepLegWord dimOthers={stage >= 1} alphaArrow={stage >= 2}
+                    oppositeLegHighlighted={stage >= 3} oppositeLegLabelShown={stage >= 4}
                 />
             </DiagramBlock></div>
             {textVisible && (
-                // Стикер ТОЛЬКО на "противолежащий", "катет" — обычным
-                // текстом сразу после (единый формат наименования катета
-                // по всему разбору, см. AdjacentSwapScene ниже — тот же
-                // приём на "прилежащий").
-                <TypedLineWithSticker
-                    before="Катет напротив угла α называется "
-                    plainTextForTyping="противолежащий"
-                    stickerContent="противолежащий"
-                    stickerColor={LEG_COLOR}
-                    after=" катет."
-                    onSettled={() => setJoke(true)}
-                />
+                <div className="w-full text-base md:text-lg text-[#F2F7FB]">
+                    <TypedLineWithSticker
+                        className="inline"
+                        before="Катет напротив угла α называется "
+                        plainTextForTyping="противолежащий"
+                        stickerContent="противолежащий"
+                        stickerColor={LEG_COLOR}
+                        after=" катет."
+                        onSettled={() => {
+                            setHand(true)
+                            setTimeout(() => setJoke(true), 1200)
+                        }}
+                    />
+                    {hand && <WavingHand />}
+                </div>
             )}
             {joke && <Joke text="Сидит напротив и машет α ручкой." onDone={onSettled} />}
         </>
@@ -958,13 +979,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                     </SceneWrapper>
                 )}
 
-                {/* Шаг 4 — противолежащий катет. Камера панорамирует от α к
-                    самому катету (zoomFocus="alphaToOppositeLeg"); в момент
-                    прибытия зелёная подпись "катет" на этой стороне
-                    сменяется на "противолежащий катет" — В ТОМ ЖЕ зелёном
-                    формате (без золотого/мигающего акцента, по прямой
-                    просьбе пользователя убрать этот эффект). Текст ждёт
-                    полного цикла панорамы (Step4Scene). */}
+                {/* Шаг 4 — противолежащий катет: стрелка от α, см. Step4Scene. */}
                 {step >= 4 && (
                     <SceneWrapper key="step-4" innerRef={sceneRef('step-4')} active={isSceneActive('step-4')}>
                         <Fragment key={`step-4-${replayNonceFor('step-4')}`}>

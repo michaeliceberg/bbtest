@@ -346,6 +346,11 @@ export type RightTriangleVisual = {
     // Зарезервировать в компактном окне место под стикеры, которые появятся позже.
     reserveStickerLabels?: Partial<Record<SideId, StickerPart[]>>
     // Зарезервировать в компактном окне место под прямой угол и подписи катетов.
+    // Показ противолежащего катета без движения камеры: остальные стороны бледнеют (dimOthers),
+    // от α к катету тянется стрелка (alphaArrow), а слово «катет» держится до подписи «противолежащий» (keepLegWord).
+    dimOthers?: boolean
+    alphaArrow?: boolean
+    keepLegWord?: boolean
     reserveBounds?: boolean
     // Цвет дуги и буквы α (по умолчанию синий).
     alphaColor?: string
@@ -446,6 +451,7 @@ export const HYP_ARROW_TOTAL_S = 0.55
 // линии заходят друг за друга. Путь задан в квадрате 100×100.
 const MARKER_PATH = 'M 86 24 C 66 0, 16 4, 7 44 C 0 86, 58 102, 90 80 C 104 64, 99 34, 72 18'
 const ANGLE_MARKER_R = 28
+const DIMMED = 0.28
 const ANGLE_MARKER_COLOR = '#F2C35B'
 
 // Задержка между появлением подписи "катет" на первой и на второй стороне
@@ -492,6 +498,9 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
         sideStickerInstant = [],
         reserveStickerLabels,
         reserveBounds = false,
+        dimOthers = false,
+        alphaArrow = false,
+        keepLegWord = false,
     } = props
 
     // Пока камера не "доехала" до цели (zoomFocus задан) — элемент,
@@ -885,8 +894,9 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
                     const [a, b] = side === 'hyp' ? [P, Q] : side === 'legRP' ? [R, P] : [R, Q]
                     const style = side === 'hyp' ? hypStyle : side === 'legRP' ? legRPStyle : legRQStyle
                     const showClickHint = interactive && !checked && !wrongSides.includes(side)
+                    const oppSide = alphaVertex ? oppositeLegOf(alphaVertex) : null
                     return (
-                        <g key={side}>
+                        <motion.g key={side} initial={false} animate={{ opacity: dimOthers && side !== oppSide ? DIMMED : 1 }} transition={{ duration: 0.5 }}>
                             {showClickHint && (
                                 <motion.line
                                     x1={a.x} y1={a.y} x2={b.x} y2={b.y}
@@ -926,7 +936,7 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
                                     : { duration: 0.3 }}
                                 style={{ pointerEvents: 'none' }}
                             />
-                        </g>
+                        </motion.g>
                     )
                 })}
 
@@ -973,6 +983,7 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
                         </>
                     )
                 })()}
+                <motion.g initial={false} animate={{ opacity: dimOthers ? DIMMED : 1 }} transition={{ duration: 0.5 }}>
                 <motion.line
                     x1={P.x} y1={P.y} x2={Q.x} y2={Q.y}
                     stroke={HYPOTENUSE_COLOR} strokeWidth={11} strokeLinecap="round"
@@ -985,6 +996,31 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
                     active={hypotenuseLabelShown} color={HYPOTENUSE_COLOR} text="гипотенуза" instant={instantBase}
                     delay={hypotenuseHighlighted ? SIDE_DRAW_DURATION + (hypotenuseArrow ? HYP_ARROW_TOTAL_S : 0) : 0}
                 />
+                </motion.g>
+
+                {/* Стрелка от α к противолежащему катету; гаснет, когда катет получает имя */}
+                {alphaArrow && alphaArc && alphaVertex && (() => {
+                    const mid = alphaVertex === 'P' ? legRQMid : legRPMid
+                    const u = norm(sub(mid, alphaArc.labelPt))
+                    const perp = { x: -u.y, y: u.x }
+                    const from = add(alphaArc.labelPt, scale(u, 20))
+                    const tip = sub(mid, scale(u, 12))
+                    const base = sub(tip, scale(u, 11))
+                    const h1 = add(base, scale(perp, 6.5))
+                    const h2 = sub(base, scale(perp, 6.5))
+                    const end = add(base, scale(u, 3))
+                    return (
+                        <motion.g initial={false} animate={{ opacity: oppositeLegLabelShown ? 0 : 1 }} transition={{ duration: 0.25 }}>
+                            <motion.line x1={from.x} y1={from.y} x2={end.x} y2={end.y} stroke={alphaColor} strokeWidth={3.5} strokeLinecap="round"
+                                initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }}
+                                transition={{ duration: 0.55, ease: 'easeOut' }} />
+                            <motion.polygon points={`${tip.x},${tip.y} ${h1.x},${h1.y} ${h2.x},${h2.y}`}
+                                fill={alphaColor} stroke={alphaColor} strokeWidth={2} strokeLinejoin="round"
+                                initial={{ opacity: 0, scale: 0.2 }} animate={{ opacity: 1, scale: 1 }}
+                                transition={{ type: 'spring', duration: 0.5, bounce: 0.65, delay: 0.5 }} />
+                        </motion.g>
+                    )
+                })()}
 
                 <motion.line
                     x1={R.x} y1={R.y}
@@ -1011,7 +1047,7 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
                     lines={['противолежащий', 'катет']}
                     fontSize={15}
                     instant={instantLegs}
-                    delay={effectiveOppositeLegHighlighted ? SIDE_DRAW_DURATION : 0}
+                    delay={effectiveOppositeLegHighlighted && !keepLegWord ? SIDE_DRAW_DURATION : 0}
                 />
 
                 {/* "Прилежащий катет" — второй катет, касающийся α — тот
@@ -1051,22 +1087,26 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
                     стороне зелёная подпись гаснет РОВНО в тот же момент,
                     когда новая появляется — читается как один и тот же
                     ярлык, сменивший только текст. */}
+                <motion.g initial={false} animate={{ opacity: dimOthers && !(alphaVertex && oppositeLegOf(alphaVertex) === 'legRP') ? DIMMED : 1 }} transition={{ duration: 0.5 }}>
                 <SideLabel
                     a={R} b={P} labelPt={legRPLabelPt}
                     active={legsLabelShown
-                        && !(alphaVertex && oppositeLegOf(alphaVertex) === 'legRP' && effectiveOppositeLegHighlighted)
+                        && !(alphaVertex && oppositeLegOf(alphaVertex) === 'legRP' && effectiveOppositeLegHighlighted && (!keepLegWord || oppositeLegLabelShown))
                         && !(alphaVertex && adjacentLegOf(alphaVertex) === 'legRP' && adjacentLegHighlighted)}
                     color={LEG_COLOR} text="катет" fontSize={16} instant={instantBase}
                     delay={legsBaseDelay}
                 />
+                </motion.g>
+                <motion.g initial={false} animate={{ opacity: dimOthers && !(alphaVertex && oppositeLegOf(alphaVertex) === 'legRQ') ? DIMMED : 1 }} transition={{ duration: 0.5 }}>
                 <SideLabel
                     a={R} b={Q} labelPt={legRQLabelPt}
                     active={legsLabelShown
-                        && !(alphaVertex && oppositeLegOf(alphaVertex) === 'legRQ' && effectiveOppositeLegHighlighted)
+                        && !(alphaVertex && oppositeLegOf(alphaVertex) === 'legRQ' && effectiveOppositeLegHighlighted && (!keepLegWord || oppositeLegLabelShown))
                         && !(alphaVertex && adjacentLegOf(alphaVertex) === 'legRQ' && adjacentLegHighlighted)}
                     color={LEG_COLOR} text="катет" fontSize={16} instant={instantBase}
                     delay={legsBaseDelay + LEGS_LABEL_STAGGER_S}
                 />
+                </motion.g>
 
                 {/* Числовые подписи сторон (sideNumberLabels, см. проп выше)
                     — bounce-появление (тот же numberBounce, что уже
