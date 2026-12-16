@@ -141,7 +141,7 @@ export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo }: PanelProps) =>
     return (
         <>
             <div className="shrink-0 border-b border-[#2A363C] px-4 pb-3 pt-1">
-                <div className="text-lg font-extrabold text-white">Задания ЕГЭ</div>
+                <div className="pr-8 text-lg font-extrabold leading-tight text-white">Тренажеры по разделам ЕГЭ</div>
                 <div className="mt-1 flex items-center gap-1.5 text-[12px] font-bold text-[#AEBCC5]">
                     <TinyMedal percent={100} size={18} boost /> Золото: {gold} из {TASKS.length}
                 </div>

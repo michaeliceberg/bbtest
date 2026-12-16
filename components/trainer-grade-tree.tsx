@@ -1576,7 +1576,7 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                         {topics.some((t) => t.egeTasks?.length) ? (
                         <SheetContent side="left" className="p-0 z-[100] flex w-[82%] flex-col gap-0 overflow-hidden border-[#2A363C] bg-[#151F23] sm:max-w-xs">
                             {coursePicker && <UnitSheetCoursePicker courses={coursePicker.courses} activeCourseId={coursePicker.activeCourseId} />}
-                            <SheetTitle className="sr-only">Задания ЕГЭ</SheetTitle>
+                            <SheetTitle className="sr-only">Тренажеры по разделам ЕГЭ</SheetTitle>
                             <div className={cn('flex min-h-0 flex-1 flex-col', coursePicker ? 'pt-2' : 'pt-6')}>
                                 <EgeTrailMenu
                                     topics={topics}
