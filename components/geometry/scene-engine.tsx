@@ -33,7 +33,7 @@ const OK = '#A1D151'
 const BAD = '#DC605B'
 
 // view — вопрос с оформлением (подчёркивание от руки и т.п.) вместо строки prompt
-export type ChoiceRound = { prompt: string; options: string[]; correct: string; hint: string; ok?: string; compact?: boolean; row?: boolean; noHint?: boolean; small?: boolean; pair?: boolean; view?: React.ReactNode | ((done: boolean) => React.ReactNode) }
+export type ChoiceRound = { prompt: string; options: string[]; correct: string; hint: string; ok?: string; compact?: boolean; row?: boolean; noHint?: boolean; small?: boolean; pair?: boolean; allCorrect?: boolean; view?: React.ReactNode | ((done: boolean) => React.ReactNode) }
 export type Tok = string | { s: number } | { frac: [Tok[], Tok[]] } | { sqrt: Tok[] } | { big: string }   // big — крупный акцент («− 1»)
 export type SysRow = Tok[]
 export type Part =
@@ -154,6 +154,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
     }, [r]) // eslint-disable-line react-hooks/exhaustive-deps
     const [wrong, setWrong] = useState<string[]>([])
     const [done, setDone] = useState(false)
+    const [picked, setPicked] = useState<string | null>(null)
     const [praise, setPraise] = useState('')
     const round = rounds[r]
     const view = typeof round.view === 'function' ? round.view(done) : round.view
@@ -168,8 +169,8 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
     }, [r]) // eslint-disable-line react-hooks/exhaustive-deps
     const pick = (o: string) => {
         if (done || wrong.includes(o)) return
-        if (o === round.correct) {
-            setDone(true); showAnswerMeme(true); onCorrectPick?.(r)
+        if (o === round.correct || round.allCorrect) {
+            setPicked(o); setDone(true); showAnswerMeme(true); onCorrectPick?.(r)
             setPraise(CORRECT_FEEDBACK_PHRASES[Math.floor(Math.random() * CORRECT_FEEDBACK_PHRASES.length)])
             setTimeout(() => {
                 if (r + 1 >= rounds.length) { onDone(); return }
@@ -227,7 +228,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
             </>)}
             {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.pair ? 'grid-cols-2 !gap-2' : round.row ? 'grid-cols-4 !gap-2' : round.small ? 'grid-cols-3 !gap-2' : round.compact ? 'grid-cols-1' : round.options.length === 2 || round.options.length === 4 || long ? 'grid-cols-2' : 'grid-cols-3')}>
                 {order.map((o) => {
-                    const isWrong = wrong.includes(o), isRight = done && o === round.correct
+                    const isWrong = wrong.includes(o), isRight = done && o === picked
                     return (
                         <button key={o} type="button" disabled={isWrong || done} onClick={() => pick(o)}
                             className={cn('px-2 rounded-xl border-2 border-b-4 font-black transition-colors flex items-center justify-center', round.pair ? 'text-[17px] !px-1' : round.row ? 'text-2xl !px-1' : round.small ? 'text-base !px-1 leading-tight' : round.compact ? 'text-xl' : nestedExp ? 'text-4xl' : words ? 'text-xl leading-tight' : product ? 'text-2xl' : 'text-3xl', round.pair ? 'min-h-[72px] py-2' : round.row ? 'min-h-[68px] py-2' : round.compact ? 'min-h-[52px] py-1' : tall ? 'min-h-[112px] py-3' : 'min-h-[68px]',

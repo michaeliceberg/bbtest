@@ -165,6 +165,18 @@ const rotatedTextBounds = (labelPt: Pt, rotationDeg: number, w: number, h: numbe
 }
 // Щедрая оценка ширины/высоты текста для rotatedTextBounds — 0.66em на
 // символ (жирный Nunito кириллицей шире латиницы) + запас по высоте.
+// Буква «альфа» своей линией: у шрифтов без греческих букв она выходила кривой. Тёмная кайма под цветом.
+const ALPHA_PATH = 'M 11 -9 C 6 1, 1 9, -5 9 C -9 9, -11 5, -11 0 C -11 -5, -9 -9, -5 -9 C 1 -9, 6 -1, 11 9'
+const AngleLetter = ({ x, y, color, text }: { x: number; y: number; color: string; text: string }) => text === 'α' ? (
+    <g transform={`translate(${x} ${y}) scale(0.78)`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d={ALPHA_PATH} stroke="#10181C" strokeWidth={8} />
+        <path d={ALPHA_PATH} stroke={color} strokeWidth={3.8} />
+    </g>
+) : (
+    <text x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontFamily="var(--font-nunito), sans-serif"
+        fontSize={20} fontWeight={800} fill={color} stroke="#10181C" strokeWidth={4} paintOrder="stroke">{text}</text>
+)
+
 const textFootprint = (text: string, fontSize: number) => ({ w: text.length * fontSize * 0.66, h: fontSize * 1.3 })
 
 // Подпись стороны, развёрнутая вдоль неё (гипотенуза/противолежащий
@@ -588,7 +600,8 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
         const p2 = add(V, scale(dir2, r))
         const bis = norm(add(dir1, dir2))
         const control = add(V, scale(bis, r * 1.3))
-        const labelPt = add(V, scale(bis, r + 22 + Math.max(0, alphaText.length - 1) * 7))
+        // букве α нужно отойти дальше от вершины, иначе в остром угле она налезает на стороны
+        const labelPt = add(V, scale(bis, r + (alphaText === 'α' ? 34 : 22) + Math.max(0, alphaText.length - 1) * 7))
         return { p1, p2, control, labelPt }
     })()
 
@@ -818,6 +831,14 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
 
                 {showAlphaArc && alphaArc && (
                     <>
+                        {/* бледная заливка сектора угла */}
+                        <motion.path
+                            d={`M ${alphaPoint.x} ${alphaPoint.y} L ${alphaArc.p1.x} ${alphaArc.p1.y} Q ${alphaArc.control.x} ${alphaArc.control.y} ${alphaArc.p2.x} ${alphaArc.p2.y} Z`}
+                            fill={alphaColor} stroke="none"
+                            initial={instantBase && !alphaFlyFromVertex ? { opacity: 0.28 } : { opacity: 0 }}
+                            animate={{ opacity: 0.28 }}
+                            transition={{ duration: 0.4, delay: 0.2 }}
+                        />
                         <motion.path
                             d={`M ${alphaArc.p1.x} ${alphaArc.p1.y} Q ${alphaArc.control.x} ${alphaArc.control.y} ${alphaArc.p2.x} ${alphaArc.p2.y}`}
                             fill="none"
@@ -834,27 +855,16 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
                                 animate={{ x: 0, y: 0, opacity: 1 }}
                                 transition={{ type: 'spring', duration: 0.9, bounce: 0.55 }}
                             >
-                                <text
-                                    x={alphaArc.labelPt.x} y={alphaArc.labelPt.y}
-                                    textAnchor="middle" dominantBaseline="middle"
-                                    fontFamily={alphaText === 'α' ? 'Georgia, serif' : 'var(--font-nunito), sans-serif'}
-                                    fontStyle={alphaText === 'α' ? 'italic' : 'normal'}
-                                    fontSize={alphaText === 'α' ? 24 : 20} fontWeight={alphaText === 'α' ? 700 : 800}
-                                    fill={alphaColor}
-                                >{alphaText}</text>
+                                <AngleLetter x={alphaArc.labelPt.x} y={alphaArc.labelPt.y} color={alphaColor} text={alphaText} />
                             </motion.g>
                         ) : (
-                            <motion.text
-                                x={alphaArc.labelPt.x} y={alphaArc.labelPt.y}
-                                textAnchor="middle" dominantBaseline="middle"
-                                fontFamily={alphaText === 'α' ? 'Georgia, serif' : 'var(--font-nunito), sans-serif'}
-                                fontStyle={alphaText === 'α' ? 'italic' : 'normal'}
-                                fontSize={alphaText === 'α' ? 24 : 20} fontWeight={alphaText === 'α' ? 700 : 800}
-                                fill={alphaColor}
+                            <motion.g
                                 initial={instantBase ? numberBounce.animate : numberBounce.initial}
                                 animate={numberBounce.animate}
                                 transition={numberBounce.transition}
-                            >{alphaText}</motion.text>
+                            >
+                                <AngleLetter x={alphaArc.labelPt.x} y={alphaArc.labelPt.y} color={alphaColor} text={alphaText} />
+                            </motion.g>
                         )}
                     </>
                 )}

@@ -50,16 +50,16 @@ import {
     type AlphaVertex, type SideId,
 } from '@/components/geometry/RightTriangleDiagram'
 import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
-import { MARKER_COLOR_GREEN } from '@/components/geometry/WalkthroughMarker'
+import { Mk } from '@/components/geometry/plot-kit'
+import { SceneRunner, type Part } from '@/components/geometry/scene-engine'
 import {
-    TypedLine, TypedKeyPhraseLine, DiagramBlock, pickWalkthroughNextLabel, pickWrongTryPhrase, CORRECT_FEEDBACK_PHRASES,
+    TypedLine, DiagramBlock, pickWrongTryPhrase, CORRECT_FEEDBACK_PHRASES,
     walkthroughButtonClass, walkthroughButtonStyle, LocalAnswerConfetti,
     SceneWrapper, useSceneFocus, useReplayNonces, BackButton, ReplayButton,
     isFieryMilestoneTrial, FieryFeedbackBanner,
     AdminSceneMap, MAP_INTRO_COLOR, MAP_PRACTICE_COLOR, type AdminMapEntry,
     useWalkthroughCombo,
 } from '@/components/geometry/WalkthroughLog'
-import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { TrialDifficulty } from '@/components/difficulty-badge'
 import { TrialCounter } from '@/components/trial-counter'
@@ -113,6 +113,9 @@ const PRACTICE1_COUNT = 4
 // прилежащий катет (было 6: 3 фиксированных + 3 вперемешку с
 // противолежащим — сокращено и убрано смешивание, см. makeAskForList).
 const PRACTICE2_COUNT = 3
+// Блок 3 — всё вперемешку, вместе с гипотенузой
+const MIXED: AskFor[] = ['adjacent', 'hyp', 'opposite', 'adjacent', 'opposite']
+const BLOCK3_START = PRACTICE1_COUNT + PRACTICE2_COUNT
 // 0° сознательно исключён — это уже показанная обучающая ориентация,
 // тренировка должна выглядеть заметно "новой" с первого же задания.
 const ROTATIONS = [35, -35, 55, -55, 75, -75, 110, -110, 140, -140, 160, -160]
@@ -121,7 +124,7 @@ const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.le
 
 // Какую сторону ищем в задании — противолежащую (не касается α) или
 // прилежащую (касается α); см. makeAskForList для порядка блока 2.
-type AskFor = 'opposite' | 'adjacent'
+type AskFor = 'opposite' | 'adjacent' | 'hyp'
 
 type TrialConfig = { rotationDeg: number; mirror: boolean; alphaVertex: AlphaVertex; askFor: AskFor }
 
@@ -142,6 +145,7 @@ const pickTrialFeedback = (cfg: TrialConfig): string => {
 const makeAskForList = (): AskFor[] => [
     ...Array.from({ length: PRACTICE1_COUNT }, (): AskFor => 'opposite'),
     ...Array.from({ length: PRACTICE2_COUNT }, (): AskFor => 'adjacent'),
+    ...MIXED,
 ]
 
 const makeTrialConfigs = (askForList: AskFor[]): TrialConfig[] => {
@@ -159,6 +163,9 @@ const makeTrialConfigs = (askForList: AskFor[]): TrialConfig[] => {
     }
     return configs
 }
+
+const INTRO_NEXT = ['Вижу треугольник', 'Прямой угол нашёл', 'Гипотенуза напротив прямого', 'α выбран, погнали', 'Напротив α — противолежащий']
+const TRIAL_NEXT = ['Попал в катет', 'Глаз-алмаз, идём', 'Треугольник повержен', 'Ещё один в копилку', 'Катеты меня боятся']
 
 // Число шагов обучающей части — по прямой просьбе пользователя шаги
 // больше НЕ проигрываются каскадом сами по себе: каждый требует явного
@@ -183,6 +190,17 @@ const DIAGRAM_COMPACT = 'w-full [&_svg]:max-h-[46vh]'
 // Все обучающие сцены (0-4) показывают чертёж В ОДНОМ МАСШТАБЕ: окно одинаковое
 // (резервируем место под прямой угол, подписи катетов/гипотенузы/противолежащего и α).
 const INTRO_BOUNDS = { compact: true, reserveBounds: true, reserveLabels: ['hyp', 'opp', 'adj'] as ('hyp' | 'opp' | 'adj')[], alphaVertex: 'P' as const }
+
+// Короткая шутка под основной мыслью: печатается после паузы, потом открывается кнопка
+const Joke = ({ text, onDone }: { text: string; onDone?: () => void }) => {
+    const [on, setOn] = useState(false)
+    useEffect(() => { const t = setTimeout(() => setOn(true), 700); return () => clearTimeout(t) }, [])
+    return (
+        <div className="w-full min-h-[1.75rem] text-base md:text-lg text-[#9AA7B0]">
+            {on && <Typewriter text={text} onDone={() => onDone?.()} />}
+        </div>
+    )
+}
 
 const Step1Scene = ({ onSettled }: { onSettled?: () => void }) => {
     const [rightOn, setRightOn] = useState(false)
@@ -227,7 +245,7 @@ const Step1Scene = ({ onSettled }: { onSettled?: () => void }) => {
                             />
                         ) : (
                             <span>
-                                Он находится между двумя <span style={{ color: MARKER_COLOR_GREEN, fontWeight: 800 }}>катетами</span>.
+                                Он находится между двумя <Mk c={LEG_COLOR}>катетами</Mk>.
                             </span>
                         )}
                     </>
@@ -242,6 +260,7 @@ const Step1Scene = ({ onSettled }: { onSettled?: () => void }) => {
 // → фиолетовая гипотенуза → подпись «гипотенуза» с bounce.
 const Step2Scene = ({ onSettled }: { onSettled?: () => void }) => {
     const [drawOn, setDrawOn] = useState(false)
+    const [joke, setJoke] = useState(false)
     return (
         <div className="w-full flex flex-col gap-1">
             <div className={DIAGRAM_COMPACT}>
@@ -252,17 +271,18 @@ const Step2Scene = ({ onSettled }: { onSettled?: () => void }) => {
                 />
             </DiagramBlock>
             </div>
-            <TypedKeyPhraseLine
+            <TypedLineWithSticker
                 before="Напротив прямого угла — "
-                phrase="гипотенуза"
+                plainTextForTyping="гипотенуза"
+                stickerContent="гипотенуза"
+                stickerColor={HYPOTENUSE_COLOR}
                 after="."
-                color={HYPOTENUSE_COLOR}
-                delayAfter={0}
-                onSettled={() => {
+                onTyped={() => {
                     setDrawOn(true)
-                    setTimeout(() => onSettled?.(), STEP2_ARROW_SETTLE_MS)
+                    setTimeout(() => setJoke(true), STEP2_ARROW_SETTLE_MS)
                 }}
             />
+            {joke && <Joke text="Самая длинная. Королева треугольника." onDone={onSettled} />}
         </div>
     )
 }
@@ -274,10 +294,11 @@ const Step3Scene = ({ onSettled }: { onSettled?: () => void }) => {
     const [markers, setMarkers] = useState<AlphaVertex[]>([])
     const [fade, setFade] = useState(false)
     const [alphaOn, setAlphaOn] = useState(false)
+    const [joke, setJoke] = useState(false)
     const handleTyped = () => {
         setMarkers(['P'])
         setTimeout(() => { setFade(true); setAlphaOn(true) }, 700 + 500)
-        setTimeout(() => onSettled?.(), 700 + 500 + 1000)
+        setTimeout(() => setJoke(true), 700 + 500 + 1000)
     }
     return (
         <>
@@ -293,6 +314,7 @@ const Step3Scene = ({ onSettled }: { onSettled?: () => void }) => {
                 text="Пусть нижний угол равен альфа"
                 onSettled={handleTyped}
             />
+            {joke && <Joke text="Знакомься: α. Теперь он тут главный." onDone={onSettled} />}
         </>
     )
 }
@@ -301,6 +323,7 @@ const Step3Scene = ({ onSettled }: { onSettled?: () => void }) => {
 // (STEP4_SETTLE_MS = PAN_TOTAL_S), потом паузу, потом текст.
 const Step4Scene = ({ onSettled }: { onSettled?: () => void }) => {
     const [textVisible, setTextVisible] = useState(false)
+    const [joke, setJoke] = useState(false)
     useEffect(() => {
         const t = setTimeout(() => setTextVisible(true), STEP4_SETTLE_MS + DIAGRAM_TO_TEXT_PAUSE_MS)
         return () => clearTimeout(t)
@@ -324,31 +347,13 @@ const Step4Scene = ({ onSettled }: { onSettled?: () => void }) => {
                     stickerContent="противолежащий"
                     stickerColor={LEG_COLOR}
                     after=" катет."
-                    onSettled={onSettled}
+                    onSettled={() => setJoke(true)}
                 />
             )}
+            {joke && <Joke text="Сидит напротив и пялится на α." onDone={onSettled} />}
         </>
     )
 }
-
-// ===== Боксовый стикер для слов "противолежащий"/"прилежащий" — тот же
-// визуальный язык, что уже устоялся в LOG*WALK-разборах (Sticker/
-// TypedLineWithSticker) — локальная копия, общего экспорта этих утилит
-// нет (каждый *WALK-файл несёт свою). По прямой просьбе пользователя
-// заменяет собой ВСЕ текстовыделения (HighlightWord) в этом разборе —
-// единственное место, где highlight использовался, было задание практики
-// "Кликни по противолежащему катету" (см. renderTrial ниже). =====
-const Sticker = ({ value, color }: { value: React.ReactNode; color: string }) => (
-    <motion.span
-        initial={{ scale: 2.4, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 15 }}
-        className="inline-flex items-center justify-center rounded-lg border-2 font-extrabold align-middle px-1.5 py-0.5 leading-none"
-        style={{ borderColor: color, backgroundColor: hexToRgba(color, 0.18), color }}
-    >
-        {value}
-    </motion.span>
-)
 
 // Печатаемая строка с ОДНИМ встроенным стикером-словом — Typewriter
 // печатает ПЛОСКИЙ текст (без разметки), а по завершении печати (onTyped
@@ -392,7 +397,7 @@ const TypedLineWithSticker = ({
                             {beforeParts[1]}
                         </>
                     ) : before}
-                    <Sticker value={stickerContent} color={stickerColor} />
+                    <Mk c={stickerColor}>{stickerContent}</Mk>
                     {withBreaks(after)}
                 </>
             )}
@@ -420,6 +425,7 @@ const TypedLineWithSticker = ({
 const AdjacentSwapScene = ({ onSettled }: { onSettled?: () => void }) => {
     const [textVisible, setTextVisible] = useState(false)
     const [swapped, setSwapped] = useState(false)
+    const [joke, setJoke] = useState(false)
     useEffect(() => {
         const t = setTimeout(() => setTextVisible(true), STEP2_SETTLE_MS + DIAGRAM_TO_TEXT_PAUSE_MS)
         return () => clearTimeout(t)
@@ -448,17 +454,31 @@ const AdjacentSwapScene = ({ onSettled }: { onSettled?: () => void }) => {
                     onTyped={() => {
                         setTimeout(() => {
                             setSwapped(true)
-                            setTimeout(() => onSettled?.(), STEP2_SETTLE_MS)
+                            setTimeout(() => setJoke(true), STEP2_SETTLE_MS)
                         }, DIAGRAM_TO_TEXT_PAUSE_MS)
                     }}
                 />
             )}
+            {joke && <Joke text="Прилёг рядом с α, как кот у батареи." onDone={onSettled} />}
         </>
     )
 }
 
+// Финал: шпаргалка, вопрос-шутка и десерт (любой ответ верный)
+const FINALE: Part[] = [
+    { t: 'remember', title: 'ЗАПОМНИ', lines: ['Напротив прямого угла — гипотенуза', 'Напротив α — противолежащий', 'Рядом с α — прилежащий'] },
+    {
+        t: 'choice', rounds: [
+            { prompt: 'Какой катет лежит рядом с α?', options: ['Прилежащий', 'Противолежащий', 'Гипотенуза'], correct: 'Прилежащий', hint: 'Прилежит — значит прилёг рядом', compact: true },
+            { prompt: 'Треугольник перевернули. Что делаем?', options: ['Ищем прямой угол', 'Переворачиваем телефон', 'Рыдаем над катетами', 'Спрашиваем у кота'], correct: 'Ищем прямой угол', hint: 'Напротив прямого угла гипотенуза, как ни крути', compact: true },
+            { prompt: 'А ты какой катет по жизни?', options: ['Прилежащий: всегда рядом', 'Противолежащий: из принципа против', 'Гипотенуза: длиннее всех', 'Прямой угол: я за порядок'], correct: 'Прилежащий: всегда рядом', hint: '', allCorrect: true, compact: true },
+        ],
+    },
+]
+
 export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) => {
-    const [phase, setPhase] = useState<'intro' | 'practice' | 'adjacent'>('intro')
+    const [phase, setPhase] = useState<'intro' | 'practice' | 'adjacent' | 'finale'>('intro')
+    const [finaleReady, setFinaleReady] = useState(false)
     const [hadMistake, setHadMistake] = useState(false)
 
     // "adjacent"-фаза (2 сцены ПОСЛЕ тренировки, см. ADJACENT_STEPS выше)
@@ -513,10 +533,10 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
     // от перехода дальше, только от явного клика "повторить"/"назад"
     // ИМЕННО на этом шаге.
     const { bump: bumpNonce, nonceFor: replayNonceFor } = useReplayNonces()
-    const currentReplayKey = phase === 'intro' ? `step-${step}` : phase === 'practice' ? `trial-${trialIndex}` : `adj-${adjStep}`
+    const currentReplayKey = phase === 'intro' ? `step-${step}` : phase === 'practice' ? `trial-${trialIndex}` : phase === 'finale' ? 'finale' : `adj-${adjStep}`
     const handleReplay = () => bumpNonce(currentReplayKey)
 
-    const correctSideFor = (cfg: TrialConfig): SideId => (cfg.askFor === 'adjacent' ? adjacentLegOf(cfg.alphaVertex) : oppositeLegOf(cfg.alphaVertex))
+    const correctSideFor = (cfg: TrialConfig): SideId => (cfg.askFor === 'hyp' ? 'hyp' : cfg.askFor === 'adjacent' ? adjacentLegOf(cfg.alphaVertex) : oppositeLegOf(cfg.alphaVertex))
     const currentCorrectSide = correctSideFor(trialConfigs[trialIndex])
 
     const handleSideClick = (side: SideId) => {
@@ -526,7 +546,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
             registerCombo(wrongTried.length === 0)
             showAnswerMeme(true)
             setChecked(true)
-            setTrialNextLabel(pickWalkthroughNextLabel('Дальше'))
+            setTrialNextLabel(TRIAL_NEXT[trialIndex % TRIAL_NEXT.length])
         } else {
             playSound(WRONG_ANSWER_SOUND)
             setHadMistake(true)
@@ -555,12 +575,9 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                 setPhase('adjacent')
                 return
             }
-            const isLastOverall = trialIndex + 1 >= trialConfigs.length
-            if (isLastOverall) {
+            if (trialIndex + 1 >= trialConfigs.length) {
                 setAdvancing(false)
-                const isFullyCorrect = !hadMistake
-                onComplete(isFullyCorrect)
-                onAnswer(isFullyCorrect ? 'right' : 'wrong')
+                setPhase('finale')
                 return
             }
             setTrialIndex((i) => i + 1)
@@ -569,6 +586,12 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
             setWrongFlash(null)
             setAdvancing(false)
         }, SCENE_TRANSITION_PAUSE_MS)
+    }
+
+    const finish = () => {
+        const isFullyCorrect = !hadMistake
+        onComplete(isFullyCorrect)
+        onAnswer(isFullyCorrect ? 'right' : 'wrong')
     }
 
     // Клик "Дальше" в adjacent-фазе — та же пауза, что и у handleIntroNext/
@@ -621,17 +644,15 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
     // trialNextLabel выставляется ПРЯМО в handleSideClick, не эффектом на
     // trialIndex — раз "Дальше" появляется только ПОСЛЕ верного клика
     // (режим "пробуй, пока не угадаешь"), тон всегда поздравительный.
-    const [introNextLabel, setIntroNextLabel] = useState('Дальше')
+    // Подписи кнопок — тезис сцены, а не «Дальше»
     const [trialNextLabel, setTrialNextLabel] = useState('Дальше')
-    const [adjNextLabel, setAdjNextLabel] = useState('Дальше')
-    useEffect(() => { setIntroNextLabel(pickWalkthroughNextLabel('Дальше')) }, [step])
-    useEffect(() => { setAdjNextLabel(pickWalkthroughNextLabel('Дальше')) }, [adjStep])
 
     // Затемнение прошлых сцен + автоскролл к новой (см. useSceneFocus в
     // WalkthroughLog.tsx) — ключи сцен СТАБИЛЬНЫЕ (`step-N`/`trial-N`, без
     // replayNonce), иначе клик "Повторить" сбрасывал бы ref.
-    const latestSceneKey = phase === 'intro' ? `step-${step}` : phase === 'practice' ? `trial-${trialIndex}` : `adj-${adjStep}`
+    const latestSceneKey = currentReplayKey
     const prevSceneKeyOf = (key: string): string | null => {
+        if (key === 'finale') return `trial-${trialConfigs.length - 1}`
         if (key.startsWith('adj-')) {
             const idx = Number(key.slice('adj-'.length))
             // adj-0 (единственная сцена) сидит МЕЖДУ блоками практики — её
@@ -654,7 +675,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
         }
         return null
     }
-    const contentSettled = phase === 'intro' ? stepReady : phase === 'practice' ? checked : adjStepReady
+    const contentSettled = phase === 'intro' ? stepReady : phase === 'practice' ? checked : phase === 'finale' ? finaleReady : adjStepReady
     // topPaddingVh=6 (было 22 по умолчанию) — по прямой просьбе пользователя
     // "рисовать треугольник выше": шаг 0 (голый треугольник, compact
     // viewBox, см. RightTriangleDiagram.compact) — короткая сцена, и
@@ -682,7 +703,12 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
     const jumpToScene = (target: string) => {
         if (advancing) return
         bumpNonce(target)
-        if (target.startsWith('adj-')) {
+        if (target === 'finale') {
+            setPhase('finale')
+            setTrialIndex(trialConfigs.length - 1)
+            setChecked(true)
+            setFinaleReady(false)
+        } else if (target.startsWith('adj-')) {
             const idx = Number(target.slice('adj-'.length))
             setPhase('adjacent')
             setAdjStep(idx)
@@ -722,7 +748,6 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
     // MAP_INTRO_COLOR, как и вводные шаги (раньше был отдельный ADJACENT_
     // LEG_COLOR — тот остаётся только у подсветки САМОЙ диаграммы/стикера
     // "прилежащий", не у точки на карте).
-    const practice2Count = trialConfigs.length - PRACTICE1_COUNT
     const sceneMapEntries: AdminMapEntry[] = [
         ...Array.from({ length: INTRO_STEPS }, (_, i) => ({
             dotKey: `step-${i}`,
@@ -754,11 +779,19 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
         // (не trial-0), чтобы прыжок с карты не откатывал обратно в блок 1.
         {
             dotKey: 'practice-block-2',
-            label: `Тренировка 2 (${practice2Count} заданий)`,
+            label: `Тренировка 2 (${PRACTICE2_COUNT} задания)`,
             jumpKey: `trial-${PRACTICE1_COUNT}`,
-            isActive: phase === 'practice' && trialIndex >= PRACTICE1_COUNT,
+            isActive: phase === 'practice' && trialIndex >= PRACTICE1_COUNT && trialIndex < BLOCK3_START,
             color: MAP_PRACTICE_COLOR,
         },
+        {
+            dotKey: 'practice-block-3',
+            label: `Всё вперемешку (${MIXED.length} заданий)`,
+            jumpKey: `trial-${BLOCK3_START}`,
+            isActive: phase === 'practice' && trialIndex >= BLOCK3_START,
+            color: MAP_PRACTICE_COLOR,
+        },
+        { dotKey: 'finale', label: 'Финал', jumpKey: 'finale', isActive: phase === 'finale', color: MAP_INTRO_COLOR },
     ]
 
     // Одна задача практики (и блок 1 — только противолежащий, и блок 2 —
@@ -771,8 +804,8 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
         const isCurrent = i === trialIndex
         const isDone = i < trialIndex || (isCurrent && checked)
         const correctSide = correctSideFor(cfg)
-        const askForWord = cfg.askFor === 'adjacent' ? 'прилежащему' : 'противолежащему'
-        const askForColor = cfg.askFor === 'adjacent' ? ADJACENT_LEG_COLOR : LEG_COLOR
+        const askForWord = cfg.askFor === 'hyp' ? 'гипотенузе' : cfg.askFor === 'adjacent' ? 'прилежащему' : 'противолежащему'
+        const askForColor = cfg.askFor === 'hyp' ? HYPOTENUSE_COLOR : cfg.askFor === 'adjacent' ? ADJACENT_LEG_COLOR : LEG_COLOR
         return (
             <SceneWrapper key={`trial-${i}`} innerRef={sceneRef(`trial-${i}`)} active={isSceneActive(`trial-${i}`)}>
             <div key={`trial-${i}-${replayNonceFor(`trial-${i}`)}`} className="w-full flex flex-col gap-3">
@@ -784,6 +817,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                     COLOR) — по прямой просьбе пользователя ВЗАМЕН старого
                     текстовыделителя (HighlightWord), единственного места в
                     этом разборе, где он использовался. */}
+                {i === BLOCK3_START && <div className="w-full text-center text-lg font-black text-[#F2F7FB]">А теперь всё вперемешку. Не расслабляемся</div>}
                 <TrialDifficulty big n={i + 1} total={trialConfigs.length} figure={<DiagramBlock>
                     <RightTriangleDiagram
                         rotationDeg={cfg.rotationDeg}
@@ -805,7 +839,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                         plainTextForTyping={askForWord}
                         stickerContent={askForWord}
                         stickerColor={askForColor}
-                        after=" катету."
+                        after={cfg.askFor === 'hyp' ? '.' : ' катету.'}
                     />
                 </div>
 </TrialDifficulty>
@@ -814,14 +848,10 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                     wrongSides), но НЕ завершает задание; wrongFlash —
                     персистентное сообщение под диаграммой (не гаснет по
                     таймеру, остаётся до следующего клика). */}
-                {isCurrent && !checked && (
-                    wrongFlash ? (
-                        <div className="flex items-center gap-2 rounded-xl px-4 py-2 font-bold w-full justify-center bg-[#DC605B22] text-[#DC605B]">
-                            <X className="w-5 h-5" /> {wrongFlash}
-                        </div>
-                    ) : (
-                        <p className="text-sm text-[#9AA7B0] text-center">Кликни по одной из сторон треугольника выше</p>
-                    )
+                {isCurrent && !checked && wrongFlash && (
+                    <div className="flex items-center gap-2 rounded-xl px-4 py-2 font-bold w-full justify-center bg-[#DC605B22] text-[#DC605B]">
+                        <X className="w-5 h-5" /> {wrongFlash}
+                    </div>
                 )}
                 {isDone && (
                     <FieryFeedbackBanner fiery={isCurrent && isFieryMilestoneTrial(i)}>
@@ -929,7 +959,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                     общий: между ними в накопительном логе стоит сцена
                     "Прилежащий катет" (adj-0, см. ниже), JSX-порядок здесь
                     ЭТО и есть визуальный/хронологический порядок. */}
-                {(phase === 'practice' || phase === 'adjacent') &&
+                {phase !== 'intro' &&
                     Array.from({ length: Math.min(trialIndex + 1, PRACTICE1_COUNT) }).map((_, i) => renderTrial(i))}
 
                 {/* Сцена "Прилежащий катет" (AdjacentSwapScene) — ПОСЛЕ
@@ -957,6 +987,14 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                     см. handleAdjacentNext. */}
                 {trialIndex >= PRACTICE1_COUNT &&
                     Array.from({ length: trialIndex + 1 - PRACTICE1_COUNT }).map((_, j) => renderTrial(PRACTICE1_COUNT + j))}
+
+                {phase === 'finale' && (
+                    <SceneWrapper key="finale" innerRef={sceneRef('finale')} active={isSceneActive('finale')}>
+                        <div key={`finale-${replayNonceFor('finale')}`} className="w-full flex flex-col gap-4">
+                            <SceneRunner parts={FINALE} onSettled={() => setFinaleReady(true)} />
+                        </div>
+                    </SceneWrapper>
+                )}
             </div>
 
             {phase === 'intro' ? (
@@ -964,7 +1002,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                     <ReplayButton onClick={handleReplay} disabled={advancing} />
                     <BackButton onClick={handleBack} disabled={advancing || !canGoBack} />
                     <button type="button" onClick={handleIntroNext} disabled={!stepReady || advancing} className={walkthroughButtonClass(stepReady && !advancing)} style={walkthroughButtonStyle(stepReady && !advancing)}>
-                        {introNextLabel}
+                        {INTRO_NEXT[step]}
                     </button>
                 </div>
             ) : phase === 'practice' ? (
@@ -981,6 +1019,14 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                         </button>
                     </div>
                 ) : null
+            ) : phase === 'finale' ? (
+                <div className="w-full flex items-center gap-2">
+                    <ReplayButton onClick={() => { setFinaleReady(false); handleReplay() }} disabled={advancing} />
+                    <BackButton onClick={handleBack} disabled={advancing || !canGoBack} />
+                    <button type="button" onClick={finish} disabled={!finaleReady} className={walkthroughButtonClass(finaleReady)} style={walkthroughButtonStyle(finaleReady)}>
+                        Теперь катеты не спутаю
+                    </button>
+                </div>
             ) : (
                 <div className="w-full flex items-center gap-2">
                     <ReplayButton onClick={handleReplay} disabled={advancing} />
@@ -989,7 +1035,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                         {/* Никогда "Готово" — adjacent-фаза больше не
                             заканчивает урок (см. handleAdjacentNext), после
                             неё всегда идёт блок 2 практики. */}
-                        {adjNextLabel}
+                        Прилежащий прилёг рядом
                     </button>
                 </div>
             )}
