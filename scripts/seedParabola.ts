@@ -1,7 +1,7 @@
 // scripts/seedParabola.ts
 // Идемпотентно: тема «Парабола» (блок «Графики», сразу после «Прямой») и урок 538 «y = ax² + bx + c»
 // на SCENEWALK (lib/scene-lessons/parabola.tsx), связь с заданием ЕГЭ №11. Id урока задан заранее —
-// на него ссылается превью на карте (components/lesson-previews-data.ts).
+// на него ссылается подпись на карте (components/lesson-map-labels.ts).
 import db from "@/db/drizzle"
 import { sql } from "drizzle-orm"
 

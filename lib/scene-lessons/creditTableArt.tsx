@@ -127,7 +127,7 @@ export const CreditTable = ({ n, rows: rowsProp, headers = 3, c1 = 0, c2 = 0, c3
                 {HEADERS.map((h, k) => (
                     <div key={h.text} className="flex items-center justify-center transition-opacity duration-500" style={{ opacity: focusCol && focusCol !== k + 1 ? 0.25 : 1 }}>
                         {k < headers && (
-                            <Pop anim={anim === 0} delay={k * 0.35} className="w-full rounded-xl border-2 border-b-4 border-[#4A5862] bg-[#1F292E] px-1 py-[7px] whitespace-nowrap text-center text-[16px] font-black leading-tight text-[#F2F7FB]">
+                            <Pop anim={anim === 0} delay={Math.max(0, k - animFrom) * 0.35} className="w-full rounded-xl border-2 border-b-4 border-[#4A5862] bg-[#1F292E] px-1 py-[7px] whitespace-nowrap text-center text-[16px] font-black leading-tight text-[#F2F7FB]">
                                 {h.text}
                             </Pop>
                         )}
@@ -325,22 +325,22 @@ const QCalc = ({ stage }: { stage: number }) => (stage < 1 || stage > 3 ? null :
 
 const DIM_T = 'w-full transition-[opacity,filter] duration-500'
 const DIM = { opacity: 0.3, filter: 'grayscale(1)' }
-export const GivenPanel = ({ g, qStage, total, qFocus = false }: { g: GivenMap; qStage: number; total: boolean; qFocus?: boolean }) => (
+export const GivenPanel = ({ g, qStage, total, qFocus = false, values, totalText = '41\u00a0250' }: { g: GivenMap; qStage: number; total: boolean; qFocus?: boolean; values?: Record<string, string>; totalText?: string }) => (
     <div className="w-full rounded-2xl border-2 border-[#3A464E] bg-[#161F23] p-2.5" style={{ boxShadow: '0 4px 0 0 #0F171B' }}>
         <div className="mb-1.5 text-xs font-black uppercase tracking-[0.2em] text-[#6B7A83]">Дано</div>
         <div className="grid grid-cols-4 gap-2">
             {GIVEN.map((it) => (
                 <div key={it.key} className="transition-[opacity,filter] duration-500" style={qFocus && it.key !== 'r' && it.key !== 'q' ? DIM : undefined}>
-                    <GivenCell item={it} st={g[it.key]} value={it.value}
+                    <GivenCell item={it} st={g[it.key]} value={values?.[it.key] ?? it.value}
                         calc={it.key === 'q' ? <QCalc stage={qStage} /> : undefined} valueY={it.key === 'q' && qStage < 5 ? -20 : 0} />
                 </div>
             ))}
         </div>
-        <motion.div className="mt-2 flex items-center justify-between rounded-xl border-2 px-3 py-1.5"
+        <motion.div initial={false} className="mt-2 flex items-center justify-between rounded-xl border-2 px-3 py-1.5"
             style={{ borderColor: CT.S, backgroundColor: hexToRgba(CT.S, 0.1) }}
             animate={total ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
             <span className="text-sm font-black uppercase tracking-wide" style={{ color: CT.S }}>Выплаты всего</span>
-            <span className="text-xl font-black text-[#F2F7FB]">41&nbsp;250 <span className="text-sm font-bold text-[#8A99A3]">тыс. ₽</span></span>
+            <span className="text-xl font-black text-[#F2F7FB]">{totalText} <span className="text-sm font-bold text-[#8A99A3]">тыс. ₽</span></span>
         </motion.div>
     </div>
 )
@@ -667,6 +667,16 @@ export const CreditStory = ({ steps, onDone, init, factored = false }: { steps: 
     }
     const advance = (idx: number) => setI((v) => (v === idx ? idx + 1 : v))
     const step = steps[i]
+    // выбрали верный вариант — значение встаёт в таблицу в тот же миг, не дожидаясь ухода вариантов
+    const applyAnswer = () => {
+        for (let j = i + 1; j < steps.length; j++) {
+            const nx = steps[j]
+            if (nx.do === 'bar' && !nx.shake) { setBar(nx.k); setBarIntro(!!nx.intro) }
+            else if (nx.do === 'table' && (nx.props.ask === null || nx.props.headers !== undefined)) setTp((p) => ({ ...p, anim: null, ...nx.props }))
+            else if (nx.do === 'eq') setEqs((l) => (l.some((x) => x.k === j) ? l : [...l, { tex: nx.tex, text: nx.text, final: nx.final, k: j }]))
+            else break
+        }
+    }
     useEffect(() => {
         if (!step) { onDone(); return }
         let t: ReturnType<typeof setTimeout> | undefined
@@ -854,7 +864,7 @@ export const CreditStory = ({ steps, onDone, init, factored = false }: { steps: 
                 <BuildGame key={i} t="build" prompt={step.prompt} tpl={step.tpl} chips={step.chips} slots={step.slots} any={step.any} hint={step.hint}
                     onDone={() => { setFacRight(true); advance(i) }} />
             )}
-            {step?.do === 'choice' && <ChoiceGame key={i} rounds={[step.round]} onDone={() => advance(i)} />}
+            {step?.do === 'choice' && <ChoiceGame key={i} rounds={[step.round]} onPick={applyAnswer} onDone={() => advance(i)} />}
             {step?.do === 'button' && <AckButton key={i} label={step.label} onDone={() => advance(i)} />}
         </div>
     )

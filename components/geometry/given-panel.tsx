@@ -69,7 +69,7 @@ export const slotRect = (root: HTMLElement | null, key: string, slot: string): D
 const bounce = { type: 'spring', stiffness: 420, damping: 11 } as const
 
 export const GivenCell = ({ item, st, value, calc, valueY = 0 }: { item: GivenItem; st: GivenState; value: ReactNode; calc?: ReactNode; valueY?: number }) => (
-    <motion.div className="relative h-[70px] rounded-xl border-2" style={{ borderColor: item.color, backgroundColor: hexToRgba(item.color, 0.1) }}
+    <motion.div initial={false} className="relative h-[70px] rounded-xl border-2" style={{ borderColor: item.color, backgroundColor: hexToRgba(item.color, 0.1) }}
         animate={st.box ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: -14, scale: 0.7 }}
         transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
         <div data-slot={`${item.key}-sym`} className="absolute inset-x-0 top-1.5 flex h-[30px] items-center justify-center gap-1">

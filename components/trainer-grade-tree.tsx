@@ -33,7 +33,7 @@ import { getBossRank } from '@/lib/bossRank';
 import { HalfCircleHero, HERO_HALF_CIRCLE, HERO_HALF_CIRCLE_TITLE } from './unit-hero-half-circle';
 import { isReviewStage, isMythicStage } from '@/lib/trainerStageFlags';
 import { TrainerPet, pickCheer } from './trainer-pet';
-import { LessonLabelPreview, hasLessonPreview } from './lesson-label-preview';
+import { MAP_LABEL } from './lesson-map-labels';
 import { BurnLottie } from './burn-lottie';
 import { PathDecoration, PathProp, PathArch, DECOR_VARIANTS, PROP_KINDS, PROP_SCALE, type PropKind } from './path-decor';
 import { useTrainerNavStore } from '@/store/use-trainer-nav-store';
@@ -75,6 +75,7 @@ import { LessonShareContext, MapLessonShare, type LessonShareInfo } from '@/comp
 type GroupAccent = { button: string; bottom: string };
 // Цвета блоков/тем по кругу из общей палитры ggege (CLAUDE.md).
 const GROUP_ACCENTS: GroupAccent[] = [GGEGE_PALETTE.blue];
+const EGE_BLOCK_ACCENT: GroupAccent = { button: '#FFC800', bottom: '#B57A00' };
 
 // Стикер с номером юнита: у каждого следующего юнита свой цвет палитры (без оранжевого — он «внимание»).
 const UNIT_NUMBER_COLORS = [GGEGE_PALETTE.blue, GGEGE_PALETTE.green, GGEGE_PALETTE.purple, GGEGE_PALETTE.raspberry, GGEGE_PALETTE.teal];
@@ -716,12 +717,10 @@ export const StagePath = ({
                                     </div>
                                 )}
                                 <div
-                                    className={cn("text-[15px] font-extrabold leading-tight", !hasLessonPreview(s.id, s.title) && "line-clamp-3")}
+                                    className={"line-clamp-3 text-[15px] font-extrabold leading-tight"}
                                     style={{ color: unlocked ? accent.button : 'rgba(114,131,141,0.75)', textShadow: LABEL_SHADOW }}
                                 >
-                                    {hasLessonPreview(s.id, s.title)
-                                        ? <LessonLabelPreview id={s.id} title={s.title} color={unlocked ? accent.button : 'rgba(114,131,141,0.75)'} />
-                                        : s.title}
+                                    {MAP_LABEL[s.id] ?? s.title}
                                 </div>
                             </div>
                         </div>
@@ -1102,7 +1101,10 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
     const renderTopicCard = (topic: SkillTopic, accentIn: GroupAccent, nested = false, blockTitle?: string, unitNumber: number | null = null, petHere = false) => {
         // Простой вид: у каждого юнита свой цвет палитры, как в Задачнике (/learn).
         if (simple && !cozy) { const u = getUnitButtonColor(Math.max(0, topics.findIndex((t) => t.id === topic.id))); accentIn = { button: u.button, bottom: u.bottom }; }
-        const accent: GroupAccent = cozy ? accentIn : { button: muteColor(accentIn.button), bottom: muteColor(accentIn.bottom) };
+        // блоки-задания второй части («ЕГЭ 16») — золотые, чтобы бросались в глаза
+        const egeBlock = /^ЕГЭ \d+$/.test(topic.title);
+        if (egeBlock) accentIn = EGE_BLOCK_ACCENT;
+        const accent: GroupAccent = cozy || egeBlock ? accentIn : { button: muteColor(accentIn.button), bottom: muteColor(accentIn.bottom) };
         // Тёплый стиль: пройденный этап — плоский медовый блок с нижней гранью.
         const doneGradient = cozy ? accent.button : `linear-gradient(135deg, ${accent.button} 0%, ${accent.bottom} 100%)`;
         const doneBorder = cozy ? accent.bottom : mixWithWhite(accent.button, 0.5);
@@ -1165,6 +1167,7 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                         </span>
                                     </div>
                                     {unitNumber != null && <p className="text-white/80 text-sm mt-1">Тема {unitNumber}</p>}
+                                    {egeBlock && <p className="mt-1 text-sm font-black uppercase tracking-wide">Вторая часть: проценты и кредиты</p>}
                                     {!cozy && topic.egeTasks && topic.egeTasks.length > 0 && <div className="mt-1.5"><UnitEgeKey tasks={topic.egeTasks} /></div>}
                                 </button>
                             );

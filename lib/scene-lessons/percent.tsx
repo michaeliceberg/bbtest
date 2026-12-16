@@ -5,6 +5,10 @@
 // Главная мысль: скидка 30% — умножаем на 70 сотых, наценка 30% — на 130 сотых.
 // Потом проверяем с разных сторон и коротко: подвох «+20% и −20%», вклад, кредит, обратные задачи.
 
+import { useState } from 'react'
+import { motion } from 'framer-motion'
+import { Mk } from '@/components/geometry/plot-kit'
+import { playJustClick } from '@/lib/sound'
 import type { Part, Scene } from '@/components/geometry/scene-engine'
 import { clipPart } from '@/components/meme-clip'
 import { Chain, HitGame, MultGame, PriceDemo, PriceRow, QuizGame, type ChainStep, type ItemName, type QuizRound, type Tag } from './percentArt'
@@ -21,6 +25,39 @@ const demo = (item: ItemName, price: string, p: number, result: string): Part =>
     ({ t: 'custom', render: (done) => <PriceDemo item={item} price={price} p={p} result={result} onDone={done} /> })
 const chain = (item: ItemName, start: string, steps: ChainStep[]): Part =>
     ({ t: 'custom', render: (done) => <Chain item={item} start={start} steps={steps} onDone={done} /> })
+// буквы из задач на кредит: сначала r (сами проценты), потом q (на что умножаем)
+const RQ_STEPS = ['Это r', 'А умножаем на…']
+const RQDemo = ({ onDone }: { onDone: () => void }) => {
+    const [step, setStep] = useState(0)
+    const pop = { initial: { scale: 0.3, opacity: 0, y: -18 }, animate: { scale: 1, opacity: 1, y: 0 }, transition: { type: 'spring' as const, stiffness: 380, damping: 14 } }
+    const press = () => {
+        playJustClick()
+        setStep(step + 1)
+        if (step + 1 === RQ_STEPS.length) setTimeout(onDone, 1200)
+    }
+    return (
+        <div className="flex w-full flex-col items-center gap-3 font-black text-[#F2F7FB]">
+            <div className="rounded-2xl border-2 border-b-4 border-[#F09B38] bg-[#F09B3818] px-6 py-3 text-3xl">+20%</div>
+            {step >= 1 && (
+                <motion.div {...pop} className="flex items-center gap-2 text-3xl">
+                    <Mk c="#F09B38">r</Mk> = 20
+                </motion.div>
+            )}
+            {step >= 2 && (
+                <motion.div {...pop} className="flex items-center gap-2 text-3xl">
+                    <Mk c="#C385F7">q</Mk> = 1,2
+                </motion.div>
+            )}
+            {step >= 2 && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="text-base text-[#8A99A3]">100 и ещё 20: это 120 сотых</motion.div>}
+            {step < RQ_STEPS.length && (
+                <button key={step} type="button" onClick={press} className="rounded-xl border-2 border-b-4 border-[#3A464E] bg-[#161F23] px-5 py-3 text-lg font-black active:border-b-0">
+                    {RQ_STEPS[step]}
+                </button>
+            )}
+        </div>
+    )
+}
+
 // ===== Сцены =====
 const SCENES: Scene[] = [
     {
@@ -74,6 +111,23 @@ const SCENES: Scene[] = [
         ],
     },
     {
+        title: 'Буквы r и q', next: 'r это проценты, q это множитель', parts: [
+            { t: 'say', text: 'На ЕГЭ есть буквы $r$ и $q$' },
+            { t: 'pause', ms: 600 },
+            { t: 'custom', label: 'Что такое r и q', render: (done) => <RQDemo onDone={done} /> },
+            { t: 'ack', label: 'Наценка 20%: r = 20, q = 1,2' },
+            {
+                t: 'choice', rounds: [
+                    { prompt: 'Наценка 30%. $r=?$', options: ['30', '1,3', '0,3'], correct: '30', hint: 'r это сами проценты' },
+                    { prompt: 'Наценка 30%. $q=?$', options: ['1,3', '30', '0,3'], correct: '1,3', hint: '100 + 30 = 130 сотых' },
+                    { prompt: '$r=3$. $q=?$', options: ['1,03', '1,3', '0,03'], correct: '1,03', hint: '103 из 100' },
+                    { prompt: '$q=1{,}15$. $r=?$', options: ['15', '115', '1,5'], correct: '15', hint: '115 сотых, лишних сколько?' },
+                    { prompt: 'Увидел r и q в задаче. Твой ход?', options: ['r в проценты, q в множитель', 'Плачем в тетрадку', 'Закрываем ЕГЭ', 'Зовём кота на помощь'], correct: 'r в проценты, q в множитель', hint: 'Мы это уже умеем' },
+                ],
+            },
+        ],
+    },
+    {
         title: 'Скидка или наценка?', next: 'Различаю с закрытыми глазами', parts: [
             quiz('Что это было?', [
                 { item: 'shirt', price: '1000', tag: mult('1,4'), result: '1400', ask: 'Что это было?', options: ['Наценка 40%', 'Скидка 40%', 'Наценка 14%'], hint: 'Больше 1: подорожало' },
@@ -83,7 +137,7 @@ const SCENES: Scene[] = [
                 { item: 'bag', price: '3000', tag: mult('0,5'), result: '1500', ask: 'Что это было?', options: ['Скидка 50%', 'Скидка 5%', 'Наценка 50%'], hint: '0,5 это половина' },
                 { item: 'phones', price: '4000', tag: mult('0'), result: '0', ask: 'Что это было?', options: ['Скидка 100%', 'Наценка 0%', 'Скидка 0%', 'Касса сломалась от щедрости'], hint: 'Платить не надо совсем' },
             ]),
-            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Скидка 30% → $\\cdot\\,0{,}7$', 'Наценка 30% → $\\cdot\\,1{,}3$'] },
+            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Скидка 30% → $\\cdot\\,0{,}7$', 'Наценка 30% → $\\cdot\\,1{,}3$', '$r=30$, значит $q=1{,}3$'] },
         ],
     },
 ]
@@ -159,6 +213,7 @@ export const PERCENT_BANK: SceneLesson = {
         T('ЕГЭ №10', 'Новая цена?', ['19 500', '10 500', '29 650'], '30 000 · 0,65', fig('phone', '30 000', sale(35))),
         T('ЕГЭ №10', 'Скидка 5%. На что умножаем?', ['0,95', '0,5', '1,05', '0,05'], '100 − 5 = 95'),
         T('ЕГЭ №10', 'Наценка 60%. На что умножаем?', ['1,6', '0,6', '1,06', '60'], '100 + 60 = 160'),
+        T('ЕГЭ №16', '$r=4$. Чему равно $q$?', ['1,04', '1,4', '0,04'], '100 + 4 = 104 сотых'),
         T('Шутка', 'Скидка 90%, а денег всё равно нет. Что делаем?', ['Умножаем на 0,1', 'Плачем в примерочной', 'Продаём кота', 'Звоним банкиру-гусю'], 'Сначала посчитаем'),
         T('Шутка', 'На ценнике «скидка», а цена · 1,3. Что это?', ['Наценка в костюме скидки', 'Подарок судьбы', 'Чёрная пятница котов', 'Всё честно, берём два'], 'Больше 1: подорожало'),
         dessert('Какую скидку берём на лень?', ['Все 100%, лень отменяется', 'Умножаю её на 0', '50%, половина уже побеждена', 'Лучше наценку на мотивацию']),

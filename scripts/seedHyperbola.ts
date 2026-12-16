@@ -1,7 +1,7 @@
 // scripts/seedHyperbola.ts
 // Идемпотентно: тема «Гипербола» (блок «Графики», сразу после «Параболы») и урок 539 «y = k/x + a»
 // на SCENEWALK (lib/scene-lessons/hyperbola.tsx), связь с заданием ЕГЭ №11. Id урока задан заранее —
-// на него ссылается превью на карте (components/lesson-previews-data.ts).
+// на него ссылается подпись на карте (components/lesson-map-labels.ts).
 import db from "@/db/drizzle"
 import { sql } from "drizzle-orm"
 

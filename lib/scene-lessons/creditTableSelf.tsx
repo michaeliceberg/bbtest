@@ -4,11 +4,12 @@
 // подсказок: столбцы, клетки, суммы и уравнение ученик заполняет сам. Ответ: A = 25 000 тысяч = 25 миллионов
 // (A/12 · (78 · 1,04 − 66) = 31 500). Следующим уроком будет сумма за последний год.
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { EgeTaskCard } from '@/components/geometry/ege-task-card'
-import type { Scene, Part, ChoiceRound } from '@/components/geometry/scene-engine'
+import { ChoiceGame, type Scene, type Part, type ChoiceRound } from '@/components/geometry/scene-engine'
+import { EMPTY_GIVEN } from '@/components/geometry/given-panel'
 import type { SceneLesson } from './types'
-import { CreditStory, type RowSpec, type Step, type TableProps } from './creditTableArt'
+import { CreditStory, GivenPanel, type RowSpec, type Step, type TableProps } from './creditTableArt'
 
 const TEXT = '15 декабря 2026 года планируется взять кредит размером $A$ миллионов рублей на 12 месяцев. Условия возврата кредита таковы:\n'
     + '— 1-го числа каждого месяца сумма долга возрастает на 4% по сравнению с концом предыдущего месяца;\n'
@@ -37,18 +38,23 @@ const cell = (col: 1 | 2 | 3, row: number, shown: Partial<TableProps>, round: Ch
 ]
 
 const debt = (row: number, shown: Partial<TableProps>, k: number, hint: string): Step[] =>
-    cell(1, row, shown, Rf('', `$\\frac{${k}}{12}A$`, [`$\\frac{${k + 1}}{12}A$`, `$\\frac{${k - 1}}{12}A$`, `$\\frac{12}{${k}}A$`], hint, { row: true, noHint: true }))
+    // «перевёрнутая» дробь 12/k при k = 12 совпадает с верной, поэтому там берём другую долю
+    cell(1, row, shown, Rf('', `$\\frac{${k}}{12}A$`, [`$\\frac{${k + 1}}{12}A$`, `$\\frac{${k - 1}}{12}A$`, k === 12 ? '$\\frac{1}{12}A$' : `$\\frac{12}{${k}}A$`], hint, { row: true, noHint: true }))
 const after = (row: number, shown: Partial<TableProps>, k: number): Step[] =>
     cell(2, row, shown, Rf('', `$\\frac{${k}}{12}Aq$`, [`$\\frac{${k}}{12}A+q$`, `$\\frac{${k}}{12}A$`, `$\\frac{${k - 1}}{12}Aq$`], 'Долг из той же строки и умножить на q 🙃', { row: true, noHint: true }))
 const pay = (row: number, shown: Partial<TableProps>, k: number): Step[] => {
     const next = k - 1 === 0 ? '0' : `\\frac{${k - 1}}{12}A`
-    return cell(3, row, shown, Rf('', `$\\frac{${k}}{12}Aq-${next}$`, [`$\\frac{${k}}{12}Aq-\\frac{${k}}{12}A$`, `$\\frac{${next === '0' ? 1 : k - 1}}{12}Aq-${next === '0' ? '\\frac{1}{12}A' : `\\frac{${k}}{12}A`}$`], 'Долг с процентами минус долг из следующей строки 🙃', { noHint: true }))
+    // в последней выплате (будущий долг 0) свои неверные варианты, иначе два одинаковых
+    const wrong = k === 1
+        ? ['$\\frac{1}{12}Aq-\\frac{1}{12}A$', '$\\frac{1}{12}A-0$']
+        : [`$\\frac{${k}}{12}Aq-\\frac{${k}}{12}A$`, `$\\frac{${k - 1}}{12}Aq-\\frac{${k}}{12}A$`]
+    return cell(3, row, shown, Rf('', `$\\frac{${k}}{12}Aq-${next}$`, wrong, 'Долг с процентами минус долг из следующей строки 🙃', { noHint: true }))
 }
 
 // какой столбец идёт следующим
 const column = (prompt: string, correct: string, wrong: string[], headers: number): Step[] => [
     { do: 'choice', round: R(prompt, correct, wrong, 'Вспомни прошлый урок: долг, потом проценты, потом платежи 🙃', { noHint: true }) },
-    { do: 'table', props: { headers, anim: null } },
+    { do: 'table', props: { headers, anim: 0, animFrom: headers - 1 } },
     { do: 'wait', ms: 500 },
 ]
 
@@ -67,7 +73,7 @@ const DEBT: Step[] = [
 
 const AFTER: Step[] = [
     ...column('Второй столбец — это', 'Долг + %', ['Долг − %', 'Выплаты'], 2),
-    { do: 'choice', round: R('На 4% — это умножить на $q=?$', '$1{,}04$', ['$0{,}04$', '$1{,}4$', '$4$'], '100% + 4% = 104% 🙃', { row: true, noHint: true }) },
+    { do: 'choice', round: R('$r=4\\%$. Значит, $q=?$', '$1{,}04$', ['$0{,}04$', '$1{,}4$', '$4$'], '100% + 4% = 104% 🙃', { row: true, noHint: true }) },
     ...after(0, { c2: 1, animFrom: 0 }, 12),
     ...after(1, { c2: 2, animFrom: 1 }, 11),
     ...after(2, { c2: 3, animFrom: 2 }, 10),
@@ -127,26 +133,59 @@ const FIND: Step[] = [
 const BASE: Partial<TableProps> = { n: 12, rows: ROWS }
 const story = (title: string, next: string, steps: Step[], init: Partial<TableProps>, tail: Part[] = []): Scene => ({
     title, next, parts: [
-        { t: 'custom', plain: true, keep: true, render: (done) => <CreditStory steps={steps} init={{ ...BASE, ...init }} onDone={done} /> },
+        {
+            t: 'custom', plain: true, keep: true, render: (done) => (
+                // «Дано» повторяем над таблицей яркое: на прошлую сцену (она бледная) подглядывать неудобно
+                <div className="flex w-full flex-col items-center gap-3">
+                    <Given g={FILLED} total />
+                    <CreditStory steps={steps} init={{ ...BASE, ...init }} onDone={done} />
+                </div>
+            ),
+        },
         ...tail,
     ],
 })
 
-const Condition = ({ onDone }: { onDone: () => void }) => {
-    useEffect(() => { const t = setTimeout(onDone, 2500); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-    return <EgeTaskCard num={16} title="Задача про кредит" compact text={TEXT} />
+// значения этой задачи для панели «Дано»
+const VALUES = { a: '?', n: '12', r: '4', q: '1,04' }
+const TOTAL = '31\u00a0500'
+const HIDDEN = { a: EMPTY_GIVEN, n: EMPTY_GIVEN, r: EMPTY_GIVEN, q: EMPTY_GIVEN }
+const ON = { box: true, sym: true, val: true }
+const FILLED = { a: ON, n: ON, r: ON, q: ON }
+
+const Given = ({ g, total }: { g: typeof HIDDEN; total: boolean }) => <GivenPanel g={g} qStage={5} total={total} values={VALUES} totalText={TOTAL} />
+
+const DATA_ROUNDS: ChoiceRound[] = [
+    R('Срок, $n=?$', '$12$', ['$24$', '$4$', '$11$'], 'Смотри, на сколько месяцев берут кредит 🙃', { row: true, noHint: true }),
+    R('Долг растёт на $r=?$ %', '$4$', ['$3$', '$12$', '$1{,}04$'], 'Ищи в пункте про 1-е число 🙃', { row: true, noHint: true }),
+    R('$r=4\\%$. Значит, $q=?$', '$1{,}04$', ['$0{,}04$', '$1{,}4$', '$4$'], '100% + 4% = 104% 🙃', { row: true, noHint: true }),
+    R('Все платежи вместе, тысяч рублей', '$31\\,500$', ['$12$', '$25\\,000$', '$2027$'], 'Это число из самого вопроса 🙃', { row: true, noHint: true }),
+]
+const ROUND_KEYS = ['n', 'r', 'q'] as const
+
+// условие → «Дано» с искомым A → вопросы; ответ встаёт в свою ячейку в момент выбора
+const DataStage = ({ onDone }: { onDone: () => void }) => {
+    const [ready, setReady] = useState(false)
+    const [g, setG] = useState({ ...HIDDEN })
+    const [total, setTotal] = useState(false)
+    useEffect(() => {
+        const t1 = setTimeout(() => setG((m) => ({ ...m, a: ON })), 1800)
+        const t2 = setTimeout(() => setReady(true), 2500)
+        return () => { clearTimeout(t1); clearTimeout(t2) }
+    }, [])
+    return (
+        <div className="flex w-full flex-col items-center gap-3">
+            <EgeTaskCard num={16} title="Задача про кредит" compact text={TEXT} />
+            <Given g={g} total={total} />
+            {ready && <ChoiceGame rounds={DATA_ROUNDS} onDone={onDone}
+                onPick={(r) => { const k = ROUND_KEYS[r]; if (k) setG((m) => ({ ...m, [k]: ON })); else setTotal(true) }} />}
+        </div>
+    )
 }
 
 const DATA: Scene = {
     title: 'Дано', next: 'Дано заполнено', parts: [
-        { t: 'custom', plain: true, keep: true, render: (done) => <Condition onDone={done} /> },
-        {
-            t: 'choice', rounds: [
-                R('Срок, $n=?$', '$12$', ['$24$', '$4$', '$11$'], 'Смотри, на сколько месяцев берут кредит 🙃', { row: true, noHint: true }),
-                R('Долг растёт на $r=?$ %', '$4$', ['$3$', '$12$', '$1{,}04$'], 'Ищи в пункте про 1-е число 🙃', { row: true, noHint: true }),
-                R('Все платежи вместе, тысяч рублей', '$31\\,500$', ['$12$', '$25\\,000$', '$2027$'], 'Это число из самого вопроса 🙃', { row: true, noHint: true }),
-            ],
-        },
+        { t: 'custom', plain: true, keep: true, render: (done) => <DataStage onDone={done} /> },
     ],
 }
 
