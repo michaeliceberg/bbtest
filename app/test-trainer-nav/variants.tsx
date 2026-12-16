@@ -1,202 +1,210 @@
 'use client'
 
+// Меню тренажёра «Дорожка» (выбрана из первых четырёх вариантов): номера заданий ЕГЭ на одной линии.
+// Переключаются оформление и то, как показаны медали. Медали считаются по настоящему правилу (nav-sheet-ui.tsx):
+// бронза — начал, серебро — пройдено от половины уроков, золото — всё. Пройденные уроки здесь придуманы.
+// Раскрытие пружинное: соседние строки разъезжаются через layout="position" (только transform).
+
 import { useState } from 'react'
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import { Check, ChevronDown } from 'lucide-react'
+import { medalFor, navItemStyle, NavMedal, NAV_SHEET_CLASS, TinyMedal } from '@/components/nav-sheet-ui'
 import { cn } from '@/lib/utils'
 
 export type NavUnit = { id: number; title: string; lessons: { id: number; title: string }[] }
 export type NavTask = { num: number; title: string; part: number; units: NavUnit[] }
 
-const PURPLE = '#C385F7', GREEN = '#A1D151', GOLD = '#F2C35B', DARK = '#10181C'
+type Look = 'tiles' | 'sidebar'
+type Medals = 'ring' | 'right' | 'node'
 
-// «ЕГЭ 13 — Уравнения (развёрнутый ответ)»: хвост в скобках в меню лишний, часть 2 видна и так
+const SPRING = { type: 'spring' as const, stiffness: 420, damping: 24, mass: 0.8 }
+const BOUNCY = { type: 'spring' as const, stiffness: 460, damping: 17 }
+const COLOR = { none: '#2E3C43', bronze: '#D08A5C', silver: '#62B8F0', gold: '#F5B324' }
+const MEDAL_WORD = { none: 'ещё не начато', bronze: 'бронза', silver: 'серебро', gold: 'золото' }
+
+// Придуманный прогресс: доля пройденных уроков по номеру задания
+const SHARE: Record<number, number> = { 1: 0.6, 3: 1, 4: 1, 5: 0.67, 6: 0.3, 7: 0.15, 8: 0.6, 9: 0.25, 11: 0.5, 12: 0.4, 13: 0.1, 14: 0.55, 17: 0.2 }
+const unitDone = (task: NavTask, u: NavUnit) => Math.round(u.lessons.length * (SHARE[task.num] ?? 0))
+const stat = (task: NavTask) => {
+    const all = task.units.reduce((s, u) => s + u.lessons.length, 0)
+    const done = task.units.reduce((s, u) => s + unitDone(task, u), 0)
+    return { all, done, pct: all ? Math.round((done / all) * 100) : 0 }
+}
 const short = (t: string) => t.replace(/\s*\(развёрнутый ответ\)/, '')
-// Придуманный прогресс: одинаковый при каждом заходе
-const pct = (id: number) => [0, 0, 100, 40, 0, 75, 0, 20][id % 8]
-const taskPct = (t: NavTask) => (t.units.length ? Math.round(t.units.reduce((s, u) => s + pct(u.id), 0) / t.units.length) : 0)
+const lessonsWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'урок' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'урока' : 'уроков')
 
-const Percent = ({ value }: { value: number }) => value === 100
-    ? <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full" style={{ background: GREEN }}><Check className="h-4 w-4" color={DARK} strokeWidth={4} /></span>
-    : value > 0 ? <span className="shrink-0 text-xs font-black" style={{ color: GOLD }}>{value}%</span> : null
-
-const Bar = ({ value }: { value: number }) => (
-    <span className="mt-1 block h-1 w-full overflow-hidden rounded-full bg-[#2B3941]">
-        <span className="block h-full rounded-full" style={{ width: `${value}%`, background: value === 100 ? GREEN : GOLD }} />
-    </span>
-)
-
-// Тренажёры задания: темы, по нажатию — уроки темы
-const Units = ({ task }: { task: NavTask }) => {
-    const [open, setOpen] = useState<number | null>(task.units.length === 1 ? task.units[0].id : null)
-    if (!task.units.length) return <p className="rounded-xl bg-white/[0.03] px-3 py-2 text-sm font-bold text-[#72838D]">Тренажёры скоро появятся</p>
+// ── Кружок задания ──
+const Node = ({ task, on, medals }: { task: NavTask; on: boolean; medals: Medals }) => {
+    const { pct } = stat(task)
+    const medal = medalFor(pct)
+    const asMedal = medals === 'node' && medal !== 'none'
+    const color = medals === 'right' ? '#E6EEF3' : COLOR[medal === 'none' ? 'bronze' : medal]
+    const gold = medals === 'ring' && medal === 'gold'
     return (
-        <div className="flex flex-col gap-1.5">
-            {task.units.map((u) => (
-                <div key={u.id} className="rounded-xl bg-white/[0.04]">
-                    <button type="button" onClick={() => setOpen(open === u.id ? null : u.id)} className="flex w-full items-center gap-2 px-3 py-2 text-left">
-                        <span className="min-w-0 flex-1 text-[14px] font-extrabold leading-tight text-[#E4ECF1]">{u.title}</span>
-                        <Percent value={pct(u.id)} />
-                        <ChevronDown className={cn('h-4 w-4 shrink-0 text-[#72838D] transition-transform', open === u.id && 'rotate-180')} />
-                    </button>
-                    {open === u.id && (
-                        <ol className="flex flex-col gap-1 px-3 pb-2">
-                            {u.lessons.map((l, i) => (
-                                <li key={l.id} className="flex gap-2 text-[13px] font-semibold leading-snug text-[#B9C6CD]">
-                                    <span className="w-4 shrink-0 text-right text-[#72838D]">{i + 1}</span>{l.title}
-                                </li>
-                            ))}
-                        </ol>
-                    )}
-                </div>
-            ))}
-        </div>
-    )
-}
-
-const Head = ({ part }: { part: number }) => (
-    <div className="px-1 pb-1 pt-3 text-[11px] font-black uppercase tracking-widest text-[#72838D]">{part === 1 ? 'Первая часть' : 'Вторая часть'}</div>
-)
-
-// ── 1. Строки-гармошка: номер, название, открывается вниз ──
-const Rows = ({ tasks }: { tasks: NavTask[] }) => {
-    const [open, setOpen] = useState<number | null>(12)
-    return (
-        <div className="flex flex-col gap-1.5">
-            {tasks.map((t, i) => {
-                const on = open === t.num, empty = !t.units.length
-                return (
-                    <div key={t.num}>
-                        {(i === 0 || tasks[i - 1].part !== t.part) && <Head part={t.part} />}
-                        <button type="button" onClick={() => setOpen(on ? null : t.num)}
-                            className={cn('flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left', on ? 'bg-[#2A3840]' : 'hover:bg-white/[0.04]', empty && 'opacity-45')}>
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-base font-black" style={{ background: on ? PURPLE : '#232F36', color: on ? DARK : '#FFFFFF' }}>{t.num}</span>
-                            <span className="min-w-0 flex-1">
-                                <span className="block text-[14px] font-extrabold leading-tight text-white">{short(t.title)}</span>
-                                {!empty && <Bar value={taskPct(t)} />}
-                            </span>
-                            <ChevronDown className={cn('h-4 w-4 shrink-0 text-[#72838D] transition-transform', on && 'rotate-180')} />
-                        </button>
-                        {on && <div className="py-1.5 pl-12"><Units task={t} /></div>}
-                    </div>
-                )
-            })}
-        </div>
-    )
-}
-
-// ── 2. Сетка номеров: все 19 видны сразу, тренажёры открываются под рядом ──
-const Grid = ({ tasks }: { tasks: NavTask[] }) => {
-    const [open, setOpen] = useState(12)
-    const current = tasks.find((t) => t.num === open)
-    return (
-        <>
-            {[1, 2].map((part) => (
-                <div key={part}>
-                    <Head part={part} />
-                    <div className="grid grid-cols-4 gap-2">
-                        {tasks.filter((t) => t.part === part).map((t) => {
-                            const on = open === t.num, done = taskPct(t)
-                            return (
-                                <button key={t.num} type="button" onClick={() => setOpen(t.num)}
-                                    className={cn('flex h-14 flex-col items-center justify-center rounded-xl border-2 border-b-4 px-2', !t.units.length && 'opacity-40')}
-                                    style={{ borderColor: on ? PURPLE : '#3A464E', background: on ? '#2D2540' : '#1C262C' }}>
-                                    <span className="text-xl font-black leading-none" style={{ color: done === 100 ? GREEN : '#FFFFFF' }}>{t.num}</span>
-                                    {t.units.length > 0 && <span className="w-full max-w-[40px]"><Bar value={done} /></span>}
-                                </button>
-                            )
-                        })}
-                    </div>
-                </div>
-            ))}
-            {current && (
-                <div className="sticky bottom-0 mt-3 rounded-2xl border-2 p-3" style={{ borderColor: PURPLE, background: '#182228' }}>
-                    <div className="mb-2 text-[15px] font-black leading-tight text-white">№{current.num}. {short(current.title)}</div>
-                    <div className="max-h-[260px] overflow-y-auto"><Units key={current.num} task={current} /></div>
-                </div>
+        <motion.span className="absolute left-0 top-1 flex h-12 w-12 items-center justify-center" animate={{ scale: on ? 1.08 : 1 }} transition={BOUNCY}>
+            {asMedal ? (
+                <>
+                    <NavMedal percent={pct} size={50} />
+                    <span className="absolute -bottom-1 -right-1 flex h-[22px] min-w-[22px] items-center justify-center rounded-full border-2 border-[#151F24] px-1 text-[12px] font-black"
+                        style={{ background: on ? '#F2F7FB' : '#2C3B43', color: on ? '#10181C' : '#FFFFFF' }}>{task.num}</span>
+                </>
+            ) : (
+                <>
+                    <span className="absolute inset-0 rounded-full" style={{ background: `conic-gradient(${color} ${pct}%, #253139 0)`, boxShadow: on ? `0 0 18px ${medals === 'right' ? 'rgba(200,220,235,0.35)' : color + '66'}` : '0 4px 0 #0C1215' }} />
+                    <span className="absolute inset-[3.5px] flex items-center justify-center rounded-full text-[17px] font-black"
+                        style={{
+                            background: gold ? 'linear-gradient(160deg,#FFE08A 0%,#F5B324 55%,#C8860A 100%)' : on ? 'linear-gradient(180deg,#F2F7FB,#C4D2DA)' : 'linear-gradient(180deg,#22303a,#172026)',
+                            color: gold || on ? '#10181C' : '#FFFFFF',
+                        }}>{task.num}</span>
+                    {gold && <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-[#151F24] bg-white"><Check className="h-2.5 w-2.5" color="#10181C" strokeWidth={5} /></span>}
+                </>
             )}
-        </>
+        </motion.span>
     )
 }
 
-// ── 3. Две колонки: слева лента номеров, справа тренажёры выбранного ──
-const Rail = ({ tasks }: { tasks: NavTask[] }) => {
-    const [open, setOpen] = useState(12)
-    const current = tasks.find((t) => t.num === open)!
+// ── Путь к медалям: сразу видно, за что какая и сколько осталось ──
+const MedalTrack = ({ task }: { task: NavTask }) => {
+    const { all, done, pct } = stat(task)
+    const half = Math.ceil(all / 2)
+    const left = done === 0 ? 1 : done < half ? half - done : all - done
+    const next = done === 0 ? 'бронзы' : done < half ? 'серебра' : 'золота'
     return (
-        <div className="flex h-full min-h-0 gap-3">
-            <div className="flex w-12 shrink-0 flex-col gap-1.5 overflow-y-auto pb-4">
-                {tasks.map((t, i) => (
-                    <div key={t.num} className="flex flex-col gap-1.5">
-                        {i > 0 && tasks[i - 1].part !== t.part && <span className="my-1 block h-[2px] rounded-full bg-[#3A464E]" />}
-                        <button type="button" onClick={() => setOpen(t.num)} aria-label={`Задание ${t.num}`}
-                            className={cn('relative flex h-11 w-full shrink-0 items-center justify-center rounded-xl text-lg font-black', !t.units.length && 'opacity-40')}
-                            style={{ background: open === t.num ? PURPLE : '#232F36', color: open === t.num ? DARK : '#FFFFFF' }}>
-                            {t.num}
-                            {taskPct(t) === 100 && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-[#151F24]" style={{ background: GREEN }} />}
-                        </button>
-                    </div>
+        <div className="rounded-2xl px-3 pb-2.5 pt-2" style={{ background: '#111A1F', boxShadow: 'inset 0 0 0 1px #2A373E' }}>
+            <div className="relative mx-1 flex h-7 items-center justify-between">
+                <span className="absolute inset-x-2 h-1.5 overflow-hidden rounded-full bg-[#253139]">
+                    <motion.span className="block h-full w-full origin-left rounded-full" style={{ background: COLOR[medalFor(pct)] }}
+                        initial={{ scaleX: 0 }} animate={{ scaleX: pct / 100 }} transition={{ ...SPRING, delay: 0.15 }} />
+                </span>
+                {[1, 50, 100].map((p) => (
+                    <motion.span key={p} className={cn('relative rounded-full', pct < p && 'opacity-35 grayscale')} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...BOUNCY, delay: 0.1 + p / 500 }}>
+                        <TinyMedal percent={p} size={26} boost />
+                    </motion.span>
                 ))}
             </div>
-            <div className="min-w-0 flex-1 overflow-y-auto pb-4">
-                <div className="text-[11px] font-black uppercase tracking-widest" style={{ color: PURPLE }}>Задание {current.num}</div>
-                <div className="mb-1 text-lg font-black leading-tight text-white">{short(current.title)}</div>
-                {current.units.length > 0 && <div className="mb-3"><Bar value={taskPct(current)} /></div>}
-                <Units key={current.num} task={current} />
+            <div className="mt-1.5 text-center text-[12px] font-bold text-[#AEBCC5]">
+                {done === all ? 'Золото твоё: пройдены все уроки' : `Ещё ${left} ${lessonsWord(left)} до ${next}`}
             </div>
         </div>
     )
 }
 
-// ── 4. Дорожка: номера в кружках на одной линии, кружок заполняется по мере прохождения ──
-const Path = ({ tasks }: { tasks: NavTask[] }) => {
-    const [open, setOpen] = useState<number | null>(12)
+const Panel = ({ task, look, medals }: { task: NavTask; look: Look; medals: Medals }) => {
+    const [open, setOpen] = useState<number | null>(null)
+    const items = task.units.length ? [null, ...task.units] : []
+    if (!task.units.length) return <p className="rounded-2xl bg-white/[0.04] px-3 py-2.5 text-[13px] font-bold text-[#7E8F99]">Тренажёры скоро появятся</p>
     return (
-        <div>
-            {tasks.map((t, i) => {
-                const on = open === t.num, done = taskPct(t), last = i === tasks.length - 1
-                return (
-                    <div key={t.num}>
-                        {(i === 0 || tasks[i - 1].part !== t.part) && <Head part={t.part} />}
-                        <div className="relative pb-2 pl-14">
-                            {!last && <span className="absolute bottom-0 left-[21px] top-10 w-[3px] rounded-full bg-[#2B3941]" />}
-                            <button type="button" onClick={() => setOpen(on ? null : t.num)} className={cn('flex min-h-[44px] w-full items-center text-left', !t.units.length && 'opacity-45')}>
-                                <span className="absolute left-0 top-0 flex h-11 w-11 items-center justify-center rounded-full p-[3px]"
-                                    style={{ background: `conic-gradient(${done === 100 ? GREEN : GOLD} ${done}%, #2B3941 0)` }}>
-                                    <span className="flex h-full w-full items-center justify-center rounded-full text-base font-black" style={{ background: on ? PURPLE : '#151F24', color: on ? DARK : '#FFFFFF' }}>{t.num}</span>
+        <div className="flex flex-col gap-2">
+            {items.map((u, i) => (
+                <motion.div key={u?.id ?? 'medals'} layout="position" initial={{ opacity: 0, y: -18, scale: 0.86 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ ...BOUNCY, delay: i * 0.06 }} style={{ originX: 0, originY: 0 }}>
+                    {u === null ? <MedalTrack task={task} /> : (
+                        <div className="rounded-2xl" style={look === 'tiles' ? navItemStyle(open === u.id) : { background: open === u.id ? 'rgba(14,165,233,0.12)' : 'rgba(255,255,255,0.035)' }}>
+                            <button type="button" onClick={() => setOpen(open === u.id ? null : u.id)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-[14px] font-extrabold leading-tight text-white">{u.title}</span>
+                                    <span className="mt-0.5 block text-[11px] font-bold text-[#7E8F99]">{unitDone(task, u)} из {u.lessons.length} {lessonsWord(u.lessons.length)}</span>
                                 </span>
-                                <span className="text-[14px] font-extrabold leading-tight text-white">{short(t.title)}</span>
+                                {medals !== 'ring' && <NavMedal percent={Math.round((unitDone(task, u) / Math.max(1, u.lessons.length)) * 100)} size={34} />}
+                                <motion.span animate={{ rotate: open === u.id ? 180 : 0 }} transition={BOUNCY}><ChevronDown className="h-4 w-4 text-[#7E8F99]" /></motion.span>
                             </button>
-                            {on && <div className="pt-1.5"><Units task={t} /></div>}
+                            {open === u.id && (
+                                <ol className="flex flex-col gap-1.5 px-3 pb-3">
+                                    {u.lessons.map((l, j) => {
+                                        const passed = j < unitDone(task, u)
+                                        return (
+                                            <motion.li key={l.id} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ ...SPRING, delay: j * 0.035 }}
+                                                className={cn('flex items-start gap-2 text-[13px] font-semibold leading-snug', passed ? 'text-white' : 'text-[#93A3AD]')}>
+                                                <span className="mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-black" style={{ background: passed ? '#A1D151' : '#253139', color: passed ? '#10181C' : '#93A3AD' }}>
+                                                    {passed ? <Check className="h-2.5 w-2.5" strokeWidth={5} /> : j + 1}
+                                                </span>
+                                                {l.title}
+                                            </motion.li>
+                                        )
+                                    })}
+                                </ol>
+                            )}
                         </div>
-                    </div>
-                )
-            })}
+                    )}
+                </motion.div>
+            ))}
         </div>
     )
 }
 
-const VARIANTS = [
-    { name: 'Строки', Body: Rows },
-    { name: 'Сетка', Body: Grid },
-    { name: 'Две колонки', Body: Rail },
-    { name: 'Дорожка', Body: Path },
-]
+const Trail = ({ tasks, look, medals }: { tasks: NavTask[]; look: Look; medals: Medals }) => {
+    const [open, setOpen] = useState<number | null>(null)
+    return (
+        <LayoutGroup>
+            {tasks.map((t, i) => {
+                const on = open === t.num, last = i === tasks.length - 1, empty = !t.units.length
+                const s = stat(t)
+                const newPart = i === 0 || tasks[i - 1].part !== t.part
+                return (
+                    <motion.div key={t.num} layout="position" transition={SPRING} className="relative">
+                        {newPart && (
+                            <div className="flex items-center gap-2 pb-2.5 pt-4 text-[11px] font-black uppercase tracking-[0.12em] text-[#7E8F99]">
+                                {t.part === 1 ? 'Первая часть' : 'Вторая часть'}
+                                <span className="h-px flex-1 bg-gradient-to-r from-[#35444C] to-transparent" />
+                            </div>
+                        )}
+                        <div className="relative pb-2 pl-[60px]">
+                            {!last && tasks[i + 1].part === t.part && <span className="absolute -bottom-1 left-[22.5px] top-[52px] w-[3px] rounded-full" style={{ background: s.pct === 100 ? COLOR.gold : '#27343B' }} />}
+                            <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={() => setOpen(on ? null : t.num)}
+                                className={cn('flex min-h-[56px] w-full items-center gap-2 rounded-2xl py-1.5 pl-3 pr-2 text-left', empty && 'opacity-45',
+                                    look === 'sidebar' && 'border-2', look === 'sidebar' && (on ? 'border-sky-500/40 bg-sky-500/15' : 'border-transparent hover:bg-[#232F34]'))}
+                                style={look === 'tiles' ? navItemStyle(on, empty) : undefined}>
+                                <Node task={t} on={on} medals={medals} />
+                                <span className={cn('min-w-0 flex-1 text-[14px] font-extrabold leading-tight', look === 'sidebar' && on ? 'text-sky-300' : 'text-white')}>{short(t.title)}</span>
+                                {medals === 'right' && !empty && <NavMedal percent={s.pct} size={38} />}
+                                <motion.span animate={{ rotate: on ? 180 : 0 }} transition={BOUNCY}><ChevronDown className="h-4 w-4 text-[#7E8F99]" /></motion.span>
+                            </motion.button>
+                            <AnimatePresence initial={false} mode="popLayout">
+                                {on && (
+                                    <motion.div key="panel" className="pt-3" style={{ originY: 0 }} exit={{ opacity: 0, scaleY: 0.6, y: -12 }} transition={{ duration: 0.18 }}>
+                                        <Panel task={t} look={look} medals={medals} />
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </div>
+                    </motion.div>
+                )
+            })}
+        </LayoutGroup>
+    )
+}
+
+const LOOKS: { id: Look; name: string }[] = [{ id: 'tiles', name: 'Плитки' }, { id: 'sidebar', name: 'Как сайдбар' }]
+const MEDAL_MODES: { id: Medals; name: string }[] = [{ id: 'ring', name: 'А. Кольцо-медаль' }, { id: 'node', name: 'Б. Медаль вместо круга' }, { id: 'right', name: 'В. Медали справа' }]
+
+const Switch = <T extends string>({ items, value, onPick }: { items: { id: T; name: string }[]; value: T; onPick: (id: T) => void }) => (
+    <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+        {items.map((x) => (
+            <button key={x.id} type="button" onClick={() => onPick(x.id)} className="rounded-lg border-2 px-1 py-1 text-[11px] font-black leading-tight text-white"
+                style={{ borderColor: value === x.id ? '#53ADEF' : '#2E3C43', background: value === x.id ? 'rgba(83,173,239,0.18)' : 'transparent' }}>{x.name}</button>
+        ))}
+    </div>
+)
 
 export const Variants = ({ tasks }: { tasks: NavTask[] }) => {
-    const [v, setV] = useState(0)
-    const { Body } = VARIANTS[v]
+    const [look, setLook] = useState<Look>('tiles')
+    const [medals, setMedals] = useState<Medals>('ring')
+    const withUnits = tasks.filter((t) => t.units.length)
+    const gold = withUnits.filter((t) => stat(t).pct === 100).length
     return (
         <div className="flex h-[100dvh] flex-col bg-[#0B1114]">
-            <div className="grid shrink-0 grid-cols-4 gap-1.5 p-2 sm:mx-auto sm:w-[420px]">
-                {VARIANTS.map((x, i) => (
-                    <button key={x.name} type="button" onClick={() => setV(i)} className="rounded-lg border-2 px-1 py-1.5 text-[12px] font-black leading-tight text-white"
-                        style={{ borderColor: v === i ? PURPLE : '#3A464E', background: v === i ? '#2D2540' : 'transparent' }}>{i + 1}. {x.name}</button>
-                ))}
+            <div className="flex w-full shrink-0 flex-col gap-1.5 p-2 sm:mx-auto sm:w-[420px]">
+                <Switch items={LOOKS} value={look} onPick={setLook} />
+                <Switch items={MEDAL_MODES} value={medals} onPick={setMedals} />
             </div>
-            {/* панель той же ширины, что выезжающее меню тренажёра */}
-            <aside className="flex min-h-0 w-[320px] max-w-[88vw] flex-1 flex-col border-r-2 border-[#2B3941] bg-[#151F24] sm:mx-auto sm:border-x-2">
-                <div className="shrink-0 px-4 pb-2 pt-3 text-lg font-extrabold text-white">Задания ЕГЭ</div>
-                <div key={v} className={cn('min-h-0 flex-1 px-3 pb-6', Body === Rail ? 'overflow-hidden' : 'overflow-y-auto')}><Body tasks={tasks} /></div>
+            <aside className={cn('flex min-h-0 w-[320px] max-w-[88vw] flex-1 flex-col border-r-2 sm:mx-auto sm:border-x-2', look === 'tiles' ? NAV_SHEET_CLASS.replace(/w-\S+|sm:\S+|z-\S+|overflow-\S+/g, '') : 'border-[#2A363C] bg-[#151F23]')}>
+                <div className="shrink-0 border-b border-[#2A363C] px-4 pb-3 pt-3">
+                    <div className="text-lg font-extrabold text-white">Задания ЕГЭ</div>
+                    <div className="mt-1 flex items-center gap-1.5 text-[12px] font-bold text-[#AEBCC5]">
+                        <TinyMedal percent={100} size={18} boost /> Золото: {gold} из {tasks.length}
+                    </div>
+                </div>
+                <motion.div key={`${look}-${medals}`} layoutScroll className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-10"><Trail tasks={tasks} look={look} medals={medals} /></motion.div>
             </aside>
         </div>
     )
