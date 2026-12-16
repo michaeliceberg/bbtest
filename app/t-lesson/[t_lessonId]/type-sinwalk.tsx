@@ -186,10 +186,13 @@ const ADJACENT_STEPS = 1
 // ОЧЕНЬ крупный bounce прямого угла → печатается «Находится между двумя
 // катетами треугольника.» → подписи «катет» по очереди с bounce.
 // Чертёж не выше трети экрана, текст вплотную под ним (без больших зазоров).
-const DIAGRAM_COMPACT = 'w-full [&_svg]:max-h-[46vh]'
+const DIAGRAM_COMPACT = 'w-full [&_svg]:max-h-[40vh]'
 // Все обучающие сцены (0-4) показывают чертёж В ОДНОМ МАСШТАБЕ: окно одинаковое
 // (резервируем место под прямой угол, подписи катетов/гипотенузы/противолежащего и α).
-const INTRO_BOUNDS = { compact: true, reserveBounds: true, reserveLabels: ['hyp', 'opp', 'adj'] as ('hyp' | 'opp' | 'adj')[], alphaVertex: 'P' as const }
+// Подпись «прилежащий» под основанием резервируют только сцены, где она есть (WITH_ADJ), иначе пустота.
+const INTRO_BOUNDS = { compact: true, reserveBounds: true, reserveLabels: ['hyp', 'opp'] as ('hyp' | 'opp' | 'adj')[], alphaVertex: 'P' as const }
+
+const WITH_ADJ = ['hyp', 'opp', 'adj'] as ('hyp' | 'opp' | 'adj')[]
 
 // Короткая шутка под основной мыслью: печатается после паузы, потом открывается кнопка
 const Joke = ({ text, onDone }: { text: string; onDone?: () => void }) => {
@@ -436,7 +439,7 @@ const AdjacentSwapScene = ({ onSettled }: { onSettled?: () => void }) => {
                 речь про прилежащий (он подсвечивается вместе с подписью). */}
             <div className={DIAGRAM_COMPACT}><DiagramBlock>
                 <RightTriangleDiagram
-                    {...INTRO_BOUNDS} rightAngleMarkShown hypotenuseHighlighted hypotenuseLabelShown instantBase
+                    {...INTRO_BOUNDS} reserveLabels={WITH_ADJ} rightAngleMarkShown hypotenuseHighlighted hypotenuseLabelShown instantBase
                     adjacentLegHighlighted={swapped} adjacentLegLabelShown={swapped}
                 />
             </DiagramBlock></div>
@@ -472,7 +475,7 @@ const RememberTriangle = ({ onDone }: { onDone: () => void }) => {
             <div className="border-b border-[#E8B636]/35 py-2 text-center text-lg font-black tracking-wide text-[#F2C35B]">ЗАПОМНИ</div>
             <div className={DIAGRAM_COMPACT}>
                 <RightTriangleDiagram
-                    {...INTRO_BOUNDS} rightAngleMarkShown
+                    {...INTRO_BOUNDS} reserveLabels={WITH_ADJ} rightAngleMarkShown
                     hypotenuseArrow hypotenuseHighlighted hypotenuseLabelShown
                     oppositeLegHighlighted oppositeLegLabelShown adjacentLegHighlighted adjacentLegLabelShown
                 />
@@ -850,7 +853,8 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                     />
                     </div>
                 </TrialDifficulty>
-                <DiagramBlock>
+                {/* -mt: колонка со сложностью выше вопроса, поэтому рисунок подтягиваем ближе */}
+                <div className="w-full -mt-5"><DiagramBlock>
                     <RightTriangleDiagram
                         fill
                         rotationDeg={cfg.rotationDeg}
@@ -863,7 +867,7 @@ export const TypeSinWalk = ({ onAnswer, onComplete, isAdmin = false }: Props) =>
                         correctSide={correctSide}
                         checked={isDone}
                     />
-                </DiagramBlock>
+                </DiagramBlock></div>
                 {/* Режим "пробуй, пока не угадаешь" — неверный клик красит
                     сторону красным и блокирует её (см. RightTriangleDiagram.
                     wrongSides), но НЕ завершает задание; wrongFlash —

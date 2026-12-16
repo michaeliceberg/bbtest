@@ -445,7 +445,7 @@ export const HYP_ARROW_TOTAL_S = 0.55
 // MARKER_PATH в type-trigvalwalk.tsx): аккуратный почти круг, сверху концы
 // линии заходят друг за друга. Путь задан в квадрате 100×100.
 const MARKER_PATH = 'M 86 24 C 66 0, 16 4, 7 44 C 0 86, 58 102, 90 80 C 104 64, 99 34, 72 18'
-const ANGLE_MARKER_R = 40
+const ANGLE_MARKER_R = 28
 const ANGLE_MARKER_COLOR = '#F2C35B'
 
 // Задержка между появлением подписи "катет" на первой и на второй стороне
@@ -552,8 +552,8 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
     // важнее, и отступ заметно больше однострочной "катет" (обе строки не
     // наезжают на саму сторону), а по прямой просьбе пользователя ("текст
     // очень близко") — ещё чуть дальше, чем было.
-    const legRQLabelPtWide = outwardPerp(R, Q, legRQMid, P, 50)
-    const legRPLabelPtWide = outwardPerp(R, P, legRPMid, Q, 44)
+    const legRQLabelPtWide = outwardPerp(R, Q, legRQMid, P, 40)
+    const legRPLabelPtWide = outwardPerp(R, P, legRPMid, Q, 32)
 
     // Центр ряда стикеров: от середины стороны строго перпендикулярно
     // наружу на зазор + "проекцию" половины прямоугольника ряда на эту
@@ -631,7 +631,7 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
     // треугольника — иначе длинные подписи вроде "противолежащий катет"
     // обрезались бы новым узким окном.
     const compactViewBox = compact || fill ? (() => {
-        const pad = fill ? 24 : 14   // в заданиях запас под зону нажатия вокруг сторон
+        const pad = fill ? 24 : reserveBounds ? 6 : 14   // в заданиях запас под зону нажатия вокруг сторон
         let minX = Math.min(R.x, P.x, Q.x)
         let maxX = Math.max(R.x, P.x, Q.x)
         let minY = Math.min(R.y, P.y, Q.y)
@@ -649,7 +649,7 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
             const fp = textFootprint(alphaText, 24)
             growBox(rotatedTextBounds(alphaArc.labelPt, 0, fp.w, fp.h))
         }
-        ;(reserveBounds ? (['P', 'Q'] as AlphaVertex[]) : angleMarkers).forEach((v) => {
+        ;(reserveBounds && alphaVertex ? [alphaVertex] : angleMarkers).forEach((v) => {
             const V = v === 'P' ? P : Q
             const other = v === 'P' ? Q : P
             const bis = norm(add(norm(sub(R, V)), norm(sub(other, V))))
@@ -788,7 +788,7 @@ export const RightTriangleDiagram = (props: RightTriangleVisual) => {
 
     return (
         <div className="flex items-center justify-center py-2 px-2 mb-2 bg-[#161F23] rounded-xl overflow-hidden">
-            <svg viewBox={compactViewBox ? `${compactViewBox.x} ${compactViewBox.y} ${compactViewBox.w} ${compactViewBox.h}` : `0 0 ${CANVAS} ${CANVAS}`} width="100%" height="auto" style={{ maxWidth: 580, maxHeight: fill ? '58vh' : undefined }}>
+            <svg viewBox={compactViewBox ? `${compactViewBox.x} ${compactViewBox.y} ${compactViewBox.w} ${compactViewBox.h}` : `0 0 ${CANVAS} ${CANVAS}`} width="100%" style={{ height: 'auto', maxWidth: 580, maxHeight: fill ? '58vh' : undefined }}>
                 <motion.g
                     animate={panOffset ? {
                         // Зум на α → пауза → панорама (тот же scale, x/y едут
