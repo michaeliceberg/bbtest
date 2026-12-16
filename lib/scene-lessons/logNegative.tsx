@@ -124,7 +124,7 @@ const FlipDemo = ({ b, n, label, intro, onDone }: { b: string; n: string; label:
         </div>
     )
 }
-const flip = (b: string, n: string, label: string, intro = false) => ({ t: 'custom' as const, render: (done: () => void) => <FlipDemo b={b} n={n} label={label} intro={intro} onDone={done} /> })
+export const flip = (b: string, n: string, label: string, intro = false) => ({ t: 'custom' as const, render: (done: () => void) => <FlipDemo b={b} n={n} label={label} intro={intro} onDone={done} /> })
 
 // Обратный «перевёртыш»: слева 1 / a⁻ⁿ. По кнопке справа появляется копия дроби, единица и черта растворяются,
 // aⁿ с отскоком поднимается на уровень строки, минус становится плюсом и исчезает: получается aⁿ.
@@ -215,7 +215,7 @@ const UpFlipDemo = ({ b, n, label, intro, onDone }: { b: string; n: string; labe
         </div>
     )
 }
-const upFlip = (b: string, n: string, label: string, intro = false) => ({ t: 'custom' as const, render: (done: () => void) => <UpFlipDemo b={b} n={n} label={label} intro={intro} onDone={done} /> })
+export const upFlip = (b: string, n: string, label: string, intro = false) => ({ t: 'custom' as const, render: (done: () => void) => <UpFlipDemo b={b} n={n} label={label} intro={intro} onDone={done} /> })
 
 // Мини-игра «опусти сам»: сначала в ответе только «?», нажимаем «опустить в знаменатель» — сверху прилетает единица,
 // потом выбираем, что осталось внизу. Вариантов мало и они похожи, чтобы внимание не разбегалось.
@@ -346,7 +346,7 @@ const FlyingNum = ({ from, x, y, scale, text }: { from: HTMLElement; x: MotionVa
         <motion.span className="pointer-events-none absolute text-3xl leading-none px-[3px] font-black text-[#F2F7FB]" style={{ left: pos.left, top: pos.top, x, y, scale }}>{text}</motion.span>
     )
 }
-const rootDemo = (a: string, n: string, label: string, intro = false) => ({ t: 'custom' as const, render: (done: () => void) => <RootDemo a={a} n={n} label={label} intro={intro} onDone={done} /> })
+export const rootDemo = (a: string, n: string, label: string, intro = false) => ({ t: 'custom' as const, render: (done: () => void) => <RootDemo a={a} n={n} label={label} intro={intro} onDone={done} /> })
 
 // «Степень = корень» (обратное к RootDemo): слева a^(m/n). Знаменатель n копией летит в показатель корня,
 // затем числитель m — в степень под корнем. Всё белое, цвет только у маркера, стрелка качается на текущем числе.
@@ -440,7 +440,7 @@ const PowerRootDemo = ({ a, m, n, intro, onDone }: { a: string; m: string; n: st
         </div>
     )
 }
-const powerRootDemo = (a: string, m: string, n: string, intro = false) => ({ t: 'custom' as const, render: (done: () => void) => <PowerRootDemo a={a} m={m} n={n} intro={intro} onDone={done} /> })
+export const powerRootDemo = (a: string, m: string, n: string, intro = false) => ({ t: 'custom' as const, render: (done: () => void) => <PowerRootDemo a={a} m={m} n={n} intro={intro} onDone={done} /> })
 
 // Конструктор степени из корня: сначала пропуск в основании (светится), потом пропуск-показатель сверху справа.
 // Каждый этап — 3 похожих варианта; верный ответ влетает в пропуск сразу, как выбран.
