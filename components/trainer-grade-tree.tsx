@@ -436,7 +436,6 @@ export const StagePath = ({
         ys.push(i === 0 ? PATH_PAD : ys[i - 1] + PATH_ROW + (decorGaps.includes(i - 1) ? DECOR_EXTRA : i - 1 === archGap ? 40 : 0) + (rnd() - 0.5) * 20);
     });
     const pts = xs.map((x, i) => ({ x, y: ys[i] }));
-    const H = pts[n - 1].y + PATH_PAD;
     // Гусь стоит слева от кружка (справа — названия уроков). Берём ряд рядом с текущим уроком, где кружок правее всего,
     // — там слева больше места, и гусь встаёт на высоте этого кружка.
     const petIdx = frontierIdx < 0 ? -1 : [frontierIdx - 1, frontierIdx, frontierIdx + 1]
@@ -444,7 +443,10 @@ export const StagePath = ({
         .reduce((best, k) => (pts[k].x > pts[best].x + 6 ? k : best), frontierIdx);
     // Хватает ли места слева от кружка на большого гуся (иначе он наезжает на кружок)
     const petRoom = petIdx >= 0 && pts[petIdx].x >= PET_MIN_X;
-    const petBandY = petIdx < 0 ? 0 : petIdx < n - 1 ? (pts[petIdx].y + pts[petIdx + 1].y) / 2 : Math.min(pts[petIdx].y + 70, H - 48);
+    // Гусь у последнего кружка лежит под ним: добавляем карте места снизу, чтобы он не лез на подпись и на баннер темы
+    const petBelowLast = petIdx === n - 1 && !petRoom;
+    const H = pts[n - 1].y + PATH_PAD + (petBelowLast ? 80 : 0);
+    const petBandY = petIdx < 0 ? 0 : petIdx < n - 1 ? (pts[petIdx].y + pts[petIdx + 1].y) / 2 : pts[petIdx].y + (petBelowLast ? 92 : 70);
     // Контрольные точки каждого отрезка со своим «перекосом» — получаются петли и восьмёрки, а не одна и та же S-кривая.
     const segs = pts.slice(0, -1).map((a, i) => {
         const b = pts[i + 1];
