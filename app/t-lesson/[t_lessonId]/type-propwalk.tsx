@@ -469,9 +469,9 @@ const ExpressDemoScene = ({ onSettled }: SceneProps) => {
                     <div key="r2" className="w-full flex flex-col items-center gap-2 drop-in-options">
                         <GuidedRound init="a / b = c / d" target="d" done="Ты выразил d!"
                             steps={[
-                                { letter: 'd', dim: ['a', 'b', 'c'], look: <>Смотри: <LetterTag v="d" hot /> сейчас внизу. Сначала поднимем её.</>, text: <>Кликни на <LetterTag v="d" hot /></> },
-                                { letter: 'a', dim: ['b', 'c', 'd'], look: <>Теперь мешает <LetterTag v="a" />.</>, text: <>Кликни на <LetterTag v="a" /></> },
-                                { letter: 'b', dim: ['a', 'c', 'd'], look: <>И <LetterTag v="b" /> тоже мешает.</>, text: <>Кликни на <LetterTag v="b" /></> },
+                                { letter: 'd', dim: ['a', 'b', 'c'], text: <>Сначала подними <LetterTag v="d" hot /></> },
+                                { letter: 'a', dim: ['b', 'c', 'd'], text: <>Теперь убери <LetterTag v="a" /></> },
+                                { letter: 'b', dim: ['a', 'c', 'd'], text: <>И убери <LetterTag v="b" /></> },
                             ]}
                             onSolved={() => go(3)} />
                         {phase >= 3 && <TLine small text="Выразить — оставить букву одну, а соседей перекинуть на другую сторону." onDone={() => onSettled?.()} />}
