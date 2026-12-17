@@ -103,6 +103,19 @@ const softClickOnTap = (e: React.MouseEvent) => {
     playSoftClick()
 }
 
+// Овал, нарисованный от руки: старт слева-сверху, наклон вправо-вниз, петля заходит за начало
+const HAND_OVAL = (() => {
+    const pts: string[] = []
+    const N = 48, start = Math.PI * 0.95, total = Math.PI * 2 * 1.12, rot = (14 * Math.PI) / 180
+    for (let i = 0; i <= N; i++) {
+        const a = start + (total * i) / N
+        const k = 0.94 + 0.12 * (i / N) + 0.03 * Math.sin(a * 3 + 1)
+        const x = 46 * k * Math.cos(a), y = 44 * k * Math.sin(a)
+        pts.push(`${(50 + x * Math.cos(rot) - y * Math.sin(rot)).toFixed(1)},${(50 + x * Math.sin(rot) + y * Math.cos(rot)).toFixed(1)}`)
+    }
+    return 'M' + pts.join(' L')
+})()
+
 const TokChip = ({ tok, tappable, dim, glow, selected, ringColor, onTap }: { tok: Tok; tappable: boolean; dim: boolean; glow: boolean; selected?: boolean; ringColor?: string; onTap?: () => void }) => {
     const color = colorOf(tok.v)
     return (
@@ -129,11 +142,11 @@ const TokChip = ({ tok, tappable, dim, glow, selected, ringColor, onTap }: { tok
         >
             {tok.v}
             {ringColor && (
-                // Овал «фломастером»: дорисовывается по кругу
+                // Обводка «от руки»: небрежный овал по диагонали, концы не сходятся, дорисовывается
                 <svg className="absolute pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none"
-                    style={{ left: -12, top: -10, width: 'calc(100% + 24px)', height: 'calc(100% + 20px)', overflow: 'visible' }}>
-                    <motion.ellipse cx={50} cy={50} rx={48} ry={47} fill="none" stroke={ringColor} strokeWidth={4} strokeLinecap="round"
-                        vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8, ease: 'easeInOut' }} />
+                    style={{ left: -14, top: -12, width: 'calc(100% + 28px)', height: 'calc(100% + 24px)', overflow: 'visible' }}>
+                    <motion.path d={HAND_OVAL} fill="none" stroke={ringColor} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round"
+                        vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: 'easeInOut' }} />
                 </svg>
             )}
         </motion.div>
@@ -171,6 +184,7 @@ type BoardOpts = {
     glowLetters?: string[]
     ringLetters?: string[]         // обвести буквы (что нужно выразить)
     ringColor?: string
+    dimLetters?: string[]          // приглушить эти буквы
     noDim?: boolean                // ничего не бледнить
     selectedId?: string | null     // выбранная буква (режим «выбери этаж»)
     zones?: Record<string, ZoneState> | null // ключ `${side}-${floor}` — подсвеченные места, куда можно отправить букву
@@ -185,7 +199,7 @@ const SideView = ({ side, k, o }: { side: Side; k: SideKey; o: BoardOpts }) => {
     const chip = (t: Tok, floor: Floor) => {
         const can = o.interactive && (!o.tapLetters || o.tapLetters.includes(t.v)) && !zoneOf(floor)
         const ring = !!o.ringLetters && o.ringLetters.includes(t.v)
-        const dim = !o.noDim && !ring && ((o.glowFloor && o.glowFloor !== floor) || (o.interactive && !!o.tapLetters && !o.tapLetters.includes(t.v)) || (!!o.glowLetters && !o.glowLetters.includes(t.v)))
+        const dim = (!!o.dimLetters && o.dimLetters.includes(t.v)) || !o.noDim && !ring && ((o.glowFloor && o.glowFloor !== floor) || (o.interactive && !!o.tapLetters && !o.tapLetters.includes(t.v)) || (!!o.glowLetters && !o.glowLetters.includes(t.v)))
         const glow = (o.glowFloor === floor) || (!!o.glowLetters && o.glowLetters.includes(t.v))
         return <TokChip key={t.id} tok={t} tappable={can} dim={!!dim} glow={glow} selected={o.selectedId === t.id} ringColor={ring ? o.ringColor : undefined} onTap={() => o.onTap?.(k, floor, t.id)} />
     }
@@ -347,15 +361,23 @@ const JuggleScene = ({ onSettled }: SceneProps) => {
 // order — буквы, на которые по очереди кликаем; остальные бледные, цель обведена.
 const GuidedRound = ({ init, target, ask, steps, done, onSolved }: {
     init: string; target: string; ask: string
-    steps: { letter: string; text: React.ReactNode }[]
+    steps: { letter: string; text: React.ReactNode; look?: React.ReactNode; dim?: string[] }[]
     done: string; onSolved: () => void
 }) => {
     const [eq, setEq] = useState(() => parseEq(init))
     const [stage, setStage] = useState(0) // 0 — пишем вопрос, 1 — рисуем овал, 2 — кликаем
     const [k, setK] = useState(0)
     const solved = k >= steps.length
+    // Сначала «смотри…» (левые буквы бледные), через паузу — «кликни на …»
+    const [clickShown, setClickShown] = useState(false)
+    useEffect(() => {
+        setClickShown(false)
+        if (stage < 2 || solved) return
+        const t = setTimeout(() => setClickShown(true), steps[k].look ? 1500 : 0)
+        return () => clearTimeout(t)
+    }, [stage, k, solved]) // eslint-disable-line react-hooks/exhaustive-deps
     const tap = (s: SideKey, f: Floor, id: string) => {
-        if (solved || stage < 2) return
+        if (solved || stage < 2 || !clickShown) return
         const v = [...eq[s].num, ...eq[s].den].find((t) => t.id === id)?.v
         if (v !== steps[k].letter) return
         setEq((e) => moveTok(e, s, f, id))
@@ -366,13 +388,15 @@ const GuidedRound = ({ init, target, ask, steps, done, onSolved }: {
     return (
         <div className="w-full flex flex-col items-center gap-3">
             <Board eq={eq} groupId={`guided-${init}-${target}`} interactive={!solved && stage >= 2}
-                tapLetters={solved || stage < 2 ? null : [steps[k].letter]} noDim
+                tapLetters={solved || stage < 2 || !clickShown ? null : [steps[k].letter]} noDim
+                dimLetters={stage >= 2 && !solved ? steps[k].dim : undefined}
                 ringLetters={stage >= 1 ? [target] : undefined} ringColor={solved ? OK_COLOR : ACCENT} onTap={tap} />
             <TLine text={ask} onDone={() => { setStage(1); setTimeout(() => setStage(2), 1100) }} />
             {stage >= 2 && !solved && (
                 <motion.div key={k} className="w-full text-center text-lg md:text-xl font-black" style={{ color: TEXT }}
                     initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
-                    {steps[k].text}
+                    {steps[k].look && <div>{steps[k].look}</div>}
+                    {clickShown && <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{steps[k].text}</motion.div>}
                 </motion.div>
             )}
             {solved && <FieryFeedbackBanner>{done}</FieryFeedbackBanner>}
@@ -388,8 +412,8 @@ const ExpressDemoScene = ({ onSettled }: SceneProps) => {
             {round === 1 && (
                 <DiagramBlock>
                     <div key="r1" className="w-full flex flex-col items-center gap-2">
-                        <GuidedRound init="a / b = c / d" target="c" ask="Давай выразим c." done="Справа осталась одна c. Выразили!"
-                            steps={[{ letter: 'd', text: <>Справа мешает <LetterTag v="d" />. Кликни на неё.</> }]}
+                        <GuidedRound init="a / b = c / d" target="c" ask="Давай выразим c." done="Ты выразил c!"
+                            steps={[{ letter: 'd', dim: ['a', 'b'], look: <>Смотри: <LetterTag v="c" /> уже наверху, а внизу мешает <LetterTag v="d" />.</>, text: <>Кликни на <LetterTag v="d" /></> }]}
                             onSolved={() => go(1)} />
                         {phase >= 1 && <ReplyButton onClick={() => { setRound(2); go(2) }}>Ещё одну!</ReplyButton>}
                     </div>
@@ -398,11 +422,11 @@ const ExpressDemoScene = ({ onSettled }: SceneProps) => {
             {round === 2 && (
                 <DiagramBlock>
                     <div key="r2" className="w-full flex flex-col items-center gap-2 drop-in-options">
-                        <GuidedRound init="a / b = c / d" target="d" ask="Теперь выразим d." done="Слева ничего не осталось. d выражена!"
+                        <GuidedRound init="a / b = c / d" target="d" ask="Теперь выразим d." done="Ты выразил d!"
                             steps={[
                                 { letter: 'd', text: <>Кликни на <LetterTag v="d" />: она уйдёт налево.</> },
-                                { letter: 'a', text: <>Теперь <LetterTag v="a" /> мешает. Кликни на неё.</> },
-                                { letter: 'b', text: <>И <LetterTag v="b" /> тоже. Кликни на неё.</> },
+                                { letter: 'a', look: <>Теперь мешает <LetterTag v="a" />.</>, text: <>Кликни на <LetterTag v="a" /></> },
+                                { letter: 'b', look: <>И <LetterTag v="b" /> тоже мешает.</>, text: <>Кликни на <LetterTag v="b" /></> },
                             ]}
                             onSolved={() => go(3)} />
                         {phase >= 3 && <TLine small text="Выразить — оставить букву одну, а соседей перекинуть на другую сторону." onDone={() => onSettled?.()} />}
