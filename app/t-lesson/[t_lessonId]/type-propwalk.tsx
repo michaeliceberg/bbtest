@@ -42,6 +42,8 @@ const WRONG_COLOR = '#DC605B'
 const TEXT = '#F2F7FB'
 const MUTED = '#9AA7B0'
 const ACCENT = GGEGE_PALETTE.purple.button
+// Цвет искомой буквы в новом задании меняется (без красного/малинового: он про ошибку и без зелёного: он про «верно»)
+const HOT_COLORS = [GGEGE_PALETTE.purple.button, GGEGE_PALETTE.blue.button, GGEGE_PALETTE.teal.button, GGEGE_PALETTE.orange.button]
 
 // ===== Модель: равенство из двух дробей =====
 type Tok = { id: string; v: string }
@@ -156,8 +158,8 @@ const TokChip = ({ tok, tappable, dim, glow, selected, ringColor, onTap }: { tok
 }
 
 // Буква в тексте — тот же стикер (цвет + рамка), что и на доске
-const LetterTag = ({ v, hot }: { v: string; hot?: boolean }) => {
-    const color = hot ? ACCENT : colorOf(v)
+const LetterTag = ({ v, hot }: { v: string; hot?: boolean | string }) => {
+    const color = typeof hot === 'string' ? hot : hot ? ACCENT : colorOf(v)
     return (
         <span className="inline-flex items-center justify-center min-w-[1.5em] px-1.5 mx-0.5 rounded-lg border-2 font-black align-baseline leading-[1.25]"
             style={{ ...glassStickerStyle(color), borderColor: color, color }}>{v}</span>
@@ -441,7 +443,8 @@ const GuidedRound = ({ init, target, steps, done, onSolved }: {
                 ringLetters={[target]} ringColor={solved ? OK_COLOR : ACCENT} onTap={tap} />
             {finger && !solved && <FingerPointer key={finger.side} x={finger.x} y={finger.y} bounce={stage === 1} side={finger.side} />}
             </div>
-            <div className="w-full text-center font-black text-[#F2F7FB] text-xl md:text-2xl">
+            <div className="w-full text-center font-black text-[#F2F7FB] text-xl md:text-2xl"
+                style={{ opacity: k >= 1 && !solved ? 0.3 : 1, transition: 'opacity 0.5s' }}>
                 <Typewriter text="Задание: вырази " onDone={() => setTimeout(() => setStage(1), 300)} />
                 {stage >= 1 && (
                     <motion.span className="inline-block" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
@@ -496,7 +499,7 @@ const ExpressDemoScene = ({ onSettled }: SceneProps) => {
 }
 
 // ===== Сцена 3: сам. Кликай, пока нужная буква не останется одна наверху =====
-const Puzzle = ({ init, target, best, groupId, onSolved }: { init: string; target: string; best: number; groupId: string; onSolved: (moves: number) => void }) => {
+const Puzzle = ({ init, target, best, groupId, color, onSolved }: { init: string; target: string; best: number; groupId: string; color: string; onSolved: (moves: number) => void }) => {
     const [eq, setEq] = useState(() => parseEq(init))
     const [moves, setMoves] = useState(0)
     const [solved, setSolved] = useState(false)
@@ -516,7 +519,7 @@ const Puzzle = ({ init, target, best, groupId, onSolved }: { init: string; targe
     return (
         <div className="w-full flex flex-col items-center gap-2">
             <Board key={resetN} eq={eq} groupId={`${groupId}-${resetN}`} interactive={!solved}
-                glowLetters={solved ? [target] : undefined} ringLetters={[target]} ringColor={solved ? OK_COLOR : ACCENT} onTap={tap} />
+                glowLetters={solved ? [target] : undefined} ringLetters={[target]} ringColor={solved ? OK_COLOR : color} onTap={tap} />
             <div className="flex items-center gap-3 text-sm font-bold" style={{ color: MUTED }}>
                 <span>Ходов: <span className="tabular-nums" style={{ color: TEXT }}>{moves}</span></span>
                 <span>· можно за {best}</span>
@@ -534,11 +537,13 @@ const Puzzle = ({ init, target, best, groupId, onSolved }: { init: string; targe
 type Round = { init: string; target: string; best: number; title?: string; after?: string }
 const ROUNDS: Round[] = [
     { init: 'a / c = b e', target: 'b', best: 1 },
-    { init: 'a / c = t n / p', target: 'n', best: 2, after: 'n = a p / c t: t ушла вниз, p ушла наверх.' },
-    { init: 'a / b = c / d', target: 'b', best: 3, after: 'b = a d / c. Три прыжка.' },
-    { init: 'v = s / t', target: 't', best: 2, title: 'Скорость', after: 't = s / v — время равно пути, делённому на скорость.' },
+    { init: 'a / c = t n / p', target: 'n', best: 2, after: 'n свободна, красотка' },
+    { init: 'a / b = c / d', target: 'b', best: 3, after: 'Три прыжка и ни одной слезы' },
+    { init: 'v = s / t', target: 't', best: 2, title: 'Скорость', after: 'Время теперь у тебя в кармане' },
     { init: 'ρ = m / V', target: 'V', best: 2, title: 'Плотность' },
-    { init: 'S = a h / 2', target: 'h', best: 2, title: 'Площадь треугольника', after: 'h = 2S / a. Двойка — тоже «буква», она прыгает так же.' },
+    { init: 'S = a h / 2', target: 'h', best: 2, title: 'Площадь треугольника', after: 'Даже двойка не выкрутилась' },
+    { init: 'F = G m M / r', target: 'm', best: 3, title: 'Сила тяготения', after: 'Космос покорён' },
+    { init: 'a / b = c d / e f', target: 'f', best: 3, after: 'Это уровень босса, а ты справился' },
 ]
 const RoundsScene = ({ onSettled }: SceneProps) => {
     const { phase, go } = usePhase()
@@ -560,11 +565,11 @@ const RoundsScene = ({ onSettled }: SceneProps) => {
                                         {r.title && <span style={{ color: MUTED }}>{r.title}</span>}
                                     </div>
                                     <div className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center">
-                                        Задание: вырази <LetterTag v={r.target} hot />
+                                        Задание: вырази <LetterTag v={r.target} hot={HOT_COLORS[ri % HOT_COLORS.length]} />
                                     </div>
                                 </div>
                             </TrialDifficulty>
-                            <Puzzle init={r.init} target={r.target} best={r.best} groupId={`round-${ri}`} onSolved={() => setSolvedIdx(ri)} />
+                            <Puzzle init={r.init} target={r.target} best={r.best} groupId={`round-${ri}`} color={HOT_COLORS[ri % HOT_COLORS.length]} onSolved={() => setSolvedIdx(ri)} />
                         </div>
                         {solvedIdx === ri && (
                             <>
@@ -704,17 +709,17 @@ export const TypePropWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & 
                                 {typed && (
                                     <motion.span key={`qt-${trialIndex}`} className="inline-block" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
                                         transition={{ type: 'spring', stiffness: 420, damping: 14 }}>
-                                        <LetterTag v={trial.target} />?
+                                        <LetterTag v={trial.target} hot={HOT_COLORS[trialIndex % HOT_COLORS.length]} />?
                                     </motion.span>
                                 )}
                             </p>
                         </div>
 </TrialDifficulty>
-                        <Board eq={parseEq(trial.eq)} groupId={`trial-${trialIndex}`} interactive={false} />
+                        <Board eq={parseEq(trial.eq)} groupId={`trial-${trialIndex}`} interactive={false} ringLetters={[trial.target]} ringColor={HOT_COLORS[trialIndex % HOT_COLORS.length]} />
                         {checked && (
                             <motion.div className="w-full flex items-center justify-center gap-3 text-3xl md:text-4xl"
                                 initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 12 }}>
-                                <span className="font-black" style={{ color: colorOf(trial.target) }}>{trial.target}</span>
+                                <span className="font-black" style={{ color: HOT_COLORS[trialIndex % HOT_COLORS.length] }}>{trial.target}</span>
                                 <span className="font-black" style={{ color: MUTED }}>=</span>
                                 <PlainFrac s={trial.options[trial.correct]} />
                             </motion.div>
