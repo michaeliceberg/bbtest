@@ -14,20 +14,13 @@ export const POWERS_WHAT: SceneLesson = {
     last: 'Степень разгадана',
     scenes: [
         {
-            title: 'Что такое степень', next: 'Верхнее число — сколько раз', parts: [
+            title: 'Что такое степень', next: 'Степень — это счётчик', parts: [
                 { t: 'custom', render: (done) => <ExpandDemo b="7" n={5} words="семёрок" onDone={done} /> },
                 { t: 'ack', label: 'Понял, это пять семёрок' },
                 { t: 'say', text: 'Теперь двойка' },
                 { t: 'custom', render: (done) => <ExpandDemo b="2" n={3} words="двойки" onDone={done} /> },
-                { t: 'choice', rounds: [
-                    { prompt: 'Что значит $6^4$?', options: ['Четыре шестёрки', 'Шесть четвёрок', '$6 \\cdot 4$'], correct: 'Четыре шестёрки', hint: 'Большое число берём, маленькое считает разы' },
-                    { prompt: 'В $9^2$ что берём два раза?', options: ['Девятку', 'Двойку', 'Паузу'], correct: 'Девятку', hint: 'Берём то, что стоит внизу крупно' },
-                ] },
-            ],
-        },
-        {
-            title: 'Собиралки', next: 'Степень — это счётчик', parts: [
-                { t: 'custom', render: (done) => <CollectGame rounds={[{ b: '3', n: 4 }, { b: '10', n: 3 }, { b: '8', n: 6 }]} onDone={done} /> },
+                { t: 'ack', label: 'Понял, степень — сколько раз умножаем' },
+                { t: 'custom', render: (done) => <CollectGame rounds={[{ b: '6', n: 4 }, { b: '9', n: 2 }, { b: '10', n: 3 }]} onDone={done} /> },
                 { t: 'say', text: 'А теперь наоборот' },
                 { t: 'choice', rounds: [
                     { prompt: '$4 \\cdot 4 \\cdot 4 = \\ ?$', options: ['$4^3$', '$3^4$', '$4 \\cdot 3$'], correct: '$4^3$', hint: 'Четвёрка стоит три раза' },

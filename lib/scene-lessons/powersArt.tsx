@@ -3,7 +3,7 @@
 // Анимации темы «Степени и корни» (уроки lib/scene-lessons/powers.tsx).
 // Главное правило: яркое только то, на что сейчас смотрим, остальное бледнеет (Dim).
 // Числа степеней не вычисляем: смысл урока — что такое степень, а не чему она равна.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ChoiceGame, Note, type ChoiceRound } from '@/components/geometry/scene-engine'
 import { walkthroughButtonClass, walkthroughButtonStyle } from '@/components/geometry/WalkthroughLog'
@@ -67,6 +67,36 @@ function useDrip(later: ReturnType<typeof useLater>) {
     }
 }
 
+// Фигурная скобка под рядом множителей: бледная, дорисовывается; ширина = ширина ряда
+const Brace = ({ w, on, color = PURPLE }: { w: number; on: boolean; color?: string }) => {
+    const W = Math.max(w, 20), m = W / 2
+    const d = `M1 1 C1 5 ${W * 0.2} 5 ${W * 0.4} 6 C${W * 0.46} 6 ${m - 2} 8 ${m} 11 C${m + 2} 8 ${W * 0.54} 6 ${W * 0.6} 6 C${W * 0.8} 5 ${W - 1} 5 ${W - 1} 1`
+    return (
+        <svg width={W} height={14} viewBox={`0 0 ${W} 12`} style={{ overflow: 'visible' }} aria-hidden>
+            <motion.path d={d} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" initial={false}
+                animate={{ pathLength: on ? 1 : 0, opacity: on ? 0.6 : 0 }} transition={{ duration: 0.7 }} />
+        </svg>
+    )
+}
+const BracedFactors = ({ base, n, shown, braceOn, color }: { base: React.ReactNode; n: number; shown: number; braceOn: boolean; color?: string }) => {
+    const ref = useRef<HTMLSpanElement>(null)
+    const [w, setW] = useState(0)
+    useLayoutEffect(() => {
+        const el = ref.current
+        if (!el) return
+        setW(el.offsetWidth)
+        const ro = new ResizeObserver(() => setW(el.offsetWidth))
+        ro.observe(el)
+        return () => ro.disconnect()
+    }, [])
+    return (
+        <span className="inline-flex flex-col items-center">
+            <span ref={ref} className="inline-flex"><Factors base={base} n={n} shown={shown} /></span>
+            <Brace w={w} on={braceOn} color={color} />
+        </span>
+    )
+}
+
 // ===== 1. Что значит степень =====
 export const ExpandDemo = ({ b, n, words, onDone }: { b: string; n: number; words: string; onDone: () => void }) => {
     const later = useLater()
@@ -76,7 +106,7 @@ export const ExpandDemo = ({ b, n, words, onDone }: { b: string; n: number; word
     const go = () => {
         setStage(1)
         later(1500, () => setStage(2))
-        later(3000, () => { setStage(3); drip(n, setShown, () => { setStage(4); later(1100, onDone) }) })
+        later(3000, () => { setStage(3); drip(n, setShown, () => { setStage(4); later(2000, onDone) }) })
     }
     return (
         <div className="w-full flex flex-col items-center gap-3">
@@ -88,9 +118,9 @@ export const ExpandDemo = ({ b, n, words, onDone }: { b: string; n: number; word
                 {stage === 1 && <motion.span key="a" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><Mark c={BLUE} on>кого</Mark> умножаем</motion.span>}
                 {(stage === 2 || stage === 3) && <motion.span key="b" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><Mark c={PURPLE} on>сколько раз</Mark> взять</motion.span>}
             </div>
-            <div className="text-3xl font-black text-[#F2F7FB] h-10"><Factors base={b} n={n} shown={shown} /></div>
+            <div className="text-3xl font-black text-[#F2F7FB] h-[56px]"><BracedFactors base={b} n={n} shown={shown} braceOn={stage === 4} /></div>
             <div className="h-8">
-                {stage === 4 && <motion.div initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={POP} className="text-xl font-black" style={{ color: PURPLE }}>{n} {words}</motion.div>}
+                {stage === 4 && <motion.div initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...POP, delay: 0.7 }} className="text-xl font-black" style={{ color: PURPLE }}>{n} {words}</motion.div>}
             </div>
             {stage === 0 && <Btn onClick={go}>Раскрыть степень</Btn>}
         </div>
@@ -118,8 +148,8 @@ export const CollectGame = ({ rounds, onDone }: { rounds: { b: string; n: number
                     <div className="text-center text-xl font-black text-[#F2F7FB]">Собери <span className="text-5xl align-middle ml-1"><P b={b} e={<span style={{ color: PURPLE }}>{n}</span>} /></span></div>
                 </div>
             </TrialDifficulty>
-            <div className="min-h-[60px] flex flex-col items-center justify-center gap-1 text-3xl font-black text-[#F2F7FB]">
-                <Factors key={r} base={b} n={count} shown={count} />
+            <div className="min-h-[84px] flex flex-col items-center justify-center gap-1 text-3xl font-black text-[#F2F7FB]">
+                <BracedFactors key={r} base={b} n={count} shown={count} braceOn color={state === 'ok' ? '#A1D151' : PURPLE} />
                 <motion.span key={count} initial={{ scale: 1.8 }} animate={{ scale: 1 }} transition={POP} className="text-base" style={{ color: state === 'ok' ? '#A1D151' : TEAL }}>штук: {count}</motion.span>
             </div>
             {state !== 'ok' && <>
