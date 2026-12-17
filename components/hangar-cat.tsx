@@ -68,6 +68,11 @@ const STROLL_SPEED = 85 // точек сцены в секунду
 const CAT_EAT_MS = 60_000
 const EAT_K = 1.3
 const EAT_PHRASE_MS = 3500
+// Кивок за едой: голова вниз (к миске) → пауза (ест) → голова вверх (жуёт) → пауза. Градусы вокруг задних лап и лёгкий сдвиг вниз.
+const EAT_NOD = [0, 5, 5.5, 5, 0, -1.5, -1.5, 0]
+const EAT_NOD_Y = ['0%', '0.8%', '1.2%', '0.8%', '0%', '-0.4%', '-0.4%', '0%']
+const EAT_NOD_T = [0, 0.2, 0.32, 0.42, 0.62, 0.76, 0.92, 1]
+const EAT_NOD_MS = 3800
 const EAT_PHRASES: Record<CatFood, string[]> = {
     milk: ['Лак-лак-лак 🥛', 'Молочко — топ!', 'Мрр, вкусно…', 'Ещё капельку…', 'Спасибо! 😻'],
     sausage: ['Ням-ням! 😋', 'Чав-чав…', 'Колбаска — база!', 'Мрр, вкусно…', 'Спасибо! 😻'],
@@ -447,7 +452,7 @@ function MealBowl({ meal }: { meal: Meal }) {
     const anim = { animationDuration: `${CAT_EAT_MS}ms` }
     const look = MEAL_LOOK[meal.kind]
     return (
-        <motion.div className="pointer-events-none absolute inset-0" style={{ zIndex: CAT_TOP_Z - 1 }}
+        <motion.div className="pointer-events-none absolute inset-0" style={{ zIndex: CAT_TOP_Z + 1 }}
             initial={{ opacity: 0 }} animate={{ opacity: meal.done ? 0 : 1 }} transition={{ duration: meal.done ? 1.2 : 0.3, delay: meal.done ? 1.2 : 0 }}>
             {look.side && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -461,9 +466,12 @@ function MealBowl({ meal }: { meal: Meal }) {
                 <span className="cat-milk-sip absolute rounded-[50%] border border-[#D9D2C0]"
                     style={{ ...anim, left: pct(cx - w * 0.33), top: pct(top + h * 0.21), width: pct(w * 0.66), height: pct(h * 0.42), background: `radial-gradient(closest-side, ${look.liquid} 40%, #F4EEDD)` }} />
             ) : (
-                <span className="absolute" style={{ left: pct(cx - w * 0.36), top: pct(top + h * 0.1), width: pct(w * 0.72), transform: `scaleX(${meal.side}) rotate(-8deg)` }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={CAT_FOOD[meal.kind].src} alt="" draggable={false} className="cat-sausage-bite block w-full select-none" style={anim} />
+                // твёрдая еда лежит на дне миски: обрезана по овалу отверстия, наружу не вылезает; котик откусывает со стороны мордочки
+                <span className="absolute overflow-hidden rounded-[50%]" style={{ left: pct(cx - w * 0.34), top: pct(top + h * 0.15), width: pct(w * 0.68), height: pct(h * 0.42) }}>
+                    <span className="absolute block" style={{ left: '12%', top: '22%', width: '76%', transform: `scaleX(${meal.side}) rotate(-6deg)` }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={CAT_FOOD[meal.kind].src} alt="" draggable={false} className="cat-sausage-bite block w-full select-none" style={anim} />
+                    </span>
                 </span>
             )}
         </motion.div>
@@ -1071,9 +1079,11 @@ export function HangarCat({ stage, bare, night, onHome, fridgeFixed = false, cat
                     onClick={stroll.walking || bare ? undefined : petCat}>
                     {!stroll.perch && !stroll.jump && <CatShadow />}
                     {/* прыжок — дугой: кроме перелёта к точке, картинка подлетает вверх и опускается */}
+                    {/* еда: плавный кивок — опускает голову к миске, пауза, поднимает, пауза (поворот вокруг задних лап), а не дрожь */}
                     <motion.div className="absolute inset-0"
-                        animate={{ y: stroll.walking ? ['0%', '-1.5%', '0%'] : stroll.jump ? ['0%', '-45%', '0%'] : stroll.eat ? ['0%', '1.6%', '0%'] : '0%' }}
-                        transition={stroll.jump ? { duration: stroll.dur, ease: 'easeOut' } : stroll.eat ? { duration: 0.5, repeat: Infinity } : { duration: 0.3, repeat: stroll.walking ? Infinity : 0 }}>
+                        style={stroll.eat ? { transformOrigin: `${stroll.flip ? 78 : 22}% 92%` } : undefined}
+                        animate={stroll.eat ? { rotate: EAT_NOD.map((a) => (stroll.flip ? -a : a)), y: EAT_NOD_Y } : { y: stroll.walking ? ['0%', '-1.5%', '0%'] : stroll.jump ? ['0%', '-45%', '0%'] : '0%', rotate: 0 }}
+                        transition={stroll.jump ? { duration: stroll.dur, ease: 'easeOut' } : stroll.eat ? { duration: EAT_NOD_MS / 1000, times: EAT_NOD_T, ease: 'easeInOut', repeat: Infinity } : { duration: 0.3, repeat: stroll.walking ? Infinity : 0 }}>
                         <CatImg pose={strollPose} poses={[...WALK_FRAMES, 'jump', 'land', 'sun', 'sun-wink', 'sit-shy', 'sleep', 'eat']} flip={stroll.flip} />
                     </motion.div>
                 </motion.div>
