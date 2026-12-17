@@ -41,7 +41,6 @@ const OK_COLOR = '#A1D151'
 const WRONG_COLOR = '#DC605B'
 const TEXT = '#F2F7FB'
 const MUTED = '#9AA7B0'
-const NUM_COLOR = '#C9D3D9'
 const ACCENT = GGEGE_PALETTE.purple.button
 
 // ===== Модель: равенство из двух дробей =====
@@ -87,8 +86,8 @@ const isIsolated = (eq: Eq, target: string) => {
     return false
 }
 
-const LETTER_COLORS = [GGEGE_PALETTE.teal.button, GGEGE_PALETTE.blue.button, GGEGE_PALETTE.purple.button, GGEGE_PALETTE.raspberry.button, GGEGE_PALETTE.green.button]
-const colorOf = (v: string) => /^\d+$/.test(v) ? NUM_COLOR : LETTER_COLORS[[...v].reduce((s, c) => s + c.charCodeAt(0), 0) % LETTER_COLORS.length]
+// Все буквы белые (с 2026-12-18): цветом выделяем только ту, которую выражаем
+const colorOf = (v: string) => { void v; return TEXT }
 
 // ===== Отрисовка =====
 const flight = { type: 'spring' as const, stiffness: 240, damping: 15 }
@@ -103,21 +102,21 @@ const softClickOnTap = (e: React.MouseEvent) => {
     playSoftClick()
 }
 
-// Овал, нарисованный от руки: старт слева-сверху, наклон вправо-вниз, петля заходит за начало
-const HAND_OVAL = (() => {
-    const pts: string[] = []
-    const N = 48, start = Math.PI * 0.95, total = Math.PI * 2 * 1.12, rot = (14 * Math.PI) / 180
-    for (let i = 0; i <= N; i++) {
-        const a = start + (total * i) / N
-        const k = 0.94 + 0.12 * (i / N) + 0.03 * Math.sin(a * 3 + 1)
-        const x = 46 * k * Math.cos(a), y = 44 * k * Math.sin(a)
-        pts.push(`${(50 + x * Math.cos(rot) - y * Math.sin(rot)).toFixed(1)},${(50 + x * Math.sin(rot) + y * Math.cos(rot)).toFixed(1)}`)
-    }
-    return 'M' + pts.join(' L')
-})()
+// Стрелка «тык-тык»: стоит справа сверху от буквы и показывает на неё вниз-налево
+const PokeArrow = () => (
+    <motion.svg className="absolute pointer-events-none" width={34} height={34} viewBox="0 0 34 34"
+        style={{ left: '100%', top: -30, marginLeft: -4, overflow: 'visible', zIndex: 4 }}
+        animate={{ x: [0, -8, 0], y: [0, 8, 0] }} transition={{ duration: 0.8, repeat: Infinity, ease: 'easeInOut' }}>
+        <motion.g animate={{ opacity: 1 }} initial={{ opacity: 0 }}>
+            <line x1={30} y1={4} x2={9} y2={25} stroke={ACCENT} strokeWidth={5} strokeLinecap="round" />
+            <path d="M3,31 L3,15 M3,31 L19,31" stroke={ACCENT} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </motion.g>
+    </motion.svg>
+)
 
-const TokChip = ({ tok, tappable, dim, glow, selected, ringColor, onTap }: { tok: Tok; tappable: boolean; dim: boolean; glow: boolean; selected?: boolean; ringColor?: string; onTap?: () => void }) => {
-    const color = colorOf(tok.v)
+const TokChip = ({ tok, tappable, dim, glow, selected, ringColor, arrow, onTap }: { tok: Tok; tappable: boolean; dim: boolean; glow: boolean; selected?: boolean; ringColor?: string; arrow?: boolean; onTap?: () => void }) => {
+    // Белая буква в рамке без заливки; буква, которую выражаем (ringColor), — цветная и с заливкой
+    const color = ringColor ?? '#C9D3D9'
     return (
         <motion.div
             role={tappable ? 'button' : undefined}
@@ -130,32 +129,25 @@ const TokChip = ({ tok, tappable, dim, glow, selected, ringColor, onTap }: { tok
                 tappable ? 'cursor-pointer' : 'cursor-default pointer-events-none')}
             // Выделение без свечения: выбранная буква — белая рамка, подсвеченная — рамка толще и ярче фон
             style={{
-                ...glassStickerStyle(color),
+                color: ringColor ?? TEXT,
                 borderWidth: selected || glow ? 3 : 2,
                 borderColor: selected ? TEXT : color,
-                background: selected || glow
-                    ? `linear-gradient(${hexToRgba(color, 0.34)}, ${hexToRgba(color, 0.34)}), rgba(22, 31, 35, 0.62)`
-                    : glassStickerStyle(color).background,
+                background: selected || glow || ringColor
+                    ? `linear-gradient(${hexToRgba(color, 0.28)}, ${hexToRgba(color, 0.28)}), rgba(22, 31, 35, 0.62)`
+                    : 'transparent',
                 opacity: dim ? 0.35 : 1,
                                 transition: 'opacity 0.35s, border-color 0.25s',
             }}
         >
             {tok.v}
-            {ringColor && (
-                // Обводка «от руки»: небрежный овал по диагонали, концы не сходятся, дорисовывается
-                <svg className="absolute pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none"
-                    style={{ left: -14, top: -12, width: 'calc(100% + 28px)', height: 'calc(100% + 24px)', overflow: 'visible' }}>
-                    <motion.path d={HAND_OVAL} fill="none" stroke={ringColor} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round"
-                        vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: 'easeInOut' }} />
-                </svg>
-            )}
+            {arrow && <PokeArrow />}
         </motion.div>
     )
 }
 
 // Буква в тексте — тот же стикер (цвет + рамка), что и на доске
-const LetterTag = ({ v }: { v: string }) => {
-    const color = colorOf(v)
+const LetterTag = ({ v, hot }: { v: string; hot?: boolean }) => {
+    const color = hot ? ACCENT : colorOf(v)
     return (
         <span className="inline-flex items-center justify-center min-w-[1.5em] px-1.5 mx-0.5 rounded-lg border-2 font-black align-baseline leading-[1.25]"
             style={{ ...glassStickerStyle(color), borderColor: color, color }}>{v}</span>
@@ -184,6 +176,7 @@ type BoardOpts = {
     glowLetters?: string[]
     ringLetters?: string[]         // обвести буквы (что нужно выразить)
     ringColor?: string
+    arrowLetter?: string           // стрелка «тык-тык» на эту букву
     dimLetters?: string[]          // приглушить эти буквы
     noDim?: boolean                // ничего не бледнить
     selectedId?: string | null     // выбранная буква (режим «выбери этаж»)
@@ -201,7 +194,7 @@ const SideView = ({ side, k, o }: { side: Side; k: SideKey; o: BoardOpts }) => {
         const ring = !!o.ringLetters && o.ringLetters.includes(t.v)
         const dim = (!!o.dimLetters && o.dimLetters.includes(t.v)) || !o.noDim && !ring && ((o.glowFloor && o.glowFloor !== floor) || (o.interactive && !!o.tapLetters && !o.tapLetters.includes(t.v)) || (!!o.glowLetters && !o.glowLetters.includes(t.v)))
         const glow = (o.glowFloor === floor) || (!!o.glowLetters && o.glowLetters.includes(t.v))
-        return <TokChip key={t.id} tok={t} tappable={can} dim={!!dim} glow={glow} selected={o.selectedId === t.id} ringColor={ring ? o.ringColor : undefined} onTap={() => o.onTap?.(k, floor, t.id)} />
+        return <TokChip key={t.id} tok={t} tappable={can} dim={!!dim} glow={glow} selected={o.selectedId === t.id} ringColor={ring ? o.ringColor : undefined} arrow={o.arrowLetter === t.v} onTap={() => o.onTap?.(k, floor, t.id)} />
     }
     // Числа — впереди букв: пишем «2S», а не «S2»
     const row = (toks: Tok[], floor: Floor) => toks.length
@@ -359,8 +352,8 @@ const JuggleScene = ({ onSettled }: SceneProps) => {
 
 // ===== Сцена 2: «выразить» — помощник подсказывает, куда кликнуть =====
 // order — буквы, на которые по очереди кликаем; остальные бледные, цель обведена.
-const GuidedRound = ({ init, target, ask, steps, done, onSolved }: {
-    init: string; target: string; ask: string
+const GuidedRound = ({ init, target, steps, done, onSolved }: {
+    init: string; target: string
     steps: { letter: string; text: React.ReactNode; look?: React.ReactNode; dim?: string[] }[]
     done: string; onSolved: () => void
 }) => {
@@ -390,8 +383,17 @@ const GuidedRound = ({ init, target, ask, steps, done, onSolved }: {
             <Board eq={eq} groupId={`guided-${init}-${target}`} interactive={!solved && stage >= 2}
                 tapLetters={solved || stage < 2 || !clickShown ? null : [steps[k].letter]} noDim
                 dimLetters={stage >= 2 && !solved ? steps[k].dim : undefined}
-                ringLetters={stage >= 1 ? [target] : undefined} ringColor={solved ? OK_COLOR : ACCENT} onTap={tap} />
-            <TLine text={ask} onDone={() => { setStage(1); setTimeout(() => setStage(2), 1100) }} />
+                ringLetters={[target]} ringColor={solved ? OK_COLOR : ACCENT}
+                arrowLetter={solved || stage < 1 ? undefined : stage === 1 ? target : steps[k].letter} onTap={tap} />
+            <div className="w-full text-center font-black text-[#F2F7FB] text-xl md:text-2xl">
+                <Typewriter text="Задание: вырази " onDone={() => setTimeout(() => setStage(1), 300)} />
+                {stage >= 1 && (
+                    <motion.span className="inline-block" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 14 }} onAnimationComplete={() => setTimeout(() => setStage((g) => Math.max(g, 2)), 1800)}>
+                        <LetterTag v={target} hot />
+                    </motion.span>
+                )}
+            </div>
             {stage >= 2 && !solved && (
                 <motion.div key={k} className="w-full text-center text-lg md:text-xl font-black" style={{ color: TEXT }}
                     initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
@@ -412,7 +414,7 @@ const ExpressDemoScene = ({ onSettled }: SceneProps) => {
             {round === 1 && (
                 <DiagramBlock>
                     <div key="r1" className="w-full flex flex-col items-center gap-2">
-                        <GuidedRound init="a / b = c / d" target="c" ask="Давай выразим c." done="Ты выразил c!"
+                        <GuidedRound init="a / b = c / d" target="c" done="Ты выразил c!"
                             steps={[{ letter: 'd', dim: ['a', 'b'], look: <>Смотри: <LetterTag v="c" /> уже наверху, а внизу мешает <LetterTag v="d" />.</>, text: <>Кликни на <LetterTag v="d" /></> }]}
                             onSolved={() => go(1)} />
                         {phase >= 1 && <ReplyButton onClick={() => { setRound(2); go(2) }}>Ещё одну!</ReplyButton>}
@@ -422,7 +424,7 @@ const ExpressDemoScene = ({ onSettled }: SceneProps) => {
             {round === 2 && (
                 <DiagramBlock>
                     <div key="r2" className="w-full flex flex-col items-center gap-2 drop-in-options">
-                        <GuidedRound init="a / b = c / d" target="d" ask="Теперь выразим d." done="Ты выразил d!"
+                        <GuidedRound init="a / b = c / d" target="d" done="Ты выразил d!"
                             steps={[
                                 { letter: 'd', text: <>Кликни на <LetterTag v="d" />: она уйдёт налево.</> },
                                 { letter: 'a', look: <>Теперь мешает <LetterTag v="a" />.</>, text: <>Кликни на <LetterTag v="a" /></> },
@@ -502,7 +504,7 @@ const RoundsScene = ({ onSettled }: SceneProps) => {
                                         {r.title && <span style={{ color: MUTED }}>{r.title}</span>}
                                     </div>
                                     <div className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center">
-                                        Выразим <LetterTag v={r.target} />
+                                        Задание: вырази <LetterTag v={r.target} hot />
                                     </div>
                                 </div>
                             </TrialDifficulty>
