@@ -441,39 +441,58 @@ function SchrodingerBox({ p, state, onOpen }: { p: Place; state: 'idle' | 'close
     )
 }
 
+// Передняя стенка миски (cat-bowl.webp): всё ниже нижней дуги овала отверстия (центр 50,5% / 31%, радиусы 38,3% / 26% картинки)
+const BOWL_FRONT_CLIP = (() => {
+    const pts: string[] = ['0% 31%']
+    for (let a = 0; a <= 180; a += 10) {
+        const r = (a * Math.PI) / 180
+        pts.push(`${(50.5 + 38.3 * Math.cos(r)).toFixed(1)}% ${(31 + 26 * Math.sin(r)).toFixed(1)}%`)
+    }
+    pts.push('100% 31%', '100% 100%', '0% 100%')
+    return `polygon(${pts.join(',')})`
+})()
+
 /** Миска перед мордочкой котика: еда убывает за CAT_EAT_MS, у молока рядом стоит пакет. */
 function MealBowl({ meal }: { meal: Meal }) {
     const catW = CAT_PX.eat[0] * meal.k
     const w = catW * 0.5
     const h = w * (199 / 320)
-    const cx = meal.x + meal.side * catW * 0.62
+    const cx = meal.x + meal.side * catW * 0.47
     const top = meal.y + 8 - h
     const anim = { animationDuration: `${CAT_EAT_MS}ms` }
     const look = MEAL_LOOK[meal.kind]
+    const fade = { initial: { opacity: 0 }, animate: { opacity: meal.done ? 0 : 1 }, transition: { duration: meal.done ? 1.2 : 0.3, delay: meal.done ? 1.2 : 0 } }
+    const bowlBox = { left: pct(cx - w / 2), top: pct(top), width: pct(w), height: pct(h) }
     return (
-        <motion.div className="pointer-events-none absolute inset-0" style={{ zIndex: CAT_TOP_Z + 1 }}
-            initial={{ opacity: 0 }} animate={{ opacity: meal.done ? 0 : 1 }} transition={{ duration: meal.done ? 1.2 : 0.3, delay: meal.done ? 1.2 : 0 }}>
-            {look.side && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={look.side.src} alt="" draggable={false} className="absolute select-none"
-                    style={{ left: pct(cx + meal.side * w * 0.72 - w * 0.26), top: pct(top + h * 0.62 - w * 0.52 * look.side.ratio), width: pct(w * 0.52) }} />
-            )}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/hangar/life/cat-bowl.webp" alt="" draggable={false} className="absolute select-none"
-                style={{ left: pct(cx - w / 2), top: pct(top), width: pct(w), height: pct(h) }} />
-            {look.liquid ? (
-                <span className="cat-milk-sip absolute rounded-[50%] border border-[#D9D2C0]"
-                    style={{ ...anim, left: pct(cx - w * 0.33), top: pct(top + h * 0.21), width: pct(w * 0.66), height: pct(h * 0.42), background: `radial-gradient(closest-side, ${look.liquid} 40%, #F4EEDD)` }} />
-            ) : (
-                // твёрдая еда лежит на дне миски: обрезана по овалу отверстия, наружу не вылезает; котик откусывает со стороны мордочки
-                <span className="absolute overflow-hidden rounded-[50%]" style={{ left: pct(cx - w * 0.34), top: pct(top + h * 0.15), width: pct(w * 0.68), height: pct(h * 0.42) }}>
-                    <span className="absolute block" style={{ left: '12%', top: '22%', width: '76%', transform: `scaleX(${meal.side}) rotate(-6deg)` }}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={CAT_FOOD[meal.kind].src} alt="" draggable={false} className="cat-sausage-bite block w-full select-none" style={anim} />
+        <>
+            {/* задняя половина миски, еда и пакет — позади котика: голова лежит поверх них, внутри миски */}
+            <motion.div className="pointer-events-none absolute inset-0" style={{ zIndex: CAT_TOP_Z - 1 }} {...fade}>
+                {look.side && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={look.side.src} alt="" draggable={false} className="absolute select-none"
+                        style={{ left: pct(cx + meal.side * w * 0.72 - w * 0.26), top: pct(top + h * 0.62 - w * 0.52 * look.side.ratio), width: pct(w * 0.52) }} />
+                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/hangar/life/cat-bowl.webp" alt="" draggable={false} className="absolute select-none" style={bowlBox} />
+                {look.liquid ? (
+                    <span className="cat-milk-sip absolute rounded-[50%] border border-[#D9D2C0]"
+                        style={{ ...anim, left: pct(cx - w * 0.33), top: pct(top + h * 0.21), width: pct(w * 0.66), height: pct(h * 0.42), background: `radial-gradient(closest-side, ${look.liquid} 40%, #F4EEDD)` }} />
+                ) : (
+                    // твёрдая еда лежит на дне миски: обрезана по овалу отверстия, наружу не вылезает; котик откусывает со стороны мордочки
+                    <span className="absolute overflow-hidden rounded-[50%]" style={{ left: pct(cx - w * 0.34), top: pct(top + h * 0.15), width: pct(w * 0.68), height: pct(h * 0.42) }}>
+                        <span className="absolute block" style={{ left: '12%', top: '22%', width: '76%', transform: `scaleX(${meal.side}) rotate(-6deg)` }}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={CAT_FOOD[meal.kind].src} alt="" draggable={false} className="cat-sausage-bite block w-full select-none" style={anim} />
+                        </span>
                     </span>
-                </span>
-            )}
-        </motion.div>
+                )}
+            </motion.div>
+            {/* передняя стенка миски (всё ниже нижнего края отверстия) — перед котиком: мордочка выглядывает над ней */}
+            <motion.div className="pointer-events-none absolute inset-0" style={{ zIndex: CAT_TOP_Z + 1 }} {...fade}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/hangar/life/cat-bowl.webp" alt="" draggable={false} className="absolute select-none" style={{ ...bowlBox, clipPath: BOWL_FRONT_CLIP }} />
+            </motion.div>
+        </>
     )
 }
 
