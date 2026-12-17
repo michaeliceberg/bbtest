@@ -443,12 +443,12 @@ function SchrodingerBox({ p, state, onOpen }: { p: Place; state: 'idle' | 'close
 
 // Передняя стенка миски (cat-bowl.webp): всё ниже нижней дуги овала отверстия (центр 50,5% / 31%, радиусы 38,3% / 26% картинки)
 const BOWL_FRONT_CLIP = (() => {
-    const pts: string[] = ['0% 31%']
+    const pts: string[] = ['100% 31%']
     for (let a = 0; a <= 180; a += 10) {
         const r = (a * Math.PI) / 180
         pts.push(`${(50.5 + 38.3 * Math.cos(r)).toFixed(1)}% ${(31 + 26 * Math.sin(r)).toFixed(1)}%`)
     }
-    pts.push('100% 31%', '100% 100%', '0% 100%')
+    pts.push('0% 31%', '0% 100%', '100% 100%')
     return `polygon(${pts.join(',')})`
 })()
 
