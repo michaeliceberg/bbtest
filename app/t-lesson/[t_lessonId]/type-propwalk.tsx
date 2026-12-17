@@ -108,11 +108,11 @@ const FingerPointer = ({ x, y, bounce }: { x: number; y: number; bounce: boolean
     <motion.div className="absolute left-0 top-0 pointer-events-none" style={{ zIndex: 5 }}
         initial={{ x, y, opacity: 0 }} animate={{ x, y, opacity: 1 }}
         transition={{ x: { duration: 0.9, ease: 'easeInOut' }, y: { duration: 0.9, ease: 'easeInOut' }, opacity: { duration: 0.3 } }}>
-        <motion.div animate={bounce ? { x: [0, -9, 0], y: [0, 9, 0] } : { x: 0, y: 0 }}
-            transition={bounce ? { duration: 0.8, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }}>
+        <motion.div animate={bounce ? { x: [0, -10, 0], y: [0, 4, 0] } : { x: 0, y: 0 }}
+            transition={bounce ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/finger-point.webp" alt="" draggable={false}
-                style={{ position: 'absolute', height: FINGER_H, width: FINGER_H * 0.437, maxWidth: 'none', left: -FINGER_H * 0.437 * 0.68, top: 0, transformOrigin: '68% 0%', transform: 'rotate(225deg)' }} />
+                style={{ position: 'absolute', height: FINGER_H, width: FINGER_H * 0.437, maxWidth: 'none', left: -FINGER_H * 0.437 * 0.68, top: 0, transformOrigin: '68% 0%', transform: 'rotate(250deg)' }} />
         </motion.div>
     </motion.div>
 )
@@ -315,6 +315,23 @@ const FloorsScene = ({ onSettled }: SceneProps) => {
 }
 
 // ===== Сцена 1: свободная игра ab/cd = ef/kt =====
+// Текст из кусков по очереди: каждый печатается после предыдущего, у куска может быть свой цвет и перенос строки
+const TypedParts = ({ parts, onDone }: { parts: { t: string; color?: string; br?: boolean }[]; onDone?: () => void }) => {
+    const [i, setI] = useState(0)
+    return (
+        <div className="w-full text-center font-black text-[#F2F7FB] text-lg md:text-xl">
+            {parts.map((p, n) => n > i ? null : (
+                <Fragment key={n}>
+                    <span style={p.color ? { color: p.color } : undefined}>
+                        {n < i ? p.t : <Typewriter text={p.t} onDone={() => setTimeout(() => { if (n + 1 >= parts.length) onDone?.(); else setI(n + 1) }, 120)} />}
+                    </span>
+                    {p.br && n < i && <br />}
+                </Fragment>
+            ))}
+        </div>
+    )
+}
+
 const JUGGLE = 'a / b = c / d'
 const JuggleScene = ({ onSettled }: SceneProps) => {
     const { phase, go } = usePhase()
@@ -347,7 +364,15 @@ const JuggleScene = ({ onSettled }: SceneProps) => {
                 </DiagramBlock>
             )}
             {phase >= 2 && phase < 3 && <TLine small text="Кликни на любую букву 👆" />}
-            {phase >= 3 && <TLine small text="Смотри! Буквы перелетают на другую сторону и меняют этаж! Можешь ещё пожонглировать 🤹" onDone={() => onSettled?.()} />}
+            {phase >= 3 && (
+                <TypedParts onDone={() => onSettled?.()} parts={[
+                    { t: 'Смотри!', br: true },
+                    { t: 'Буквы перелетают на другую сторону', br: true },
+                    { t: 'и ' }, { t: 'меняют этаж!', color: ACCENT, br: true },
+                    { t: 'Пожонглируй ещё! 🤹', br: true },
+                    { t: 'Это весело 🥳🥳' },
+                ]} />
+            )}
         </>
     )
 }
@@ -390,7 +415,7 @@ const GuidedRound = ({ init, target, steps, done, onSolved }: {
             const b = boardRef.current, el = b?.querySelector<HTMLElement>(`[data-letter="${letter}"]`)
             if (!b || !el) return
             const br = b.getBoundingClientRect(), r = el.getBoundingClientRect()
-            setFinger({ x: r.right - br.left - 4, y: r.top - br.top + 2 })
+            setFinger({ x: r.right - br.left + 10, y: r.top - br.top + r.height * 0.4 })
         }, stage === 1 && k === 0 ? 50 : 750)
         return () => clearTimeout(t)
     }, [stage, k, solved]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -433,7 +458,7 @@ const ExpressDemoScene = ({ onSettled }: SceneProps) => {
                 <DiagramBlock>
                     <div key="r1" className="w-full flex flex-col items-center gap-2">
                         <GuidedRound init="a / b = c / d" target="c" done="Готово! Ты выразил c!"
-                            steps={[{ letter: 'd', dim: ['a', 'b'], look: <>Смотри: <LetterTag v="c" /> уже наверху, а внизу мешает <LetterTag v="d" />.</>, text: <>Кликни на <LetterTag v="d" /></> }]}
+                            steps={[{ letter: 'd', dim: ['a', 'b'], text: <>Для этого давай уберём <LetterTag v="d" /></> }]}
                             onSolved={() => go(1)} />
                         {phase >= 1 && <ReplyButton onClick={() => { setRound(2); go(2) }}>Ещё одну!</ReplyButton>}
                     </div>
@@ -549,7 +574,7 @@ const SettleOnMount = ({ onSettled }: SceneProps) => {
 
 const SCENES = [FloorsScene, JuggleScene, ExpressDemoScene, RoundsScene]
 const SCENE_MAP_LABELS = ['Два этажа', 'Жонглирование', 'Выразить букву', 'Сам']
-const NEXT_LABELS = ['Понял, два этажа', 'Буквы меняют этаж', 'Понял, выражаем', 'Я жонглёр']
+const NEXT_LABELS = ['Понял, два этажа', 'Голова закружилась', 'Понял, выражаем', 'Я жонглёр']
 
 
 // ===== Проверим себя =====
