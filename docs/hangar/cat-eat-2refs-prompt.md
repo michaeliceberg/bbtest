@@ -30,3 +30,35 @@ the small scruffy ginger tabby cat from reference image 1, exactly the same face
 То же, но: `head raised a little above the bowl, licking its lips with the tongue curled up to the nose, eyes happy, a fish skeleton with just a bit of meat lies inside the bowl`.
 
 Сохранять в `docs/hangar/leonardo/`, пришлите картинки: вырежу фон и подключу вместо трёх кадров котика и отдельной миски (в коде тогда `MealBowl` для рыбки не нужна).
+
+
+---
+
+# Остальная еда: колбаска, молоко, сметана
+
+В игре четыре вида еды: рыба (выше), колбаска, молоко, сметана. Для каждой нужен свой набор кадров (A голова опущена, B голова поднята, C облизывается). Берём **тот же промпт варианта A/B/C**, меняем только блок про еду (в тексте промпта это «a whole grey fish lying fully inside the bowl» и фразы про рыбу в B и C). Референс 2 остаётся миской, **третьим референсом** кладём картинку еды из `public/hangar/life/`, если модель принимает три.
+
+В negative к каждой еде добавьте слова про чужую еду (например, для молока: `fish, sausage, solid food`), иначе модель любит класть рыбку везде.
+
+## Колбаска (`cat-eat-bowl-sausage-*.jpg`), референс 3: `cat-sausage.webp`
+
+- **A, голова опущена:** `snout just above a pink sausage lying fully inside the bowl below the rim, mouth closed and chewing`
+- **B, голова поднята:** `the sausage with one bite taken out of it lies inside the bowl`
+- **C, облизывается:** `only a small piece of sausage and a bit of grease are left inside the bowl`
+- Negative добавить: `fish, milk, liquid, sausage outside the bowl, sausage hanging over the rim`
+
+## Молоко (`cat-eat-bowl-milk-*.jpg`), референс 3: `cat-milk.webp` (пакет молока рядом)
+
+- **A, голова опущена:** `snout just above the white milk filling the bowl up to a little below the rim, the cat is lapping the milk, mouth open a little at the surface of the milk with the pink tongue only touching the milk, a small carton of milk stands on the ground right behind the bowl`
+- **B, голова поднята:** `head raised above the bowl, a few white drops on the muzzle, the milk in the bowl is lower`
+- **C, облизывается:** `head raised, licking the white milk moustache with the tongue, only a thin film of milk is left at the bottom of the bowl`
+- Negative добавить: `fish, sausage, solid food, milk spilled on the ground, milk splashes in the air`
+
+## Сметана (`cat-eat-bowl-sourcream-*.jpg`), референс 3: `cat-sourcream.webp` (баночка рядом)
+
+- **A, голова опущена:** `snout just above thick off-white sour cream filling the bowl up to a little below the rim, the cat is eating it, a bit of sour cream on its nose, a small jar of sour cream stands on the ground right behind the bowl`
+- **B, голова поднята:** `head raised, a dollop of sour cream on the nose and chin, chewing with a happy look, the bowl is half empty`
+- **C, облизывается:** `head raised, licking the sour cream from its nose with the tongue, only smears of sour cream are left on the walls of the bowl`
+- Negative добавить: `fish, sausage, milk, liquid, sour cream spilled on the ground`
+
+Правила остаются те же: лапы на полу слева от миски, еда внутри миски ниже края, розовый фон, сохранять в `docs/hangar/leonardo/`.
