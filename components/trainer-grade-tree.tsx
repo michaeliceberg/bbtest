@@ -1578,32 +1578,9 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                         {/* Не модальное окно: у модального блокировка прокрутки сбрасывала страницу в начало.
                             Затемнение рисуем сами. */}
                         {unitMenuOpen && <div className="fixed inset-0 z-[99] bg-black/70" onClick={() => setUnitMenuOpen(false)} aria-hidden />}
-                        {/* ЕГЭ Математика (у тем есть номера заданий) — «дорожка» 1–19, остальные курсы — список юнитов */}
-                        {topics.some((t) => t.egeTasks?.length) && !menuByTopic ? (
-                        <SheetContent side="left" className="p-0 z-[100] flex w-[82%] flex-col gap-0 overflow-hidden border-[#2A363C] bg-[#151F23] sm:max-w-xs">
-                            {coursePicker && <UnitSheetCoursePicker courses={coursePicker.courses} activeCourseId={coursePicker.activeCourseId} />}
-                            <SheetTitle className="sr-only">Тренажеры</SheetTitle>
-                            <div className={cn('flex min-h-0 flex-1 flex-col', coursePicker ? 'pt-2' : 'pt-6')}>
-                                <EgeTrailMenu
-                                    modeToggle={<MenuModeToggle byTopic={menuByTopic} onChange={changeMenuMode} />}
-                                    topics={topics}
-                                    hereId={menuTopicId}
-                                    lockedIds={new Set(renderGroups.filter(isGroupLocked).flatMap(groupTopics).map((t) => t.id))}
-                                    onGo={(id) => {
-                                        const g = renderGroups.find((x) => groupTopics(x).some((t) => t.id === id));
-                                        if (g) goToGroup(groupKey(g), topics.find((t) => t.id === id)?.title);
-                                    }}
-                                />
-                            </div>
-                        </SheetContent>
-                        ) : (
-                        <SheetContent side="left" className={NAV_SHEET_CLASS}>
-                            {coursePicker && <UnitSheetCoursePicker courses={coursePicker.courses} activeCourseId={coursePicker.activeCourseId} />}
-                            <div className={cn("flex items-center justify-between gap-2 pl-5 pr-12 pb-3", coursePicker ? "pt-3" : "pt-6")}>
-                                <SheetTitle className="text-lg font-extrabold text-white">Юниты</SheetTitle>
-                                {topics.some((t) => t.egeTasks?.length) && <MenuModeToggle byTopic={menuByTopic} onChange={changeMenuMode} />}
-                            </div>
-                            <div className="flex flex-col gap-4 px-4 pb-8">
+                        {(() => {
+                            const unitsList = (
+                            <div className="flex flex-col gap-4 pb-8">
                                 {renderGroups.map((g) => {
                                     const key = groupKey(g);
                                     const isActive = key === activeGroupKey;
@@ -1660,8 +1637,37 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                     );
                                 })}
                             </div>
+                            );
+                            const hasEge = topics.some((t) => t.egeTasks?.length);
+                            // ЕГЭ Математика: шапка («Тренажеры», N из 19, тоггл) одна и та же в обоих видах, меняется только список под ней
+                            return hasEge ? (
+                        <SheetContent side="left" className="p-0 z-[100] flex w-[82%] [&>button.absolute]:hidden flex-col gap-0 overflow-hidden border-[#2A363C] bg-[#151F23] sm:max-w-xs">
+                            {coursePicker && <UnitSheetCoursePicker courses={coursePicker.courses} activeCourseId={coursePicker.activeCourseId} />}
+                            <SheetTitle className="sr-only">Тренажеры</SheetTitle>
+                            <div className={cn('flex min-h-0 flex-1 flex-col', coursePicker ? 'pt-2' : 'pt-6')}>
+                                <EgeTrailMenu
+                                    listOverride={menuByTopic ? unitsList : undefined}
+                                    modeToggle={<MenuModeToggle byTopic={menuByTopic} onChange={changeMenuMode} />}
+                                    topics={topics}
+                                    hereId={menuTopicId}
+                                    lockedIds={new Set(renderGroups.filter(isGroupLocked).flatMap(groupTopics).map((t) => t.id))}
+                                    onGo={(id) => {
+                                        const g = renderGroups.find((x) => groupTopics(x).some((t) => t.id === id));
+                                        if (g) goToGroup(groupKey(g), topics.find((t) => t.id === id)?.title);
+                                    }}
+                                />
+                            </div>
                         </SheetContent>
-                        )}
+                            ) : (
+                                <SheetContent side="left" className={NAV_SHEET_CLASS}>
+                                    {coursePicker && <UnitSheetCoursePicker courses={coursePicker.courses} activeCourseId={coursePicker.activeCourseId} />}
+                                    <div className={cn("pl-5 pr-12 pb-3", coursePicker ? "pt-3" : "pt-6")}>
+                                        <SheetTitle className="text-lg font-extrabold text-white">Юниты</SheetTitle>
+                                    </div>
+                                    <div className="px-4">{unitsList}</div>
+                                </SheetContent>
+                            );
+                        })()}
                     </Sheet>
                 )}
                 {renderGroups.map((g) => {
