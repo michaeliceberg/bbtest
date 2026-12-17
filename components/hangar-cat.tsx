@@ -28,7 +28,7 @@ import { bringCatHome, fixCatFridge, getCatRating, setCatName } from '@/actions/
 import { CatRatingModal } from '@/components/cat-rating-modal'
 import { checkCatName, CAT_NAME_MAX } from '@/lib/catName'
 import { useAchievementUnlockStore } from '@/store/use-achievement-unlock-store'
-import { playSound, playJustClick, preloadSound, CASE_PRIZE_SOUND, CAT_MEW_SOUNDS, CAT_PURR_SOUND, FRIDGE_OPEN_SOUND, FRIDGE_OPEN_VOLUME } from '@/lib/sound'
+import { playSound, playJustClick, preloadSound, CASE_PRIZE_SOUND, CAT_MEW_SOUNDS, CAT_PURR_SOUND, CAT_BITE_SOUNDS, FRIDGE_OPEN_SOUND, FRIDGE_OPEN_VOLUME } from '@/lib/sound'
 
 const CAT_PURR_CHANCE = 0.75
 type Pose = 'happy' | 'peek' | 'walk-1' | 'walk-2' | 'walk-3' | 'eat' | 'eat-up' | 'eat-lick' | 'jump' | 'land' | 'sun' | 'sun-wink' | 'meow' | 'pet' | 'sniff' | 'sleep' | 'sit' | 'sit-half' | 'sit-closed' | 'sit-shy' | 'sit-thin' | 'sit-fat1' | 'sit-fat2'
@@ -574,7 +574,14 @@ export function HangarCat({ stage, bare, night, onHome, fridgeFixed = false, cat
     useEffect(() => {
         if (!eating) return
         let i = 0, t: ReturnType<typeof setTimeout>
-        const tick = () => { setEatPose(EAT_CYCLE[i][0]); t = setTimeout(() => { i = (i + 1) % EAT_CYCLE.length; tick() }, EAT_CYCLE[i][1]) }
+        CAT_BITE_SOUNDS.forEach(preloadSound)
+        // тихий кусочек записи на каждый кадр с едой: голова в миске и жуёт (не на облизывании)
+        const tick = () => {
+            const pose = EAT_CYCLE[i][0]
+            setEatPose(pose)
+            if (pose !== 'eat-lick' && i < 4) playSound(CAT_BITE_SOUNDS[Math.floor(Math.random() * CAT_BITE_SOUNDS.length)], 0.18)
+            t = setTimeout(() => { i = (i + 1) % EAT_CYCLE.length; tick() }, EAT_CYCLE[i][1])
+        }
         tick()
         return () => clearTimeout(t)
     }, [eating])

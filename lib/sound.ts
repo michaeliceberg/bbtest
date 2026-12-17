@@ -195,6 +195,8 @@ export const CHEST_DROP_SOUND = '/snd-drop-chest.mp3'
 export const SET_BELL_SOUND = '/snd-set-bell.mp3'
 // Котик в ангаре: нажали — мурчит или мяукает (оригиналы WAV — public/sounds-originals/cat)
 export const CAT_PURR_SOUND = '/cat-sounds/purr-1.m4a'
+// Котик ест: три коротких кусочка настоящей записи (smartsound, нарезано из 3,6 с), играем тихо по одному
+export const CAT_BITE_SOUNDS = ['/cat-sounds/bite-1.m4a', '/cat-sounds/bite-2.m4a', '/cat-sounds/bite-3.m4a']
 export const CAT_MEW_SOUNDS = ['/cat-sounds/mew-1.m4a', '/cat-sounds/mew-2.m4a', '/cat-sounds/mew-3.m4a', '/cat-sounds/mew-4.m4a']
 export const FRIDGE_OPEN_SOUND = '/snd-fridge-open.mp3' // холодильник котика открылся
 export const FRIDGE_OPEN_VOLUME = 0.12 // очень тихо: звук резкий, ребёнок не должен пугаться
