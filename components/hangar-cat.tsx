@@ -31,11 +31,11 @@ import { useAchievementUnlockStore } from '@/store/use-achievement-unlock-store'
 import { playSound, playJustClick, preloadSound, CASE_PRIZE_SOUND, CAT_MEW_SOUNDS, CAT_PURR_SOUND, FRIDGE_OPEN_SOUND, FRIDGE_OPEN_VOLUME } from '@/lib/sound'
 
 const CAT_PURR_CHANCE = 0.75
-type Pose = 'happy' | 'peek' | 'walk-1' | 'walk-2' | 'walk-3' | 'eat' | 'jump' | 'land' | 'sun' | 'sun-wink' | 'meow' | 'pet' | 'sniff' | 'sleep' | 'sit' | 'sit-half' | 'sit-closed' | 'sit-shy' | 'sit-thin' | 'sit-fat1' | 'sit-fat2'
+type Pose = 'happy' | 'peek' | 'walk-1' | 'walk-2' | 'walk-3' | 'eat' | 'eat-up' | 'eat-lick' | 'jump' | 'land' | 'sun' | 'sun-wink' | 'meow' | 'pet' | 'sniff' | 'sleep' | 'sit' | 'sit-half' | 'sit-closed' | 'sit-shy' | 'sit-thin' | 'sit-fat1' | 'sit-fat2'
 
 // Размер позы в исходных пикселях (обрезка по картинке, до уменьшения).
 const CAT_PX: Record<Pose, [number, number]> = {
-    peek: [536, 651], 'walk-1': [811, 689], 'walk-2': [811, 689], 'walk-3': [811, 689], eat: [719, 533], jump: [750, 715], land: [825, 671], sun: [892, 581], 'sun-wink': [891, 640], meow: [648, 750], pet: [611, 764], sniff: [632, 727],
+    peek: [536, 651], 'walk-1': [811, 689], 'walk-2': [811, 689], 'walk-3': [811, 689], eat: [721, 656], 'eat-up': [721, 656], 'eat-lick': [721, 656], jump: [750, 715], land: [825, 671], sun: [892, 581], 'sun-wink': [891, 640], meow: [648, 750], pet: [611, 764], sniff: [632, 727],
     sleep: [672, 453], happy: [626, 755], sit: [626, 755], 'sit-half': [626, 755], 'sit-closed': [626, 755], 'sit-shy': [627, 635], 'sit-thin': [540, 751], 'sit-fat1': [699, 778], 'sit-fat2': [836, 762],
 }
 // Ходьба — 3 кадра Leonardo (docs/hangar/leonardo/cat-walk2-*): лапа вперёд → широкий шаг → лапы собраны.
@@ -68,11 +68,10 @@ const STROLL_SPEED = 85 // точек сцены в секунду
 const CAT_EAT_MS = 60_000
 const EAT_K = 1.3
 const EAT_PHRASE_MS = 3500
-// Кивок за едой: голова вниз (к миске) → пауза (ест) → голова вверх (жуёт) → пауза. Градусы вокруг задних лап и лёгкий сдвиг вниз.
-const EAT_NOD = [0, 5, 5.5, 5, 0, -1.5, -1.5, 0]
-const EAT_NOD_Y = ['0%', '0.8%', '1.2%', '0.8%', '0%', '-0.4%', '-0.4%', '0%']
-const EAT_NOD_T = [0, 0.2, 0.32, 0.42, 0.62, 0.76, 0.92, 1]
-const EAT_NOD_MS = 3800
+// Едим кадрами (Leonardo, cat-eat*.webp): голова в миске → подняла, жуёт → снова в миску → подняла → облизнулась.
+// Кадры нарисованы на одном холсте по лапам; хвост ниже лап, поэтому котика опускаем на EAT_DROP (доля высоты холста), чтобы лапы стояли на полу.
+const EAT_CYCLE: [Pose, number][] = [['eat', 1900], ['eat-up', 1500], ['eat', 1500], ['eat-up', 1300], ['eat-lick', 900], ['eat-up', 700]]
+const EAT_DROP = '8%'
 const EAT_PHRASES: Record<CatFood, string[]> = {
     milk: ['Лак-лак-лак 🥛', 'Молочко — топ!', 'Мрр, вкусно…', 'Ещё капельку…', 'Спасибо! 😻'],
     sausage: ['Ням-ням! 😋', 'Чав-чав…', 'Колбаска — база!', 'Мрр, вкусно…', 'Спасибо! 😻'],
@@ -259,7 +258,7 @@ const bedOf = (b: Place) => ({ x: b.x - 6, y: b.y - 52, k: BED_K * (b.w / 150) }
 // Полоска сытости ставится по ним, а не по центру картинки (у сидящего котика хвост слева, голова правее середины).
 const HEAD: Partial<Record<Pose, [number, number]>> = {
     sit: [0.57, 0], 'sit-half': [0.57, 0], 'sit-closed': [0.57, 0], happy: [0.57, 0], 'sit-shy': [0.6, 0], meow: [0.5, 0], pet: [0.58, 0],
-    sniff: [0.52, 0], 'sit-thin': [0.59, 0], 'sit-fat1': [0.55, 0], 'sit-fat2': [0.52, 0], sun: [0.73, 0], 'sun-wink': [0.66, 0], land: [0.73, 0], eat: [0.82, 0], sleep: [0.78, 0.05],
+    sniff: [0.52, 0], 'sit-thin': [0.59, 0], 'sit-fat1': [0.55, 0], 'sit-fat2': [0.52, 0], sun: [0.73, 0], 'sun-wink': [0.66, 0], land: [0.73, 0], eat: [0.879, 0.364], 'eat-up': [0.58, 0.027], 'eat-lick': [0.539, 0], sleep: [0.78, 0.05],
 }
 /** Точка над ушами котика в координатах сцены: поза, место (низ по центру), масштаб, отражение, наклон и сплющивание (на бочке). */
 function headTop(pose: Pose, at: { x: number; y: number; k: number }, flip = false, tilt = 0, sy = 1) {
@@ -445,9 +444,9 @@ function SchrodingerBox({ p, state, onOpen }: { p: Place; state: 'idle' | 'close
 /** Миска перед мордочкой котика: еда убывает за CAT_EAT_MS, у молока рядом стоит пакет. */
 function MealBowl({ meal }: { meal: Meal }) {
     const catW = CAT_PX.eat[0] * meal.k
-    const w = catW * 0.62
+    const w = catW * 0.5
     const h = w * (199 / 320)
-    const cx = meal.x + meal.side * catW * 0.47
+    const cx = meal.x + meal.side * catW * 0.62
     const top = meal.y + 8 - h
     const anim = { animationDuration: `${CAT_EAT_MS}ms` }
     const look = MEAL_LOOK[meal.kind]
@@ -570,6 +569,15 @@ export function HangarCat({ stage, bare, night, onHome, fridgeFixed = false, cat
     // чем кормим; если котик сейчас гуляет — поест, как только вернётся на коробку
     const eatKindRef = useRef<CatFood | null>(null)
     const [meal, setMeal] = useState<Meal | null>(null)
+    const [eatPose, setEatPose] = useState<Pose>('eat')
+    const eating = !!stroll?.eat
+    useEffect(() => {
+        if (!eating) return
+        let i = 0, t: ReturnType<typeof setTimeout>
+        const tick = () => { setEatPose(EAT_CYCLE[i][0]); t = setTimeout(() => { i = (i + 1) % EAT_CYCLE.length; tick() }, EAT_CYCLE[i][1]) }
+        tick()
+        return () => clearTimeout(t)
+    }, [eating])
     useEffect(() => {
         if (!fill) return
         if (meal && !meal.done && fill.start === null) { setFill({ ...fill, start: Date.now() }); return }
@@ -1011,7 +1019,7 @@ export function HangarCat({ stage, bare, night, onHome, fridgeFixed = false, cat
     const pose: Pose = night || asleep ? 'sleep' : react ?? blink
     // где говорит котик: над коробкой или над точкой прогулки (верх его картинки)
     // поза на прогулке: идёт / прыгает (кадр широкого шага) / лежит под столом / греется на бочке / сидит
-    const strollPose: Pose = !stroll ? 'sit' : stroll.walking ? WALK_FRAMES[step] : stroll.eat ? 'eat' : stroll.crouch ? 'walk-3' : stroll.jump ? 'jump' : stroll.land ? 'land'
+    const strollPose: Pose = !stroll ? 'sit' : stroll.walking ? WALK_FRAMES[step] : stroll.eat ? eatPose : stroll.crouch ? 'walk-3' : stroll.jump ? 'jump' : stroll.land ? 'land'
         : stroll.under ? 'sleep' : stroll.perch ? (wink ? 'sun-wink' : 'sun') : 'sit-shy'
     const strollBox: Pose = !stroll ? 'sit' : stroll.walking ? 'walk-1' : strollPose
     // размер котика растёт от зелий толстости (food.fat): масштаб — в коэффициент картинки, низ по центру остаётся на месте
@@ -1079,12 +1087,10 @@ export function HangarCat({ stage, bare, night, onHome, fridgeFixed = false, cat
                     onClick={stroll.walking || bare ? undefined : petCat}>
                     {!stroll.perch && !stroll.jump && <CatShadow />}
                     {/* прыжок — дугой: кроме перелёта к точке, картинка подлетает вверх и опускается */}
-                    {/* еда: плавный кивок — опускает голову к миске, пауза, поднимает, пауза (поворот вокруг задних лап), а не дрожь */}
                     <motion.div className="absolute inset-0"
-                        style={stroll.eat ? { transformOrigin: `${stroll.flip ? 78 : 22}% 92%` } : undefined}
-                        animate={stroll.eat ? { rotate: EAT_NOD.map((a) => (stroll.flip ? -a : a)), y: EAT_NOD_Y } : { y: stroll.walking ? ['0%', '-1.5%', '0%'] : stroll.jump ? ['0%', '-45%', '0%'] : '0%', rotate: 0 }}
-                        transition={stroll.jump ? { duration: stroll.dur, ease: 'easeOut' } : stroll.eat ? { duration: EAT_NOD_MS / 1000, times: EAT_NOD_T, ease: 'easeInOut', repeat: Infinity } : { duration: 0.3, repeat: stroll.walking ? Infinity : 0 }}>
-                        <CatImg pose={strollPose} poses={[...WALK_FRAMES, 'jump', 'land', 'sun', 'sun-wink', 'sit-shy', 'sleep', 'eat']} flip={stroll.flip} />
+                        animate={{ y: stroll.eat ? EAT_DROP : stroll.walking ? ['0%', '-1.5%', '0%'] : stroll.jump ? ['0%', '-45%', '0%'] : '0%' }}
+                        transition={stroll.jump ? { duration: stroll.dur, ease: 'easeOut' } : stroll.eat ? { duration: 0 } : { duration: 0.3, repeat: stroll.walking ? Infinity : 0 }}>
+                        <CatImg pose={strollPose} poses={[...WALK_FRAMES, 'jump', 'land', 'sun', 'sun-wink', 'sit-shy', 'sleep', 'eat', 'eat-up', 'eat-lick']} flip={stroll.flip} />
                     </motion.div>
                 </motion.div>
             ) : sbox !== 'idle' || away ? null : (
