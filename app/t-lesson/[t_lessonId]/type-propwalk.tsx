@@ -8,7 +8,7 @@
 // Затем «Проверим себя» — 5 заданий «чему равно …?» с выбором ответа.
 // Цвета букв — палитра ggege без оранжевого; числа — серые.
 
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { WalkProgress } from '@/store/use-walk-progress'
 import { LayoutGroup, motion } from 'framer-motion'
 import { RotateCcw } from 'lucide-react'
@@ -102,24 +102,28 @@ const softClickOnTap = (e: React.MouseEvent) => {
     playSoftClick()
 }
 
-// Стрелка «тык-тык»: стоит справа сверху от буквы и показывает на неё вниз-налево
-const PokeArrow = () => (
-    <motion.svg className="absolute pointer-events-none" width={34} height={34} viewBox="0 0 34 34"
-        style={{ left: '100%', top: -30, marginLeft: -4, overflow: 'visible', zIndex: 4 }}
-        animate={{ x: [0, -8, 0], y: [0, 8, 0] }} transition={{ duration: 0.8, repeat: Infinity, ease: 'easeInOut' }}>
-        <motion.g animate={{ opacity: 1 }} initial={{ opacity: 0 }}>
-            <line x1={30} y1={4} x2={9} y2={25} stroke={ACCENT} strokeWidth={5} strokeLinecap="round" />
-            <path d="M3,31 L3,15 M3,31 L19,31" stroke={ACCENT} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        </motion.g>
-    </motion.svg>
+// Палец-указка: кончик в точке (x, y) контейнера, повёрнут на «вниз-налево». bounce — тычет в букву.
+const FINGER_H = 84
+const FingerPointer = ({ x, y, bounce }: { x: number; y: number; bounce: boolean }) => (
+    <motion.div className="absolute left-0 top-0 pointer-events-none" style={{ zIndex: 5 }}
+        initial={{ x, y, opacity: 0 }} animate={{ x, y, opacity: 1 }}
+        transition={{ x: { duration: 0.9, ease: 'easeInOut' }, y: { duration: 0.9, ease: 'easeInOut' }, opacity: { duration: 0.3 } }}>
+        <motion.div animate={bounce ? { x: [0, -9, 0], y: [0, 9, 0] } : { x: 0, y: 0 }}
+            transition={bounce ? { duration: 0.8, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/finger-point.webp" alt="" draggable={false}
+                style={{ position: 'absolute', height: FINGER_H, width: FINGER_H * 0.437, maxWidth: 'none', left: -FINGER_H * 0.437 * 0.68, top: 0, transformOrigin: '68% 0%', transform: 'rotate(225deg)' }} />
+        </motion.div>
+    </motion.div>
 )
 
-const TokChip = ({ tok, tappable, dim, glow, selected, ringColor, arrow, onTap }: { tok: Tok; tappable: boolean; dim: boolean; glow: boolean; selected?: boolean; ringColor?: string; arrow?: boolean; onTap?: () => void }) => {
+const TokChip = ({ tok, tappable, dim, glow, selected, ringColor, onTap }: { tok: Tok; tappable: boolean; dim: boolean; glow: boolean; selected?: boolean; ringColor?: string; onTap?: () => void }) => {
     // Белая буква в рамке без заливки; буква, которую выражаем (ringColor), — цветная и с заливкой
     const color = ringColor ?? '#C9D3D9'
     return (
         <motion.div
             role={tappable ? 'button' : undefined}
+            data-letter={tok.v}
             layoutId={tok.id}
             layout
             transition={{ layout: flight, scale: { type: 'spring', stiffness: 420, damping: 14 } }}
@@ -140,7 +144,6 @@ const TokChip = ({ tok, tappable, dim, glow, selected, ringColor, arrow, onTap }
             }}
         >
             {tok.v}
-            {arrow && <PokeArrow />}
         </motion.div>
     )
 }
@@ -176,7 +179,6 @@ type BoardOpts = {
     glowLetters?: string[]
     ringLetters?: string[]         // обвести буквы (что нужно выразить)
     ringColor?: string
-    arrowLetter?: string           // стрелка «тык-тык» на эту букву
     dimLetters?: string[]          // приглушить эти буквы
     noDim?: boolean                // ничего не бледнить
     selectedId?: string | null     // выбранная буква (режим «выбери этаж»)
@@ -194,7 +196,7 @@ const SideView = ({ side, k, o }: { side: Side; k: SideKey; o: BoardOpts }) => {
         const ring = !!o.ringLetters && o.ringLetters.includes(t.v)
         const dim = (!!o.dimLetters && o.dimLetters.includes(t.v)) || !o.noDim && !ring && ((o.glowFloor && o.glowFloor !== floor) || (o.interactive && !!o.tapLetters && !o.tapLetters.includes(t.v)) || (!!o.glowLetters && !o.glowLetters.includes(t.v)))
         const glow = (o.glowFloor === floor) || (!!o.glowLetters && o.glowLetters.includes(t.v))
-        return <TokChip key={t.id} tok={t} tappable={can} dim={!!dim} glow={glow} selected={o.selectedId === t.id} ringColor={ring ? o.ringColor : undefined} arrow={o.arrowLetter === t.v} onTap={() => o.onTap?.(k, floor, t.id)} />
+        return <TokChip key={t.id} tok={t} tappable={can} dim={!!dim} glow={glow} selected={o.selectedId === t.id} ringColor={ring ? o.ringColor : undefined} onTap={() => o.onTap?.(k, floor, t.id)} />
     }
     // Числа — впереди букв: пишем «2S», а не «S2»
     const row = (toks: Tok[], floor: Floor) => toks.length
@@ -291,13 +293,13 @@ const FloorsScene = ({ onSettled }: SceneProps) => {
     const eq = parseEq('a / b = c / d')
     // Левая дробь → пауза → «=» → пауза → правая дробь → пауза → кнопка
     const startReveal = () => {
-        setTimeout(() => setReveal(2), 900)
-        setTimeout(() => setReveal(3), 1800)
-        setTimeout(() => go(2), 2700)
+        setTimeout(() => setReveal(2), 350)
+        setTimeout(() => setReveal(3), 700)
+        setTimeout(() => go(2), 1100)
     }
     return (
         <>
-            <TLine text="Это пропорция." onDone={() => go(1)} />
+            <TLine text="Это пропорция." readMs={150} onDone={() => go(1)} />
             {phase >= 1 && (
                 <DiagramBlock onSettled={startReveal}>
                     <Board eq={eq} groupId="floors" interactive={false} reveal={reveal}
@@ -305,15 +307,15 @@ const FloorsScene = ({ onSettled }: SceneProps) => {
                 </DiagramBlock>
             )}
             {phase === 2 && <ReplyButton onClick={() => go(3)}>Пропорция, понял</ReplyButton>}
-            {(phase === 3 || phase === 4) && <TLine key="top" text="Это верхний этаж." onDone={() => go(4)} />}
+            {(phase === 3 || phase === 4) && <TLine key="top" text="Это верхний этаж." readMs={150} onDone={() => go(4)} />}
             {phase === 4 && <ReplyButton onClick={() => go(5)}>Вижу верхний этаж</ReplyButton>}
-            {phase >= 5 && <TLine key="bottom" text="А это нижний этаж." onDone={() => onSettled?.()} />}
+            {phase >= 5 && <TLine key="bottom" text="А это нижний этаж." readMs={150} onDone={() => onSettled?.()} />}
         </>
     )
 }
 
 // ===== Сцена 1: свободная игра ab/cd = ef/kt =====
-const JUGGLE = 'a b / c d = e f / k t'
+const JUGGLE = 'a / b = c / d'
 const JuggleScene = ({ onSettled }: SceneProps) => {
     const { phase, go } = usePhase()
     const [eq, setEq] = useState(() => parseEq(JUGGLE))
@@ -345,7 +347,7 @@ const JuggleScene = ({ onSettled }: SceneProps) => {
                 </DiagramBlock>
             )}
             {phase >= 2 && phase < 3 && <TLine small text="Кликни на любую букву 👆" />}
-            {phase >= 3 && <TLine small text="Видел? Буквы перелетают на другую сторону и меняют этаж! Можешь ещё пожонглировать 🤹" onDone={() => onSettled?.()} />}
+            {phase >= 3 && <TLine small text="Смотри! Буквы перелетают на другую сторону и меняют этаж! Можешь ещё пожонглировать 🤹" onDone={() => onSettled?.()} />}
         </>
     )
 }
@@ -378,13 +380,29 @@ const GuidedRound = ({ init, target, steps, done, onSolved }: {
         setK(n)
         if (n >= steps.length) { showAnswerMeme(true); setTimeout(onSolved, 700) }
     }
+    // Палец: сначала на искомой букве (тычет), потом плавно съезжает к той, на которую кликнуть
+    const boardRef = useRef<HTMLDivElement>(null)
+    const [finger, setFinger] = useState<{ x: number; y: number } | null>(null)
+    useEffect(() => {
+        if (stage < 1 || solved) return
+        const letter = stage === 1 ? target : steps[k].letter
+        const t = setTimeout(() => {
+            const b = boardRef.current, el = b?.querySelector<HTMLElement>(`[data-letter="${letter}"]`)
+            if (!b || !el) return
+            const br = b.getBoundingClientRect(), r = el.getBoundingClientRect()
+            setFinger({ x: r.right - br.left - 4, y: r.top - br.top + 2 })
+        }, stage === 1 && k === 0 ? 50 : 750)
+        return () => clearTimeout(t)
+    }, [stage, k, solved]) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <div className="w-full flex flex-col items-center gap-3">
+            <div ref={boardRef} className="relative">
             <Board eq={eq} groupId={`guided-${init}-${target}`} interactive={!solved && stage >= 2}
                 tapLetters={solved || stage < 2 || !clickShown ? null : [steps[k].letter]} noDim
                 dimLetters={stage >= 2 && !solved ? steps[k].dim : undefined}
-                ringLetters={[target]} ringColor={solved ? OK_COLOR : ACCENT}
-                arrowLetter={solved || stage < 1 ? undefined : stage === 1 ? target : steps[k].letter} onTap={tap} />
+                ringLetters={[target]} ringColor={solved ? OK_COLOR : ACCENT} onTap={tap} />
+            {finger && !solved && <FingerPointer x={finger.x} y={finger.y} bounce={stage === 1} />}
+            </div>
             <div className="w-full text-center font-black text-[#F2F7FB] text-xl md:text-2xl">
                 <Typewriter text="Задание: вырази " onDone={() => setTimeout(() => setStage(1), 300)} />
                 {stage >= 1 && (
@@ -414,7 +432,7 @@ const ExpressDemoScene = ({ onSettled }: SceneProps) => {
             {round === 1 && (
                 <DiagramBlock>
                     <div key="r1" className="w-full flex flex-col items-center gap-2">
-                        <GuidedRound init="a / b = c / d" target="c" done="Ты выразил c!"
+                        <GuidedRound init="a / b = c / d" target="c" done="Готово! Ты выразил c!"
                             steps={[{ letter: 'd', dim: ['a', 'b'], look: <>Смотри: <LetterTag v="c" /> уже наверху, а внизу мешает <LetterTag v="d" />.</>, text: <>Кликни на <LetterTag v="d" /></> }]}
                             onSolved={() => go(1)} />
                         {phase >= 1 && <ReplyButton onClick={() => { setRound(2); go(2) }}>Ещё одну!</ReplyButton>}
@@ -426,9 +444,9 @@ const ExpressDemoScene = ({ onSettled }: SceneProps) => {
                     <div key="r2" className="w-full flex flex-col items-center gap-2 drop-in-options">
                         <GuidedRound init="a / b = c / d" target="d" done="Ты выразил d!"
                             steps={[
-                                { letter: 'd', text: <>Кликни на <LetterTag v="d" />: она уйдёт налево.</> },
-                                { letter: 'a', look: <>Теперь мешает <LetterTag v="a" />.</>, text: <>Кликни на <LetterTag v="a" /></> },
-                                { letter: 'b', look: <>И <LetterTag v="b" /> тоже мешает.</>, text: <>Кликни на <LetterTag v="b" /></> },
+                                { letter: 'd', dim: ['a', 'b', 'c'], look: <>Смотри: <LetterTag v="d" hot /> сейчас внизу. Сначала поднимем её.</>, text: <>Кликни на <LetterTag v="d" hot /></> },
+                                { letter: 'a', dim: ['b', 'c', 'd'], look: <>Теперь мешает <LetterTag v="a" />.</>, text: <>Кликни на <LetterTag v="a" /></> },
+                                { letter: 'b', dim: ['a', 'c', 'd'], look: <>И <LetterTag v="b" /> тоже мешает.</>, text: <>Кликни на <LetterTag v="b" /></> },
                             ]}
                             onSolved={() => go(3)} />
                         {phase >= 3 && <TLine small text="Выразить — оставить букву одну, а соседей перекинуть на другую сторону." onDone={() => onSettled?.()} />}
