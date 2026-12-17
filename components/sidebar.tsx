@@ -7,6 +7,7 @@ import { CoursePickerButton, CoursePickerSheet } from '@/components/course-picke
 import { Button } from './ui/button'
 import Link from 'next/link'
 import { TransitionLink } from '@/utils/TransitionLink'
+import { useTrainerNavStore } from '@/store/use-trainer-nav-store'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { cn } from '@/lib/utils'
@@ -150,6 +151,18 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
   }
 
   const setPendingCourse = useCourseSwitchStore((s) => s.setPending)
+  // Уже на тренажёре: повторное нажатие на «Тренажёр» открывает меню разделов (то же, что баннер темы).
+  // Открывалка есть, только пока карта тренажёра на экране (components/trainer-grade-tree.tsx).
+  const openTrainerNav = useTrainerNavStore((s) => s.open)
+  const reopensTrainerNav = (item: (typeof navItems)[number]) => item.href === '/trainer' && pathname === '/trainer' && !!openTrainerNav
+  const trainerNavButton = (item: (typeof navItems)[number]) => (
+    <Button key={item.href} type="button" variant={cozy ? 'sidebar' : 'sidebarOutline'} className={navButtonClass(true)} style={navButtonStyle(true)}
+      // сначала закрываем мобильный сайдбар, потом открываем разделы — два окна разом не накладываются
+      onClick={() => { onAfterCourseChange?.(); window.setTimeout(() => openTrainerNav?.(), onAfterCourseChange ? 250 : 0) }}>
+      {navIconEl(item, true)}
+      <span className="text-sm text-[#F2F7FB]" style={navText}>{item.label}</span>
+    </Button>
+  )
 
   const handleCourseChange = (courseId: number) => {
     if (courseId === displayedCourseId) {
@@ -217,6 +230,7 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
               <p className="-mt-0.5 px-4 pb-1 text-[11px] font-bold leading-tight text-[#7E8B94] whitespace-pre-line">{item.href === '/pro' ? 'Скоро' : learnHint}</p>
               </div>
             )
+            if (reopensTrainerNav(item)) return trainerNavButton(item)
             return (
               <TransitionLink key={item.href} href={item.href}>
                 <Button variant={cozy ? 'sidebar' : isActive ? 'sidebarOutline' : 'sidebar'} className={navButtonClass(isActive)} style={navButtonStyle(isActive)}>
@@ -264,6 +278,7 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
             <p className="-mt-0.5 px-4 pb-1 text-[11px] font-bold leading-tight text-[#7E8B94] whitespace-pre-line">{item.href === '/pro' ? 'Скоро' : learnHint}</p>
             </div>
           )
+          if (reopensTrainerNav(item)) return trainerNavButton(item)
           return (
             <TransitionLink key={item.href} href={item.href}>
               <Button variant={cozy ? 'sidebar' : isActive ? 'sidebarOutline' : 'sidebar'}

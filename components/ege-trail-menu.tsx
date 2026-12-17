@@ -9,7 +9,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
-import { Check, ChevronDown, ChevronRight, Lock } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Dumbbell, Lock } from 'lucide-react'
 import { medalFor, NavMedal, TinyMedal } from '@/components/nav-sheet-ui'
 import { cn } from '@/lib/utils'
 
@@ -141,7 +141,10 @@ export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo }: PanelProps) =>
     return (
         <>
             <div className="shrink-0 border-b border-[#2A363C] px-4 pb-3 pt-1">
-                <div className="pr-8 text-lg font-extrabold leading-tight text-white">Тренажеры по разделам ЕГЭ</div>
+                <div className="flex items-center gap-3 pr-8">
+                    <Dumbbell className="h-6 w-6 shrink-0 text-[#9AA7B0]" />
+                    <div className="text-lg font-extrabold leading-tight text-white">Тренажеры по разделам ЕГЭ</div>
+                </div>
                 <div className="mt-1 flex items-center gap-1.5 text-[12px] font-bold text-[#AEBCC5]">
                     <TinyMedal percent={100} size={18} boost /> Золото: {gold} из {TASKS.length}
                 </div>
