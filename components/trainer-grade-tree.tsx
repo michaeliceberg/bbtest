@@ -444,7 +444,7 @@ export const StagePath = ({
         .reduce((best, k) => (pts[k].x > pts[best].x + 6 ? k : best), frontierIdx);
     // Хватает ли места слева от кружка на большого гуся (иначе он наезжает на кружок)
     const petRoom = petIdx >= 0 && pts[petIdx].x >= PET_MIN_X;
-    const petBandY = petIdx < 0 ? 0 : petIdx < n - 1 ? (pts[petIdx].y + pts[petIdx + 1].y) / 2 : pts[petIdx].y + 70;
+    const petBandY = petIdx < 0 ? 0 : petIdx < n - 1 ? (pts[petIdx].y + pts[petIdx + 1].y) / 2 : Math.min(pts[petIdx].y + 70, H - 48);
     // Контрольные точки каждого отрезка со своим «перекосом» — получаются петли и восьмёрки, а не одна и та же S-кривая.
     const segs = pts.slice(0, -1).map((a, i) => {
         const b = pts[i + 1];
@@ -534,7 +534,7 @@ export const StagePath = ({
             let best: CheerSpot = fallbackSpot(k);
             let bestCost = Infinity;
             for (let cx = GOOSE / 2; cx <= rr.width - GOOSE / 2; cx += 16) {
-                for (let cy = py - 260; cy <= py + 260; cy += 16) {
+                for (let cy = Math.max(py - 260, GOOSE / 2); cy <= Math.min(py + 260, rr.height - GOOSE / 2); cy += 16) {
                     const g: R = { x0: cx - GOOSE / 2, x1: cx + GOOSE / 2, y0: cy - GOOSE / 2, y1: cy + GOOSE / 2, w: 1 };
                     for (const side of ['left', 'right', 'top'] as const) {
                         const bub: R = side === 'top'
@@ -1243,8 +1243,8 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                         doneGradient={doneGradient}
                                         doneBorder={doneBorder}
                                         doneGlow={doneGlow}
-                                        pet={petHere && petProps ? <TrainerPet {...petProps} compact /> : null}
-                                        petRow={petHere && petProps ? <TrainerPet {...petProps} compact row /> : null}
+                                        pet={petHere && pendingRevealId === null && petProps ? <TrainerPet {...petProps} compact /> : null}
+                                        petRow={petHere && pendingRevealId === null && petProps ? <TrainerPet {...petProps} compact row /> : null}
                                         cheerPet={petProps ? (c, w) => <TrainerPet {...petProps} compact cheer={c} walking={w.walking} arrived={w.arrived} flip={w.flip} bubbleSide={w.side} /> : undefined}
                                         revealId={pendingRevealId}
                                         revealWalk={connectorRevealed}
