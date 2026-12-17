@@ -42,6 +42,8 @@ import { HIDDEN_T_COURSE_IDS, pickActiveCourseId, resolveActiveTCourse, sortTCou
 import { getUiTheme } from '@/lib/uiThemeServer';
 import { getTrainerView } from '@/lib/trainerViewServer';
 import { TrainerTopBar } from '@/components/trainer-top-bar';
+import { GooseWeekChip } from '@/components/goose-week';
+import { getGooseWeek } from '@/lib/gooseWeek';
 import { StormPill } from '@/components/storm-pill';
 import { stormView } from '@/lib/storm';
 import { COZY } from '@/lib/cozyTheme';
@@ -231,6 +233,9 @@ const TLearnPage = async () => {
     const ballometer = setBar && userId ? await getBallometerData(userId).catch(() => null) : null;
     const egeRuler = setBar && userId ? await getEgeRulerData(userId, { hasPro: hasProFor(userProgress), setTaskNum: setBar.taskNum }).catch(() => null) : null;
 
+    // «Гусь недели» — кнопка в верхней строке (lib/gooseWeek.ts)
+    const gooseWeek = getTrainerView() === 'simple' && userId ? await getGooseWeek(userId).catch((e) => { console.error('gooseWeek', e); return null }) : null;
+
     const currentPoints = userProgress.points;
     const currentGems = userProgress.gems;
     const currentHearts = userProgress.hearts;
@@ -319,6 +324,7 @@ const TLearnPage = async () => {
                                 streak={currentStreakForRisk}
                                 streakToday={hasExtendedStreakToday}
                                 streakFreezes={userProgress.streakFreezes}
+                                extraChip={gooseWeek && <GooseWeekChip kids={gooseWeek.kids} />}
                                 pizzaPanel={<PizzaProgress collected={currentPizzaSlices} cozy={cozy} dodoPromoCode={userProgress.dodoPromoCode} eighths={userProgress.pizzaEighths} />}
                             />
                         </>
