@@ -590,14 +590,14 @@ const SettleOnMount = ({ onSettled }: SceneProps) => {
     return null
 }
 
-const SCENES = [FloorsScene, JuggleScene, ExpressDemoScene, RoundsScene]
-const SCENE_MAP_LABELS = ['Два этажа', 'Жонглирование', 'Выразить букву', 'Сам']
-const NEXT_LABELS = ['Понял, два этажа', 'Это весело 🥳🥳', 'Понял, выражаем', 'Я жонглёр']
+const FRAC_SCENES = [FloorsScene, JuggleScene, ExpressDemoScene, RoundsScene]
+const FRAC_MAP_LABELS = ['Два этажа', 'Жонглирование', 'Выразить букву', 'Сам']
+const FRAC_NEXT_LABELS = ['Понял, два этажа', 'Это весело 🥳🥳', 'Понял, выражаем', 'Я жонглёр']
 
 
 // ===== Проверим себя =====
 type Trial = { eq: string; target: string; options: string[]; correct: number; hint: string }
-const TRIALS: Trial[] = [
+const FRAC_TRIALS: Trial[] = [
     { eq: 'a / b = c / d', target: 'a', options: ['b c / d', 'b d / c', 'c d / b', 'd / b c'], correct: 0, hint: 'Перекинь b наверх вправо.' },
     { eq: 'a b = c', target: 'b', options: ['a c', 'c / a', 'a / c', 'c'], correct: 1, hint: 'a уходит вправо вниз.' },
     { eq: 'x = y / z', target: 'z', options: ['x y', 'x / y', 'y / x', 'y'], correct: 2, hint: 'z наверх влево, потом x вниз вправо.' },
@@ -605,7 +605,318 @@ const TRIALS: Trial[] = [
     { eq: 'S = a h / 2', target: 'a', options: ['S h / 2', '2 h / S', '2 S / h', 'S / 2 h'], correct: 2, hint: '2 — наверх влево, h — вниз влево.' },
 ]
 
-export const TypePropWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & { isAdmin?: boolean }) => {
+// ======================================================================================
+// ===== Урок «Перебрасываем слагаемые»: a + b = c — слагаемое летит через «=» и меняет знак =====
+// ======================================================================================
+type Term = { id: string; v: string; neg: boolean }
+type SumEq = { L: Term[]; R: Term[] }
+
+// 'a + b = c - d' — слагаемые через пробел, знаки отдельными словами
+const parseSum = (s: string): SumEq => {
+    const counts: Record<string, number> = {}
+    const side = (part: string): Term[] => {
+        const out: Term[] = []
+        let neg = false
+        for (const tok of part.trim().split(/\s+/).filter(Boolean)) {
+            if (tok === '+') { neg = false; continue }
+            if (tok === '-' || tok === '−') { neg = true; continue }
+            counts[tok] = (counts[tok] ?? 0) + 1
+            out.push({ id: `${tok}${counts[tok]}`, v: tok, neg })
+            neg = false
+        }
+        return out
+    }
+    const [l, r] = s.split('=')
+    return { L: side(l), R: side(r) }
+}
+// Слагаемое летит на другую сторону и меняет знак
+const moveTerm = (eq: SumEq, from: SideKey, id: string): SumEq => {
+    const t = eq[from].find((x) => x.id === id)
+    if (!t) return eq
+    const to: SideKey = from === 'L' ? 'R' : 'L'
+    return { ...eq, [from]: eq[from].filter((x) => x.id !== id), [to]: [...eq[to], { ...t, neg: !t.neg }] } as SumEq
+}
+const isSumIsolated = (eq: SumEq, target: string) => (['L', 'R'] as SideKey[]).some((k) => {
+    const s = eq[k], o = eq[k === 'L' ? 'R' : 'L']
+    return s.length === 1 && s[0].v === target && !s[0].neg && !o.some((t) => t.v === target)
+})
+
+type SumOpts = {
+    interactive: boolean
+    tapLetters?: string[] | null
+    glowLetters?: string[]
+    dimLetters?: string[]
+    ringLetters?: string[]
+    ringColor?: string
+    noDim?: boolean
+    onTap?: (side: SideKey, id: string) => void
+}
+const SignMark = ({ neg, first }: { neg: boolean; first: boolean }) => {
+    if (first && !neg) return null
+    return (
+        <motion.span key={neg ? 'm' : 'p'} className="font-black text-2xl md:text-3xl select-none" style={{ color: MUTED }}
+            initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 12, delay: 0.2 }}>
+            {neg ? '−' : '+'}
+        </motion.span>
+    )
+}
+const SumSide = ({ terms, k, o }: { terms: Term[]; k: SideKey; o: SumOpts }) => {
+    if (!terms.length) return <motion.span layout className="font-black text-3xl md:text-4xl" style={{ color: MUTED }}>0</motion.span>
+    return (
+        <motion.div layout transition={flight} className="inline-flex items-center gap-1.5">
+            {terms.map((t, i) => {
+                const ring = !!o.ringLetters?.includes(t.v)
+                const can = o.interactive && (!o.tapLetters || o.tapLetters.includes(t.v))
+                const dim = !!o.dimLetters?.includes(t.v) || (!o.noDim && !ring && ((o.interactive && !!o.tapLetters && !o.tapLetters.includes(t.v)) || (!!o.glowLetters && !o.glowLetters.includes(t.v))))
+                const glow = !!o.glowLetters?.includes(t.v)
+                return (
+                    <Fragment key={t.id}>
+                        <SignMark neg={t.neg} first={i === 0} />
+                        <TokChip tok={t} tappable={can} dim={dim} glow={glow} ringColor={ring ? o.ringColor : undefined} onTap={() => o.onTap?.(k, t.id)} />
+                    </Fragment>
+                )
+            })}
+        </motion.div>
+    )
+}
+const SumBoard = ({ eq, groupId, ...o }: SumOpts & { eq: SumEq; groupId: string }) => (
+    <LayoutGroup id={groupId}>
+        <motion.div layout className="flex items-center justify-center gap-2 md:gap-3 py-2">
+            <SumSide terms={eq.L} k="L" o={o} />
+            <motion.span layout transition={flight} className="font-black text-3xl md:text-4xl" style={{ color: MUTED }}>=</motion.span>
+            <SumSide terms={eq.R} k="R" o={o} />
+        </motion.div>
+    </LayoutGroup>
+)
+const PlainSum = ({ s, className }: { s: string; className?: string }) => <span className={cn('font-black', className)}>{s}</span>
+
+// ===== Сцена 0: жонглируем слагаемыми =====
+const SumJuggleScene = ({ onSettled }: SceneProps) => {
+    const { phase, go } = usePhase()
+    const [eq, setEq] = useState(() => parseSum('a + b = c - d'))
+    const [taps, setTaps] = useState(0)
+    useEffect(() => { if (taps >= 3) go(3) }, [taps]) // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <>
+            <TLine text="Слагаемые тоже можно переносить." readMs={200} onDone={() => go(1)} />
+            {phase >= 1 && (
+                <DiagramBlock onSettled={() => go(2)}>
+                    <SumBoard eq={eq} groupId="sum-juggle" interactive={phase >= 2}
+                        onTap={(s, id) => { setEq((e) => moveTerm(e, s, id)); setTaps((n) => n + 1) }} />
+                </DiagramBlock>
+            )}
+            {phase >= 2 && phase < 3 && <TLine small text="Кликни на любую букву 👆" />}
+            {phase >= 3 && (
+                <TypedParts onDone={() => onSettled?.()} parts={[
+                    { t: 'Смотри!', br: true },
+                    { t: 'Через «равно» слагаемое', br: true },
+                    { t: 'меняет знак!', color: ACCENT, br: true },
+                    { t: 'Пожонглируй ещё! 🤹' },
+                ]} />
+            )}
+        </>
+    )
+}
+
+// ===== Сцена 1: «выразить» с помощью пальца =====
+const GuidedSum = ({ init, target, steps, done, onSolved }: {
+    init: string; target: string
+    steps: { letter: string; text: React.ReactNode; dim?: string[] }[]
+    done: string; onSolved: () => void
+}) => {
+    const [eq, setEq] = useState(() => parseSum(init))
+    const [stage, setStage] = useState(0)
+    const [k, setK] = useState(0)
+    const solved = k >= steps.length
+    const tap = (s: SideKey, id: string) => {
+        if (solved || stage < 2) return
+        const v = eq[s].find((t) => t.id === id)?.v
+        if (v !== steps[k].letter) return
+        setEq((e) => moveTerm(e, s, id))
+        const n = k + 1
+        setK(n)
+        if (n >= steps.length) { showAnswerMeme(true); setTimeout(onSolved, 700) }
+    }
+    const boardRef = useRef<HTMLDivElement>(null)
+    const [finger, setFinger] = useState<{ x: number; y: number; side: 'right' | 'left' } | null>(null)
+    useEffect(() => {
+        if (stage < 1 || solved) return
+        const letter = stage === 1 ? target : steps[k].letter
+        const nowLeft = eq.L.some((t) => t.v === letter)
+        setFinger((f) => (f && (f.side === 'left') !== nowLeft ? null : f))
+        const t = setTimeout(() => {
+            const b = boardRef.current, el = b?.querySelector<HTMLElement>(`[data-letter="${letter}"]`)
+            if (!b || !el) return
+            const br = b.getBoundingClientRect(), r = el.getBoundingClientRect()
+            if (!nowLeft) { setFinger({ x: r.right - br.left + 10, y: r.top - br.top + r.height * 0.4, side: 'right' }); return }
+            const lefts = eq.L.map((t2) => b.querySelector<HTMLElement>(`[data-letter="${t2.v}"]`)?.getBoundingClientRect().left ?? r.left)
+            setFinger({ x: Math.min(...lefts) - br.left - 12, y: r.top - br.top + r.height / 2, side: 'left' })
+        }, stage === 1 && k === 0 ? 50 : 750)
+        return () => clearTimeout(t)
+    }, [stage, k, solved]) // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <div ref={boardRef} className="relative">
+                <SumBoard eq={eq} groupId={`gsum-${init}-${target}`} interactive={!solved && stage >= 2}
+                    tapLetters={solved || stage < 2 ? null : [steps[k].letter]} noDim
+                    dimLetters={stage >= 2 && !solved ? steps[k].dim : undefined}
+                    ringLetters={[target]} ringColor={solved ? OK_COLOR : ACCENT} onTap={tap} />
+                {finger && !solved && <FingerPointer key={finger.side} x={finger.x} y={finger.y} bounce={stage === 1} side={finger.side} />}
+            </div>
+            <div className="w-full text-center font-black text-[#F2F7FB] text-xl md:text-2xl"
+                style={{ opacity: k >= 1 && !solved ? 0.3 : 1, transition: 'opacity 0.5s' }}>
+                <Typewriter text="Задание: вырази " onDone={() => setTimeout(() => setStage(1), 300)} />
+                {stage >= 1 && (
+                    <motion.span className="inline-block" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 14 }} onAnimationComplete={() => setTimeout(() => setStage((g) => Math.max(g, 2)), 1800)}>
+                        <LetterTag v={target} hot />
+                    </motion.span>
+                )}
+            </div>
+            {stage >= 2 && !solved && (
+                <motion.div key={k} className="w-full text-center text-lg md:text-xl font-black" style={{ color: TEXT }}
+                    initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
+                    {steps[k].text}
+                </motion.div>
+            )}
+            {solved && <FieryFeedbackBanner>{done}</FieryFeedbackBanner>}
+        </div>
+    )
+}
+
+const SumExpressDemoScene = ({ onSettled }: SceneProps) => {
+    const { phase, go } = usePhase()
+    const [round, setRound] = useState(1)
+    return (
+        <>
+            {round === 1 && (
+                <DiagramBlock>
+                    <div key="r1" className="w-full flex flex-col items-center gap-2">
+                        <GuidedSum init="a + b = c" target="b" done="Готово! Ты выразил b!"
+                            steps={[{ letter: 'a', dim: ['c'], text: <>Для этого давай уберём <LetterTag v="a" /></> }]}
+                            onSolved={() => go(1)} />
+                        {phase >= 1 && <ReplyButton onClick={() => { setRound(2); go(2) }}>Ещё одну!</ReplyButton>}
+                    </div>
+                </DiagramBlock>
+            )}
+            {round === 2 && (
+                <DiagramBlock>
+                    <div key="r2" className="w-full flex flex-col items-center gap-2 drop-in-options">
+                        <GuidedSum init="a = b - c" target="c" done="Готово! Ты выразил c!"
+                            steps={[
+                                { letter: 'c', dim: ['a', 'b'], text: <>Сначала перенеси <LetterTag v="c" hot /></> },
+                                { letter: 'a', dim: ['b'], text: <>Теперь убери <LetterTag v="a" /></> },
+                            ]}
+                            onSolved={() => go(3)} />
+                        {phase >= 3 && <TLine small text="Знак поменялся, и буква осталась одна." onDone={() => onSettled?.()} />}
+                    </div>
+                </DiagramBlock>
+            )}
+        </>
+    )
+}
+
+// ===== Сцена 2: сам =====
+const SumPuzzle = ({ init, target, best, groupId, color, onSolved }: { init: string; target: string; best: number; groupId: string; color: string; onSolved: (moves: number) => void }) => {
+    const [eq, setEq] = useState(() => parseSum(init))
+    const [moves, setMoves] = useState(0)
+    const [solved, setSolved] = useState(false)
+    const [resetN, setResetN] = useState(0)
+    const tap = (s: SideKey, id: string) => {
+        if (solved) return
+        const next = moveTerm(eq, s, id)
+        const m = moves + 1
+        setEq(next); setMoves(m)
+        if (isSumIsolated(next, target)) { setSolved(true); showAnswerMeme(true); onSolved(m) }
+    }
+    const reset = () => { setEq(parseSum(init)); setMoves(0); setResetN((n) => n + 1) }
+    return (
+        <div className="w-full flex flex-col items-center gap-2">
+            <SumBoard key={resetN} eq={eq} groupId={`${groupId}-${resetN}`} interactive={!solved}
+                glowLetters={solved ? [target] : undefined} ringLetters={[target]} ringColor={solved ? OK_COLOR : color} onTap={tap} />
+            <div className="flex items-center gap-3 text-sm font-bold" style={{ color: MUTED }}>
+                <span>Ходов: <span className="tabular-nums" style={{ color: TEXT }}>{moves}</span></span>
+                <span>· можно за {best}</span>
+                {!solved && moves > 0 && <ResetButton onClick={reset} />}
+            </div>
+            {!solved && moves > best && (
+                <div className="w-full text-center text-sm font-bold rounded-xl px-3 py-2" style={{ color: MUTED, backgroundColor: '#1C272C' }}>
+                    Подсказка: <LetterTag v={target} /> должна остаться одна, и со знаком плюс.
+                </div>
+            )}
+        </div>
+    )
+}
+const SUM_ROUNDS: Round[] = [
+    { init: 'a + b = c', target: 'b', best: 1 },
+    { init: 'a = b - c', target: 'b', best: 1, after: 'Минус улетел — стал плюсом' },
+    { init: 'a - b = c', target: 'b', best: 2, after: 'Минус перед буквой — не приговор' },
+    { init: 'P = a + b + c', target: 'c', best: 2, title: 'Периметр', after: 'Периметр покорён' },
+    { init: 'S = a + b - c', target: 'a', best: 2, title: 'Счёт в магазине', after: 'Чек сошёлся, мама довольна' },
+    { init: 'a + b = c - d', target: 'd', best: 3, after: 'Это уровень босса, а ты справился' },
+]
+const SumRoundsScene = ({ onSettled }: SceneProps) => {
+    const { phase, go } = usePhase()
+    const [ri, setRi] = useState(0)
+    const [solvedIdx, setSolvedIdx] = useState<number | null>(null)
+    const r = SUM_ROUNDS[ri]
+    const last = ri + 1 >= SUM_ROUNDS.length
+    const color = HOT_COLORS[ri % HOT_COLORS.length]
+    return (
+        <>
+            <TLine text="Теперь сам!" onDone={() => go(1)} />
+            {phase >= 1 && (
+                <DiagramBlock>
+                    <div key={ri} className="w-full flex flex-col items-center gap-2">
+                        <div className={cn('w-full flex flex-col items-center gap-2', ri > 0 && 'drop-in-options')}>
+                            <TrialDifficulty n={ri + 1} total={SUM_ROUNDS.length}>
+                                <div className="flex flex-col gap-2">
+                                    <div className="flex items-center gap-2 text-sm font-black">
+                                        <TrialCounter n={ri + 1} total={SUM_ROUNDS.length} />
+                                        {r.title && <span style={{ color: MUTED }}>{r.title}</span>}
+                                    </div>
+                                    <div className="text-xl md:text-2xl font-black text-[#F2F7FB] text-center">
+                                        Задание: вырази <LetterTag v={r.target} hot={color} />
+                                    </div>
+                                </div>
+                            </TrialDifficulty>
+                            <SumPuzzle init={r.init} target={r.target} best={r.best} groupId={`sround-${ri}`} color={color} onSolved={() => setSolvedIdx(ri)} />
+                        </div>
+                        {solvedIdx === ri && (
+                            <>
+                                <FieryFeedbackBanner>{r.after ?? CORRECT_FEEDBACK_PHRASES[ri % CORRECT_FEEDBACK_PHRASES.length]}</FieryFeedbackBanner>
+                                {last
+                                    ? <SettleOnMount onSettled={onSettled} />
+                                    : <ReplyButton onClick={() => setRi((i) => i + 1)}>Следующая →</ReplyButton>}
+                            </>
+                        )}
+                    </div>
+                </DiagramBlock>
+            )}
+        </>
+    )
+}
+
+const SUM_TRIALS: Trial[] = [
+    { eq: 'a + b = c', target: 'b', options: ['a + c', 'c − a', 'a − c', 'c + a'], correct: 1, hint: 'a уходит направо и меняет плюс на минус.' },
+    { eq: 'a = b + c', target: 'b', options: ['a + c', 'c − a', 'a − c', '−a − c'], correct: 2, hint: 'c уходит налево и меняет плюс на минус.' },
+    { eq: 'a − b = c', target: 'b', options: ['c − a', 'a + c', 'c + a', 'a − c'], correct: 3, hint: 'b сначала перенеси направо: там она станет плюсом.' },
+    { eq: 'a = b − c', target: 'c', options: ['a − b', 'a + b', 'b − a', 'b + a'], correct: 2, hint: 'c налево станет плюсом, потом a уйдёт направо.' },
+    { eq: 'a + b = c − d', target: 'd', options: ['a + b + c', 'a + b − c', 'c + a + b', 'c − a − b'], correct: 3, hint: 'd налево — плюс, a и b направо — минусы.' },
+]
+
+const FRAC_CFG = { SCENES: FRAC_SCENES, SCENE_MAP_LABELS: FRAC_MAP_LABELS, NEXT_LABELS: FRAC_NEXT_LABELS, TRIALS: FRAC_TRIALS }
+const SUM_CFG = {
+    SCENES: [SumJuggleScene, SumExpressDemoScene, SumRoundsScene],
+    SCENE_MAP_LABELS: ['Жонглирование', 'Выразить букву', 'Сам'],
+    NEXT_LABELS: ['Это весело 🥳🥳', 'Понял, выражаем', 'Я жонглёр'],
+    TRIALS: SUM_TRIALS,
+}
+
+export const TypePropWalk = ({ question, onAnswer, onComplete, isAdmin = false }: Props & { isAdmin?: boolean }) => {
+    // Один компонент на два урока: «Жонглируем буквами» (дроби) и «Перебрасываем слагаемые» (плюсы и минусы) — по названию задания
+    const isSum = /слагаем/i.test(question.question ?? '')
+    const { SCENES, SCENE_MAP_LABELS, NEXT_LABELS, TRIALS } = isSum ? SUM_CFG : FRAC_CFG
     const [startStep, setStartStep] = useState(0)
     const [phase, setPhase] = useState<'intro' | 'practice'>('intro')
     const [step, setStep] = useState(0)
@@ -715,13 +1026,15 @@ export const TypePropWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & 
                             </p>
                         </div>
 </TrialDifficulty>
-                        <Board eq={parseEq(trial.eq)} groupId={`trial-${trialIndex}`} interactive={false} ringLetters={[trial.target]} ringColor={HOT_COLORS[trialIndex % HOT_COLORS.length]} />
+                        {isSum
+                            ? <SumBoard eq={parseSum(trial.eq)} groupId={`trial-${trialIndex}`} interactive={false} ringLetters={[trial.target]} ringColor={HOT_COLORS[trialIndex % HOT_COLORS.length]} />
+                            : <Board eq={parseEq(trial.eq)} groupId={`trial-${trialIndex}`} interactive={false} ringLetters={[trial.target]} ringColor={HOT_COLORS[trialIndex % HOT_COLORS.length]} />}
                         {checked && (
                             <motion.div className="w-full flex items-center justify-center gap-3 text-3xl md:text-4xl"
                                 initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 12 }}>
                                 <span className="font-black" style={{ color: HOT_COLORS[trialIndex % HOT_COLORS.length] }}>{trial.target}</span>
                                 <span className="font-black" style={{ color: MUTED }}>=</span>
-                                <PlainFrac s={trial.options[trial.correct]} />
+                                {isSum ? <PlainSum s={trial.options[trial.correct]} /> : <PlainFrac s={trial.options[trial.correct]} />}
                             </motion.div>
                         )}
                         {!checked && typed && (
@@ -732,7 +1045,7 @@ export const TypePropWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & 
                                         <button key={i} type="button" disabled={isWrong} onClick={() => answer(i)}
                                             className={cn('min-h-[76px] rounded-xl border-2 border-b-4 text-2xl transition-colors flex items-center justify-center',
                                                 isWrong ? 'border-[#DC605B] bg-[#DC605B22] opacity-60' : 'border-[#3A464E] bg-[#161F23] hover:border-[#4A90D9]')}>
-                                            <PlainFrac s={opt} />
+                                            {isSum ? <PlainSum s={opt} /> : <PlainFrac s={opt} />}
                                         </button>
                                     )
                                 })}
