@@ -273,9 +273,33 @@ export const REWARDS: Record<string, AchievementReward> = {
 export const rewardText = (r: AchievementReward) =>
 	r.kind === 'coins' ? `+${r.amount} монет` : r.kind === 'gems' ? `+${r.amount} ${r.amount === 1 ? 'гем' : r.amount < 5 ? 'гема' : 'гемов'}` : `+${r.amount} ${r.amount === 1 ? 'кусочек пиццы' : 'кусочка пиццы'}`;
 
-export type AchievementDTO = { key: string; title: string; desc: string; emoji: string; iconSrc?: string; group: AchievementGroup };
+// Тихие ачивки: мелочи «первый раз…». Выдаются в коллекцию без всплывашки (награду всё равно можно забрать).
+export const QUIET_KEYS = new Set<string>([
+	'hello_world', 'first_mistake', 'reference_open', 'avatar_change', 'mistakes_3',
+	'review_ok', 'lesson_clean', 'chest_common', 'medal_bronze_first', 'combo_8',
+]);
 
-export const toDTO = (a: AchievementDef): AchievementDTO => ({ key: a.key, title: a.title, desc: a.desc, emoji: a.emoji, iconSrc: a.iconSrc, group: a.group });
+// Вехи: в первую неделю громко (всплывашкой) только они, и не больше одной за день.
+export const NEWBIE_LOUD_KEYS = new Set<string>([
+	'first_math', 'first_physics', 'unit_done', 'boss_first', 'lessons_10', 'streak_3', 'streak_7',
+	'medal_silver_first', 'medal_gold_first', 'storm_first', 'hw_first', 'invite_first',
+	'chest_rare', 'chest_mythic', 'chest_mega', 'build_first',
+]);
+export const NEWBIE_DAYS = 7;
+
+// «Дальше»: какая ачивка следующая после этой (показывается в тосте как приманка).
+const NEXT_AFTER: Record<string, string> = {
+	first_math: 'lessons_10', first_physics: 'lessons_10', lessons_10: 'streak_3', streak_3: 'streak_7',
+	unit_done: 'medal_gold_first', medal_silver_first: 'medal_gold_first', boss_first: 'medal_gold_first',
+	hw_first: 'hw_10', storm_first: 'storm_5', chest_rare: 'chests_10', chest_mythic: 'chests_10', chest_mega: 'chests_10',
+};
+
+export type AchievementDTO = { key: string; title: string; desc: string; emoji: string; iconSrc?: string; group: AchievementGroup; next?: { title: string; desc: string } };
+
+export const toDTO = (a: AchievementDef): AchievementDTO => {
+	const n = NEXT_AFTER[a.key] ? ACHIEVEMENT_BY_KEY[NEXT_AFTER[a.key]] : undefined;
+	return { key: a.key, title: a.title, desc: a.desc, emoji: a.emoji, iconSrc: a.iconSrc, group: a.group, next: n ? { title: n.title, desc: n.desc } : undefined };
+};
 
 // События, о которых может сообщить браузер (остальные ачивки выдаются только сервером).
 export const CLIENT_EVENT_KEYS = ['first_mistake', 'mistakes_3', 'combo_8', 'review_ok', 'review_first', 'reference_open', 'fridge_sg', 'schrodinger', 'mouse_spy', 'dushnila', 'coin_100'] as const;

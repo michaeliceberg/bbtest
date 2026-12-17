@@ -79,6 +79,7 @@ export const AchievementUnlockToast = () => {
                     <p className="text-[10px] font-extrabold uppercase tracking-[0.16em]" style={{ color }}>GG · Достижение разблокировано</p>
                     <p className="text-[15px] font-extrabold leading-tight text-white">{current.title}</p>
                     <p className="text-xs leading-snug text-[#9AA7B0] mt-0.5">{current.desc}</p>
+                    {current.next && <p className="text-[11px] leading-snug mt-1.5 text-[#C9D3D9]"><span className="font-extrabold" style={{ color }}>Дальше:</span> {current.next.title}. {current.next.desc}</p>}
                 </div>
             </div>
         </motion.button>

@@ -1140,6 +1140,8 @@ export const achievementUnlocks = pgTable('achievement_unlocks', {
     seen: boolean('seen').notNull().default(false),
     // Когда забрана награда за ачивку (клик на странице «Ачивки»); null — ещё не забрана.
     claimedAt: timestamp('claimed_at'),
+    // Выдана без всплывашки (мелочь или лимит новичка): лежит в коллекции, награду можно забрать.
+    muted: boolean('muted').notNull().default(false),
 }, (table) => ({
     pk: primaryKey({ columns: [table.userId, table.key] }),
 }));

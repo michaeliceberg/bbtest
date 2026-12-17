@@ -8,7 +8,7 @@ import 'server-only';
 import { CAT_DREAMS } from '@/lib/catDreams';
 import db from '@/db/drizzle';
 import { sql } from 'drizzle-orm';
-import { ACHIEVEMENT_BY_KEY, ACHIEVEMENTS, toDTO, type AchievementDTO } from '@/lib/achievementsCatalog';
+import { ACHIEVEMENT_BY_KEY, ACHIEVEMENTS, NEWBIE_DAYS, NEWBIE_LOUD_KEYS, QUIET_KEYS, toDTO, type AchievementDTO } from '@/lib/achievementsCatalog';
 import { HIDDEN_T_COURSE_IDS } from '@/lib/trainer-topic';
 import { STEP_BY_STEP_CHALLENGE_TYPES } from '@/lib/trainerStageFlags';
 import { ZN_DICT } from '@/lib/zaNauku';
@@ -25,15 +25,36 @@ const stepTypes = sql.raw(Array.from(STEP_BY_STEP_CHALLENGE_TYPES).map((t) => `'
 // Выдаёт ачивки (повторно не выдаётся). Возвращает только НОВЫЕ. seen=true — тост показывать не нужно
 // (тихая выдача при первичной сверке), seen=false — клиент подхватит и покажет тост.
 export async function unlockAchievements(userId: string, keys: string[], opts: { seen?: boolean } = {}): Promise<AchievementDTO[]> {
-	const valid = Array.from(new Set(keys)).filter((k) => ACHIEVEMENT_BY_KEY[k]);
+	const order = (k: string) => ACHIEVEMENTS.findIndex((a) => a.key === k);
+	const valid = Array.from(new Set(keys)).filter((k) => ACHIEVEMENT_BY_KEY[k]).sort((a, b) => order(a) - order(b));
 	if (!valid.length) return [];
 	const seen = opts.seen ?? false;
+
+	// Новичок (первая неделя): громко только вехи и не больше одной за день; остальное тихо в коллекцию.
+	const first = await rows(sql`SELECT min(unlocked_at) AS t FROM achievement_unlocks WHERE user_id = ${userId}`);
+	const firstAt = first[0]?.t ? new Date(String(first[0].t)).getTime() : null;
+	const newbie = firstAt === null || Date.now() - firstAt < NEWBIE_DAYS * 86400_000;
+	let loudToday = 0;
+	if (newbie) {
+		const loudKeys = sql.raw(Array.from(NEWBIE_LOUD_KEYS).map((k) => `'${k}'`).join(','));
+		const c = await rows(sql`
+			SELECT count(*) AS n FROM achievement_unlocks
+			WHERE user_id = ${userId} AND NOT muted AND key IN (${loudKeys})
+				AND (unlocked_at AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Moscow' >= date_trunc('day', now() AT TIME ZONE 'Europe/Moscow')`);
+		loudToday = num(c[0]?.n);
+	}
+
 	const out: AchievementDTO[] = [];
 	for (const key of valid) {
+		let muted = QUIET_KEYS.has(key);
+		if (!muted && newbie) {
+			if (!NEWBIE_LOUD_KEYS.has(key) || loudToday >= 1) muted = true;
+			else loudToday++;
+		}
 		const r = await rows(sql`
-			INSERT INTO achievement_unlocks (user_id, key, seen) VALUES (${userId}, ${key}, ${seen})
+			INSERT INTO achievement_unlocks (user_id, key, seen, muted) VALUES (${userId}, ${key}, ${seen || muted}, ${muted})
 			ON CONFLICT (user_id, key) DO NOTHING RETURNING key`);
-		if (r.length) out.push(toDTO(ACHIEVEMENT_BY_KEY[key]));
+		if (r.length && !muted) out.push(toDTO(ACHIEVEMENT_BY_KEY[key]));
 	}
 	return out;
 }
