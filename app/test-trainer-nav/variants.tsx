@@ -22,6 +22,17 @@ const toTopics = (tasks: NavTask[]): TrailTopic[] => {
     return Array.from(map.values())
 }
 
+const TopicList = ({ topics }: { topics: TrailTopic[] }) => (
+    <div className="flex flex-col gap-2">
+        {topics.map((t) => (
+            <div key={t.id} className="rounded-2xl border-2 border-[#2A363C] px-3 py-2.5">
+                <div className="text-[15px] font-extrabold text-white">{t.title}</div>
+                <div className="text-[12px] font-bold text-[#7E8F99]">{t.stages?.filter((l) => l.percentage === 100).length ?? 0} из {t.stages?.length ?? 0} уроков</div>
+            </div>
+        ))}
+    </div>
+)
+
 export const Variants = ({ tasks }: { tasks: NavTask[] }) => {
     const [went, setWent] = useState('')
     const [byTopic, setByTopic] = useState(false)
@@ -36,7 +47,7 @@ export const Variants = ({ tasks }: { tasks: NavTask[] }) => {
                 ))}
             </div>
             <aside className="flex min-h-0 w-[320px] max-w-[88vw] flex-1 flex-col border-r-2 border-[#2A363C] bg-[#151F23] pt-3 sm:mx-auto sm:border-x-2">
-                <EgeTrailMenu modeToggle={<MenuModeToggle styleName={st} byTopic={byTopic} onChange={setByTopic} />} topics={topics} onGo={(id) => setWent(topics.find((t) => t.id === id)?.title ?? '')} />
+                <EgeTrailMenu modeToggle={<MenuModeToggle styleName={st} byTopic={byTopic} onChange={setByTopic} />} topics={topics} listOverride={byTopic ? <TopicList topics={topics} /> : undefined} onGo={(id) => setWent(topics.find((t) => t.id === id)?.title ?? '')} />
             </aside>
         </div>
     )

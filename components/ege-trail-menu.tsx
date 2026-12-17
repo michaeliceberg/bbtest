@@ -103,13 +103,15 @@ const MODES = [['ЕГЭ', false], ['Темы', true]] as const
 /** Переключатель вида меню: «ЕГЭ» (дорожка 1–19) сверху / «Темы» (прежний список по темам) снизу. Выбор помнится. Варианты вида — на /test-trainer-nav. */
 export const MenuModeToggle = ({ byTopic, onChange, styleName = 'pill' }: { byTopic: boolean; onChange: (byTopic: boolean) => void; styleName?: ToggleStyle }) => {
     if (styleName === 'slide') return (
-        <div role="group" aria-label="Вид меню" className="relative flex shrink-0 flex-col rounded-2xl bg-[#0E1518] p-0.5 text-[12px] font-extrabold" style={{ boxShadow: 'inset 0 0 0 1.5px #2A363C' }}>
-            <span aria-hidden className="absolute left-0.5 right-0.5 top-0.5 h-[calc(50%-2px)] rounded-[14px] bg-[#F2F7FB] transition-transform duration-200" style={{ transform: byTopic ? 'translateY(100%)' : 'none' }} />
-            {MODES.map(([label, v]) => (
-                <button key={label} type="button" aria-pressed={byTopic === v} onClick={() => byTopic !== v && onChange(v)}
-                    className={cn('relative z-10 px-3 py-1.5 transition-colors', byTopic === v ? 'text-[#151F23]' : 'text-[#9AA7B0]')}>{label}</button>
-            ))}
-        </div>
+        <button type="button" role="switch" aria-checked={byTopic} aria-label="Вид меню" onClick={() => onChange(!byTopic)} className="flex shrink-0 items-stretch gap-2 text-[12px] font-extrabold">
+            <span className="flex flex-col justify-between py-0.5 text-right">
+                <span className={byTopic ? 'text-[#7E8F99]' : 'text-white'}>ЕГЭ</span>
+                <span className={byTopic ? 'text-white' : 'text-[#7E8F99]'}>Темы</span>
+            </span>
+            <span className="relative block h-12 w-6 rounded-full bg-[#0E1518]" style={{ boxShadow: 'inset 0 0 0 1.5px #2A363C' }}>
+                <span className="absolute left-[3px] top-[3px] h-[18px] w-[18px] rounded-full bg-[#F2F7FB] transition-transform duration-200" style={{ transform: byTopic ? 'translateY(24px)' : 'none' }} />
+            </span>
+        </button>
     )
     if (styleName === 'arrows') return (
         <button type="button" aria-label="Сменить вид меню" onClick={() => onChange(!byTopic)} className="flex shrink-0 flex-col items-center gap-0.5 rounded-2xl bg-[#0E1518] px-3 py-1 text-[12px] font-extrabold" style={{ boxShadow: 'inset 0 0 0 1.5px #2A363C' }}>
@@ -127,7 +129,7 @@ export const MenuModeToggle = ({ byTopic, onChange, styleName = 'pill' }: { byTo
     )
 }
 
-export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo, modeToggle }: PanelProps & { modeToggle?: React.ReactNode }) => {
+export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo, modeToggle, listOverride }: PanelProps & { modeToggle?: React.ReactNode; listOverride?: React.ReactNode }) => {
     const byTask = (num: number) => topics.filter((t) => t.egeTasks?.includes(num))
     // открываем задание той темы, на которой ученик сейчас
     const [open, setOpen] = useState<number | null>(() => topics.find((t) => t.id === hereId)?.egeTasks?.[0] ?? null)
@@ -154,7 +156,7 @@ export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo, modeToggle }: Pa
                     {modeToggle}
                 </div>
             </div>
-            <motion.div ref={scroller} layoutScroll className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-10">
+            {listOverride ? <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-3">{listOverride}</div> : <motion.div ref={scroller} layoutScroll className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-10">
                 <LayoutGroup>
                     {TASKS.map((task, i) => {
                         const on = open === task.num
@@ -204,7 +206,7 @@ export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo, modeToggle }: Pa
                         </motion.div>
                     )}
                 </LayoutGroup>
-            </motion.div>
+            </motion.div>}
         </>
     )
 }
