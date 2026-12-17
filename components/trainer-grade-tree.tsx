@@ -38,7 +38,7 @@ import { BurnLottie } from './burn-lottie';
 import { PathDecoration, PathProp, PathArch, DECOR_VARIANTS, PROP_KINDS, PROP_SCALE, type PropKind } from './path-decor';
 import { useTrainerNavStore } from '@/store/use-trainer-nav-store';
 import { NAV_SHEET_CLASS, NAV_ITEM_PRESS, NavMedal } from '@/components/nav-sheet-ui';
-import { EgeTrailMenu } from '@/components/ege-trail-menu';
+import { EgeTrailMenu, MenuModeToggle } from '@/components/ege-trail-menu';
 import { UnitEgeKey } from '@/components/ege-task-grid';
 import { UnitSheetCoursePicker, type PickerCourse } from '@/components/unit-sheet-course-picker';
 import { useParallaxThemeStore, themeForSection } from '@/store/use-parallax-theme-store';
@@ -963,6 +963,10 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
         : (defaultGroup ? groupKey(defaultGroup) : null);
     // Простой вид: список юнитов выезжает слева по нажатию на баннер юнита.
     const [unitMenuOpen, setUnitMenuOpen] = useState(false);
+    // ЕГЭ Математика: меню по номерам заданий (дорожка) или по темам (прежний список); выбор помним в браузере
+    const [menuByTopic, setMenuByTopic] = useState(false);
+    useEffect(() => { try { setMenuByTopic(localStorage.getItem('ege-menu-by-topic') === '1'); } catch { /* нет доступа к хранилищу */ } }, []);
+    const changeMenuMode = (v: boolean) => { setMenuByTopic(v); try { localStorage.setItem('ege-menu-by-topic', v ? '1' : '0'); } catch { /* не критично */ } };
     // Раздел, где пользователь сейчас (по нему подсвечиваем пункт меню): тот, чей баннер нажали, либо куда перешли.
     const [menuTopicId, setMenuTopicId] = useState<number | null>(null);
     const openUnitMenu = (topicId: number) => {
@@ -1575,12 +1579,13 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                             Затемнение рисуем сами. */}
                         {unitMenuOpen && <div className="fixed inset-0 z-[99] bg-black/70" onClick={() => setUnitMenuOpen(false)} aria-hidden />}
                         {/* ЕГЭ Математика (у тем есть номера заданий) — «дорожка» 1–19, остальные курсы — список юнитов */}
-                        {topics.some((t) => t.egeTasks?.length) ? (
+                        {topics.some((t) => t.egeTasks?.length) && !menuByTopic ? (
                         <SheetContent side="left" className="p-0 z-[100] flex w-[82%] flex-col gap-0 overflow-hidden border-[#2A363C] bg-[#151F23] sm:max-w-xs">
                             {coursePicker && <UnitSheetCoursePicker courses={coursePicker.courses} activeCourseId={coursePicker.activeCourseId} />}
                             <SheetTitle className="sr-only">Тренажеры по разделам ЕГЭ</SheetTitle>
                             <div className={cn('flex min-h-0 flex-1 flex-col', coursePicker ? 'pt-2' : 'pt-6')}>
                                 <EgeTrailMenu
+                                    modeToggle={<MenuModeToggle byTopic={menuByTopic} onChange={changeMenuMode} />}
                                     topics={topics}
                                     hereId={menuTopicId}
                                     lockedIds={new Set(renderGroups.filter(isGroupLocked).flatMap(groupTopics).map((t) => t.id))}
@@ -1594,7 +1599,10 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                         ) : (
                         <SheetContent side="left" className={NAV_SHEET_CLASS}>
                             {coursePicker && <UnitSheetCoursePicker courses={coursePicker.courses} activeCourseId={coursePicker.activeCourseId} />}
-                            <SheetTitle className={cn("px-5 pb-3 text-lg font-extrabold text-white", coursePicker ? "pt-3" : "pt-6")}>Юниты</SheetTitle>
+                            <div className={cn("flex items-center justify-between gap-2 pl-5 pr-12 pb-3", coursePicker ? "pt-3" : "pt-6")}>
+                                <SheetTitle className="text-lg font-extrabold text-white">Юниты</SheetTitle>
+                                {topics.some((t) => t.egeTasks?.length) && <MenuModeToggle byTopic={menuByTopic} onChange={changeMenuMode} />}
+                            </div>
                             <div className="flex flex-col gap-4 px-4 pb-8">
                                 {renderGroups.map((g) => {
                                     const key = groupKey(g);

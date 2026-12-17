@@ -97,7 +97,17 @@ const Panel = ({ topics, lockedIds, hereId, onGo }: PanelProps) => {
     )
 }
 
-export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo }: PanelProps) => {
+/** Переключатель вида меню: «Номера» (дорожка 1–19) / «Темы» (прежний список по темам: алгебра … проценты, задача 16). Выбор помнится. */
+export const MenuModeToggle = ({ byTopic, onChange }: { byTopic: boolean; onChange: (byTopic: boolean) => void }) => (
+    <div role="group" aria-label="Вид меню" className="flex shrink-0 rounded-full bg-[#0E1518] p-0.5 text-[12px] font-extrabold" style={{ boxShadow: 'inset 0 0 0 1.5px #2A363C' }}>
+        {([['Номера', false], ['Темы', true]] as const).map(([label, v]) => (
+            <button key={label} type="button" aria-pressed={byTopic === v} onClick={() => byTopic !== v && onChange(v)}
+                className={cn('rounded-full px-2.5 py-1 transition-colors', byTopic === v ? 'bg-[#F2F7FB] text-[#151F23]' : 'text-[#9AA7B0]')}>{label}</button>
+        ))}
+    </div>
+)
+
+export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo, modeToggle }: PanelProps & { modeToggle?: React.ReactNode }) => {
     const byTask = (num: number) => topics.filter((t) => t.egeTasks?.includes(num))
     // открываем задание той темы, на которой ученик сейчас
     const [open, setOpen] = useState<number | null>(() => topics.find((t) => t.id === hereId)?.egeTasks?.[0] ?? null)
@@ -117,8 +127,9 @@ export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo }: PanelProps) =>
                     <Dumbbell className="h-6 w-6 shrink-0 text-[#9AA7B0]" />
                     <div className="text-lg font-extrabold leading-tight text-white">Тренажеры по разделам ЕГЭ</div>
                 </div>
-                <div className="mt-1 flex items-center gap-1.5 text-[12px] font-bold text-[#AEBCC5]">
-                    <TinyMedal percent={100} size={18} boost /> Золото: {gold} из {TASKS.length}
+                <div className="mt-1 flex items-center justify-between gap-2 text-[12px] font-bold text-[#AEBCC5]">
+                    <span className="flex items-center gap-1.5"><TinyMedal percent={100} size={18} boost /> Золото: {gold} из {TASKS.length}</span>
+                    {modeToggle}
                 </div>
             </div>
             <motion.div ref={scroller} layoutScroll className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-10">
