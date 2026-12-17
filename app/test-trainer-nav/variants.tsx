@@ -4,7 +4,7 @@
 // пройденные уроки придуманы, чтобы видеть медали.
 
 import { useState } from 'react'
-import { EgeTrailMenu, MenuModeToggle, type TrailTopic } from '@/components/ege-trail-menu'
+import { EgeTrailMenu, MenuModeToggle, type ToggleStyle, type TrailTopic } from '@/components/ege-trail-menu'
 
 export type NavUnit = { id: number; title: string; lessons: { id: number; title: string }[] }
 export type NavTask = { num: number; title: string; part: number; units: NavUnit[] }
@@ -25,12 +25,18 @@ const toTopics = (tasks: NavTask[]): TrailTopic[] => {
 export const Variants = ({ tasks }: { tasks: NavTask[] }) => {
     const [went, setWent] = useState('')
     const [byTopic, setByTopic] = useState(false)
+    const [st, setSt] = useState<ToggleStyle>('pill')
     const topics = toTopics(tasks)
     return (
         <div className="flex h-[100dvh] flex-col bg-[#0B1114]">
             <div className="h-7 shrink-0 text-center text-[12px] font-bold leading-7 text-[#7E8F99]">{went ? `Переход на карту: ${went}` : 'Проба меню тренажёра'}</div>
+            <div className="flex shrink-0 justify-center gap-2 pb-2">
+                {([['pill', 'Плашка'], ['slide', 'Подложка'], ['arrows', 'Стрелки']] as const).map(([k, l]) => (
+                    <button key={k} type="button" onClick={() => setSt(k)} className={`rounded-full px-3 py-1 text-[12px] font-bold ${st === k ? 'bg-white text-[#151F23]' : 'bg-[#1E2A30] text-[#9AA7B0]'}`}>{l}</button>
+                ))}
+            </div>
             <aside className="flex min-h-0 w-[320px] max-w-[88vw] flex-1 flex-col border-r-2 border-[#2A363C] bg-[#151F23] pt-3 sm:mx-auto sm:border-x-2">
-                <EgeTrailMenu modeToggle={<MenuModeToggle byTopic={byTopic} onChange={setByTopic} />} topics={topics} onGo={(id) => setWent(topics.find((t) => t.id === id)?.title ?? '')} />
+                <EgeTrailMenu modeToggle={<MenuModeToggle styleName={st} byTopic={byTopic} onChange={setByTopic} />} topics={topics} onGo={(id) => setWent(topics.find((t) => t.id === id)?.title ?? '')} />
             </aside>
         </div>
     )

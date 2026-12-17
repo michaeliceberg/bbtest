@@ -97,15 +97,35 @@ const Panel = ({ topics, lockedIds, hereId, onGo }: PanelProps) => {
     )
 }
 
-/** Переключатель вида меню: «Номера» (дорожка 1–19) / «Темы» (прежний список по темам: алгебра … проценты, задача 16). Выбор помнится. */
-export const MenuModeToggle = ({ byTopic, onChange }: { byTopic: boolean; onChange: (byTopic: boolean) => void }) => (
-    <div role="group" aria-label="Вид меню" className="flex shrink-0 rounded-full bg-[#0E1518] p-0.5 text-[12px] font-extrabold" style={{ boxShadow: 'inset 0 0 0 1.5px #2A363C' }}>
-        {([['Номера', false], ['Темы', true]] as const).map(([label, v]) => (
-            <button key={label} type="button" aria-pressed={byTopic === v} onClick={() => byTopic !== v && onChange(v)}
-                className={cn('rounded-full px-2.5 py-1 transition-colors', byTopic === v ? 'bg-[#F2F7FB] text-[#151F23]' : 'text-[#9AA7B0]')}>{label}</button>
-        ))}
-    </div>
-)
+export type ToggleStyle = 'pill' | 'slide' | 'arrows'
+const MODES = [['ЕГЭ', false], ['Темы', true]] as const
+
+/** Переключатель вида меню: «ЕГЭ» (дорожка 1–19) сверху / «Темы» (прежний список по темам) снизу. Выбор помнится. Варианты вида — на /test-trainer-nav. */
+export const MenuModeToggle = ({ byTopic, onChange, styleName = 'pill' }: { byTopic: boolean; onChange: (byTopic: boolean) => void; styleName?: ToggleStyle }) => {
+    if (styleName === 'slide') return (
+        <div role="group" aria-label="Вид меню" className="relative flex shrink-0 flex-col rounded-2xl bg-[#0E1518] p-0.5 text-[12px] font-extrabold" style={{ boxShadow: 'inset 0 0 0 1.5px #2A363C' }}>
+            <span aria-hidden className="absolute left-0.5 right-0.5 top-0.5 h-[calc(50%-2px)] rounded-[14px] bg-[#F2F7FB] transition-transform duration-200" style={{ transform: byTopic ? 'translateY(100%)' : 'none' }} />
+            {MODES.map(([label, v]) => (
+                <button key={label} type="button" aria-pressed={byTopic === v} onClick={() => byTopic !== v && onChange(v)}
+                    className={cn('relative z-10 px-3 py-1.5 transition-colors', byTopic === v ? 'text-[#151F23]' : 'text-[#9AA7B0]')}>{label}</button>
+            ))}
+        </div>
+    )
+    if (styleName === 'arrows') return (
+        <button type="button" aria-label="Сменить вид меню" onClick={() => onChange(!byTopic)} className="flex shrink-0 flex-col items-center gap-0.5 rounded-2xl bg-[#0E1518] px-3 py-1 text-[12px] font-extrabold" style={{ boxShadow: 'inset 0 0 0 1.5px #2A363C' }}>
+            <span className={cn('flex items-center gap-1', byTopic ? 'text-[#9AA7B0]' : 'text-white')}><span className={byTopic ? 'opacity-0' : ''}>▲</span>ЕГЭ</span>
+            <span className={cn('flex items-center gap-1', byTopic ? 'text-white' : 'text-[#9AA7B0]')}><span className={byTopic ? '' : 'opacity-0'}>▼</span>Темы</span>
+        </button>
+    )
+    return (
+        <div role="group" aria-label="Вид меню" className="flex shrink-0 flex-col rounded-2xl bg-[#0E1518] p-0.5 text-[12px] font-extrabold" style={{ boxShadow: 'inset 0 0 0 1.5px #2A363C' }}>
+            {MODES.map(([label, v]) => (
+                <button key={label} type="button" aria-pressed={byTopic === v} onClick={() => byTopic !== v && onChange(v)}
+                    className={cn('rounded-[14px] px-3 py-1.5 transition-colors', byTopic === v ? 'bg-[#F2F7FB] text-[#151F23]' : 'text-[#9AA7B0]')}>{label}</button>
+            ))}
+        </div>
+    )
+}
 
 export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo, modeToggle }: PanelProps & { modeToggle?: React.ReactNode }) => {
     const byTask = (num: number) => topics.filter((t) => t.egeTasks?.includes(num))
@@ -124,11 +144,13 @@ export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo, modeToggle }: Pa
         <>
             <div className="shrink-0 border-b border-[#2A363C] px-4 pb-3 pt-1">
                 <div className="flex items-center gap-3 pr-8">
-                    <Dumbbell className="h-6 w-6 shrink-0 text-[#9AA7B0]" />
-                    <div className="text-lg font-extrabold leading-tight text-white">Тренажеры по разделам ЕГЭ</div>
-                </div>
-                <div className="mt-1 flex items-center justify-between gap-2 text-[12px] font-bold text-[#AEBCC5]">
-                    <span className="flex items-center gap-1.5"><TinyMedal percent={100} size={18} boost /> Золото: {gold} из {TASKS.length}</span>
+                    <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-3">
+                            <Dumbbell className="h-6 w-6 shrink-0 text-[#9AA7B0]" />
+                            <div className="text-lg font-extrabold leading-tight text-white">Тренажеры</div>
+                        </div>
+                        <div className="mt-2 flex items-center gap-1.5 text-[13px] font-bold text-[#AEBCC5]"><TinyMedal percent={100} size={18} boost /> {gold} из {TASKS.length}</div>
+                    </div>
                     {modeToggle}
                 </div>
             </div>
