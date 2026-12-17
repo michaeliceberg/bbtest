@@ -104,15 +104,22 @@ const softClickOnTap = (e: React.MouseEvent) => {
 
 // Палец-указка: кончик в точке (x, y) контейнера, повёрнут на «вниз-налево». bounce — тычет в букву.
 const FINGER_H = 84
-const FingerPointer = ({ x, y, bounce }: { x: number; y: number; bounce: boolean }) => (
+const FingerPointer = ({ x, y, bounce, side }: { x: number; y: number; bounce: boolean; side: 'right' | 'left' }) => (
     <motion.div className="absolute left-0 top-0 pointer-events-none" style={{ zIndex: 5 }}
-        initial={{ x, y, opacity: 0 }} animate={{ x, y, opacity: 1 }}
+        initial={{ x, y, opacity: 0 }} animate={{ x, y, opacity: 1 }} exit={{ opacity: 0 }}
         transition={{ x: { duration: 0.9, ease: 'easeInOut' }, y: { duration: 0.9, ease: 'easeInOut' }, opacity: { duration: 0.3 } }}>
-        <motion.div animate={bounce ? { x: [0, -10, 0], y: [0, 4, 0] } : { x: 0, y: 0 }}
+        <motion.div animate={bounce ? { x: [0, side === 'right' ? -10 : 10, 0], y: [0, 4, 0] } : { x: 0, y: 0 }}
             transition={bounce ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/finger-point.webp" alt="" draggable={false}
-                style={{ position: 'absolute', height: FINGER_H, width: FINGER_H * 0.437, maxWidth: 'none', left: -FINGER_H * 0.437 * 0.68, top: 0, transformOrigin: '68% 0%', transform: 'rotate(250deg)' }} />
+            {side === 'right' ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src="/finger-point.webp" alt="" draggable={false}
+                    style={{ position: 'absolute', height: FINGER_H, width: FINGER_H * 0.437, maxWidth: 'none', left: -FINGER_H * 0.437 * 0.68, top: 0, transformOrigin: '68% 0%', transform: 'rotate(250deg)' }} />
+            ) : (
+                // Рука слева от уравнения, кончик пальца справа
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src="/finger-point-left.webp" alt="" draggable={false}
+                    style={{ position: 'absolute', width: 96, height: 30, maxWidth: 'none', left: -96, top: -30 * 0.24 }} />
+            )}
         </motion.div>
     </motion.div>
 )
@@ -369,8 +376,7 @@ const JuggleScene = ({ onSettled }: SceneProps) => {
                     { t: 'Смотри!', br: true },
                     { t: 'Буквы перелетают на другую сторону', br: true },
                     { t: 'и ' }, { t: 'меняют этаж!', color: ACCENT, br: true },
-                    { t: 'Пожонглируй ещё! 🤹', br: true },
-                    { t: 'Это весело 🥳🥳' },
+                    { t: 'Пожонглируй ещё! 🤹' },
                 ]} />
             )}
         </>
@@ -407,15 +413,22 @@ const GuidedRound = ({ init, target, steps, done, onSolved }: {
     }
     // Палец: сначала на искомой букве (тычет), потом плавно съезжает к той, на которую кликнуть
     const boardRef = useRef<HTMLDivElement>(null)
-    const [finger, setFinger] = useState<{ x: number; y: number } | null>(null)
+    const [finger, setFinger] = useState<{ x: number; y: number; side: 'right' | 'left' } | null>(null)
     useEffect(() => {
         if (stage < 1 || solved) return
         const letter = stage === 1 ? target : steps[k].letter
+        // Рука на другой стороне: прежняя исчезает сразу, новая появится через паузу
+        const nowLeft = [...eq.L.num, ...eq.L.den].some((t) => t.v === letter)
+        setFinger((f) => (f && (f.side === 'left') !== nowLeft ? null : f))
         const t = setTimeout(() => {
             const b = boardRef.current, el = b?.querySelector<HTMLElement>(`[data-letter="${letter}"]`)
             if (!b || !el) return
             const br = b.getBoundingClientRect(), r = el.getBoundingClientRect()
-            setFinger({ x: r.right - br.left + 10, y: r.top - br.top + r.height * 0.4 })
+            const onLeft = [...eq.L.num, ...eq.L.den].some((t) => t.v === letter)
+            if (!onLeft) { setFinger({ x: r.right - br.left + 10, y: r.top - br.top + r.height * 0.4, side: 'right' }); return }
+            // Левая рука: слева от всей левой части уравнения, на высоте нужной буквы
+            const lefts = [...eq.L.num, ...eq.L.den].map((t) => b.querySelector<HTMLElement>(`[data-letter="${t.v}"]`)?.getBoundingClientRect().left ?? r.left)
+            setFinger({ x: Math.min(...lefts) - br.left - 12, y: r.top - br.top + r.height / 2, side: 'left' })
         }, stage === 1 && k === 0 ? 50 : 750)
         return () => clearTimeout(t)
     }, [stage, k, solved]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -426,7 +439,7 @@ const GuidedRound = ({ init, target, steps, done, onSolved }: {
                 tapLetters={solved || stage < 2 || !clickShown ? null : [steps[k].letter]} noDim
                 dimLetters={stage >= 2 && !solved ? steps[k].dim : undefined}
                 ringLetters={[target]} ringColor={solved ? OK_COLOR : ACCENT} onTap={tap} />
-            {finger && !solved && <FingerPointer x={finger.x} y={finger.y} bounce={stage === 1} />}
+            {finger && !solved && <FingerPointer key={finger.side} x={finger.x} y={finger.y} bounce={stage === 1} side={finger.side} />}
             </div>
             <div className="w-full text-center font-black text-[#F2F7FB] text-xl md:text-2xl">
                 <Typewriter text="Задание: вырази " onDone={() => setTimeout(() => setStage(1), 300)} />
@@ -470,8 +483,8 @@ const ExpressDemoScene = ({ onSettled }: SceneProps) => {
                         <GuidedRound init="a / b = c / d" target="d" done="Ты выразил d!"
                             steps={[
                                 { letter: 'd', dim: ['a', 'b', 'c'], text: <>Сначала подними <LetterTag v="d" hot /></> },
-                                { letter: 'a', dim: ['b', 'c', 'd'], text: <>Теперь убери <LetterTag v="a" /></> },
-                                { letter: 'b', dim: ['a', 'c', 'd'], text: <>И убери <LetterTag v="b" /></> },
+                                { letter: 'a', dim: ['b', 'c'], text: <>Теперь убери <LetterTag v="a" /></> },
+                                { letter: 'b', dim: ['a', 'c'], text: <>И убери <LetterTag v="b" /></> },
                             ]}
                             onSolved={() => go(3)} />
                         {phase >= 3 && <TLine small text="Выразить — оставить букву одну, а соседей перекинуть на другую сторону." onDone={() => onSettled?.()} />}
@@ -574,7 +587,7 @@ const SettleOnMount = ({ onSettled }: SceneProps) => {
 
 const SCENES = [FloorsScene, JuggleScene, ExpressDemoScene, RoundsScene]
 const SCENE_MAP_LABELS = ['Два этажа', 'Жонглирование', 'Выразить букву', 'Сам']
-const NEXT_LABELS = ['Понял, два этажа', 'Голова закружилась', 'Понял, выражаем', 'Я жонглёр']
+const NEXT_LABELS = ['Понял, два этажа', 'Это весело 🥳🥳', 'Понял, выражаем', 'Я жонглёр']
 
 
 // ===== Проверим себя =====
