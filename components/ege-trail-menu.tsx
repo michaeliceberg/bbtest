@@ -9,7 +9,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
-import { Check, ChevronDown, ChevronRight, Dumbbell, Lock } from 'lucide-react'
+import { ChevronRight, Dumbbell, Lock } from 'lucide-react'
 import { medalFor, NavMedal, TinyMedal } from '@/components/nav-sheet-ui'
 import { cn } from '@/lib/utils'
 
@@ -45,12 +45,9 @@ const stat = (topics: TrailTopic[]) => {
 
 // ── Путь к медалям: за что какая и сколько осталось ──
 const MedalTrack = ({ topics }: { topics: TrailTopic[] }) => {
-    const { all, done: ok, pct } = stat(topics)
-    const half = Math.ceil(all / 2)
-    const left = ok === 0 ? 1 : ok < half ? half - ok : all - ok
-    const next = ok === 0 ? 'бронзы' : ok < half ? 'серебра' : 'золота'
+    const { pct } = stat(topics)
     return (
-        <div className="rounded-2xl px-3 pb-2.5 pt-2" style={{ background: '#111A1F', boxShadow: 'inset 0 0 0 1px #2A373E' }}>
+        <div className="rounded-2xl px-3 py-2" style={{ background: '#111A1F', boxShadow: 'inset 0 0 0 1px #2A373E' }}>
             <div className="relative mx-1 flex h-7 items-center justify-between">
                 <span className="absolute inset-x-2 h-1.5 overflow-hidden rounded-full bg-[#253139]">
                     <motion.span className="block h-full w-full origin-left rounded-full" style={{ background: BAR[medalFor(pct)] }}
@@ -62,9 +59,6 @@ const MedalTrack = ({ topics }: { topics: TrailTopic[] }) => {
                     </motion.span>
                 ))}
             </div>
-            <div className="mt-1.5 text-center text-[12px] font-bold text-[#AEBCC5]">
-                {ok === all ? 'Золото твоё: пройдены все уроки' : `Ещё ${left} ${lessonsWord(left)} до ${next}`}
-            </div>
         </div>
     )
 }
@@ -72,19 +66,17 @@ const MedalTrack = ({ topics }: { topics: TrailTopic[] }) => {
 type PanelProps = { topics: TrailTopic[]; lockedIds?: Set<number>; hereId?: number | null; onGo: (topicId: number) => void }
 
 const Panel = ({ topics, lockedIds, hereId, onGo }: PanelProps) => {
-    const [open, setOpen] = useState<number | null>(null)
     if (!topics.length) return <p className="rounded-2xl bg-white/[0.04] px-3 py-2.5 text-[13px] font-bold text-[#7E8F99]">Тренажёры скоро появятся</p>
     return (
         <div className="flex flex-col gap-2">
             {[null, ...topics].map((t, i) => {
                 const locked = !!t && !!lockedIds?.has(t.id)
-                const on = !!t && open === t.id
                 return (
                     <motion.div key={t?.id ?? 'medals'} layout="position" initial={{ opacity: 0, y: -18, scale: 0.86 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ ...BOUNCY, delay: i * 0.06 }} style={{ originX: 0, originY: 0 }}>
                         {!t ? <MedalTrack topics={topics} /> : (
-                            <div className={cn('rounded-2xl', on ? 'bg-sky-500/[0.12]' : 'bg-white/[0.035]', t.id === hereId && 'ring-1 ring-sky-500/50', locked && 'opacity-45')}>
-                                <button type="button" disabled={locked} onClick={() => setOpen(on ? null : t.id)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
+                            <div className={cn('rounded-2xl', 'bg-white/[0.035]', t.id === hereId && 'ring-1 ring-sky-500/50', locked && 'opacity-45')}>
+                                <button type="button" disabled={locked} onClick={() => onGo(t.id)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left active:opacity-80">
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-[14px] font-extrabold leading-tight text-white">{t.title}</span>
                                         <span className="mt-0.5 block text-[11px] font-bold text-[#7E8F99]">{done(t)} из {t.stages.length} {lessonsWord(t.stages.length)}</span>
@@ -92,30 +84,10 @@ const Panel = ({ topics, lockedIds, hereId, onGo }: PanelProps) => {
                                     {locked ? <Lock className="h-4 w-4 text-[#7E8F99]" /> : (
                                         <>
                                             <NavMedal percent={stat([t]).pct} size={34} />
-                                            <motion.span animate={{ rotate: on ? 180 : 0 }} transition={BOUNCY}><ChevronDown className="h-4 w-4 text-[#7E8F99]" /></motion.span>
+                                            <ChevronRight className="h-4 w-4 text-[#7E8F99]" />
                                         </>
                                     )}
                                 </button>
-                                {on && (
-                                    <div className="flex flex-col gap-1.5 px-3 pb-3">
-                                        {t.stages.map((l, j) => {
-                                            const passed = l.percentage >= PASSED
-                                            return (
-                                                <motion.button type="button" key={l.id} onClick={() => onGo(t.id)} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ ...SPRING, delay: j * 0.035 }}
-                                                    className={cn('flex items-start gap-2 text-left text-[13px] font-semibold leading-snug', passed ? 'text-white' : 'text-[#93A3AD]')}>
-                                                    <span className="mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-black" style={{ background: passed ? '#A1D151' : '#253139', color: passed ? '#10181C' : '#93A3AD' }}>
-                                                        {passed ? <Check className="h-2.5 w-2.5" strokeWidth={5} /> : j + 1}
-                                                    </span>
-                                                    {l.title}
-                                                </motion.button>
-                                            )
-                                        })}
-                                        <button type="button" onClick={() => onGo(t.id)}
-                                            className="mt-1 flex items-center justify-center gap-1 rounded-xl border-2 border-sky-500/40 bg-sky-500/15 py-2 text-[13px] font-black text-sky-300 active:translate-y-[2px]">
-                                            Открыть на карте<ChevronRight className="h-4 w-4" />
-                                        </button>
-                                    </div>
-                                )}
                             </div>
                         )}
                     </motion.div>
@@ -179,7 +151,7 @@ export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo }: PanelProps) =>
                                             on ? 'border-sky-500/40 bg-sky-500/15' : 'border-transparent hover:bg-[#232F34]')}>
                                         <span className={cn('min-w-0 flex-1 text-[14px] font-extrabold leading-tight', on ? 'text-sky-300' : 'text-white')}>{task.title}</span>
                                         {!empty && <NavMedal percent={s.pct} size={38} />}
-                                        <motion.span animate={{ rotate: on ? 180 : 0 }} transition={BOUNCY}><ChevronDown className="h-4 w-4 text-[#7E8F99]" /></motion.span>
+                                        <ChevronRight className="h-4 w-4 text-[#7E8F99]" />
                                     </motion.button>
                                     <AnimatePresence initial={false} mode="popLayout">
                                         {on && (
