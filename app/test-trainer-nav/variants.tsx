@@ -36,7 +36,7 @@ const TopicList = ({ topics }: { topics: TrailTopic[] }) => (
 export const Variants = ({ tasks }: { tasks: NavTask[] }) => {
     const [went, setWent] = useState('')
     const [byTopic, setByTopic] = useState(false)
-    const [st, setSt] = useState<ToggleStyle>('pill')
+    const [st, setSt] = useState<ToggleStyle>('slide')
     const topics = toTopics(tasks)
     return (
         <div className="flex h-[100dvh] flex-col bg-[#0B1114]">

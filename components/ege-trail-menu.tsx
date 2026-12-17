@@ -101,7 +101,7 @@ export type ToggleStyle = 'pill' | 'slide' | 'arrows'
 const MODES = [['ЕГЭ', false], ['Темы', true]] as const
 
 /** Переключатель вида меню: «ЕГЭ» (дорожка 1–19) сверху / «Темы» (прежний список по темам) снизу. Выбор помнится. Варианты вида — на /test-trainer-nav. */
-export const MenuModeToggle = ({ byTopic, onChange, styleName = 'pill' }: { byTopic: boolean; onChange: (byTopic: boolean) => void; styleName?: ToggleStyle }) => {
+export const MenuModeToggle = ({ byTopic, onChange, styleName = 'slide' }: { byTopic: boolean; onChange: (byTopic: boolean) => void; styleName?: ToggleStyle }) => {
     if (styleName === 'slide') return (
         <button type="button" role="switch" aria-checked={byTopic} aria-label="Вид меню" onClick={() => onChange(!byTopic)} className="flex shrink-0 items-stretch gap-2 text-[12px] font-extrabold">
             <span className="flex flex-col justify-between py-0.5 text-right">
@@ -145,15 +145,15 @@ export const EgeTrailMenu = ({ topics, lockedIds, hereId, onGo, modeToggle, list
     return (
         <>
             <div className="shrink-0 border-b border-[#2A363C] px-4 pb-3 pt-1">
-                <div className="flex items-center gap-3 pr-8">
-                    <div className="min-w-0 flex-1">
+                <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1 pr-2">
                         <div className="flex items-center gap-3">
                             <Dumbbell className="h-6 w-6 shrink-0 text-[#9AA7B0]" />
                             <div className="text-lg font-extrabold leading-tight text-white">Тренажеры</div>
                         </div>
                         <div className="mt-2 flex items-center gap-1.5 text-[13px] font-bold text-[#AEBCC5]"><TinyMedal percent={100} size={18} boost /> {gold} из {TASKS.length}</div>
                     </div>
-                    {modeToggle}
+                    <div className="mt-7 shrink-0">{modeToggle}</div>
                 </div>
             </div>
             {listOverride ? <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-3">{listOverride}</div> : <motion.div ref={scroller} layoutScroll className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-10">
