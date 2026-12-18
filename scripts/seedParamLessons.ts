@@ -1,6 +1,6 @@
 // scripts/seedParamLessons.ts
-// Идемпотентно: тема «Параметр: графики» (блок «Параметр», перед «ЕГЭ 16») и 14 уроков на SCENEWALK
-// (lib/scene-lessons/paramLines.tsx, paramShift.tsx, paramCircle.tsx, paramAbs.tsx, paramTrough.tsx, paramParabolaAbs.tsx, paramReflect.tsx, paramRegions.tsx, paramTangent.tsx, paramCircleTangent.tsx), связь с заданием ЕГЭ №18.
+// Идемпотентно: тема «Параметр: графики» (блок «Параметр», перед «ЕГЭ 16») и 15 уроков на SCENEWALK
+// (lib/scene-lessons/paramLines.tsx, paramShift.tsx, paramCircle.tsx, paramAbs.tsx, paramTrough.tsx, paramParabolaAbs.tsx, paramReflect.tsx, paramRegions.tsx, paramTangent.tsx, paramCircleTangent.tsx, paramDerivTangent.tsx), связь с заданием ЕГЭ №18.
 import db from "@/db/drizzle"
 import { sql } from "drizzle-orm"
 
@@ -21,6 +21,7 @@ const LESSONS: { title: string; badge: string; hint: string }[] = [
     { title: 'Касание прямой и параболы', badge: '№18 ЕГЭ', hint: 'касание — одна общая точка, дискриминант равен нулю; y = 3x + a касается y = x² − 5x + 3 при a = −13 в точке (4; −1)' },
     { title: 'Параметр на оси', badge: '№18 ЕГЭ', hint: 'выражаем a: x² − 2x + a = 0 даёт a = −x² + 2x; прямая a = const ездит по параболе, выколотая точка x ≠ 0 съедает корень при a = 0, один корень при a = 0 и a = 1' },
     { title: 'Касание окружности', badge: '№18 ЕГЭ', hint: 'прямая касается окружности, когда расстояние от центра до прямой равно радиусу: d = |Ax0 + By0 + C| / √(A² + B²); для (x + 2)² + (y + 2)² = 65 и y = a(x − 5) + 2 получаем (4a + 7)² = 0, a = −7/4' },
+    { title: 'Касание через производную', badge: '№18 ЕГЭ', hint: 'в точке касания равны и значения, и производные: y = −4x + 4a + 3 и y = x² + 2x − 3; наклон −4 даёт 2x + 2 = −4, x = −3, значение 0, 12 + 4a + 3 = 0, a = −3,75' },
 ]
 
 async function main() {
