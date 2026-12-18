@@ -49,6 +49,7 @@ export const shuffle = <T,>(a: T[]) => {
 export type FSeg = { a: string; b: string; c?: string; w?: number; dash?: boolean; id?: string; ea?: number; eb?: number; arrow?: 'a' | 'b' | 'ab' }
 export type FAng = { at: string; a: string; b: string; c: string; r?: number; arcs?: number; right?: boolean; label?: string; lc?: string; id?: string; fill?: boolean; other?: boolean; lr?: number }
 export type FTick = { a: string; b: string; n: number; c?: string }
+export type FCirc = { c: string; r: number; col?: string; w?: number; id?: string; dash?: boolean }
 export type FDot = { p: string; c?: string; open?: boolean }
 export type FSpec = {
     vb: [number, number]
@@ -56,6 +57,7 @@ export type FSpec = {
     segs?: FSeg[]
     angs?: FAng[]
     ticks?: FTick[]
+    circs?: FCirc[]                            // окружности: центр — точка, радиус в пикселях
     dots?: FDot[]
     names?: Record<string, P2 | null>          // смещение подписи точки (null — без подписи)
     texts?: { x: number; y: number; t: string; c?: string; size?: number }[]
@@ -102,6 +104,15 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
     const cen: P2 = labeled.length ? [labeled.reduce((s, k) => s + pts[k][0], 0) / labeled.length, labeled.reduce((s, k) => s + pts[k][1], 0) / labeled.length] : [vb[0] / 2, vb[1] / 2]
     return (
         <svg viewBox={`0 0 ${vb[0]} ${vb[1]}`} className="w-full select-none overflow-visible" style={{ maxWidth: max, touchAction: 'manipulation' }}>
+            {(spec.circs ?? []).map((ci, i) => {
+                const o = pts[ci.c], col = over(ci.id, ci.col)
+                return (
+                    <Fragment key={`o${i}`}>
+                        <circle cx={o[0]} cy={o[1]} r={ci.r} fill="none" stroke={EDGE} strokeWidth={ci.w ?? 3} strokeDasharray={ci.dash ? '2 9' : undefined} />
+                        {col && <motion.circle key={`${ci.c}${col}`} cx={o[0]} cy={o[1]} r={ci.r} fill="none" stroke={col} strokeWidth={(ci.w ?? 3) + 2} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8 }} />}
+                    </Fragment>
+                )
+            })}
             {(spec.angs ?? []).map((an, i) => {
                 const g = angGeom(pts, an), col = over(an.id, an.c)
                 if (an.fill === false || an.right) return null
