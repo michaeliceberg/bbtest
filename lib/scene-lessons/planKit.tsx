@@ -1,0 +1,426 @@
+'use client'
+
+// Общий «стенд» уроков базовой планиметрии (SCENEWALK): чертёж по данным, ползунок угла, колода шагов под чертежом,
+// серия заданий «нажми на чертеже». Координаты — пиксели viewBox (y вниз). Точки с «_» в начале — вспомогательные, без подписи.
+// Роли цветов: синий — угол/величина, оранжевый — внимание/вторая величина, зелёный — второй ключевой, фиолетовый — «ищем», бирюзовый — доп.
+// Рисунок не перерисовывается: меняется только spec (новые линии дорисовываются, старые стоят).
+
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
+import { AckButton, After, ChoiceGame, Note, type ChoiceRound } from '@/components/geometry/scene-engine'
+import { useWalkthroughCombo } from '@/components/geometry/WalkthroughLog'
+import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
+import { showAnswerMeme } from '@/components/answer-meme-burst'
+import { TrialDifficulty } from '@/components/difficulty-badge'
+import { TrialCounter } from '@/components/trial-counter'
+import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
+import { bounce, DARK, FONT, GOLD, HandUnderline } from '@/components/geometry/plot-kit'
+import type { SceneTrial } from './types'
+
+export const C = {
+    blue: GGEGE_PALETTE.blue.button, orange: GGEGE_PALETTE.orange.button, green: GGEGE_PALETTE.green.button,
+    purple: GGEGE_PALETTE.purple.button, teal: GGEGE_PALETTE.teal.button, rasp: GGEGE_PALETTE.raspberry.button,
+}
+export const EDGE = '#C9D3D9'
+export const OK = '#A1D151'
+export const BAD = '#DC605B'
+export { HandUnderline, GOLD }
+
+export type P2 = [number, number]
+const SUB = '₀₁₂₃₄₅₆₇₈₉'
+export const nm = (k: string) => k.replace(/\d/g, (d) => SUB[+d])
+const RAD = Math.PI / 180
+// Точка на расстоянии r от c под углом deg (против часовой стрелки, как в школе; на экране y вниз)
+export const polar = (c: P2, r: number, deg: number): P2 => [c[0] + r * Math.cos(deg * RAD), c[1] - r * Math.sin(deg * RAD)]
+export const mid = (a: P2, b: P2): P2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+export const lerp = (a: P2, b: P2, t: number): P2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+// Основание перпендикуляра из p на прямую ab
+export const foot = (p: P2, a: P2, b: P2): P2 => {
+    const dx = b[0] - a[0], dy = b[1] - a[1]
+    const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)
+    return [a[0] + dx * t, a[1] + dy * t]
+}
+export const shuffle = <T,>(a: T[]) => {
+    const o = [...a]
+    for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]] }
+    return o
+}
+
+export type FSeg = { a: string; b: string; c?: string; w?: number; dash?: boolean; id?: string; ea?: number; eb?: number; arrow?: 'a' | 'b' | 'ab' }
+export type FAng = { at: string; a: string; b: string; c: string; r?: number; arcs?: number; right?: boolean; label?: string; lc?: string; id?: string; fill?: boolean; other?: boolean; lr?: number }
+export type FTick = { a: string; b: string; n: number; c?: string }
+export type FDot = { p: string; c?: string; open?: boolean }
+export type FSpec = {
+    vb: [number, number]
+    pts: Record<string, P2>
+    segs?: FSeg[]
+    angs?: FAng[]
+    ticks?: FTick[]
+    dots?: FDot[]
+    names?: Record<string, P2 | null>          // смещение подписи точки (null — без подписи)
+    texts?: { x: number; y: number; t: string; c?: string; size?: number }[]
+    hit?: string[]                             // найденные (зелёные)
+    bad?: string | null                        // ошибочный (красный)
+    pulse?: string[]                           // зовут нажать
+}
+
+const segEnds = (pts: FSpec['pts'], s: FSeg): [P2, P2, P2] => {
+    const a = pts[s.a], b = pts[s.b]
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1
+    const ux = dx / L, uy = dy / L
+    return [[a[0] - ux * (s.ea ?? 0), a[1] - uy * (s.ea ?? 0)], [b[0] + ux * (s.eb ?? 0), b[1] + uy * (s.eb ?? 0)], [ux, uy]]
+}
+
+const angGeom = (pts: FSpec['pts'], an: FAng) => {
+    const v = pts[an.at], pa = pts[an.a], pb = pts[an.b]
+    const ta = Math.atan2(pa[1] - v[1], pa[0] - v[0]), tb = Math.atan2(pb[1] - v[1], pb[0] - v[0])
+    let d = tb - ta
+    while (d > Math.PI + 1e-6) d -= 2 * Math.PI
+    while (d <= -Math.PI + 1e-6) d += 2 * Math.PI
+    if (Math.abs(Math.abs(d) - Math.PI) < 1e-3) d = an.other ? -Math.PI : Math.PI
+    else if (an.other) d = d > 0 ? d - 2 * Math.PI : d + 2 * Math.PI
+    const at = (t: number, r: number): P2 => [v[0] + r * Math.cos(ta + d * t), v[1] + r * Math.sin(ta + d * t)]
+    const large = Math.abs(d) > Math.PI ? 1 : 0, sweep = d > 0 ? 1 : 0
+    return { v, ta, tb, d, at, large, sweep }
+}
+const arcPath = (g: ReturnType<typeof angGeom>, r: number) => {
+    const s = g.at(0, r), e = g.at(1, r)
+    return `M ${s[0]} ${s[1]} A ${r} ${r} 0 ${g.large} ${g.sweep} ${e[0]} ${e[1]}`
+}
+const sectorPath = (g: ReturnType<typeof angGeom>, r: number) => {
+    const s = g.at(0, r), e = g.at(1, r)
+    return `M ${g.v[0]} ${g.v[1]} L ${s[0]} ${s[1]} A ${r} ${r} 0 ${g.large} ${g.sweep} ${e[0]} ${e[1]} Z`
+}
+
+const outline = { paintOrder: 'stroke' as const, stroke: DARK, strokeWidth: 5, strokeLinejoin: 'round' as const }
+
+export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: string) => void; max?: number }) => {
+    const { pts, vb } = spec
+    const hit = spec.hit ?? [], bad = spec.bad ?? null, pulse = spec.pulse ?? []
+    const over = (id: string | undefined, c: string | undefined) => (id && id === bad ? BAD : id && hit.includes(id) ? OK : c)
+    const labeled = Object.keys(pts).filter((k) => !k.startsWith('_') && spec.names?.[k] !== null)
+    const cen: P2 = labeled.length ? [labeled.reduce((s, k) => s + pts[k][0], 0) / labeled.length, labeled.reduce((s, k) => s + pts[k][1], 0) / labeled.length] : [vb[0] / 2, vb[1] / 2]
+    return (
+        <svg viewBox={`0 0 ${vb[0]} ${vb[1]}`} className="w-full select-none overflow-visible" style={{ maxWidth: max, touchAction: 'manipulation' }}>
+            {(spec.angs ?? []).map((an, i) => {
+                const g = angGeom(pts, an), col = over(an.id, an.c)
+                if (an.fill === false || an.right) return null
+                return <path key={`f${i}`} d={sectorPath(g, (an.r ?? 28) + 2)} fill={col} fillOpacity={0.28} stroke="none" />
+            })}
+            {(spec.segs ?? []).map((s, i) => {
+                const [a, b] = segEnds(pts, s)
+                return <line key={`b${i}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={EDGE} strokeWidth={s.w ?? 4} strokeLinecap="round" strokeDasharray={s.dash ? '2 9' : undefined} />
+            })}
+            {(spec.segs ?? []).map((s, i) => {
+                const col = over(s.id, s.c)
+                const [a, b, u] = segEnds(pts, s)
+                const head = (e: P2, sg: 1 | -1) => {
+                    const px = -u[1], py = u[0], bx = e[0] - sg * u[0] * 14, by = e[1] - sg * u[1] * 14
+                    return <path d={`M ${e[0]} ${e[1]} L ${bx + px * 6} ${by + py * 6} L ${bx - px * 6} ${by - py * 6} Z`} fill={col ?? EDGE} />
+                }
+                return (
+                    <Fragment key={`c${i}`}>
+                        {col && <motion.line key={`${s.a}${s.b}${col}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={col} strokeWidth={(s.w ?? 4) + 3} strokeLinecap="round" strokeDasharray={s.dash ? '2 9' : undefined}
+                            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7 }} />}
+                        {(s.arrow === 'b' || s.arrow === 'ab') && head(b, 1)}
+                        {(s.arrow === 'a' || s.arrow === 'ab') && head(a, -1)}
+                    </Fragment>
+                )
+            })}
+            {(spec.angs ?? []).map((an, i) => {
+                const g = angGeom(pts, an), col = over(an.id, an.c)
+                const r = an.r ?? 28
+                const v = g.v
+                if (an.right) {
+                    const ua: P2 = [Math.cos(g.ta), Math.sin(g.ta)], ub: P2 = [Math.cos(g.tb), Math.sin(g.tb)], s = 15
+                    const p1: P2 = [v[0] + ua[0] * s, v[1] + ua[1] * s], p3: P2 = [v[0] + ub[0] * s, v[1] + ub[1] * s], p2: P2 = [p1[0] + ub[0] * s, p1[1] + ub[1] * s]
+                    return <motion.path key={`r${i}`} d={`M ${v[0]} ${v[1]} L ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]} L ${p3[0]} ${p3[1]} Z`}
+                        fill={col} fillOpacity={0.3} stroke={col} strokeWidth={3} strokeLinejoin="round"
+                        initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce} style={{ transformBox: 'fill-box', transformOrigin: `${v[0] > p2[0] ? 'right' : 'left'} ${v[1] > p2[1] ? 'bottom' : 'top'}` }} />
+                }
+                return (
+                    <Fragment key={`a${i}`}>
+                        {Array.from({ length: an.arcs ?? 1 }, (_, k) => (
+                            <motion.path key={`${k}${col}`} d={arcPath(g, r + k * 5)} fill="none" stroke={col} strokeWidth={3.5} strokeLinecap="round"
+                                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />
+                        ))}
+                    </Fragment>
+                )
+            })}
+            {(spec.ticks ?? []).map((t, i) => {
+                const a = pts[t.a], b = pts[t.b]
+                const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1
+                const ux = dx / L, uy = dy / L, m = mid(a, b)
+                return (
+                    <g key={`t${i}${t.c}`}>
+                        {Array.from({ length: t.n }, (_, k) => {
+                            const o = (k - (t.n - 1) / 2) * 7
+                            const cx = m[0] + ux * o, cy = m[1] + uy * o
+                            return <motion.line key={k} x1={cx - uy * 8} y1={cy + ux * 8} x2={cx + uy * 8} y2={cy - ux * 8} stroke={t.c ?? EDGE} strokeWidth={3.5} strokeLinecap="round"
+                                initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay: k * 0.12 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+                        })}
+                    </g>
+                )
+            })}
+            {(spec.dots ?? []).map((d, i) => {
+                const p = pts[d.p]
+                return <circle key={`d${i}`} cx={p[0]} cy={p[1]} r={6} fill={d.open ? DARK : (d.c ?? '#F2F7FB')} stroke={d.c ?? '#F2F7FB'} strokeWidth={3} />
+            })}
+            {labeled.map((k) => {
+                const p = pts[k]
+                const o = spec.names?.[k]
+                let dx: number, dy: number
+                if (o) { dx = o[0]; dy = o[1] } else {
+                    const vx = p[0] - cen[0], vy = p[1] - cen[1], L = Math.hypot(vx, vy) || 1
+                    dx = (vx / L) * 17; dy = (vy / L) * 17
+                }
+                return <text key={`n${k}`} x={p[0] + dx} y={p[1] + dy} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill="#F2F7FB" style={{ ...FONT, ...outline }}>{nm(k)}</text>
+            })}
+            {(spec.angs ?? []).map((an, i) => {
+                if (!an.label) return null
+                const g = angGeom(pts, an)
+                const p = g.at(0.5, (an.lr ?? (an.r ?? 28) + 22 + (an.arcs ?? 1) * 4))
+                return <motion.text key={`l${i}${an.label}`} x={p[0]} y={p[1]} textAnchor="middle" dominantBaseline="central" fontSize={20} fontWeight={900} fill={over(an.id, an.lc ?? an.c)}
+                    style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }} initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{an.label}</motion.text>
+            })}
+            {(spec.texts ?? []).map((t, i) => (
+                <text key={`x${i}`} x={t.x} y={t.y} textAnchor="middle" dominantBaseline="central" fontSize={t.size ?? 20} fontWeight={800} fill={t.c ?? '#F2F7FB'} style={{ ...FONT, ...outline }}>{t.t}</text>
+            ))}
+            {onTap && pulse.map((id) => {
+                const an = (spec.angs ?? []).find((x) => x.id === id), sg = (spec.segs ?? []).find((x) => x.id === id)
+                if (an) return <motion.path key={`p${id}`} d={sectorPath(angGeom(pts, an), (an.r ?? 28) + 2)} fill={GOLD} stroke="none" animate={{ opacity: [0.05, 0.45, 0.05] }} transition={{ duration: 1.6, repeat: Infinity }} />
+                if (sg) { const [a, b] = segEnds(pts, sg); return <motion.line key={`p${id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={GOLD} strokeWidth={9} strokeLinecap="round" animate={{ opacity: [0.05, 0.6, 0.05] }} transition={{ duration: 1.6, repeat: Infinity }} /> }
+                return null
+            })}
+            {onTap && (spec.angs ?? []).filter((x) => x.id).map((an) => (
+                <path key={`h${an.id}`} d={sectorPath(angGeom(pts, an), Math.max((an.r ?? 28) + 16, 44))} fill="transparent" stroke="none" style={{ cursor: 'pointer' }} onClick={() => onTap(an.id!)} />
+            ))}
+            {onTap && (spec.segs ?? []).filter((x) => x.id).map((s) => {
+                const [a, b] = segEnds(pts, s)
+                return <line key={`h${s.id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={30} strokeLinecap="round" style={{ cursor: 'pointer' }} onClick={() => onTap(s.id!)} />
+            })}
+        </svg>
+    )
+}
+
+export const Prompt = ({ children }: { children: React.ReactNode }) => (
+    <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB] leading-relaxed">{children}</motion.div>
+)
+export const Mk = ({ c, children }: { c: string; children: React.ReactNode }) => (
+    <span className="inline-block rounded-[3px] px-[6px]" style={{ background: c, color: DARK }}>{children}</span>
+)
+
+// Подтянуть экран, если новое оказалось ниже края
+const useBringIntoView = (key: number) => {
+    const ref = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        const t = setTimeout(() => {
+            const r = ref.current?.getBoundingClientRect()
+            if (!r) return
+            const over = Math.min(r.bottom - (window.innerHeight - 100), r.top - 90)
+            if (over > 0) window.scrollBy({ top: over, behavior: 'smooth' })
+        }, 500)
+        return () => clearTimeout(t)
+    }, [key])
+    return ref
+}
+
+// ===== Ползунок угла: чертёж живёт от одного числа, цели «сделай так, чтобы…» =====
+export type SliderGoal = { text: React.ReactNode; ok: (v: number) => boolean; note: string }
+export const AngleSlider = ({ build, range, step, init, caption, goals, unit = '°', onDone }: {
+    build: (v: number, goal: number) => FSpec
+    range: [number, number]; step: number; init: number
+    caption: (v: number, goal: number) => React.ReactNode
+    goals: SliderGoal[]; unit?: string; onDone: () => void
+}) => {
+    const [v, setV] = useState(init)
+    const [r, setR] = useState(0)
+    const goal = goals[r]
+    const done = goal.ok(v)
+    const doneRef = useRef(onDone)
+    doneRef.current = onDone
+    useEffect(() => {
+        if (!done) return
+        showAnswerMeme(true)
+        const t = setTimeout(() => { if (r + 1 >= goals.length) doneRef.current(); else setR(r + 1) }, 1900)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [done, r])
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <TrialDifficulty n={r + 1} total={goals.length}>
+                <TrialCounter n={r + 1} total={goals.length} />
+                <div className="w-full text-center text-xl font-black text-[#F2F7FB] pr-14">
+                    <motion.div key={r} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}><HandUnderline c={C.purple}>{goal.text}</HandUnderline></motion.div>
+                </div>
+            </TrialDifficulty>
+            <Fig spec={build(v, r)} max={320} />
+            <div className="min-h-[36px] text-2xl font-black text-[#F2F7FB] text-center">{caption(v, r)}</div>
+            {done ? <Note ok>{goal.note}</Note> : (
+                <div className="w-full max-w-[320px] flex items-center gap-3">
+                    <span className="text-lg font-black" style={{ color: C.purple }}>{range[0]}{unit}</span>
+                    <input type="range" min={range[0]} max={range[1]} step={step} value={v}
+                        onChange={(e) => { setV(Number(e.target.value)); playJustClick() }}
+                        className="flex-1 h-3 cursor-pointer appearance-none rounded-full bg-[#2C3B44] [&::-webkit-slider-thumb]:h-9 [&::-webkit-slider-thumb]:w-9 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-4 [&::-webkit-slider-thumb]:border-[#10181C] [&::-webkit-slider-thumb]:bg-[#CE82FF] [&::-moz-range-thumb]:h-9 [&::-moz-range-thumb]:w-9 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-4 [&::-moz-range-thumb]:border-[#10181C] [&::-moz-range-thumb]:bg-[#CE82FF]" />
+                    <span className="text-lg font-black" style={{ color: C.purple }}>{range[1]}{unit}</span>
+                </div>
+            )}
+        </div>
+    )
+}
+
+// ===== Колода шагов под чертежом: чертёж стоит, меняются строки, кнопки и вопросы =====
+export type TapStep = { prompt: React.ReactNode; answers: string[]; ok: string; why: (id: string) => string; patch?: (found: string[]) => Partial<FSpec> }
+export type DStep =
+    | { k: 'upd'; patch: Partial<FSpec> }
+    | { k: 'pause'; ms: number }
+    | { k: 'line'; node: React.ReactNode }
+    | { k: 'ack'; label: string }
+    | { k: 'choice'; round: ChoiceRound }
+    | { k: 'tap'; step: TapStep }
+export const upd = (patch: Partial<FSpec>): DStep => ({ k: 'upd', patch })
+export const pause = (ms: number): DStep => ({ k: 'pause', ms })
+export const line = (node: React.ReactNode): DStep => ({ k: 'line', node })
+export const ack = (label: string): DStep => ({ k: 'ack', label })
+export const choice = (round: ChoiceRound): DStep => ({ k: 'choice', round })
+export const tap = (step: TapStep): DStep => ({ k: 'tap', step })
+
+const Line = ({ children, onDone }: { children: React.ReactNode; onDone: () => void }) => {
+    useEffect(() => { const t = setTimeout(onDone, 1100); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
+            className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB] leading-relaxed">{children}</motion.div>
+    )
+}
+
+const TapAsk = ({ step, found, setFound, setBad, onTapRef, onDone, getSpec }: {
+    step: TapStep; found: string[]; setFound: (f: string[]) => void; setBad: (b: string | null) => void
+    onTapRef: React.MutableRefObject<((id: string) => void) | undefined>; onDone: () => void; getSpec: () => FSpec
+}) => {
+    const [wrong, setWrong] = useState<string | null>(null)
+    const missed = useRef(false)
+    const solved = useRef(false)
+    const foundRef = useRef<string[]>([])
+    const combo = useWalkthroughCombo()
+    const timer = useRef<ReturnType<typeof setTimeout>>()
+    onTapRef.current = (id: string) => {
+        if (solved.current || foundRef.current.includes(id)) return
+        clearTimeout(timer.current)
+        if (step.answers.includes(id)) {
+            foundRef.current = [...foundRef.current, id]
+            setFound(foundRef.current); setWrong(null); setBad(null); playJustClick()
+            if (foundRef.current.length === step.answers.length) {
+                solved.current = true; showAnswerMeme(true); combo(!missed.current)
+                setTimeout(onDone, 1700)
+            }
+        } else {
+            missed.current = true
+            setWrong(id); setBad(id); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false)
+            timer.current = setTimeout(() => setBad(null), 900)
+        }
+    }
+    useEffect(() => () => { clearTimeout(timer.current); onTapRef.current = undefined }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    void getSpec
+    const all = found.length === step.answers.length
+    return (
+        <div className="w-full flex flex-col items-center gap-2">
+            <Prompt>{step.prompt}</Prompt>
+            {all ? <Note ok>{step.ok}</Note> : wrong ? <Note ok={false}>{step.why(wrong)}</Note>
+                : step.answers.length > 1 && found.length > 0 && <Note ok>Одно есть. Ищем дальше</Note>}
+        </div>
+    )
+}
+
+export const PlanDeck = ({ spec: initial, steps, onDone, max }: { spec: FSpec; steps: DStep[]; onDone: () => void; max?: number }) => {
+    const [i, setI] = useState(0)
+    const [spec, setSpec] = useState<FSpec>(initial)
+    const [found, setFound] = useState<string[]>([])
+    const [bad, setBad] = useState<string | null>(null)
+    const onTapRef = useRef<((id: string) => void) | undefined>()
+    const next = (from: number) => () => {
+        if (from === steps.length - 1) { onDone(); return }
+        setI((cur) => (cur === from ? from + 1 : cur))
+    }
+    let shown = -1
+    for (let j = 0; j <= i; j++) if (['line', 'choice', 'tap'].includes(steps[j].k)) shown = j
+    const visible = shown >= 0 ? steps[shown] : null
+    const cur = steps[i]
+    const ref = useBringIntoView(i)
+    useEffect(() => {
+        if (cur.k === 'upd') { setSpec((s) => ({ ...s, ...cur.patch })); const t = setTimeout(next(i), 60); return () => clearTimeout(t) }
+        if (cur.k === 'tap') { setFound([]); setBad(null) }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [i])
+    const tapping = cur.k === 'tap'
+    const patched = visible?.k === 'tap' && visible.step.patch ? visible.step.patch(found) : {}
+    const shownSpec: FSpec = { ...spec, ...patched, hit: tapping || visible?.k === 'tap' ? found : spec.hit, bad }
+    return (
+        <div ref={ref} className="w-full flex flex-col items-center gap-3 min-h-[200px]">
+            <div className="w-full flex justify-center"><Fig spec={shownSpec} max={max} onTap={tapping ? (id) => onTapRef.current?.(id) : undefined} /></div>
+            {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)}>{visible.node}</Line></div>}
+            {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={next(shown)} /></div>}
+            {visible?.k === 'tap' && <div key={shown} className="w-full"><TapAsk step={visible.step} found={found} setFound={setFound} setBad={setBad} onTapRef={onTapRef} onDone={next(shown)} getSpec={() => spec} /></div>}
+            {cur.k === 'ack' && <AckButton key={`a${i}`} label={cur.label} onDone={next(i)} />}
+            {cur.k === 'pause' && <After key={`p${i}`} ms={cur.ms} onDone={next(i)} />}
+        </div>
+    )
+}
+
+// ===== Серия «нажми на чертеже»: у каждого задания свой чертёж (шаблон тренировки: счётчик, сложность) =====
+export type TapRound = { prompt: React.ReactNode; spec: FSpec; answers: string[]; ok: string; why: (id: string) => string }
+export const TapSeries = ({ rounds, onDone }: { rounds: TapRound[]; onDone: () => void }) => {
+    const [r, setR] = useState(0)
+    const [found, setFound] = useState<string[]>([])
+    const [bad, setBad] = useState<string | null>(null)
+    const [msg, setMsg] = useState<string | null>(null)
+    const missed = useRef(false)
+    const combo = useWalkthroughCombo()
+    const timer = useRef<ReturnType<typeof setTimeout>>()
+    useEffect(() => () => clearTimeout(timer.current), [])
+    const round = rounds[r]
+    const ref = useBringIntoView(r)
+    const solved = found.length === round.answers.length
+    const click = (id: string) => {
+        if (solved || found.includes(id)) return
+        clearTimeout(timer.current)
+        if (round.answers.includes(id)) {
+            const nf = [...found, id]
+            setFound(nf); setBad(null); setMsg(null); playJustClick()
+            if (nf.length === round.answers.length) {
+                showAnswerMeme(true); combo(!missed.current)
+                setTimeout(() => {
+                    if (r + 1 >= rounds.length) { onDone(); return }
+                    missed.current = false; setR(r + 1); setFound([])
+                }, 2300)
+            }
+        } else {
+            missed.current = true
+            setBad(id); setMsg(round.why(id)); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false)
+            timer.current = setTimeout(() => setBad(null), 1200)
+        }
+    }
+    return (
+        <div ref={ref} className="w-full flex flex-col items-center gap-2">
+            <TrialDifficulty n={r + 1} total={rounds.length} noLamp figure={
+                <div className="w-full flex flex-col items-center gap-2 pr-5">
+                    <Prompt key={`q${r}`}>{round.prompt}</Prompt>
+                    <Fig key={`f${r}`} spec={{ ...round.spec, hit: found, bad, pulse: round.answers }} onTap={click} max={300} />
+                </div>
+            }><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
+            {solved ? <Note ok>{round.ok}</Note> : bad && msg && <Note ok={false}>{msg}</Note>}
+        </div>
+    )
+}
+
+// Шаг урока: чертёж + колода
+export const deck = (spec: FSpec, steps: DStep[], max?: number) => ({ t: 'custom' as const, render: (d: () => void) => <PlanDeck spec={spec} steps={steps} onDone={d} max={max} /> })
+export const slider = (p: Omit<Parameters<typeof AngleSlider>[0], 'onDone'>) => ({ t: 'custom' as const, label: 'Ползунок', render: (d: () => void) => <AngleSlider {...p} onDone={d} /> })
+export const taps = (label: string, rounds: TapRound[]) => ({ t: 'custom' as const, label, render: (d: () => void) => <TapSeries rounds={rounds} onDone={d} /> })
+
+// Задание тренировки с чертежом (сложность — крупно справа от рисунка)
+export const figTrial = (tag: string, text: string, options: string[], answer: string, hint: string, spec: FSpec, max = 280): SceneTrial => ({
+    tag, hideTag: true, text, options, answer, hint,
+    figure: <div className="w-full pr-5 flex justify-center"><Fig spec={spec} max={max} /></div>,
+})
+export const trial = (tag: string, text: string, options: string[], answer: string, hint: string): SceneTrial => ({ tag, text, options, answer, hint })
+export const dessert = (text: string, options: string[]): SceneTrial => ({ tag: 'Десерт', text, options, answer: options[0], hint: '', allCorrect: true })
