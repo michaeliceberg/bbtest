@@ -57,6 +57,8 @@ async function main() {
         }
         console.log(`урок ${id}: ${l.title}`)
     }
+    // Привязка к заданию 17 (task_id 18), иначе блок не виден в разделе «Планиметрия» на карте ЕГЭ
+    await db.execute(sql`INSERT INTO ege_task_links (task_id, kind, ref_id) SELECT 18, 't_unit', ${unit} WHERE NOT EXISTS (SELECT 1 FROM ege_task_links WHERE task_id = 18 AND kind = 't_unit' AND ref_id = ${unit})`)
     console.log('Тема', unit)
 }
 main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1) })
