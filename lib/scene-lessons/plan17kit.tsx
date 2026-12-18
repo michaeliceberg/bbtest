@@ -5,12 +5,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
 import type { Scene } from '@/components/geometry/scene-engine'
-import { hexToRgba } from '@/src/constants/lessonButtonColors'
 import { choice, deck, line, pause, upd, type DStep, type FSpec, type P2 } from './planKit'
 
 // Мини-упражнение «что тут видно / что делаем»: верный вариант первым (движок перемешивает)
-export const look = (prompt: string, options: string[], hint: string) =>
-    choice({ prompt, options, correct: options[0], hint, compact: true })
+// Короткие варианты — в одну строку, средние — плитками 2 на 2, длинные — столбиком
+export const look = (prompt: string, options: string[], hint: string) => {
+    const n = Math.max(...options.map((o) => o.length))
+    const layout = options.length === 4 && n <= 5 ? { row: true } : n <= 26 ? { pair: true } : { compact: true }
+    return choice({ prompt, options, correct: options[0], hint, ...layout })
+}
 
 export const hid = (pts: Record<string, P2>, keep: string[] = []) =>
     Object.fromEntries(Object.keys(pts).filter((k) => !keep.includes(k)).map((k) => [k, null]))
@@ -77,29 +80,24 @@ export const P17_CONDITIONS: Record<number, string> = {
     27: "{{g|Биссектрисы углов $BAD$ и $BCD$ равнобедренной трапеции $ABCD$ пересекаются в точке $O$. На боковых сторонах $AB$ и $CD$ отмечены точки $M$ и $N$ соответственно так, что $AM = MO$, $CN = NO$.}}\n{{a|а) Докажите, что точки $M$, $O$ и $N$ лежат на одной прямой.}}\n{{b|б) Найдите отношение $AM : MB$, если $AO = CO$ и $BC : AD = 17 : 31$.}}",
 }
 
-const COND_COLORS: Record<string, string> = { g: hexToRgba('#53ADEF', 0.85), a: hexToRgba('#C385F7', 0.85), b: hexToRgba('#5CC99F', 0.85) }
 const wordMs = (w: string) => 60 + 11 * w.length + (/[.:;]$/.test(w) ? 300 : /,$/.test(w) ? 150 : 0)
 
 const P17Condition = ({ text, onDone }: { text: string; onDone: () => void }) => {
     const words = useMemo(() => readWords(text), [text])
     const [lit, setLit] = useState(0)
-    const [marks, setMarks] = useState<string[]>([])
     useEffect(() => {
         const ts: ReturnType<typeof setTimeout>[] = []
         let t = 700
         words.forEach(({ word, key, last }, i) => {
             ts.push(setTimeout(() => setLit(i + 1), t))
             t += wordMs(word)
-            if (key && last) {
-                ts.push(setTimeout(() => setMarks((m) => [...m, key]), t))
-                t += 1000
-            }
+            if (key && last) t += 350
         })
         ts.push(setTimeout(onDone, t + 400))
         return () => ts.forEach(clearTimeout)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
-    return <EgeTaskCard num={17} text={text} lit={lit} focus={marks} markColors={COND_COLORS} bounce />
+    return <EgeTaskCard num={17} text={text} lit={lit} focus={[]} bounce />
 }
 
 export const condScene = (n: number): Scene => ({
@@ -146,4 +144,14 @@ export const buildScene = (full: FSpec, groups: Reveal[]): Scene => {
             deck(partSpec(full, groups.slice(0, 1)), steps),
         ],
     }
+}
+
+// «Камера»: окно viewBox вокруг нужных точек, с полями pad и тем же соотношением сторон, что у чертежа
+export const viewOf = (pts: Record<string, P2>, keys: string[], pad: number, vb: [number, number]): [number, number, number, number] => {
+    const xs = keys.map((k) => pts[k][0]), ys = keys.map((k) => pts[k][1])
+    let x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad
+    let w = Math.max(...xs) + pad - x0, h = Math.max(...ys) + pad - y0
+    const r = vb[0] / vb[1]
+    if (w / h > r) { const nh = w / r; y0 -= (nh - h) / 2; h = nh } else { const nw = h * r; x0 -= (nw - w) / 2; w = nw }
+    return [x0, y0, w, h]
 }

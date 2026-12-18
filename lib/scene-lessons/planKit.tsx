@@ -15,6 +15,7 @@ import { TrialDifficulty } from '@/components/difficulty-badge'
 import { TrialCounter } from '@/components/trial-counter'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
 import { bounce, DARK, FONT, GOLD, HandUnderline } from '@/components/geometry/plot-kit'
+import { EgeTaskCard } from '@/components/geometry/ege-task-card'
 import type { SceneTrial } from './types'
 
 export const C = {
@@ -46,7 +47,7 @@ export const shuffle = <T,>(a: T[]) => {
     return o
 }
 
-export type FSeg = { a: string; b: string; c?: string; w?: number; dash?: boolean; id?: string; ea?: number; eb?: number; arrow?: 'a' | 'b' | 'ab' }
+export type FSeg = { a: string; b: string; c?: string; w?: number; dash?: boolean; id?: string; ea?: number; eb?: number; arrow?: 'a' | 'b' | 'ab'; d?: number /* задержка «проведения» линии, с */ }
 export type FAng = { at: string; a: string; b: string; c: string; r?: number; arcs?: number; right?: boolean; label?: string; lc?: string; id?: string; fill?: boolean; other?: boolean; lr?: number }
 export type FTick = { a: string; b: string; n: number; c?: string }
 export type FCirc = { c: string; r: number; col?: string; w?: number; id?: string; dash?: boolean }
@@ -64,6 +65,10 @@ export type FSpec = {
     hit?: string[]                             // найденные (зелёные)
     bad?: string | null                        // ошибочный (красный)
     pulse?: string[]                           // зовут нажать
+    view?: [number, number, number, number]    // «камера»: окно viewBox (плавно приближает чертёж)
+    focus?: string[]                           // id отрезков, углов и окружностей, которые остаются яркими; остальное бледнеет
+    cf?: string[]                              // какие куски условия подсвечены (ключи {{ключ|текст}})
+    lbl?: number                               // подписи точек появляются с этой задержкой, с
 }
 
 const segEnds = (pts: FSpec['pts'], s: FSeg): [P2, P2, P2] => {
@@ -100,15 +105,16 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
     const { pts, vb } = spec
     const hit = spec.hit ?? [], bad = spec.bad ?? null, pulse = spec.pulse ?? []
     const over = (id: string | undefined, c: string | undefined) => (id && id === bad ? BAD : id && hit.includes(id) ? OK : c)
+    const op = (id?: string): React.CSSProperties => (spec.focus ? { opacity: id && spec.focus.includes(id) ? 1 : 0.2, transition: 'opacity 0.5s' } : {})
     const labeled = Object.keys(pts).filter((k) => !k.startsWith('_') && spec.names?.[k] !== null)
     const cen: P2 = labeled.length ? [labeled.reduce((s, k) => s + pts[k][0], 0) / labeled.length, labeled.reduce((s, k) => s + pts[k][1], 0) / labeled.length] : [vb[0] / 2, vb[1] / 2]
     return (
-        <svg viewBox={`0 0 ${vb[0]} ${vb[1]}`} className="w-full select-none overflow-visible" style={{ maxWidth: max, touchAction: 'manipulation' }}>
+        <motion.svg initial={false} animate={{ viewBox: (spec.view ?? [0, 0, vb[0], vb[1]]).join(' ') }} transition={{ duration: 0.9, ease: 'easeInOut' }} className="w-full select-none overflow-visible" style={{ maxWidth: max, touchAction: 'manipulation' }}>
             {(spec.circs ?? []).map((ci, i) => {
                 const o = pts[ci.c], col = over(ci.id, ci.col)
                 return (
                     <Fragment key={`o${i}`}>
-                        <circle cx={o[0]} cy={o[1]} r={ci.r} fill="none" stroke={EDGE} strokeWidth={ci.w ?? 3} strokeDasharray={ci.dash ? '2 9' : undefined} />
+                        <circle cx={o[0]} cy={o[1]} r={ci.r} fill="none" stroke={EDGE} strokeWidth={ci.w ?? 3} strokeDasharray={ci.dash ? '2 9' : undefined} style={op(ci.id)} />
                         {col && <motion.circle key={`${ci.c}${col}`} cx={o[0]} cy={o[1]} r={ci.r} fill="none" stroke={col} strokeWidth={(ci.w ?? 3) + 2} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8 }} />}
                     </Fragment>
                 )
@@ -116,11 +122,18 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
             {(spec.angs ?? []).map((an, i) => {
                 const g = angGeom(pts, an), col = over(an.id, an.c)
                 if (an.fill === false || an.right) return null
-                return <path key={`f${i}`} d={sectorPath(g, (an.r ?? 28) + 2)} fill={col} fillOpacity={0.28} stroke="none" />
+                return <path key={`f${i}`} d={sectorPath(g, (an.r ?? 28) + 2)} fill={col} fillOpacity={0.28} stroke="none" style={op(an.id)} />
             })}
             {(spec.segs ?? []).map((s, i) => {
                 const [a, b] = segEnds(pts, s)
-                return <line key={`b${i}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={EDGE} strokeWidth={s.w ?? 4} strokeLinecap="round" strokeDasharray={s.dash ? '2 9' : undefined} />
+                if (s.d !== undefined) return (
+                    <g key={`b${s.id ?? s.a + s.b}`} style={op(s.id)}>
+                        <motion.line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={EDGE} strokeWidth={s.w ?? 4} strokeLinecap="round" strokeDasharray={s.dash ? '2 9' : undefined}
+                            initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }}
+                            transition={{ pathLength: { duration: 0.7, delay: s.d, ease: 'easeInOut' }, opacity: { duration: 0.01, delay: s.d } }} />
+                    </g>
+                )
+                return <line key={`b${i}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={EDGE} strokeWidth={s.w ?? 4} strokeLinecap="round" strokeDasharray={s.dash ? '2 9' : undefined} style={op(s.id)} />
             })}
             {(spec.segs ?? []).map((s, i) => {
                 const col = over(s.id, s.c)
@@ -130,12 +143,12 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                     return <path d={`M ${e[0]} ${e[1]} L ${bx + px * 6} ${by + py * 6} L ${bx - px * 6} ${by - py * 6} Z`} fill={col ?? EDGE} />
                 }
                 return (
-                    <Fragment key={`c${i}`}>
+                    <g key={`c${i}`} style={op(s.id)}>
                         {col && <motion.line key={`${s.a}${s.b}${col}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={col} strokeWidth={(s.w ?? 4) + 3} strokeLinecap="round" strokeDasharray={s.dash ? '2 9' : undefined}
                             initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7 }} />}
                         {(s.arrow === 'b' || s.arrow === 'ab') && head(b, 1)}
                         {(s.arrow === 'a' || s.arrow === 'ab') && head(a, -1)}
-                    </Fragment>
+                    </g>
                 )
             })}
             {(spec.angs ?? []).map((an, i) => {
@@ -150,12 +163,12 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                         initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce} style={{ transformBox: 'fill-box', transformOrigin: `${v[0] > p2[0] ? 'right' : 'left'} ${v[1] > p2[1] ? 'bottom' : 'top'}` }} />
                 }
                 return (
-                    <Fragment key={`a${i}`}>
+                    <g key={`a${i}`} style={op(an.id)}>
                         {Array.from({ length: an.arcs ?? 1 }, (_, k) => (
                             <motion.path key={`${k}${col}`} d={arcPath(g, r + k * 5)} fill="none" stroke={col} strokeWidth={3.5} strokeLinecap="round"
                                 initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />
                         ))}
-                    </Fragment>
+                    </g>
                 )
             })}
             {(spec.ticks ?? []).map((t, i) => {
@@ -163,7 +176,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                 const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1
                 const ux = dx / L, uy = dy / L, m = mid(a, b)
                 return (
-                    <g key={`t${i}${t.c}`}>
+                    <g key={`t${i}${t.c}`} style={spec.focus ? { opacity: 0.2, transition: 'opacity 0.5s' } : undefined}>
                         {Array.from({ length: t.n }, (_, k) => {
                             const o = (k - (t.n - 1) / 2) * 7
                             const cx = m[0] + ux * o, cy = m[1] + uy * o
@@ -185,17 +198,21 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                     const vx = p[0] - cen[0], vy = p[1] - cen[1], L = Math.hypot(vx, vy) || 1
                     dx = (vx / L) * 17; dy = (vy / L) * 17
                 }
+                if (spec.lbl !== undefined) return (
+                    <motion.text key={`n${k}`} x={p[0] + dx} y={p[1] + dy} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill="#F2F7FB" style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }}
+                        initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay: spec.lbl }}>{nm(k)}</motion.text>
+                )
                 return <text key={`n${k}`} x={p[0] + dx} y={p[1] + dy} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill="#F2F7FB" style={{ ...FONT, ...outline }}>{nm(k)}</text>
             })}
             {(spec.angs ?? []).map((an, i) => {
                 if (!an.label) return null
                 const g = angGeom(pts, an)
                 const p = g.at(0.5, (an.lr ?? (an.r ?? 28) + 22 + (an.arcs ?? 1) * 4))
-                return <motion.text key={`l${i}${an.label}`} x={p[0]} y={p[1]} textAnchor="middle" dominantBaseline="central" fontSize={20} fontWeight={900} fill={over(an.id, an.lc ?? an.c)}
-                    style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }} initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{an.label}</motion.text>
+                return <g key={`l${i}${an.label}`} style={op(an.id)}><motion.text x={p[0]} y={p[1]} textAnchor="middle" dominantBaseline="central" fontSize={20} fontWeight={900} fill={over(an.id, an.lc ?? an.c)}
+                    style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }} initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{an.label}</motion.text></g>
             })}
             {(spec.texts ?? []).map((t, i) => (
-                <text key={`x${i}`} x={t.x} y={t.y} textAnchor="middle" dominantBaseline="central" fontSize={t.size ?? 20} fontWeight={800} fill={t.c ?? '#F2F7FB'} style={{ ...FONT, ...outline }}>{t.t}</text>
+                <text key={`x${i}`} x={t.x} y={t.y} textAnchor="middle" dominantBaseline="central" fontSize={t.size ?? 20} fontWeight={800} fill={t.c ?? '#F2F7FB'} style={{ ...FONT, ...outline, ...(spec.focus && !spec.focus.includes('texts') ? { opacity: 0.2 } : {}) }}>{t.t}</text>
             ))}
             {onTap && pulse.map((id) => {
                 const an = (spec.angs ?? []).find((x) => x.id === id), sg = (spec.segs ?? []).find((x) => x.id === id)
@@ -203,14 +220,14 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                 if (sg) { const [a, b] = segEnds(pts, sg); return <motion.line key={`p${id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={GOLD} strokeWidth={9} strokeLinecap="round" animate={{ opacity: [0.05, 0.6, 0.05] }} transition={{ duration: 1.6, repeat: Infinity }} /> }
                 return null
             })}
-            {onTap && (spec.angs ?? []).filter((x) => x.id).map((an) => (
-                <path key={`h${an.id}`} d={sectorPath(angGeom(pts, an), Math.max((an.r ?? 28) + 16, 44))} fill="transparent" stroke="none" style={{ cursor: 'pointer' }} onClick={() => onTap(an.id!)} />
-            ))}
             {onTap && (spec.segs ?? []).filter((x) => x.id).map((s) => {
                 const [a, b] = segEnds(pts, s)
                 return <line key={`h${s.id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={30} strokeLinecap="round" style={{ cursor: 'pointer' }} onClick={() => onTap(s.id!)} />
             })}
-        </svg>
+            {onTap && (spec.angs ?? []).filter((x) => x.id).map((an) => (
+                <path key={`h${an.id}`} d={sectorPath(angGeom(pts, an), Math.max((an.r ?? 28) + 16, 44))} fill="transparent" stroke="none" style={{ cursor: 'pointer' }} onClick={() => onTap(an.id!)} />
+            ))}
+        </motion.svg>
     )
 }
 
@@ -342,7 +359,10 @@ const TapAsk = ({ step, found, setFound, setBad, onTapRef, onDone, getSpec }: {
     )
 }
 
-export const PlanDeck = ({ spec: initial, steps, onDone, max }: { spec: FSpec; steps: DStep[]; onDone: () => void; max?: number }) => {
+// Цвета подсветки по умолчанию: ключи b, g, a… не заданы — берём жёлтый маркер
+const DEFAULT_COND_COLORS: Record<string, string> = {}
+export type DeckCond = { text: string; colors?: Record<string, string> }
+export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FSpec; steps: DStep[]; onDone: () => void; max?: number; cond?: DeckCond }) => {
     const [i, setI] = useState(0)
     const [spec, setSpec] = useState<FSpec>(initial)
     const [found, setFound] = useState<string[]>([])
@@ -367,6 +387,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max }: { spec: FSpec; s
     const shownSpec: FSpec = { ...spec, ...patched, hit: tapping || visible?.k === 'tap' ? found : spec.hit, bad }
     return (
         <div ref={ref} className="w-full flex flex-col items-center gap-3 min-h-[200px]">
+            {cond && <EgeTaskCard num={17} compact badge={false} text={cond.text} focus={shownSpec.cf ?? []} markColors={cond.colors ?? DEFAULT_COND_COLORS} />}
             <div className="w-full flex justify-center"><Fig spec={shownSpec} max={max} onTap={tapping ? (id) => onTapRef.current?.(id) : undefined} /></div>
             {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)}>{visible.node}</Line></div>}
             {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={next(shown)} /></div>}
@@ -424,7 +445,7 @@ export const TapSeries = ({ rounds, onDone }: { rounds: TapRound[]; onDone: () =
 }
 
 // Шаг урока: чертёж + колода
-export const deck = (spec: FSpec, steps: DStep[], max?: number) => ({ t: 'custom' as const, render: (d: () => void) => <PlanDeck spec={spec} steps={steps} onDone={d} max={max} /> })
+export const deck = (spec: FSpec, steps: DStep[], max?: number, cond?: DeckCond) => ({ t: 'custom' as const, render: (d: () => void) => <PlanDeck spec={spec} steps={steps} onDone={d} max={max} cond={cond} /> })
 export const slider = (p: Omit<Parameters<typeof AngleSlider>[0], 'onDone'>) => ({ t: 'custom' as const, label: 'Ползунок', render: (d: () => void) => <AngleSlider {...p} onDone={d} /> })
 export const taps = (label: string, rounds: TapRound[]) => ({ t: 'custom' as const, label, render: (d: () => void) => <TapSeries rounds={rounds} onDone={d} /> })
 
