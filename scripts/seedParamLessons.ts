@@ -1,6 +1,6 @@
 // scripts/seedParamLessons.ts
-// Идемпотентно: тема «Параметр: графики» (блок «Параметр», перед «ЕГЭ 16») и 16 уроков на SCENEWALK
-// (lib/scene-lessons/paramLines.tsx, paramShift.tsx, paramCircle.tsx, paramAbs.tsx, paramTrough.tsx, paramParabolaAbs.tsx, paramReflect.tsx, paramRegions.tsx, paramTangent.tsx, paramCircleTangent.tsx, paramDerivTangent.tsx, paramSqrt.tsx), связь с заданием ЕГЭ №18.
+// Идемпотентно: тема «Параметр: графики» (блок «Параметр», перед «ЕГЭ 16») и 19 уроков на SCENEWALK
+// (lib/scene-lessons/paramLines.tsx, paramShift.tsx, paramCircle.tsx, paramAbs.tsx, paramTrough.tsx, paramParabolaAbs.tsx, paramReflect.tsx, paramRegions.tsx, paramTangent.tsx, paramCircleTangent.tsx, paramDerivTangent.tsx, paramSqrt.tsx, paramEquations.tsx), связь с заданием ЕГЭ №18.
 import db from "@/db/drizzle"
 import { sql } from "drizzle-orm"
 
@@ -23,6 +23,9 @@ const LESSONS: { title: string; badge: string; hint: string }[] = [
     { title: 'Касание окружности', badge: '№18 ЕГЭ', hint: 'прямая касается окружности, когда расстояние от центра до прямой равно радиусу: d = |Ax0 + By0 + C| / √(A² + B²); для (x + 2)² + (y + 2)² = 65 и y = a(x − 5) + 2 получаем (4a + 7)² = 0, a = −7/4' },
     { title: 'Касание через производную', badge: '№18 ЕГЭ', hint: 'в точке касания равны и значения, и производные: y = −4x + 4a + 3 и y = x² + 2x − 3; наклон −4 даёт 2x + 2 = −4, x = −3, значение 0, 12 + 4a + 3 = 0, a = −3,75' },
     { title: 'Корень и параметр', badge: '№18 ЕГЭ', hint: 'корень: число снаружи двигает вверх-вниз, число под корнем — вбок наоборот; −√x вниз, √−x влево; √x = a имеет один корень при a ≥ 0 и ни одного при a < 0' },
+    { title: 'Линейное уравнение с параметром', badge: '№18 ЕГЭ', hint: 'a²x − 5a = 9x − 15 даёт x(a² − 9) = 5a − 15; при a = 3 получается 0·x = 0 (любой x), при a = −3 получается 0·x = −30 (решений нет), иначе одно решение x = 5/(a + 3)' },
+    { title: 'Сколько корней у квадратного', badge: '№18 ЕГЭ', hint: 'x² + 2(a + 1)x + 9a − 5 = 0: D = 4a² − 28a + 24, нули a = 1 и a = 6; два корня при a < 1 и a > 6, один при a = 1 и a = 6, ни одного при 1 < a < 6' },
+    { title: 'Корни правее числа', badge: '№18 ЕГЭ', hint: 'оба корня x² − 2(a + 1)x + 9a − 5 = 0 больше 5: D ≥ 0, вершина a + 1 > 5, f(5) = 10 − a > 0; ответ 6 ≤ a < 10' },
 ]
 
 async function main() {
