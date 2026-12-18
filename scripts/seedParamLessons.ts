@@ -1,6 +1,6 @@
 // scripts/seedParamLessons.ts
-// Идемпотентно: тема «Параметр: графики» (блок «Параметр», перед «ЕГЭ 16») и 20 уроков на SCENEWALK
-// (lib/scene-lessons/paramLines.tsx, paramShift.tsx, paramCircle.tsx, paramAbs.tsx, paramTrough.tsx, paramParabolaAbs.tsx, paramReflect.tsx, paramRegions.tsx, paramTangent.tsx, paramCircleTangent.tsx, paramDerivTangent.tsx, paramSqrt.tsx, paramEquations.tsx, paramLeading.tsx), связь с заданием ЕГЭ №18.
+// Идемпотентно: тема «Параметр: графики» (блок «Параметр», перед «ЕГЭ 16») и 21 урок на SCENEWALK
+// (lib/scene-lessons/paramLines.tsx, paramShift.tsx, paramCircle.tsx, paramAbs.tsx, paramTrough.tsx, paramParabolaAbs.tsx, paramReflect.tsx, paramRegions.tsx, paramTangent.tsx, paramCircleTangent.tsx, paramDerivTangent.tsx, paramSqrt.tsx, paramEquations.tsx, paramLeading.tsx, paramAllX.tsx), связь с заданием ЕГЭ №18.
 import db from "@/db/drizzle"
 import { sql } from "drizzle-orm"
 
@@ -27,6 +27,7 @@ const LESSONS: { title: string; badge: string; hint: string }[] = [
     { title: 'Сколько корней у квадратного', badge: '№18 ЕГЭ', hint: 'x² + 2(a + 1)x + 9a − 5 = 0: D = 4a² − 28a + 24, нули a = 1 и a = 6; два корня при a < 1 и a > 6, один при a = 1 и a = 6, ни одного при 1 < a < 6' },
     { title: 'Корни правее числа', badge: '№18 ЕГЭ', hint: 'оба корня x² − 2(a + 1)x + 9a − 5 = 0 больше 5: D ≥ 0, вершина a + 1 > 5, f(5) = 10 − a > 0; ответ 6 ≤ a < 10' },
     { title: 'Параметр при x²', badge: '№18 ЕГЭ', hint: '(2a + 3)x² − 2ax + a − 2 = 0, ровно два решения: при a = −3/2 уравнение линейное (один корень), иначе D = −4a² + 4a + 24 > 0, a ∈ (−2; 3); ответ (−2; −3/2) ∪ (−3/2; 3)' },
+    { title: 'Неравенство при всех x', badge: '№18 ЕГЭ', hint: 'x² − 2(a + 1)x + 9a − 5 > 0 при всех x: парабола ветвями вверх целиком над осью, D = 4(a − 1)(a − 6) < 0, ответ 1 < a < 6; со знаком ≥ края входят' },
 ]
 
 async function main() {
