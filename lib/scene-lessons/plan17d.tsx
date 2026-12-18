@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 4: трапеция с серединой стороны и параллельным отрезком, прямоугольный треугольник с биссектрисами, треугольник с равными AB = BD.
 
 import { ack, C, deck, dessert, line, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { condScene, fit, fpoint, hid, ix, look } from './plan17kit'
+import { buildScene, condScene, fit, fpoint, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -27,6 +27,12 @@ const T10 = (st: number): FSpec => {
 }
 const S10 = [
     condScene(10),
+    buildScene(T10(0), [
+        { say: "Рисуем трапецию ABCD", segs: ["ab", "bc", "cd", "ad"], pts: ["A", "B", "C", "D"] },
+        { say: "E — середина боковой стороны CD", pts: ["E"] },
+        { say: "На стороне AB берём точку K так, что CK ∥ AE", segs: ["ck"], pts: ["K"], q: look("CK ∥ AE. Какие углы получаются при этих параллельных?", ["Равные: соответственные и накрест лежащие", "Всегда прямые", "Сумма 90°", "Никакие"], "Параллельные дают равные углы") },
+        { say: "Отрезки CK и BE пересекаются в точке O", segs: ["be"], pts: ["O"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'E — середина CD, CK ∥ AE', keep: true },
@@ -101,6 +107,11 @@ const T11 = (st: number): FSpec => {
 }
 const S11 = [
     condScene(11),
+    buildScene(T11(0), [
+        { say: "Рисуем прямоугольный треугольник ABC с прямым углом C", segs: ["ac", "ab", "nb"], pts: ["A", "B", "C"] },
+        { say: "M лежит на катете AC, N на продолжении BC за точку C", pts: ["M", "N"], q: look("CM = BC и CN = AC. Что можно сказать про треугольники ABC и NCM?", ["Равны по двум катетам", "Подобны, но не равны", "Равнобедренные", "Ничего"], "Прямые углы и два равных катета") },
+        { say: "CP и CQ — биссектрисы углов ACB и NCM", pts: ["P", "Q"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Катеты 3 и 5: откладываем равные отрезки', keep: true },
@@ -178,6 +189,13 @@ const T12 = (st: number): FSpec => {
 }
 const S12 = [
     condScene(12),
+    buildScene(T12(0), [
+        { say: "Рисуем треугольник ABC", segs: ["ab", "bc", "ac"], pts: ["A", "B", "C"] },
+        { say: "D на стороне BC так, что AB = BD", pts: ["D"] },
+        { say: "Прямая AD", segs: ["ak"] },
+        { say: "Биссектриса BF пересекает AD в точке E", segs: ["bf"], pts: ["F", "E"] },
+        { say: "Из C опущен перпендикуляр CK на прямую AD", pts: ["K"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'AB = BD, биссектриса BF, CK ⟂ AD', keep: true },

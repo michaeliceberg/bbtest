@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 8: квадрат и середины сторон, трапеция с перпендикулярными диагоналями, медианы двух прямоугольных треугольников.
 
 import { ack, C, deck, dessert, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { condScene, fit, fpoint, hid, ix, look } from './plan17kit'
+import { buildScene, condScene, fit, fpoint, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -32,6 +32,11 @@ const T22 = (st: number): FSpec => {
 }
 const S22 = [
     condScene(22),
+    buildScene(T22(0), [
+        { say: "Рисуем квадрат ABCD", segs: ["ab", "bc", "cd", "da"], pts: ["A", "B", "C", "D"] },
+        { say: "M и N — середины сторон AB и BC", pts: ["M", "N"] },
+        { say: "Отрезки CM и DN пересекаются в точке K", segs: ["cm", "dn"], pts: ["K"], q: look("Квадрат, M и N — середины. Какие треугольники на чертеже равны?", ["BCM и CDN", "ABD и BCD", "AMD и BNC", "Никакие"], "Катеты равны и прямые углы") },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Квадрат, M и N — середины сторон', keep: true },
@@ -107,6 +112,12 @@ const T23 = (st: number): FSpec => {
 }
 const S23 = [
     condScene(23),
+    buildScene(T23(0), [
+        { say: "Рисуем равнобедренную трапецию ABCD", segs: ["ab", "bc", "cd", "da"], pts: ["A", "B", "C", "D"] },
+        { say: "Диагонали AC и BD перпендикулярны, пересекаются в точке O", segs: ["ac", "bd"], pts: ["O"] },
+        { say: "Окружности на диаметрах AD и CD дают точки M на CD и N на AD", pts: ["M", "N"], q: look("Угол опирается на диаметр. Какой он?", ["90°", "45°", "180°", "60°"], "Вписанный угол на диаметр прямой") },
+        { say: "Отрезки AM и CN пересекаются в точке P", pts: ["P"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Диагонали трапеции перпендикулярны', keep: true },
@@ -199,6 +210,10 @@ const T24 = (st: number): FSpec => {
 }
 const S24 = [
     condScene(24),
+    buildScene(T24(0), [
+        { say: "Рисуем прямоугольный треугольник ABC с прямым углом C", segs: ["ac", "ab", "nb"], pts: ["A", "B", "C"] },
+        { say: "M на катете AC, N на продолжении BC; CM = BC и CN = AC", segs: ["nm"], pts: ["M", "N"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Катеты 1 и 5, откладываем равные отрезки', keep: true },

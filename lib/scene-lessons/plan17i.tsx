@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 9: ромб и перпендикуляр к стороне, прямоугольный треугольник и середина гипотенузы, биссектрисы в трапеции.
 
 import { ack, C, deck, dessert, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { condScene, fit, fpoint, hid, look } from './plan17kit'
+import { buildScene, condScene, fit, fpoint, hid, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -29,6 +29,11 @@ const T25 = (st: number): FSpec => {
 }
 const S25 = [
     condScene(25),
+    buildScene(T25(0), [
+        { say: "Рисуем ромб ABCD", segs: ["ab", "bc", "cd", "da"], pts: ["A", "B", "C", "D"] },
+        { say: "Диагонали AC и BD", segs: ["ac", "bd"], pts: ["O"] },
+        { say: "Прямая перпендикулярна BC, пересекает AC в M и BD в N", segs: ["mf"], pts: ["M", "N"], q: look("Прямая перпендикулярна стороне BC ромба. Что значит перпендикуляр?", ["Угол 90° с BC", "Параллельна BC", "Равна BC", "Делит BC пополам"], "Перпендикулярные прямые образуют 90°") },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Ромб, прямая ⟂ BC', keep: true },
@@ -105,6 +110,11 @@ const T26 = (st: number): FSpec => {
 }
 const S26 = [
     condScene(26),
+    buildScene(T26(0), [
+        { say: "Рисуем прямоугольный треугольник ABC с прямым углом C", segs: ["ca", "ab", "cp"], pts: ["C", "A", "B"] },
+        { say: "M — середина гипотенузы AB, проводим CM", segs: ["cm"], pts: ["M"], q: look("M — середина гипотенузы. Чему равна медиана CM?", ["Половине гипотенузы", "Гипотенузе", "Катету", "Высоте"], "Медиана к гипотенузе") },
+        { say: "Через M прямая, перпендикулярная CM, пересекает AC в K", segs: ["mp"], pts: ["K"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'M — середина гипотенузы, MK ⟂ CM', keep: true },
@@ -185,6 +195,11 @@ const T27 = (st: number): FSpec => {
 }
 const S27 = [
     condScene(27),
+    buildScene(T27(0), [
+        { say: "Рисуем равнобедренную трапецию ABCD", segs: ["ab", "bc", "cd", "da"], pts: ["A", "B", "C", "D"] },
+        { say: "Биссектрисы углов BAD и BCD пересекаются в точке O", segs: ["ao", "co"], pts: ["O"], q: look("Биссектриса угла. Что она делает?", ["Делит угол пополам", "Равна стороне", "Перпендикулярна стороне", "Делит сторону пополам"], "Пополам") },
+        { say: "На боковых сторонах точки M и N: AM = MO, CN = NO", pts: ["M", "N"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Биссектрисы углов A и C пересекаются в O', keep: true },

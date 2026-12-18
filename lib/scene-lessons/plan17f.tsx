@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 6: четырёхугольник и три точки, окружность через B и C, параллелограмм и вписанный круг.
 
 import { ack, C, deck, dessert, line, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { condScene, fit, hid, ix, look } from './plan17kit'
+import { buildScene, condScene, fit, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -30,6 +30,12 @@ const T16 = (st: number): FSpec => {
 }
 const S16 = [
     condScene(16),
+    buildScene(T16(0), [
+        { say: "Рисуем выпуклый четырёхугольник ABCD", segs: ["ab", "bc", "cd", "da"], pts: ["A", "B", "C", "D"] },
+        { say: "Точки P, Q, W делят стороны в отношении 3 : 4", pts: ["P", "Q", "W"] },
+        { say: "Соединяем P, Q, W: получился треугольник PQW", segs: ["pq", "qw"] },
+        { say: "Около него описана окружность радиуса 10", circs: ["circ"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Три точки на сторонах четырёхугольника', keep: true },
@@ -114,6 +120,11 @@ const T17 = (st: number): FSpec => {
 }
 const S17 = [
     condScene(17),
+    buildScene(T17(0), [
+        { say: "Рисуем треугольник ABC", segs: ["ab", "ac", "bc"], pts: ["A", "B", "C"] },
+        { say: "Окружность проходит через B и C", circs: ["circ"], q: look("Окружность через B и C пересекает ещё AB и AC. Что это за четырёхугольник?", ["Вписанный: BCB1C1", "Параллелограмм", "Трапеция", "Ромб"], "Все четыре вершины на окружности") },
+        { say: "Она пересекает AB в C1 и AC в B1", segs: ["b1c1"], pts: ["C1", "B1"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Круг через B и C режет AB и AC', keep: true },
@@ -186,6 +197,11 @@ const T18 = (st: number): FSpec => {
 }
 const S18 = [
     condScene(18),
+    buildScene(T18(0), [
+        { say: "Рисуем параллелограмм ABCD", segs: ["ab", "bc", "cd", "ad"], pts: ["A", "B", "C", "D"] },
+        { say: "На стороне BC точка M, AM = MC", pts: ["M"], q: look("AM = MC. Какой это треугольник?", ["Равнобедренный AMC", "Прямоугольный", "Равносторонний", "Тупоугольный"], "Две равные стороны") },
+        { say: "Рассмотрим треугольник AMD", segs: ["am", "md"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Параллелограмм, M на BC, AM = MC', keep: true },

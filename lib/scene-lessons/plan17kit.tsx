@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
 import type { Scene } from '@/components/geometry/scene-engine'
 import { hexToRgba } from '@/src/constants/lessonButtonColors'
-import { choice, type FSpec, type P2 } from './planKit'
+import { choice, deck, line, pause, upd, type DStep, type FSpec, type P2 } from './planKit'
 
 // Мини-упражнение «что тут видно / что делаем»: верный вариант первым (движок перемешивает)
 export const look = (prompt: string, options: string[], hint: string) =>
@@ -107,3 +107,43 @@ export const condScene = (n: number): Scene => ({
         { t: 'custom', plain: true, keep: true, render: (d) => <P17Condition text={P17_CONDITIONS[n]} onDone={d} /> },
     ],
 })
+
+// ---------- Построение чертежа по условию ----------
+// Берём готовый чертёж и показываем его по частям, в порядке фраз условия: фигура, окружности, точки, линии.
+// segs — ключи отрезков (id или «ab»), pts — имена точек, circs — id или центр окружности.
+export type Reveal = { say: string; segs?: string[]; pts?: string[]; circs?: string[]; q?: DStep }
+
+const segKey = (x: { id?: string; a: string; b: string }, k: string) => x.id === k || x.a + x.b === k || x.b + x.a === k
+
+const partSpec = (full: FSpec, gs: Reveal[]): FSpec => {
+    const segs = new Set(gs.flatMap((g) => g.segs ?? [])), pts = new Set(gs.flatMap((g) => g.pts ?? [])), circs = new Set(gs.flatMap((g) => g.circs ?? []))
+    const names: NonNullable<FSpec['names']> = {}
+    for (const k of Object.keys(full.pts)) {
+        if (!pts.has(k)) names[k] = null
+        else if (full.names && full.names[k] !== undefined && full.names[k] !== null) names[k] = full.names[k]
+    }
+    return {
+        ...full,
+        segs: (full.segs ?? []).filter((x) => [...segs].some((k) => segKey(x, k))),
+        circs: (full.circs ?? []).filter((x) => circs.has(x.id ?? x.c) || circs.has(x.c)),
+        dots: (full.dots ?? []).filter((d) => pts.has(d.p)),
+        names, angs: [], ticks: [], texts: [],
+    }
+}
+
+export const buildScene = (full: FSpec, groups: Reveal[]): Scene => {
+    const steps: DStep[] = []
+    groups.forEach((g, i) => {
+        steps.push(line(g.say))
+        if (i > 0) steps.push(upd(partSpec(full, groups.slice(0, i + 1))))
+        steps.push(pause(i === groups.length - 1 ? 700 : 500))
+        if (g.q) steps.push(g.q)
+    })
+    steps.push(upd(full), pause(500))
+    return {
+        title: 'Построение', next: 'Чертёж построен', parts: [
+            { t: 'say', text: 'Рисуем чертёж по условию', keep: true },
+            deck(partSpec(full, groups.slice(0, 1)), steps),
+        ],
+    }
+}

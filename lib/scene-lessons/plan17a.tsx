@@ -5,7 +5,7 @@
 
 import type { Scene } from '@/components/geometry/scene-engine'
 import { ack, C, choice, deck, dessert, line, Mk, pause, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { condScene } from './plan17kit'
+import { buildScene, condScene } from './plan17kit'
 import type { SceneLesson } from './types'
 
 // Мини-упражнение «что тут видно / что делаем»: вопрос короткий, варианты перемешивает движок
@@ -143,6 +143,11 @@ const T2 = (st: number): FSpec => {
 }
 const S2: Scene[] = [
     condScene(2),
+    buildScene(T2(0), [
+        { say: "Рисуем трапецию ABCD: основания BC и AD", segs: ["ab", "bc", "cd", "ad"], pts: ["A", "B", "C", "D"] },
+        { say: "Первая окружность касается BC, AD и боковой стороны AB", pts: ["O1"], circs: ["c1"], q: look("Окружность касается обоих оснований. Где её центр?", ["Посередине между основаниями", "Рядом с вершиной A", "На стороне CD", "Над трапецией"], "Одинаково далеко от BC и AD") },
+        { say: "Вторая окружность касается BC, CD и AD", pts: ["O2"], circs: ["c2"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say', text: 'Две окружности в трапеции', keep: true },
@@ -236,6 +241,11 @@ const T3 = (st: number): FSpec => {
 }
 const S3: Scene[] = [
     condScene(3),
+    buildScene(T3(0), [
+        { say: "Рисуем трапецию ABCD", segs: ["ab", "bc", "cd", "ad"], pts: ["A", "B", "C", "D"] },
+        { say: "Окружность с центром O высекает на сторонах равные хорды", pts: ["O"], circs: ["circ"], q: look("Хорды окружности равны. Что можно сказать про центр?", ["Он одинаково далёк от всех сторон", "Он лежит на вершине", "Он на стороне AB", "Он вне трапеции"], "Равные хорды одинаково далеко от центра") },
+        { say: "Сторону AB окружность пересекает в точках K и L", pts: ["K", "L"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say', text: 'Окружность режет равные хорды на всех сторонах', keep: true },

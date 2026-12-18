@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 7: высоты и параллельная прямая, серединный перпендикуляр в правильном треугольнике, тупой угол и ортоцентр.
 
 import { ack, C, deck, dessert, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { condScene, fit, fpoint, hid, ix, look } from './plan17kit'
+import { buildScene, condScene, fit, fpoint, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -30,6 +30,12 @@ const T19 = (st: number): FSpec => {
 }
 const S19 = [
     condScene(19),
+    buildScene(T19(0), [
+        { say: "Рисуем остроугольный треугольник ABC", segs: ["ab", "bc", "ca"], pts: ["A", "B", "C"] },
+        { say: "Проводим высоты AA1, BB1 и CC1", segs: ["aa1", "bb1", "cc1"], pts: ["A1", "B1", "C1"], q: look("Высота — это перпендикуляр. Куда он падает?", ["На сторону или её продолжение", "В середину стороны", "В вершину", "На биссектрису"], "Высота перпендикулярна стороне") },
+        { say: "Высоты пересекаются в точке H", pts: ["H"] },
+        { say: "Через C1 параллельно BB1 проводим прямую, она пересекает AA1 в K", pts: ["K"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Три высоты и параллельная прямая', keep: true },
@@ -110,6 +116,11 @@ const T20 = (st: number): FSpec => {
 }
 const S20 = [
     condScene(20),
+    buildScene(T20(0), [
+        { say: "Рисуем равносторонний треугольник ABC", segs: ["ab", "bc", "ca"], pts: ["A", "B", "C"] },
+        { say: "На стороне AC точка M, проводим BM", segs: ["bm"], pts: ["M"] },
+        { say: "Серединный перпендикуляр к BM пересекает AB и BC в E и K", segs: ["ek"], pts: ["E", "K", "P"], q: look("Серединный перпендикуляр к отрезку. Чем он особенный?", ["Каждая его точка равноудалена от концов", "Делит отрезок в отношении 1 : 2", "Параллелен отрезку", "Касается отрезка"], "Равно далеко от B и M") },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Правильный треугольник, M на AC', keep: true },
@@ -189,6 +200,11 @@ const T21 = (st: number): FSpec => {
 }
 const S21 = [
     condScene(21),
+    buildScene(T21(0), [
+        { say: "Рисуем треугольник ABC с углом A = 120°", segs: ["ab", "bc", "ca"], pts: ["A", "B", "C"] },
+        { say: "Описанная окружность с центром O", pts: ["O"], circs: ["big"] },
+        { say: "Высоты BM и CN пересекаются в точке H", pts: ["M", "N", "H"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Тупой угол A = 120°, высоты BM и CN', keep: true },

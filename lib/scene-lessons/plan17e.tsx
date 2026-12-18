@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 5: вписанная окружность и отрезок MN, вписанный четырёхугольник (Птолемей), чевианы и параллелограмм.
 
 import { ack, C, deck, dessert, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { condScene, fit, fpoint, hid, ix, look } from './plan17kit'
+import { buildScene, condScene, fit, fpoint, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -29,6 +29,11 @@ const T13 = (st: number): FSpec => {
 }
 const S13 = [
     condScene(13),
+    buildScene(T13(0), [
+        { say: "Рисуем треугольник ABC", segs: ["ab", "bc", "ca"], pts: ["A", "B", "C"] },
+        { say: "M на AB, N на BC, MN соединяем", segs: ["mn"], pts: ["M", "N"] },
+        { say: "Вписанная окружность касается MN в точке L", pts: ["L", "K", "E"], circs: ["circ"], q: look("Окружность вписана. Что известно про отрезки касательных из одной точки?", ["Они равны", "Они перпендикулярны", "Они вдвое больше радиуса", "Ничего"], "Две касательные из точки равны") },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'AM : MB = CN : NB = 2 : 3', keep: true },
@@ -103,6 +108,10 @@ const T14 = (st: number): FSpec => {
 }
 const S14 = [
     condScene(14),
+    buildScene(T14(0), [
+        { say: "Окружность радиуса 8", circs: ["O"] },
+        { say: "Вписанный четырёхугольник ABCD: AB = BC = CD = 12", segs: ["ab", "bc", "cd", "da"], pts: ["A", "B", "C", "D"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Три равные хорды: AB = BC = CD = 12', keep: true },
@@ -180,6 +189,11 @@ const T15 = (st: number): FSpec => {
 }
 const S15 = [
     condScene(15),
+    buildScene(T15(0), [
+        { say: "Рисуем треугольник ABC", segs: ["ab", "bc", "ca"], pts: ["A", "B", "C"] },
+        { say: "Точки C1, A1, B1 на сторонах AB, BC и AC", pts: ["C1", "A1", "B1"], q: look("Отношения заданы по сторонам. Какая теорема связывает отрезки на сторонах?", ["Фалеса и подобие", "Пифагора", "Синусов", "Герона"], "Параллельные прямые отсекают пропорциональные отрезки") },
+        { say: "Отрезки BB1 и CC1 пересекаются в точке D", segs: ["bb1", "cc1"], pts: ["D"] },
+    ]),
     {
         title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Три точки на сторонах, две чевианы', keep: true },
