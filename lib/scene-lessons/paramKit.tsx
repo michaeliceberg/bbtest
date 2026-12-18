@@ -97,7 +97,7 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                     {pts.map((p, i) => <Point key={i} x={X(p.x)} y={Y(p.y)} color={HIT} />)}
                 </>
             )}</Axes>
-            <div className="h-[28px] text-lg font-black text-[#F2F7FB]">{info?.(a)}</div>
+            <div className="min-h-[28px] text-lg font-black text-[#F2F7FB] text-center">{info?.(a)}</div>
             {done ? <Note ok>{goal.note}</Note> : (
                 <div className="w-full max-w-[320px] flex items-center gap-3">
                     <span className="text-xl font-black" style={{ color: PARAM }}>{num(range[0])}</span>

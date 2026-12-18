@@ -46,7 +46,7 @@ const SLIDE_SCENES: Scene[] = [
             { t: 'say', text: 'Теперь на пути стоит парабола', keep: true },
             { t: 'say', text: 'Считаем зелёные точки: сколько раз прямая её режет' },
             game('Ползунок и парабола', {
-                win: WIN1, range: [-5, 4], step: 1, init: 3, eq: (c) => <>y = {c}</>, line: (a) => ({ k: 0, b: a }),
+                win: WIN1, range: [-5, 4], step: 1, init: -5, eq: (c) => <>y = {c}</>, line: (a) => ({ k: 0, b: a }),
                 curves: [{ f: parab }], dots: parabHits,
                 info: (a) => `Точек пересечения: ${parabHits(a).length}`,
                 goals: [

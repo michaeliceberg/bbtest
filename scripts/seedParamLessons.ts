@@ -1,6 +1,6 @@
 // scripts/seedParamLessons.ts
-// Идемпотентно: тема «Параметр: графики» (блок «Параметр», перед «ЕГЭ 16») и 9 уроков на SCENEWALK
-// (lib/scene-lessons/paramLines.tsx, paramShift.tsx, paramCircle.tsx, paramAbs.tsx, paramTrough.tsx, paramParabolaAbs.tsx), связь с заданием ЕГЭ №18.
+// Идемпотентно: тема «Параметр: графики» (блок «Параметр», перед «ЕГЭ 16») и 11 уроков на SCENEWALK
+// (lib/scene-lessons/paramLines.tsx, paramShift.tsx, paramCircle.tsx, paramAbs.tsx, paramTrough.tsx, paramParabolaAbs.tsx, paramReflect.tsx, paramRegions.tsx), связь с заданием ЕГЭ №18.
 import db from "@/db/drizzle"
 import { sql } from "drizzle-orm"
 
@@ -16,6 +16,8 @@ const LESSONS: { title: string; badge: string; hint: string }[] = [
     { title: 'Двигаем уголок', badge: '№18 ЕГЭ', hint: 'модуль-уголок: y = |x| + a вверх-вниз, y = |x − a| + 2 вершина бежит по прямой y = 2, y = a|x + 3| + 1 меняет раствор, минус переворачивает, пересечения с прямой' },
     { title: 'Корыто и ромб', badge: '№18 ЕГЭ', hint: 'корыто y = |x − 1| + |x + 2| с плоским дном между −2 и 1, ромб |x| + |y| = 2, 3|x| + 4|y| = 12, равные числа дают квадрат, пересечения прямой y = a с ромбом' },
     { title: 'Парабола с модулем', badge: '№18 ЕГЭ', hint: 'y = |x² − 2x − 3|: нижняя часть параболы переворачивается вверх, получается W; прямая y = a даёт 0, 2, 3 или 4 корня: 3 корня при a = 4 на макушке горба' },
+    { title: 'Отражённые графики', badge: '№18 ЕГЭ', hint: 'модуль отражает часть графика ниже оси x вверх: y = |1/x − 1| касается оси в x = 1; (x + 2)² + (|y| − 5)² = 16 — две окружности с центрами (−2; 5) и (−2; −5)' },
+    { title: 'Области на плоскости', badge: '№18 ЕГЭ', hint: 'неравенство — закрашенная область: больше — выше линии, меньше — ниже, строгий знак — линия пунктиром, нестрогий — линия входит; круг (x − 2)² + (y − 3)² ≤ 4 и вне круга > 9' },
 ]
 
 async function main() {
