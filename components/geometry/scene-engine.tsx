@@ -496,7 +496,7 @@ export const SceneRunner = ({ parts, onSettled }: { parts: Part[]; onSettled?: (
                     case 'ack': return i === reached ? <AckButton key={i} label={p.label} onDone={d} /> : null
                     case 'ege': return p.quiz
                         ? <Fragment key={i}><EgeQuiz num={p.num} text={p.text} quiz={p.quiz} focusMode={p.focusMode} start={p.start} onDone={d} /></Fragment>
-                        : <Fragment key={i}><EgeTaskCard num={p.num} text={p.text.replace(/\{\{[^|}]+\|([^}]+)\}\}/g, '$1')} />{i === reached && <After ms={1400} onDone={d} />}</Fragment>
+                        : <Fragment key={i}><EgeTaskCard num={p.num} text={p.text.replace(/\{\{[^|}]+\|((?:[^{}]|\{[^{}]*\})+?)\}\}/g, '$1')} />{i === reached && <After ms={1400} onDone={d} />}</Fragment>
                 } })()
                 if (!node) return null
                 // Всё, что было до последней нажатой кнопки-подтверждения, бледнеет: ребёнок смотрит только на новое.

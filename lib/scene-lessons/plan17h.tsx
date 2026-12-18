@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 8: квадрат и середины сторон, трапеция с перпендикулярными диагоналями, медианы двух прямоугольных треугольников.
 
 import { ack, C, deck, dessert, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { fit, fpoint, hid, ix, look } from './plan17kit'
+import { condScene, fit, fpoint, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -31,8 +31,9 @@ const T22 = (st: number): FSpec => {
     return { vb: [300, 300], pts, circs: st >= 3 ? [{ c: 'Q', r: (Math.hypot(D[0] - M[0], D[1] - M[1]) / 2) * s, id: 'circ', dash: true }] : [], segs, angs, ticks, texts, dots: [{ p: 'K' }], names: { ...hid(pts, ['A', 'B', 'C', 'D', 'M', 'N', 'K']) } }
 }
 const S22 = [
+    condScene(22),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Квадрат, M и N — середины сторон', keep: true },
             deck(T22(0), [
                 tap({ prompt: <>Нажми <Mk c={C.purple}>CM</Mk> и <Mk c={C.orange}>DN</Mk></>, answers: ['cm', 'dn'], ok: 'Пересекаются в K', why: () => 'Нужны два отрезка из C и D' }),
@@ -105,8 +106,9 @@ const T23 = (st: number): FSpec => {
     return { vb: [340, 260], pts, circs, segs, angs, ticks, texts, dots: [{ p: 'O' }, { p: 'P' }, { p: 'M' }, { p: 'N' }], names: { ...hid(pts, ['A', 'B', 'C', 'D', 'O', 'P', 'M', 'N']) } }
 }
 const S23 = [
+    condScene(23),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Диагонали трапеции перпендикулярны', keep: true },
             deck(T23(0), [
                 tap({ prompt: <>Нажми <Mk c={C.blue}>две диагонали</Mk></>, answers: ['ac', 'bd'], ok: 'Пересекаются под 90° в точке O', why: () => 'Это AC и BD' }),
@@ -196,8 +198,9 @@ const T24 = (st: number): FSpec => {
     return { vb: [360, 250], pts, segs, angs, ticks, texts, dots: st >= 4 ? [{ p: 'P' }, { p: 'Q' }, { p: 'K' }, { p: 'L' }, { p: 'M' }] : [{ p: 'M' }], names }
 }
 const S24 = [
+    condScene(24),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Катеты 1 и 5, откладываем равные отрезки', keep: true },
             deck(T24(1), [
                 look('CM = BC = 1, CN = AC = 5. Какие треугольники равны?', ['ACB и NCM', 'ACB и ACN', 'ABN и MBC', 'Никакие'], 'Катеты поменялись местами'),

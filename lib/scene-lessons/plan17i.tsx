@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 9: ромб и перпендикуляр к стороне, прямоугольный треугольник и середина гипотенузы, биссектрисы в трапеции.
 
 import { ack, C, deck, dessert, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { fit, fpoint, hid, look } from './plan17kit'
+import { condScene, fit, fpoint, hid, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -28,8 +28,9 @@ const T25 = (st: number): FSpec => {
     return { vb: [340, 240], pts, segs, angs, ticks, texts, dots: [{ p: 'M' }, { p: 'N' }, { p: 'O' }], names: { ...hid(pts, ['A', 'B', 'C', 'D', 'M', 'N', 'O']) } }
 }
 const S25 = [
+    condScene(25),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Ромб, прямая ⟂ BC', keep: true },
             deck(T25(0), [
                 tap({ prompt: <>Нажми <Mk c={C.purple}>прямую</Mk>, перпендикулярную BC</>, answers: ['mf'], ok: 'Она пересекает AC в M и BD в N', why: () => 'Нужна фиолетовая линия' }),
@@ -103,8 +104,9 @@ const T26 = (st: number): FSpec => {
     return { vb: [360, 280], pts, segs, angs, ticks, texts, dots: [{ p: 'M' }, { p: 'K' }], names: { ...hid(pts, ['A', 'B', 'C', 'M', 'K', 'P']), ...(st >= 4 ? { E: [0, 14] as P2 } : {}) } }
 }
 const S26 = [
+    condScene(26),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'M — середина гипотенузы, MK ⟂ CM', keep: true },
             deck(T26(0), [
                 tap({ prompt: <>Нажми <Mk c={C.purple}>CM</Mk>: медиану к гипотенузе</>, answers: ['cm'], ok: 'CM = AM = BM', why: () => 'Нужна фиолетовая линия' }),
@@ -182,8 +184,9 @@ const T27 = (st: number): FSpec => {
     return { vb: [350, 250], pts, segs, angs, ticks, texts, dots: [{ p: 'O' }, { p: 'M' }, { p: 'N' }], names: { ...hid(pts, ['A', 'B', 'C', 'D', 'O', 'M', 'N']), H: [0, 14], E: [0, -10] } }
 }
 const S27 = [
+    condScene(27),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Биссектрисы углов A и C пересекаются в O', keep: true },
             deck(T27(0), [
                 tap({ prompt: <>Нажми <Mk c={C.blue}>две биссектрисы</Mk> AO и CO</>, answers: ['ao', 'co'], ok: 'AO — биссектриса ∠A, CO — биссектриса ∠C', why: () => 'Они идут из A и C в O' }),

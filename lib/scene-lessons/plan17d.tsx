@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 4: трапеция с серединой стороны и параллельным отрезком, прямоугольный треугольник с биссектрисами, треугольник с равными AB = BD.
 
 import { ack, C, deck, dessert, line, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { fit, fpoint, hid, ix, look } from './plan17kit'
+import { condScene, fit, fpoint, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -26,8 +26,9 @@ const T10 = (st: number): FSpec => {
     return { vb: [360, 200], pts, segs, angs, ticks, texts, dots: [{ p: 'E' }, { p: 'O' }, { p: 'K' }], names }
 }
 const S10 = [
+    condScene(10),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'E — середина CD, CK ∥ AE', keep: true },
             deck(T10(0), [
                 tap({ prompt: <>Нажми две <Mk c={C.purple}>параллельные</Mk> линии AE и CK</>, answers: ['ae', 'ck'], ok: 'CK ∥ AE', why: () => 'Нужны AE и CK' }),
@@ -99,8 +100,9 @@ const T11 = (st: number): FSpec => {
     return { vb: [360, 230], pts, segs, angs, ticks, texts, dots: [{ p: 'P' }, { p: 'Q' }, { p: 'M' }], names }
 }
 const S11 = [
+    condScene(11),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Катеты 3 и 5: откладываем равные отрезки', keep: true },
             deck(T11(0), [
                 look('N на продолжении BC за C, CN = AC = 5. M на AC, CM = BC = 3. Что видим?', ['Два равных треугольника ACB и NCM', 'Подобные', 'Равносторонние', 'Ничего'], 'Катеты поменялись местами'),
@@ -175,8 +177,9 @@ const T12 = (st: number): FSpec => {
     return { vb: [360, 230], pts, segs, angs, ticks, texts, dots: [{ p: 'E' }, { p: 'F' }, { p: 'K' }], names }
 }
 const S12 = [
+    condScene(12),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'AB = BD, биссектриса BF, CK ⟂ AD', keep: true },
             deck(T12(0), [
                 tap({ prompt: <>Нажми <Mk c={C.purple}>прямую AD</Mk>: на ней E и K</>, answers: ['ak'], ok: 'Прямая AD проходит через E, D и K', why: () => 'Нужна прямая через A, D и K' }),

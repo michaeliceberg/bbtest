@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 7: высоты и параллельная прямая, серединный перпендикуляр в правильном треугольнике, тупой угол и ортоцентр.
 
 import { ack, C, deck, dessert, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { fit, fpoint, hid, ix, look } from './plan17kit'
+import { condScene, fit, fpoint, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -29,8 +29,9 @@ const T19 = (st: number): FSpec => {
     return { vb: [340, 280], pts, segs, angs, ticks, texts, dots: [{ p: 'H' }, { p: 'K' }], names: { ...hid(pts, ['A', 'B', 'C', 'A1', 'B1', 'C1', 'H', 'K']) } }
 }
 const S19 = [
+    condScene(19),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Три высоты и параллельная прямая', keep: true },
             deck(T19(0), [
                 tap({ prompt: <>Нажми <Mk c={C.blue}>три высоты</Mk></>, answers: ['aa1', 'bb1', 'cc1'], ok: 'Пересекаются в H', why: () => 'Это отрезки AA₁, BB₁ и CC₁' }),
@@ -108,8 +109,9 @@ const T20 = (st: number): FSpec => {
     return { vb: [350, 260], pts, segs, angs, ticks, texts, dots: [{ p: 'E' }, { p: 'K' }, { p: 'M' }, { p: 'P' }], names: { ...hid(pts, ['A', 'B', 'C', 'M', 'E', 'K']) } }
 }
 const S20 = [
+    condScene(20),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Правильный треугольник, M на AC', keep: true },
             deck(T20(0), [
                 tap({ prompt: <>Нажми <Mk c={C.purple}>серединный перпендикуляр</Mk> к BM</>, answers: ['ek'], ok: 'Он пересекает AB в E и BC в K', why: () => 'Это отрезок EK' }),
@@ -186,8 +188,9 @@ const T21 = (st: number): FSpec => {
     return { vb: [350, 290], pts, circs: [{ c: 'O', r: Math.sqrt(5) * s, id: 'big' }, ...(st >= 3 ? [{ c: 'Q', r: (Math.hypot(H[0] - A[0], H[1] - A[1]) / 2) * s, id: 'small', col: C.green, dash: true }] : [])], segs, angs, ticks, texts, dots: [{ p: 'H' }, { p: 'O' }], names: { ...hid(pts, ['A', 'B', 'C', 'H', 'O', 'M', 'N']) } }
 }
 const S21 = [
+    condScene(21),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Тупой угол A = 120°, высоты BM и CN', keep: true },
             deck(T21(1), [
                 tap({ prompt: <>Нажми <Mk c={C.orange}>AH</Mk>: от вершины до пересечения высот</>, answers: ['ah'], ok: 'H — точка пересечения высот', why: () => 'Нужен оранжевый отрезок' }),

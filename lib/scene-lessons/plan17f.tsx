@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 6: четырёхугольник и три точки, окружность через B и C, параллелограмм и вписанный круг.
 
 import { ack, C, deck, dessert, line, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { fit, hid, ix, look } from './plan17kit'
+import { condScene, fit, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -29,8 +29,9 @@ const T16 = (st: number): FSpec => {
     return { vb: [330, 300], pts, circs: [{ c: 'Oc', r: 10 * s, id: 'circ', dash: true }], segs, angs, ticks, texts, dots: [{ p: 'P' }, { p: 'Q' }, { p: 'W' }], names: { ...hid(pts, ['A', 'B', 'C', 'D', 'P', 'Q', 'W']) } }
 }
 const S16 = [
+    condScene(16),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Три точки на сторонах четырёхугольника', keep: true },
             deck(T16(0), [
                 tap({ prompt: <>Нажми <Mk c={C.purple}>круг</Mk> вокруг PQW</>, answers: ['circ'], ok: 'Радиус круга 10', why: () => 'Нужна окружность' }),
@@ -112,8 +113,9 @@ const T17 = (st: number): FSpec => {
     return { vb: [350, 280], pts, circs: [{ c: 'O', r: r * s, id: 'circ' }], segs, angs, ticks, texts, dots: [{ p: 'C1' }, { p: 'B1' }], names: { ...hid(pts, ['A', 'B', 'C', 'C1', 'B1']) } }
 }
 const S17 = [
+    condScene(17),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Круг через B и C режет AB и AC', keep: true },
             deck(T17(0), [
                 tap({ prompt: <>Нажми <Mk c={C.purple}>хорду B₁C₁</Mk></>, answers: ['b1c1'], ok: 'C₁ на AB, B₁ на AC', why: () => 'Нужна хорда между точками на сторонах' }),
@@ -183,8 +185,9 @@ const T18 = (st: number): FSpec => {
     return { vb: [360, 170], pts, segs, angs, ticks, texts, dots: [{ p: 'M' }], names: { ...hid(pts, ['A', 'B', 'C', 'D', 'M']) } }
 }
 const S18 = [
+    condScene(18),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Параллелограмм, M на BC, AM = MC', keep: true },
             deck(T18(0), [
                 tap({ prompt: <>Нажми треугольник <Mk c={C.purple}>AMD</Mk>: его стороны AM и MD</>, answers: ['am', 'md'], ok: 'В AMD вписан круг', why: () => 'Нужны стороны AM и MD' }),

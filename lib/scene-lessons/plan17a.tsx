@@ -5,6 +5,7 @@
 
 import type { Scene } from '@/components/geometry/scene-engine'
 import { ack, C, choice, deck, dessert, line, Mk, pause, tap, trial, upd, type FSpec, type P2 } from './planKit'
+import { condScene } from './plan17kit'
 import type { SceneLesson } from './types'
 
 // Мини-упражнение «что тут видно / что делаем»: вопрос короткий, варианты перемешивает движок
@@ -52,8 +53,9 @@ const T1 = (st: number): FSpec => {
     return { ...base, segs, names, texts, ticks, angs, dots }
 }
 const S1: Scene[] = [
+    condScene(1),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say', text: 'Трапеция: диагонали 6 и 8', keep: true },
             deck(T1(0), [
                 line(<>Сумма оснований — <Mk c={C.green}>10</Mk></>),
@@ -140,8 +142,9 @@ const T2 = (st: number): FSpec => {
     return { vb: [360, 135], pts, circs, segs, names, dots, texts, angs }
 }
 const S2: Scene[] = [
+    condScene(2),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say', text: 'Две окружности в трапеции', keep: true },
             deck(T2(0), [
                 line(<>Круг O₁ касается <Mk c={C.blue}>BC, AD и AB</Mk></>),
@@ -232,8 +235,9 @@ const T3 = (st: number): FSpec => {
     return { vb: [320, 220], pts, circs, segs, names, dots, texts, angs }
 }
 const S3: Scene[] = [
+    condScene(3),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say', text: 'Окружность режет равные хорды на всех сторонах', keep: true },
             deck(T3(0), [
                 look('Что значит «равные хорды»?', ['Каждая сторона отсекает хорду одной длины', 'Стороны трапеции равны', 'Окружность вписана в трапецию', 'Хорды параллельны'], 'Хорды на AB, BC, CD и AD одинаковые'),

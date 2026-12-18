@@ -24,7 +24,7 @@ export type EgeFocusMode = 'marker' | 'dim'
 type Seg = { key: string | null; text: string }
 const parseSegs = (text: string): Seg[] => {
     const out: Seg[] = []
-    const re = /\{\{([^|}]+)\|([^}]+)\}\}/g
+    const re = /\{\{([^|}]+)\|((?:[^{}]|\{[^{}]*\})+?)\}\}/g // внутри куска допустимы одноуровневые {…} формул
     let last = 0, m: RegExpExecArray | null
     while ((m = re.exec(text))) {
         if (m.index > last) out.push({ key: null, text: text.slice(last, m.index) })

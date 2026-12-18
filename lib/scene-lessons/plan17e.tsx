@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 5: вписанная окружность и отрезок MN, вписанный четырёхугольник (Птолемей), чевианы и параллелограмм.
 
 import { ack, C, deck, dessert, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { fit, fpoint, hid, ix, look } from './plan17kit'
+import { condScene, fit, fpoint, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -28,8 +28,9 @@ const T13 = (st: number): FSpec => {
     return { vb: [300, 300], pts, circs: [{ c: 'O', r: 3 * s, id: 'circ' }], segs, angs, ticks, texts, dots: [{ p: 'K' }, { p: 'L' }, { p: 'E' }], names: { ...hid(pts, ['A', 'B', 'C', 'M', 'N', 'L']), L: [0, 14] } }
 }
 const S13 = [
+    condScene(13),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'AM : MB = CN : NB = 2 : 3', keep: true },
             deck(T13(0), [
                 tap({ prompt: <>Нажми отрезок <Mk c={C.purple}>MN</Mk>: его касается круг</>, answers: ['mn'], ok: 'Круг касается AB, BC, AC и MN', why: () => 'Нужен отрезок MN' }),
@@ -101,8 +102,9 @@ const T14 = (st: number): FSpec => {
     return { vb: [320, 280], pts, circs: [{ c: 'O', r: R * s }], segs, angs, ticks, texts, names: { ...hid(pts, ['A', 'B', 'C', 'D']) } }
 }
 const S14 = [
+    condScene(14),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Три равные хорды: AB = BC = CD = 12', keep: true },
             deck(T14(1), [
                 tap({ prompt: <>Нажми три <Mk c={C.green}>равные</Mk> стороны</>, answers: ['ab', 'bc', 'cd'], ok: 'AB, BC, CD по 12', why: () => 'Это сторона DA — она не равна' }),
@@ -177,8 +179,9 @@ const T15 = (st: number): FSpec => {
     return { vb: [360, 240], pts, segs, angs, ticks, texts, dots: [{ p: 'D' }], names }
 }
 const S15 = [
+    condScene(15),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Три точки на сторонах, две чевианы', keep: true },
             deck(T15(0), [
                 tap({ prompt: <>Нажми <Mk c={C.blue}>BB₁</Mk> и <Mk c={C.orange}>CC₁</Mk></>, answers: ['bb1', 'cc1'], ok: 'Пересекаются в D', why: () => 'Нужны BB₁ и CC₁' }),

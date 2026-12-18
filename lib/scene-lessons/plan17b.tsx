@@ -4,7 +4,7 @@
 // Чертежи посчитаны по настоящей геометрии (числа в условии сходятся с рисунком).
 
 import { ack, C, deck, dessert, line, Mk, pause, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { fit, fpoint, hid, ix, look } from './plan17kit'
+import { condScene, fit, fpoint, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 const rad = (d: number) => (d * Math.PI) / 180
@@ -35,8 +35,9 @@ const T4 = (st: number): FSpec => {
     return { vb: [350, 300], pts, circs: [{ c: 'O', r: R * s, id: 'circ' }], segs, angs, ticks, texts, names: { ...hid(pts, ['A', 'B', 'C', 'D', 'E', 'K']), K: [-10, 8] }, dots: [{ p: 'E' }, { p: 'K' }] }
 }
 const S4 = [
+    condScene(4),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Окружность через A, B, C параллелограмма', keep: true },
             deck(T4(0), [
                 line(<>E и K — где окружность вышла за <Mk c={C.purple}>продолжения</Mk> сторон</>),
@@ -131,8 +132,9 @@ const T5 = (st: number): FSpec => {
     return { vb: [350, 320], pts, circs: [{ c: 'O', r: R * s, col: undefined }], segs, angs, ticks, texts, dots, names }
 }
 const S5 = [
+    condScene(5),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Треугольник ABC: углы B = 40°, C = 85°', keep: true },
             deck(T5(0), [
                 look('Угол A в этом треугольнике?', ['55°', '45°', '125°', '65°'], '180° − 40° − 85°'),
@@ -222,8 +224,9 @@ const T6 = (st: number): FSpec => {
     return { vb: [350, 260], pts, segs, angs, ticks, texts, dots, names }
 }
 const S6 = [
+    condScene(6),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Угол BAC вдвое больше угла CAD', keep: true },
             deck(T6(0), [
                 look('Пусть ∠CAD = α. Тогда ∠BAC =', ['2α', 'α', 'α : 2', '90°'], '«Вдвое больше»'),

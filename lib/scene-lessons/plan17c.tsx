@@ -3,7 +3,7 @@
 // ЕГЭ 17 планиметрия, часть 3: вписанная окружность в равнобедренную трапецию, две касающиеся окружности, прямоугольник и перпендикуляр к диагонали.
 
 import { ack, C, deck, dessert, line, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { fit, fpoint, hid, look } from './plan17kit'
+import { condScene, fit, fpoint, hid, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -29,8 +29,9 @@ const T7 = (st: number): FSpec => {
     return { vb: [360, 210], pts, circs: [{ c: 'O', r: r * s }], segs, angs, ticks, texts, dots: [{ p: 'M' }, { p: 'N' }, { p: 'H' }], names: { ...hid(pts, ['A', 'B', 'C', 'D', 'K', 'M', 'N']), N: [0, -14] } }
 }
 const S7 = [
+    condScene(7),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Круг в равнобедренной трапеции', keep: true },
             deck(T7(5), [
                 line(<>Луч AM: сначала точка N, потом <Mk c={C.purple}>M</Mk></>),
@@ -104,8 +105,9 @@ const T8 = (st: number): FSpec => {
     return { vb: [360, 300], pts, circs: [{ c: 'O1', r: 3 * s, id: 'c1' }, { c: 'O2', r: 4 * s, id: 'c2' }], segs, angs, ticks, texts, dots: [{ p: 'C' }], names: { ...hid(pts, ['C', 'A', 'B', 'D', 'E']) } }
 }
 const S8 = [
+    condScene(8),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Две окружности касаются в точке C', keep: true },
             deck(T8(0), [
                 tap({ prompt: <>Нажми <Mk c={C.purple}>малую</Mk> окружность</>, answers: ['c1'], ok: 'Радиус 3: на ней A и D', why: () => 'Малая — внутри большой' }),
@@ -180,8 +182,9 @@ const T9 = (st: number): FSpec => {
     return { vb: [360, 190], pts, segs, angs, ticks, texts, dots: [{ p: 'M' }, { p: 'O' }], names: { ...hid(pts, ['A', 'B', 'C', 'D', 'M', 'O']), O: [0, 14] } }
 }
 const S9 = [
+    condScene(9),
     {
-        title: 'Условие', next: 'Условие разобрал', parts: [
+        title: 'Чертёж', next: 'Условие разобрал', parts: [
             { t: 'say' as const, text: 'Прямоугольник, прямая через B ⟂ AC', keep: true },
             deck(T9(0), [
                 tap({ prompt: <>Нажми <Mk c={C.purple}>прямую</Mk> через B</>, answers: ['bm'], ok: 'BM пересекает AD в M', why: () => 'Прямая из B, перпендикулярная AC' }),
