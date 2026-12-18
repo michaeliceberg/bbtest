@@ -1,0 +1,44 @@
+// scripts/seedParamLessons.ts
+// Идемпотентно: тема «Параметр: графики» (блок «Параметр», перед «ЕГЭ 16») и 4 урока на SCENEWALK
+// (lib/scene-lessons/paramLines.tsx, paramShift.tsx), связь с заданием ЕГЭ №18.
+import db from "@/db/drizzle"
+import { sql } from "drizzle-orm"
+
+const T_COURSE = 5
+const UNIT_TITLE = 'Параметр: графики'
+const LESSONS: { title: string; badge: string; hint: string }[] = [
+    { title: 'Двигаем прямую', badge: '№18 ЕГЭ', hint: 'параметр как число: y = a — горизонталь, y = 2x + a — параллельный сдвиг, пересечения с графиком = решения' },
+    { title: 'Крутим прямую', badge: '№18 ЕГЭ', hint: 'пучок прямых: y = ax через (0;0), y = ax + 2 через (0;2), y = a(x − 2) через (2;0), y = a(x + 2) + 2 через (−2;2)' },
+    { title: 'Двигаем параболу', badge: '№18 ЕГЭ', hint: 'y = x² + a вверх-вниз, y = (x − a)² вправо-влево (знак в скобке наоборот), корни x² + a = 0 как пересечения с осью x' },
+    { title: 'Двигаем гиперболу', badge: '№18 ЕГЭ', hint: 'y = 1/x + a — горизонтальная асимптота y = a, y = 1/(x − a) — вертикальная x = a, подбор параметра под точку' },
+]
+
+async function main() {
+    const rows = (r: unknown) => r as { id: number; order?: number }[]
+    let unit = rows(await db.execute(sql`SELECT id FROM t_units WHERE t_course_id = ${T_COURSE} AND title = ${UNIT_TITLE}`))[0]?.id
+    if (!unit) {
+        const ege16 = rows(await db.execute(sql`SELECT "order" FROM t_units WHERE t_course_id = ${T_COURSE} AND title = 'ЕГЭ 16'`))[0]
+        const order = ege16 ? ege16.order! : 1000
+        await db.execute(sql`UPDATE t_units SET "order" = "order" + 1 WHERE t_course_id = ${T_COURSE} AND "order" >= ${order}`)
+        unit = rows(await db.execute(sql`INSERT INTO t_units (title, description, image_src, t_course_id, "order", block_title)
+            VALUES (${UNIT_TITLE}, ${UNIT_TITLE}, '', ${T_COURSE}, ${order}, 'Параметр') RETURNING id`))[0].id
+    }
+    let i = 0
+    for (const l of LESSONS) {
+        i++
+        let id = rows(await db.execute(sql`SELECT id FROM t_lessons WHERE t_unit_id = ${unit} AND title = ${l.title}`))[0]?.id
+        if (!id) {
+            const next = rows(await db.execute(sql`SELECT max(id) + 1 AS id FROM t_lessons`))[0].id
+            id = rows(await db.execute(sql`INSERT INTO t_lessons (id, title, t_unit_id, "order", badge, ai_hint, ege_part)
+                VALUES (${next}, ${l.title}, ${unit}, ${i}, ${l.badge}, ${l.hint}, 2) RETURNING id`))[0].id
+            await db.execute(sql`INSERT INTO t_challenges (lesson_id, type, question, "order", points, author, num_r_ans, difficulty, image_src)
+                VALUES (${id}, 'SCENEWALK', ${l.title}, 1, 10, 'ЕГЭ Математика', '1', '', '')`)
+        }
+        console.log(`урок ${id}: ${l.title}`)
+    }
+    await db.execute(sql`INSERT INTO ege_task_links (task_id, kind, ref_id)
+        SELECT t.id, 't_unit', ${unit} FROM ege_tasks t WHERE t.subject = 'math_profile' AND t.num = 18
+          AND NOT EXISTS (SELECT 1 FROM ege_task_links l WHERE l.task_id = t.id AND l.kind = 't_unit' AND l.ref_id = ${unit})`)
+    console.log('Тема', unit)
+}
+main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1) })
