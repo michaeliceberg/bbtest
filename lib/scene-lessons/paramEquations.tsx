@@ -27,7 +27,7 @@ const quad = (b: number, c: number) => {
 }
 
 // ===== 1. Линейное: x(a² − 9) = 5a − 15 =====
-const WIN_L: ParamGameProps['win'] = { x: [-8, 8], y: [-35, 35] }
+const WIN_L: ParamGameProps['win'] = { x: [-8, 8], y: [-16, 16] }
 const linCount = (a: number) => (a === 3 ? 'inf' : a === -3 ? 'none' : 'one')
 
 const LIN_SCENES: Scene[] = [
@@ -79,7 +79,7 @@ export const PARAM_LINEAR: SceneLesson = {
 }
 
 // ===== 2. Дискриминант: x² + 2(a + 1)x + 9a − 5 = 0 =====
-const WIN_D: ParamGameProps['win'] = { x: [-14, 8], y: [-26, 26] }
+const WIN_D: ParamGameProps['win'] = { x: [-12, 8], y: [-18, 18] }
 const dRoots = (a: number) => quad(2 * (a + 1), 9 * a - 5)
 const fD = (a: number) => (x: number) => x * x + 2 * (a + 1) * x + 9 * a - 5
 
@@ -127,7 +127,7 @@ export const PARAM_DISCRIMINANT: SceneLesson = {
 }
 
 // ===== 3. Корни правее 5: x² − 2(a + 1)x + 9a − 5 = 0 =====
-const WIN_R: ParamGameProps['win'] = { x: [-4, 14], y: [-20, 40] }
+const WIN_R: ParamGameProps['win'] = { x: [-2, 12], y: [-8, 16] }
 const rRoots = (a: number) => quad(-2 * (a + 1), 9 * a - 5)
 const fR = (a: number) => (x: number) => x * x - 2 * (a + 1) * x + 9 * a - 5
 const bothRight = (a: number) => a >= 6 && a < 10

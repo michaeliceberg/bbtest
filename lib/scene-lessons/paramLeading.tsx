@@ -14,7 +14,7 @@ const game = (label: string, p: Omit<ParamGameProps, 'onDone'>): Part => ({ t: '
 const choice = (rounds: ChoiceRound[]): Part => ({ t: 'custom', label: 'Игра', render: (done) => <ChoiceGame rounds={rounds} onDone={done} difficulty /> })
 const fmt = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',').replace('-', '−')
 
-const WIN: ParamGameProps['win'] = { x: [-5, 5], y: [-12, 12] }
+const WIN: ParamGameProps['win'] = { x: [-6, 6], y: [-12, 12] }
 const f = (a: number) => (x: number) => (2 * a + 3) * x * x - 2 * a * x + a - 2
 const roots = (a: number): number[] => {
     const k = 2 * a + 3

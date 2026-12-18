@@ -16,7 +16,7 @@ const choice = (rounds: ChoiceRound[]): Part => ({ t: 'custom', label: 'Игра
 const sgn = (a: number, text: (c: React.ReactNode) => React.ReactNode, neg: (c: React.ReactNode) => React.ReactNode) =>
     a >= 0 ? text(<ParamChip v={a} />) : neg(<ParamChip v={-a} />)
 
-const WIN: ParamGameProps['win'] = { x: [-9, 9], y: [-12, 40] }
+const WIN: ParamGameProps['win'] = { x: [-8, 8], y: [-8, 24] }
 const f = (a: number) => (x: number) => x * x - 2 * (a + 1) * x + 9 * a - 5
 const disc = (a: number) => 4 * (a - 1) * (a - 6)
 const roots = (a: number) => {

@@ -81,7 +81,7 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                 </div>
             </TrialDifficulty>
             <div className="text-3xl font-black text-[#F2F7FB] h-[44px]">{eq(<ParamChip v={a} />, a)}</div>
-            <Axes win={win} max={max} curves={cvs}>{({ X, Y }) => (
+            <Axes win={win} max={Math.min(max, 400 * (win.x[1] - win.x[0]) / (win.y[1] - win.y[0]))} curves={cvs}>{({ X, Y }) => (
                 <>
                     {extra?.(a, { X, Y })}
                     {seg && <>

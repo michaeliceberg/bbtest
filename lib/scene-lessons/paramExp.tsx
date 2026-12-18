@@ -15,7 +15,7 @@ const choice = (rounds: ChoiceRound[]): Part => ({ t: 'custom', label: 'Игра
 const sgn = (a: number, text: (c: React.ReactNode) => React.ReactNode, neg: (c: React.ReactNode) => React.ReactNode) =>
     a >= 0 ? text(<ParamChip v={a} />) : neg(<ParamChip v={-a} />)
 
-const WIN: ParamGameProps['win'] = { x: [-3, 12], y: [-10, 30] }
+const WIN: ParamGameProps['win'] = { x: [-3, 9], y: [-6, 16] }
 const f = (a: number) => (t: number) => t * t - 2 * (a + 1) * t + 9 * a - 5
 const disc = (a: number) => 4 * (a - 1) * (a - 6)
 const roots = (a: number) => {
@@ -34,7 +34,7 @@ const SCENES: Scene[] = [
             { t: 'say', text: '$25$ — это $5^2$. Назовём $5^x$ новой буквой $t$' },
             { t: 'card', title: 'ПОСЛЕ ЗАМЕНЫ', tex: 't^2 - 2(a + 1)t + 9a - 5 = 0' },
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['$5^x$ всегда больше нуля', '$5^{-1} = \\tfrac15$, $5^0 = 1$, $5^2 = 25$ — минусов нет', 'Значит, нужны только положительные $t$'] },
-            { t: 'ack', label: 'Понял, $t$ только положительные' },
+            { t: 'ack', label: 'Понял, t только положительные' },
             choice([
                 { prompt: 'Может ли $5^x$ равняться $-3$?', options: ['Нет, никогда', 'Да, при $x = -1$', 'Да, при $x = 3$', 'Не знаю, плачу'], correct: 'Нет, никогда', hint: 'Пять в любой степени положительно', compact: true },
                 { prompt: 'Сколько $x$ даёт $5^x = 25$?', options: ['Один: $x = 2$', 'Два', 'Ни одного', 'Три'], correct: 'Один: $x = 2$', hint: 'Каждому положительному t соответствует ровно один x', compact: true },
