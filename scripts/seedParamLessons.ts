@@ -1,6 +1,6 @@
 // scripts/seedParamLessons.ts
-// Идемпотентно: тема «Параметр: графики» (блок «Параметр», перед «ЕГЭ 16») и 23 урока на SCENEWALK
-// (lib/scene-lessons/paramLines.tsx, paramShift.tsx, paramCircle.tsx, paramAbs.tsx, paramTrough.tsx, paramParabolaAbs.tsx, paramReflect.tsx, paramRegions.tsx, paramTangent.tsx, paramCircleTangent.tsx, paramDerivTangent.tsx, paramSqrt.tsx, paramEquations.tsx, paramLeading.tsx, paramAllX.tsx, paramModulus.tsx), связь с заданием ЕГЭ №18.
+// Идемпотентно: тема «Параметр: графики» (блок «Параметр», перед «ЕГЭ 16») и 24 урока на SCENEWALK
+// (lib/scene-lessons/paramLines.tsx, paramShift.tsx, paramCircle.tsx, paramAbs.tsx, paramTrough.tsx, paramParabolaAbs.tsx, paramReflect.tsx, paramRegions.tsx, paramTangent.tsx, paramCircleTangent.tsx, paramDerivTangent.tsx, paramSqrt.tsx, paramEquations.tsx, paramLeading.tsx, paramAllX.tsx, paramModulus.tsx, paramSymmetry.tsx), связь с заданием ЕГЭ №18.
 import db from "@/db/drizzle"
 import { sql } from "drizzle-orm"
 
@@ -30,6 +30,7 @@ const LESSONS: { title: string; badge: string; hint: string }[] = [
     { title: 'Неравенство при всех x', badge: '№18 ЕГЭ', hint: 'x² − 2(a + 1)x + 9a − 5 > 0 при всех x: парабола ветвями вверх целиком над осью, D = 4(a − 1)(a − 6) < 0, ответ 1 < a < 6; со знаком ≥ края входят' },
     { title: 'Уравнения с модулем', badge: '№18 ЕГЭ', hint: '|x| = 5 даёт два корня, |x| = −5 ни одного; |x − 3| = x/2 + c раскрываем двумя способами, до двух корней, один корень при c = −1,5 (вершина уголка)' },
     { title: 'Неравенства с модулем', badge: '№18 ЕГЭ', hint: '|x| < 3 — отрезок −3 < x < 3, |x| > 3 — два луча; |x| < −3 решений нет, |x| > −2 любой x' },
+    { title: 'Симметрия корней', badge: '№18 ЕГЭ', hint: 'инвариантность: x² + (a + 4)² = |x − 4 − a| + |x + a + 4| не меняется при замене x на −x, корни идут парами, единственный корень только 0; |a + 4|(|a + 4| − 2) = 0 даёт a = −4, −2, −6; проверка: a = −4 даёт корни 0 и ±2, ответ a = −6 и a = −2' },
 ]
 
 async function main() {
