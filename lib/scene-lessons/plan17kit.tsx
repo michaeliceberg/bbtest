@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
 import type { Scene } from '@/components/geometry/scene-engine'
-import { choice, deck, line, pause, upd, type DStep, type FSpec, type P2 } from './planKit'
+import { choice, deck, Fig, line, pause, upd, type DStep, type FSpec, type P2 } from './planKit'
 
 // Мини-упражнение «что тут видно / что делаем»: верный вариант первым (движок перемешивает)
 // Короткие варианты — в одну строку, средние — плитками 2 на 2, длинные — столбиком
@@ -147,11 +147,60 @@ export const buildScene = (full: FSpec, groups: Reveal[]): Scene => {
 }
 
 // «Камера»: окно viewBox вокруг нужных точек, с полями pad и тем же соотношением сторон, что у чертежа
-export const viewOf = (pts: Record<string, P2>, keys: string[], pad: number, vb: [number, number]): [number, number, number, number] => {
+// «Камера»: окно viewBox вплотную к нужным точкам (поля pad), форма окна свободная — чертёж занимает всю ширину
+export const viewOf = (pts: Record<string, P2>, keys: string[], pad: number): [number, number, number, number] => {
     const xs = keys.map((k) => pts[k][0]), ys = keys.map((k) => pts[k][1])
-    let x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad
-    let w = Math.max(...xs) + pad - x0, h = Math.max(...ys) + pad - y0
-    const r = vb[0] / vb[1]
-    if (w / h > r) { const nh = w / r; y0 -= (nh - h) / 2; h = nh } else { const nw = h * r; x0 -= (nw - w) / 2; w = nw }
-    return [x0, y0, w, h]
+    const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad
+    return [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0]
 }
+
+// ---------- Чтение условия с одновременным рисованием ----------
+// Читаем по словам; дочитали кусок {{ключ|…}} — пауза, кусок горит маркером, ниже рисуется то, о чём он.
+// beats[ключ] — список шагов {patch, wait}: чертёж меняется патчем и мы ждём конца анимации. Остановка на куске stopAt (его не читаем).
+export type DrawBeat = { patch: FSpec; wait: number }
+const CondDraw = ({ text, colors, init, beats, stopAt, onDone }: { text: string; colors: Record<string, string>; init: FSpec; beats: Record<string, DrawBeat[]>; stopAt?: string; onDone: () => void }) => {
+    const words = useMemo(() => readWords(text), [text])
+    const [lit, setLit] = useState(0)
+    const [focus, setFocus] = useState<string[]>([])
+    const [spec, setSpec] = useState<FSpec>(init)
+    useEffect(() => {
+        let dead = false
+        const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+        void (async () => {
+            await sleep(700)
+            for (let i = 0; i < words.length; i++) {
+                const { word, key, last } = words[i]
+                if (stopAt && key === stopAt) break
+                if (dead) return
+                setLit(i + 1)
+                await sleep(wordMs(word))
+                if (key && last) {
+                    setFocus([key])
+                    await sleep(500)
+                    for (const b of beats[key] ?? []) {
+                        if (dead) return
+                        setSpec((p) => ({ ...p, ...b.patch }))
+                        await sleep(b.wait)
+                    }
+                    await sleep(500)
+                    setFocus([])
+                }
+            }
+            if (!dead) onDone()
+        })()
+        return () => { dead = true }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <EgeTaskCard num={17} compact badge={false} text={text} lit={lit} focus={focus} markColors={colors} bounce />
+            <div className="w-full flex justify-center"><Fig spec={spec} max={420} /></div>
+        </div>
+    )
+}
+
+export const condDrawScene = (p: { text: string; colors: Record<string, string>; init: FSpec; beats: Record<string, DrawBeat[]>; stopAt?: string; next: string }): Scene => ({
+    title: 'Условие', next: p.next, parts: [
+        { t: 'custom', plain: true, keep: true, render: (d) => <CondDraw text={p.text} colors={p.colors} init={p.init} beats={p.beats} stopAt={p.stopAt} onDone={d} /> },
+    ],
+})

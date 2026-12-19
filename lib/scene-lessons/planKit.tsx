@@ -69,6 +69,7 @@ export type FSpec = {
     focus?: string[]                           // id отрезков, углов и окружностей, которые остаются яркими; остальное бледнеет
     cf?: string[]                              // какие куски условия подсвечены (ключи {{ключ|текст}})
     lbl?: number                               // подписи точек появляются с этой задержкой, с
+    still?: string[]                           // id отрезков, углов, имена точек и «t»+концы засечек, которые уже были на чертеже: рисуем сразу, без анимации
 }
 
 const segEnds = (pts: FSpec['pts'], s: FSeg): [P2, P2, P2] => {
@@ -105,6 +106,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
     const { pts, vb } = spec
     const hit = spec.hit ?? [], bad = spec.bad ?? null, pulse = spec.pulse ?? []
     const over = (id: string | undefined, c: string | undefined) => (id && id === bad ? BAD : id && hit.includes(id) ? OK : c)
+    const st_ = (id?: string) => !!id && !!spec.still?.includes(id)
     const op = (id?: string): React.CSSProperties => (spec.focus ? { opacity: id && spec.focus.includes(id) ? 1 : 0.2, transition: 'opacity 0.5s' } : {})
     const labeled = Object.keys(pts).filter((k) => !k.startsWith('_') && spec.names?.[k] !== null)
     const cen: P2 = labeled.length ? [labeled.reduce((s, k) => s + pts[k][0], 0) / labeled.length, labeled.reduce((s, k) => s + pts[k][1], 0) / labeled.length] : [vb[0] / 2, vb[1] / 2]
@@ -131,7 +133,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                     <g key={`a${i}`} style={op(an.id)}>
                         {Array.from({ length: an.arcs ?? 1 }, (_, k) => (
                             <motion.path key={`${k}${col}`} d={arcPath(g, r + k * 5)} fill="none" stroke={col} strokeWidth={3.5} strokeLinecap="round"
-                                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />
+                                initial={{ pathLength: st_(an.id) ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />
                         ))}
                     </g>
                 )
@@ -147,7 +149,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
             })}
             {(spec.segs ?? []).map((s, i) => {
                 const [a, b] = segEnds(pts, s)
-                if (s.d !== undefined) return (
+                if (s.d !== undefined && !st_(s.id)) return (
                     <g key={`b${s.id ?? s.a + s.b}`} style={op(s.id)}>
                         <motion.line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={EDGE} strokeWidth={s.w ?? 4} strokeLinecap="round" strokeDasharray={s.dash ? '2 9' : undefined}
                             initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }}
@@ -166,7 +168,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                 return (
                     <g key={`c${i}`} style={op(s.id)}>
                         {col && <motion.line key={`${s.a}${s.b}${col}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={col} strokeWidth={(s.w ?? 4) + 3} strokeLinecap="round" strokeDasharray={s.dash ? '2 9' : undefined}
-                            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7 }} />}
+                            initial={{ pathLength: st_(s.id) ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7 }} />}
                         {(s.arrow === 'b' || s.arrow === 'ab') && head(b, 1)}
                         {(s.arrow === 'a' || s.arrow === 'ab') && head(a, -1)}
                     </g>
@@ -182,7 +184,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                             const o = (k - (t.n - 1) / 2) * 7
                             const cx = m[0] + ux * o, cy = m[1] + uy * o
                             return <motion.line key={k} x1={cx - uy * 8} y1={cy + ux * 8} x2={cx + uy * 8} y2={cy - ux * 8} stroke={t.c ?? EDGE} strokeWidth={3.5} strokeLinecap="round"
-                                initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay: k * 0.12 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+                                initial={{ opacity: st_(`t${t.a}${t.b}`) ? 1 : 0, scale: st_(`t${t.a}${t.b}`) ? 1 : 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay: k * 0.12 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
                         })}
                     </g>
                 )
@@ -199,7 +201,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                     const vx = p[0] - cen[0], vy = p[1] - cen[1], L = Math.hypot(vx, vy) || 1
                     dx = (vx / L) * 17; dy = (vy / L) * 17
                 }
-                if (spec.lbl !== undefined) return (
+                if (spec.lbl !== undefined && !st_(k)) return (
                     <motion.text key={`n${k}`} x={p[0] + dx} y={p[1] + dy} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill="#F2F7FB" style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }}
                         initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay: spec.lbl! + (spec.lbl! > 1 ? Math.max(0, labeled.indexOf(k)) * 0.45 : 0) }}>{nm(k)}</motion.text>
                 )
@@ -210,7 +212,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                 const g = angGeom(pts, an)
                 const p = g.at(0.5, (an.lr ?? (an.r ?? 28) + 22 + (an.arcs ?? 1) * 4))
                 return <g key={`l${i}${an.label}`} style={op(an.id)}><motion.text x={p[0]} y={p[1]} textAnchor="middle" dominantBaseline="central" fontSize={20} fontWeight={900} fill={over(an.id, an.lc ?? an.c)}
-                    style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }} initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{an.label}</motion.text></g>
+                    style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }} initial={st_(an.id) ? { scale: 1, opacity: 1 } : { scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{an.label}</motion.text></g>
             })}
             {(spec.texts ?? []).map((t, i) => (
                 <text key={`x${i}`} x={t.x} y={t.y} textAnchor="middle" dominantBaseline="central" fontSize={t.size ?? 20} fontWeight={800} fill={t.c ?? '#F2F7FB'} style={{ ...FONT, ...outline, ...(spec.focus && !spec.focus.includes('texts') ? { opacity: 0.2 } : {}) }}>{t.t}</text>

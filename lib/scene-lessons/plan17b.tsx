@@ -3,8 +3,8 @@
 // ЕГЭ 17 планиметрия, часть 2: параллелограмм и окружность, высота и биссектриса в описанной окружности, параллелограмм с биссектрисой.
 // Чертежи посчитаны по настоящей геометрии (числа в условии сходятся с рисунком).
 
-import { ack, C, deck, dessert, line, Mk, pause, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { buildScene, condScene, fit, fpoint, hid, ix, look, viewOf } from './plan17kit'
+import { ack, C, deck, dessert, GOLD, line, Mk, pause, tap, trial, upd, type FSpec, type P2 } from './planKit'
+import { buildScene, condDrawScene, condScene, fit, fpoint, hid, ix, look, viewOf } from './plan17kit'
 import type { SceneLesson } from './types'
 
 const rad = (d: number) => (d * Math.PI) / 180
@@ -208,109 +208,121 @@ export const P17_HEIGHT_BIS: SceneLesson = {
 }
 
 // ===== Задача 6. Параллелограмм, ∠BAC = 2∠CAD, биссектриса AL, AE = CE; tg BCA = 1/2, AC = 8 =====
-// Стадии: 0 пусто; 1 стороны проводятся по очереди, потом вершины; 2 диагональ AC; 3 дуги углов CAD и BAC; 4 подписи α и 2α;
-// 5 угол BCA (без подписи); 6 BCA = α; 7 биссектриса AL, точка L, дуги без подписей; 8 подписи α; 9 равные AL и LC;
-// 10 высота LK, точка K, числа; 11 продолжение CD, точка E, камера отъезжает.
-const T6 = (st: number): FSpec => {
+// Чертёж рисуется прямо при чтении условия. Стадии (st): 1 стороны и вершины; 2 диагональ AC и дуги; 2.5 подписи α, 2α;
+// 3 биссектриса AL и точка L; 3.5 подписи α, α; 4 продолжение DE и точка E; 4.5 отрезки AE = CE; 5 подсветка AL, BC, AB, AC;
+// 5.8 то же без подсветки и без E (пункт а); 6 стороны BC, AD параллельны; 7 углы CAD и BCA; 8 BCA = α;
+// 8.5 пункт б (E снова на чертеже); 9 равные AL и LC; 10 высота LK; 11 угол ACE = 2α.
+// base — стадия, до которой элементы уже были на чертеже: их рисуем сразу, без анимации.
+const T6 = (st: number, base = 0): FSpec => {
     const t = 0.5, al = Math.atan(t)
     const A: P2 = [0, 0], Cc: P2 = [8, 0]
     const AB = (8 * Math.sin(al)) / Math.sin(Math.PI - 3 * al)
     const B: P2 = [AB * Math.cos(2 * al), AB * Math.sin(2 * al)]
     const D: P2 = [8 - B[0], -B[1]]
     const L: P2 = [4, 2], Kp: P2 = [4, 0]
-    const E: P2 = [4, -16 / 3]
     const VB: [number, number] = [350, 300]
-    const { pts } = fit({ A, B, C: Cc, D, L, K: Kp, E }, VB, 18)
+    const { pts, s } = fit({ A, B, C: Cc, D, L, K: Kp }, VB, 18)
+    pts.E = [pts.K[0], pts.K[1] + (16 / 3) * s]
     const segs: NonNullable<FSpec['segs']> = []
     const angs: NonNullable<FSpec['angs']> = []
     const ticks: NonNullable<FSpec['ticks']> = []
     const texts: NonNullable<FSpec['texts']> = []
     const dots: NonNullable<FSpec['dots']> = []
     const shown: string[] = []
+    const still: string[] = []
+    // reg — запоминаем, что к стадии base уже было на чертеже
+    const reg = (at: number, ...ids: string[]) => { if (at <= base) still.push(...ids) }
+    const showE = (st >= 4 && st < 5.8) || st >= 8.5
+    const parC = st >= 6 && st < 8.2 ? C.teal : undefined
     let cf: string[] = [], focus: string[] | undefined
-    const parC = st >= 4.5 && st < 6 ? C.teal : undefined
-    if (st >= 1) { segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.55, c: parC }, { a: 'C', b: 'D', id: 'cd', d: 1.1 }, { a: 'A', b: 'D', id: 'ad', d: 1.65, c: parC }); shown.push('A', 'B', 'C', 'D'); cf = ['par'] }
-    if (st >= 2) { segs.push({ a: 'A', b: 'C', id: 'ac', d: 0 }); cf = ['ang'] }
-    if (st >= 3) { angs.push({ at: 'A', a: 'C', b: 'D', c: C.blue, r: 30, id: 'cad' }, { at: 'A', a: 'B', b: 'C', c: C.orange, r: 40, id: 'bac' }); focus = ['ac', 'cad', 'bac'] }
-    if (st >= 3.4 && st < 4) angs[0] = { ...angs[0], label: 'α' }
-    if (st >= 3.6 && st < 4) angs[1] = { ...angs[1], label: '?' }
-    if (st >= 4) { angs[0] = { ...angs[0], label: 'α' }; angs[1] = { ...angs[1], label: '2α' } }
-    let pulse: string[] | undefined
-    if (st === 5) pulse = ['bca']
-    if (st >= 4.5 && st < 5) { cf = ['par']; focus = ['bc', 'ad'] }
-    if (st >= 5) { angs.push({ at: 'C', a: 'B', b: 'A', c: '#8FA3AF', r: 34, label: '?', id: 'bca' }); cf = ['par']; focus = ['bc', 'ad', 'ac', 'bca', 'cad'] }
-    if (st >= 6) { angs[2] = { at: 'C', a: 'B', b: 'A', c: C.blue, r: 34, label: 'α', id: 'bca' }; focus = ['bc', 'ad', 'ac', 'bca', 'cad'] }
-    if (st >= 7) {
-        shown.push('L'); dots.push({ p: 'L' }); cf = ['bis']; focus = ['al', 'bal', 'lac']
-        segs.push({ a: 'A', b: 'L', c: C.purple, w: 4, id: 'al', d: 0 })
-        angs[1] = { at: 'A', a: 'B', b: 'L', c: C.purple, r: 34, id: 'bal' }; angs.push({ at: 'A', a: 'L', b: 'C', c: C.purple, r: 44, id: 'lac' })
+    if (st >= 1) {
+        segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.55, c: parC }, { a: 'C', b: 'D', id: 'cd', d: 1.1 }, { a: 'A', b: 'D', id: 'ad', d: 1.65, c: parC })
+        shown.push('A', 'B', 'C', 'D'); cf = ['par']; reg(1, 'ab', 'bc', 'cd', 'ad', 'A', 'B', 'C', 'D')
     }
-    if (st >= 8) { angs[1] = { ...angs[1], label: 'α' }; angs[3] = { ...angs[3], label: 'α' } }
-    if (st >= 9) { ticks.push({ a: 'A', b: 'L', n: 1, c: C.green }, { a: 'L', b: 'C', n: 1, c: C.green }); cf = ['b']; focus = undefined }
+    if (st >= 2) {
+        segs.push({ a: 'A', b: 'C', id: 'ac', d: 0 }); cf = ['ang']; reg(2, 'ac')
+        angs.push({ at: 'A', a: 'C', b: 'D', c: C.blue, r: 34, id: 'cad' }); reg(2, 'cad')
+        if (st < 3) { angs.push({ at: 'A', a: 'B', b: 'C', c: C.orange, r: 46, id: 'bac' }); reg(2, 'bac') }
+    }
+    if (st >= 2.5) { angs[0] = { ...angs[0], label: 'α' }; if (st < 3) angs[1] = { ...angs[1], label: '2α' } }
+    if (st >= 3) {
+        shown.push('L'); dots.push({ p: 'L' }); cf = ['bis']; reg(3, 'al', 'L', 'bal', 'lac')
+        segs.push({ a: 'A', b: 'L', c: C.purple, w: 4, id: 'al', d: 0 })
+        angs.push({ at: 'A', a: 'B', b: 'L', c: C.blue, r: 40, id: 'bal' }, { at: 'A', a: 'L', b: 'C', c: C.blue, r: 40, id: 'lac' })
+    }
+    if (st >= 3.5) { angs[1] = { ...angs[1], label: 'α' }; angs[2] = { ...angs[2], label: 'α' } }
+    if (showE) {
+        shown.push('E'); dots.push({ p: 'E' }); cf = st < 5 ? ['ext'] : cf; reg(4, 'de', 'E', 'ae', 'ce', 'tAE', 'tCE')
+        segs.push({ a: 'D', b: 'E', id: 'de', d: 0 })
+        if (st >= 4.5 || st >= 8.5) {
+            segs.push({ a: 'A', b: 'E', c: C.orange, w: 4, id: 'ae', d: 0 }, { a: 'C', b: 'E', c: C.orange, w: 4, id: 'ce', d: 0.1 })
+            ticks.push({ a: 'A', b: 'E', n: 1, c: C.orange }, { a: 'C', b: 'E', n: 1, c: C.orange })
+            still.push(...(4.5 <= base ? ['tAE', 'tCE'] : []))
+        }
+    }
+    if (st >= 5 && st < 5.8) { cf = ['a']; focus = ['al', 'bc', 'ab', 'ac'] }
+    if (st >= 5.8 && st < 8.5) cf = ['a']
+    if (st >= 6 && st < 8.2) { cf = ['par']; focus = ['bc', 'ad'] }
+    if (st >= 7) {
+        angs.push({ at: 'C', a: 'B', b: 'A', c: '#8FA3AF', r: 34, label: '?', id: 'bca' }); focus = ['bc', 'ad', 'ac', 'bca', 'cad']; reg(7, 'bca')
+    }
+    if (st >= 8) { const k = angs.findIndex((x) => x.id === 'bca'); angs[k] = { ...angs[k], c: C.blue, label: 'α' } }
+    if (st >= 8.2) focus = undefined
+    if (st >= 8.5) cf = ['b']
+    if (st >= 9) { ticks.push({ a: 'A', b: 'L', n: 2, c: C.green }, { a: 'L', b: 'C', n: 2, c: C.green }); reg(9, 'tAL', 'tLC') }
     if (st >= 10) {
-        shown.push('K'); dots.push({ p: 'K' }); segs.push({ a: 'L', b: 'K', c: C.green, w: 4, id: 'lk', d: 0 })
+        shown.push('K'); dots.push({ p: 'K' }); segs.push({ a: 'L', b: 'K', c: C.green, w: 4, id: 'lk', d: 0 }); reg(10, 'lk', 'K')
         texts.push({ x: pts.K[0] + 14, y: (pts.K[1] + pts.L[1]) / 2, t: '2', c: C.green, size: 18 }, { x: pts.K[0] + (pts.C[0] - pts.K[0]) * 0.3, y: pts.K[1] + 20, t: '4', c: C.blue, size: 18 })
     }
-    if (st >= 11) {
-        shown.push('E'); dots.push({ p: 'E' }); cf = ['ext']
-        segs.push({ a: 'D', b: 'E', id: 'de', d: 0 }, { a: 'K', b: 'E', c: C.orange, w: 4, id: 'ke', d: 0 }, { a: 'A', b: 'E', c: C.orange, w: 3, id: 'ae', d: 0 })
-        angs.push({ at: 'C', a: 'A', b: 'E', c: C.orange, r: 34, label: '2α', id: 'ace' })
-    }
+    if (st >= 11) angs.push({ at: 'C', a: 'A', b: 'E', c: C.orange, r: 34, label: '2α', id: 'ace' })
     const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), K: shown.includes('K') ? [10, 12] : null }
-    const view = viewOf(pts, st >= 11 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 26, VB)
-    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, pulse, lbl: st <= 1 ? 2.4 : 0.25 }
+    const view = viewOf(pts, showE ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 30)
+    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, still, lbl: 2.4 }
 }
 const COND6 = {
     text: '{{par|В параллелограмме $ABCD$}} {{ang|угол $BAC$ вдвое больше угла $CAD$}}. {{bis|Биссектриса угла $BAC$ пересекает отрезок $BC$ в точке $L$}}. {{ext|На продолжении стороны $CD$ за точку $D$ выбрана такая точка $E$, что $AE = CE$}}.\n{{a|а) Докажите, что $AL \\cdot BC = AB \\cdot AC$.}}\n{{b|б) Найдите $EL$, если $AC = 8$, $\\operatorname{tg}\\angle BCA = \\tfrac{1}{2}$.}}',
-    colors: { par: C.teal, ang: C.blue, bis: C.purple, ext: C.orange, a: C.purple, b: C.green } as Record<string, string>,
+    colors: { par: C.teal, ang: C.blue, bis: C.purple, ext: C.orange, a: GOLD, b: C.green } as Record<string, string>,
 }
 const S6 = [
-    condScene(6),
-    {
-        title: 'Чертёж', next: 'Вижу углы α и 2α', parts: [
-            deck(T6(0), [
-                upd(T6(1)), pause(4600),
-                upd(T6(2)), pause(1200),
-                upd(T6(3)),
-                tap({ prompt: <>Нажми на угол, который <Mk c={C.orange}>вдвое больше</Mk></>, answers: ['bac'], ok: 'Это ∠BAC', why: () => 'Этот угол меньше. Ищем больший' }),
-                upd(T6(3.4)), pause(900), upd(T6(3.6)), pause(500),
-                look('∠CAD = α. Тогда ∠BAC =', ['2α', 'α', 'α : 2', '90°'], '«Вдвое больше»', T6(4)),
-            ], 360, COND6),
-        ],
-    },
+    condDrawScene({
+        text: COND6.text, colors: COND6.colors, init: T6(0), stopAt: 'b', next: 'Давай докажем пункт а',
+        beats: {
+            par: [{ patch: T6(1), wait: 4800 }],
+            ang: [{ patch: T6(2), wait: 1000 }, { patch: T6(2.5), wait: 1100 }],
+            bis: [{ patch: T6(3), wait: 1300 }, { patch: T6(3.5), wait: 1000 }],
+            ext: [{ patch: T6(4), wait: 1500 }, { patch: T6(4.5), wait: 1500 }],
+            a: [{ patch: T6(5), wait: 1500 }],
+        },
+    }),
     {
         title: 'Пункт а', next: 'Пункт а готов', parts: [
-            deck(T6(4), [
-                upd(T6(4.5)), pause(700),
+            deck(T6(5.8, 5.8), [
+                upd(T6(6, 5.8)), pause(700),
                 look('Стороны BC и AD', ['параллельны', 'перпендикулярны', 'пересекаются', 'совпадают'], 'Это параллелограмм'),
-                upd(T6(5)), pause(700),
+                upd(T6(7, 5.8)), pause(700),
                 look('Углы CAD и BCA — это', ['накрест лежащие', 'вертикальные', 'смежные', 'односторонние'], 'Они по разные стороны от AC'),
-                look('Накрест лежащие равны. ∠BCA =', ['α', '2α', '90°', 'α : 2'], 'Как ∠CAD', T6(6)),
-                pause(500),
-                upd(T6(7)),
-                look('Биссектриса делит угол 2α. Каждая часть =', ['α', '2α', '4α', '90°'], '2α : 2', T6(8)),
+                look('Накрест лежащие равны. ∠BCA =', ['α', '2α', '90°', 'α : 2'], 'Как ∠CAD', T6(8, 5.8)),
+                pause(500), upd(T6(8.2, 5.8)),
                 look('Какие треугольники подобны?', ['ABL и CBA', 'ALC и ABC', 'ABL и ALC', 'ни одни'], 'Общий угол B и по α'),
                 look('Из подобия AB : CB = AL : CA. Значит', ['AL · BC = AB · AC', 'AL · AB = BC · AC', 'AL = AB', 'BC = AC'], 'Перемножаем накрест'),
-            ], 360, COND6),
+            ], 420, COND6),
         ],
     },
     {
         title: 'Длина EL', next: 'Пункт б готов', parts: [
-            deck(T6(8), [
-                upd({ cf: ['b'], focus: ['al', 'ac', 'bc', 'lac', 'bca'] }),
+            deck(T6(8.5, 8.5), [
                 look('В треугольнике ALC два угла α. Он', ['равнобедренный', 'прямоугольный', 'равносторонний', 'тупоугольный'], 'Равные углы, равные стороны'),
-                upd(T6(9)),
-                pause(900),
-                upd(T6(10)),
-                tap({ prompt: <>Нажми <Mk c={C.green}>высоту</Mk> LK</>, answers: ['lk'], ok: 'LK ещё и медиана: KC = 4', why: () => 'Нужна высота из L на AC' }),
+                upd(T6(9, 8.5)), pause(900),
+                upd(T6(10, 8.5)),
+                tap({ prompt: <>Нажми на <Mk c={C.green}>высоту</Mk> LK</>, answers: ['lk'], ok: 'LK ещё и медиана: KC = 4', why: () => 'Нужна высота из L на AC' }),
                 look('tg α = LK : KC = LK : 4 = 1/2. LK =', ['2', '4', '8', '1'], '4 · 1/2'),
                 look('AE = CE. Где лежит E?', ['на прямой LK', 'на BC', 'на AD', 'в точке D'], 'Равно далеко от A и C'),
-                upd(T6(11)),
+                upd(T6(11, 8.5)),
                 look('∠ACE и ∠CAB — накрест лежащие. ∠ACE =', ['2α', 'α', '3α', '90°'], 'Угол CAB = BAC = 2α'),
                 look('tg 2α при tg α = 1/2:', ['4/3', '3/4', '1', '2'], '(2 · ½) : (1 − ¼)'),
                 look('KE = KC · tg 2α = 4 · 4/3 =', ['16/3', '8', '4', '12'], '16 : 3'),
                 look('EL = EK + KL = 16/3 + 2 =', ['22/3', '16/3', '6', '8'], 'Общий знаменатель 3'),
-            ], 360, COND6),
+            ], 420, COND6),
             { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Углы при параллельных: накрест лежащие равны', 'Два угла по 30° в треугольнике: он равнобедренный', 'tg 2α при tg α = 1/2: 4/3'] },
         ],
     },
