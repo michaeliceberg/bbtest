@@ -201,7 +201,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                 }
                 if (spec.lbl !== undefined) return (
                     <motion.text key={`n${k}`} x={p[0] + dx} y={p[1] + dy} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill="#F2F7FB" style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }}
-                        initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay: spec.lbl }}>{nm(k)}</motion.text>
+                        initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay: spec.lbl! + (spec.lbl! > 1 ? Math.max(0, labeled.indexOf(k)) * 0.45 : 0) }}>{nm(k)}</motion.text>
                 )
                 return <text key={`n${k}`} x={p[0] + dx} y={p[1] + dy} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill="#F2F7FB" style={{ ...FONT, ...outline }}>{nm(k)}</text>
             })}
@@ -305,13 +305,14 @@ export type DStep =
     | { k: 'pause'; ms: number }
     | { k: 'line'; node: React.ReactNode }
     | { k: 'ack'; label: string }
-    | { k: 'choice'; round: ChoiceRound }
+    | { k: 'choice'; round: ChoiceRound; onCorrect?: Partial<FSpec> }
     | { k: 'tap'; step: TapStep }
 export const upd = (patch: Partial<FSpec>): DStep => ({ k: 'upd', patch })
 export const pause = (ms: number): DStep => ({ k: 'pause', ms })
 export const line = (node: React.ReactNode): DStep => ({ k: 'line', node })
 export const ack = (label: string): DStep => ({ k: 'ack', label })
-export const choice = (round: ChoiceRound): DStep => ({ k: 'choice', round })
+// onCorrect — чертёж меняется В МОМЕНТ верного нажатия (без задержки), чтобы отклик был мгновенным
+export const choice = (round: ChoiceRound, onCorrect?: Partial<FSpec>): DStep => ({ k: 'choice', round, onCorrect })
 export const tap = (step: TapStep): DStep => ({ k: 'tap', step })
 
 const Line = ({ children, onDone }: { children: React.ReactNode; onDone: () => void }) => {
@@ -391,7 +392,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
             {cond && <EgeTaskCard num={17} compact badge={false} text={cond.text} focus={shownSpec.cf ?? []} markColors={cond.colors ?? DEFAULT_COND_COLORS} />}
             <div className="w-full flex justify-center"><Fig spec={shownSpec} max={max} onTap={tapping ? (id) => onTapRef.current?.(id) : undefined} /></div>
             {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)}>{visible.node}</Line></div>}
-            {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={next(shown)} /></div>}
+            {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={next(shown)} onPick={() => { if (visible.onCorrect) setSpec((s) => ({ ...s, ...visible.onCorrect })) }} /></div>}
             {visible?.k === 'tap' && <div key={shown} className="w-full"><TapAsk step={visible.step} found={found} setFound={setFound} setBad={setBad} onTapRef={onTapRef} onDone={next(shown)} getSpec={() => spec} /></div>}
             {cur.k === 'ack' && <AckButton key={`a${i}`} label={cur.label} onDone={next(i)} />}
             {cur.k === 'pause' && <After key={`p${i}`} ms={cur.ms} onDone={next(i)} />}

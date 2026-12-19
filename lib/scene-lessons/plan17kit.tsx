@@ -9,10 +9,10 @@ import { choice, deck, line, pause, upd, type DStep, type FSpec, type P2 } from 
 
 // Мини-упражнение «что тут видно / что делаем»: верный вариант первым (движок перемешивает)
 // Короткие варианты — в одну строку, средние — плитками 2 на 2, длинные — столбиком
-export const look = (prompt: string, options: string[], hint: string) => {
+export const look = (prompt: string, options: string[], hint: string, onCorrect?: Partial<FSpec>) => {
     const n = Math.max(...options.map((o) => o.length))
     const layout = options.length === 4 && n <= 5 ? { row: true } : n <= 26 ? { pair: true } : { compact: true }
-    return choice({ prompt, options, correct: options[0], hint, ...layout })
+    return choice({ prompt, options, correct: options[0], hint, ...layout }, onCorrect)
 }
 
 export const hid = (pts: Record<string, P2>, keep: string[] = []) =>
@@ -101,7 +101,7 @@ const P17Condition = ({ text, onDone }: { text: string; onDone: () => void }) =>
 }
 
 export const condScene = (n: number): Scene => ({
-    title: 'Условие', next: 'Условие прочитал', parts: [
+    title: 'Условие', next: 'Погнали рисовать', parts: [
         { t: 'custom', plain: true, keep: true, render: (d) => <P17Condition text={P17_CONDITIONS[n]} onDone={d} /> },
     ],
 })

@@ -79,7 +79,12 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                             return (
                                 <span key={i} className="rounded-[3px] px-[3px] font-bold transition-colors duration-500"
                                     style={{ backgroundColor: on ? markColors[s.key] : 'transparent', color: on ? MARK_INK : INK, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>
-                                    {body(s.text, s.key)}
+                                    {on && lit === undefined
+                                        ? tokens(s.text).map((w, k) => !w.trim() ? w : (
+                                            <motion.span key={k} className="inline-block" initial={{ scale: 1.35, y: -4 }} animate={{ scale: 1, y: 0 }}
+                                                transition={{ type: 'spring', stiffness: 420, damping: 11, delay: k * 0.03 }}><MathText>{w}</MathText></motion.span>
+                                        ))
+                                        : body(s.text, s.key)}
                                 </span>
                             )
                         }

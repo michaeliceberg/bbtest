@@ -131,7 +131,7 @@ const S14 = [
                 tap({ prompt: <>Нажми <Mk c={C.blue}>два равных угла</Mk> при A: на дуги BC и CD</>, answers: ['bac', 'cad'], ok: '∠BAC = ∠CAD = α', why: () => 'Нужны углы при A, опирающиеся на хорды BC и CD' }),
                 look('AB = BC. Треугольник ABC равнобедренный. ∠BCA =', ['∠BAC = α', '90°', '2α', 'α : 2'], 'Углы при основании AC'),
                 upd(T14(3)),
-                tap({ prompt: <>Нажми угол <Mk c={C.blue}>BCA</Mk> при C</>, answers: ['bca'], ok: '∠BCA = α', why: () => 'Угол между CB и CA' }),
+                tap({ prompt: <>Нажми на угол <Mk c={C.blue}>BCA</Mk> при C</>, answers: ['bca'], ok: '∠BCA = α', why: () => 'Угол между CB и CA' }),
                 look('∠BCA = ∠CAD. При прямых BC, AD и секущей AC они…', ['Накрест лежащие: BC ∥ AD', 'Соответственные', 'Смежные', 'Вертикальные'], 'AC — секущая'),
                 ack('Понял, BC ∥ AD'),
             ]),

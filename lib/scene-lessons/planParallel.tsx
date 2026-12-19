@@ -42,7 +42,7 @@ const eightSpec = (deg: number, hl: Record<number, string>, o: { label?: number[
 const PAIR_HL = { cross: [4, 6], corr: [2, 6], side: [4, 5] }
 const nameOf = (n: number) => String(n)
 const askAngle = (ref: number, kind: string, answer: number, why: Record<number, string>) => ({
-    prompt: <>Нажми угол <HandUnderline c={C.purple}>{kind}</HandUnderline> углу {ref}</>,
+    prompt: <>Нажми на угол <HandUnderline c={C.purple}>{kind}</HandUnderline> углу {ref}</>,
     spec: eightSpec(55, { [ref]: C.blue }, { ids: true }), answers: [nameOf(answer)],
     ok: `Верно, это угол ${answer}`, why: (id: string) => (id === String(ref) ? 'Это сам угол. Ищем пару' : why[+id] ?? 'Не тот угол: смотри на положение'),
 })

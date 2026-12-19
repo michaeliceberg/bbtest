@@ -228,7 +228,8 @@ const T6 = (st: number): FSpec => {
     const dots: NonNullable<FSpec['dots']> = []
     const shown: string[] = []
     let cf: string[] = [], focus: string[] | undefined
-    if (st >= 1) { segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.55 }, { a: 'C', b: 'D', id: 'cd', d: 1.1 }, { a: 'A', b: 'D', id: 'ad', d: 1.65 }); shown.push('A', 'B', 'C', 'D'); cf = ['par'] }
+    const parC = st >= 4.5 && st < 6 ? C.teal : undefined
+    if (st >= 1) { segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.55, c: parC }, { a: 'C', b: 'D', id: 'cd', d: 1.1 }, { a: 'A', b: 'D', id: 'ad', d: 1.65, c: parC }); shown.push('A', 'B', 'C', 'D'); cf = ['par'] }
     if (st >= 2) { segs.push({ a: 'A', b: 'C', id: 'ac', d: 0 }); cf = ['ang'] }
     if (st >= 3) { angs.push({ at: 'A', a: 'C', b: 'D', c: C.blue, r: 30, id: 'cad' }, { at: 'A', a: 'B', b: 'C', c: C.orange, r: 40, id: 'bac' }); focus = ['ac', 'cad', 'bac'] }
     if (st >= 3.4 && st < 4) angs[0] = { ...angs[0], label: 'α' }
@@ -236,7 +237,8 @@ const T6 = (st: number): FSpec => {
     if (st >= 4) { angs[0] = { ...angs[0], label: 'α' }; angs[1] = { ...angs[1], label: '2α' } }
     let pulse: string[] | undefined
     if (st === 5) pulse = ['bca']
-    if (st >= 5) { angs.push({ at: 'C', a: 'B', b: 'A', c: '#8FA3AF', r: 34, id: 'bca' }); cf = ['par']; focus = ['bc', 'ad', 'ac', 'bca'] }
+    if (st >= 4.5 && st < 5) { cf = ['par']; focus = ['bc', 'ad'] }
+    if (st >= 5) { angs.push({ at: 'C', a: 'B', b: 'A', c: '#8FA3AF', r: 34, label: '?', id: 'bca' }); cf = ['par']; focus = ['bc', 'ad', 'ac', 'bca', 'cad'] }
     if (st >= 6) { angs[2] = { at: 'C', a: 'B', b: 'A', c: C.blue, r: 34, label: 'α', id: 'bca' }; focus = ['bc', 'ad', 'ac', 'bca', 'cad'] }
     if (st >= 7) {
         shown.push('L'); dots.push({ p: 'L' }); cf = ['bis']; focus = ['al', 'bal', 'lac']
@@ -260,32 +262,33 @@ const T6 = (st: number): FSpec => {
 }
 const COND6 = {
     text: '{{par|В параллелограмме $ABCD$}} {{ang|угол $BAC$ вдвое больше угла $CAD$}}. {{bis|Биссектриса угла $BAC$ пересекает отрезок $BC$ в точке $L$}}. {{ext|На продолжении стороны $CD$ за точку $D$ выбрана такая точка $E$, что $AE = CE$}}.\n{{a|а) Докажите, что $AL \\cdot BC = AB \\cdot AC$.}}\n{{b|б) Найдите $EL$, если $AC = 8$, $\\operatorname{tg}\\angle BCA = \\tfrac{1}{2}$.}}',
-    colors: { par: '#8FA3AF', ang: C.blue, bis: C.purple, ext: C.orange, a: C.purple, b: C.green } as Record<string, string>,
+    colors: { par: C.teal, ang: C.blue, bis: C.purple, ext: C.orange, a: C.purple, b: C.green } as Record<string, string>,
 }
 const S6 = [
     condScene(6),
     {
-        title: 'Чертёж', next: 'Углы при A поняты', parts: [
+        title: 'Чертёж', next: 'Вижу углы α и 2α', parts: [
             deck(T6(0), [
-                upd(T6(1)), pause(3300),
+                upd(T6(1)), pause(4600),
                 upd(T6(2)), pause(1200),
                 upd(T6(3)),
-                tap({ prompt: <>Нажми угол, который <Mk c={C.orange}>вдвое больше</Mk></>, answers: ['bac'], ok: 'Это ∠BAC', why: () => 'Этот угол меньше. Ищем больший' }),
+                tap({ prompt: <>Нажми на угол, который <Mk c={C.orange}>вдвое больше</Mk></>, answers: ['bac'], ok: 'Это ∠BAC', why: () => 'Этот угол меньше. Ищем больший' }),
                 upd(T6(3.4)), pause(900), upd(T6(3.6)), pause(500),
-                look('∠CAD = α. Тогда ∠BAC =', ['2α', 'α', 'α : 2', '90°'], '«Вдвое больше»'),
-                upd(T6(4)),
+                look('∠CAD = α. Тогда ∠BAC =', ['2α', 'α', 'α : 2', '90°'], '«Вдвое больше»', T6(4)),
             ], 360, COND6),
         ],
     },
     {
         title: 'Пункт а', next: 'Пункт а готов', parts: [
             deck(T6(4), [
-                upd(T6(5)),
-                tap({ prompt: <>Нажми угол при C, равный <Mk c={C.blue}>α</Mk></>, answers: ['bca'], ok: 'Накрест лежащие при BC ∥ AD', why: () => 'Ищем угол при C между BC и AC' }),
-                upd(T6(6)), pause(500),
+                upd(T6(4.5)), pause(700),
+                look('Стороны BC и AD', ['параллельны', 'перпендикулярны', 'пересекаются', 'совпадают'], 'Это параллелограмм'),
+                upd(T6(5)), pause(700),
+                look('Углы CAD и BCA — это', ['накрест лежащие', 'вертикальные', 'смежные', 'односторонние'], 'Они по разные стороны от AC'),
+                look('Накрест лежащие равны. ∠BCA =', ['α', '2α', '90°', 'α : 2'], 'Как ∠CAD', T6(6)),
+                pause(500),
                 upd(T6(7)),
-                look('Биссектриса делит угол 2α. Каждая часть =', ['α', '2α', '4α', '90°'], '2α : 2'),
-                upd(T6(8)),
+                look('Биссектриса делит угол 2α. Каждая часть =', ['α', '2α', '4α', '90°'], '2α : 2', T6(8)),
                 look('Какие треугольники подобны?', ['ABL и CBA', 'ALC и ABC', 'ABL и ALC', 'ни одни'], 'Общий угол B и по α'),
                 look('Из подобия AB : CB = AL : CA. Значит', ['AL · BC = AB · AC', 'AL · AB = BC · AC', 'AL = AB', 'BC = AC'], 'Перемножаем накрест'),
             ], 360, COND6),
