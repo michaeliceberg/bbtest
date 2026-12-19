@@ -69,7 +69,9 @@ export type FSpec = {
     focus?: string[]                           // id отрезков, углов и окружностей, которые остаются яркими; остальное бледнеет
     cf?: string[]                              // какие куски условия подсвечены (ключи {{ключ|текст}})
     lbl?: number                               // подписи точек появляются с этой задержкой, с
+    polys?: { id: string; pts: string[]; c: string; on?: boolean }[]   // многоугольники (треугольники): бледные, при on залиты своим цветом; по ним можно нажимать
     bounce?: { id: string; c: string; n: number; err?: boolean } // отрезок «подпрыгивает» цветной накладкой (n — номер, чтобы повторять)
+    tapOnly?: string[]                         // при нажатии на чертёж принимаем только эти id (остальное не перехватывает клики)
     still?: string[]                           // id отрезков, углов, имена точек и «t»+концы засечек, которые уже были на чертеже: рисуем сразу, без анимации
 }
 
@@ -113,6 +115,10 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
     const cen: P2 = labeled.length ? [labeled.reduce((s, k) => s + pts[k][0], 0) / labeled.length, labeled.reduce((s, k) => s + pts[k][1], 0) / labeled.length] : [vb[0] / 2, vb[1] / 2]
     return (
         <motion.svg initial={false} animate={{ viewBox: (spec.view ?? [0, 0, vb[0], vb[1]]).join(' ') }} transition={{ duration: 0.9, ease: 'easeInOut' }} className="w-full select-none overflow-visible" style={{ maxWidth: max, touchAction: 'manipulation' }}>
+            {(spec.polys ?? []).map((pl) => {
+                const on = !!pl.on || hit.includes(pl.id)
+                return <path key={`pl${pl.id}`} d={`M ${pl.pts.map((k) => pts[k].join(' ')).join(' L ')} Z`} fill={pl.c} fillOpacity={on ? 0.33 : 0.07} stroke={pl.c} strokeOpacity={on ? 0.95 : 0.4} strokeWidth={2.5} strokeDasharray={on ? undefined : '6 6'} strokeLinejoin="round" style={op(pl.id)} />
+            })}
             {/* Углы — на самом заднем слое, под сторонами */}
             {(spec.angs ?? []).map((an, i) => {
                 const g = angGeom(pts, an), col = over(an.id, an.c)
@@ -234,12 +240,13 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                 if (sg) { const [a, b] = segEnds(pts, sg); return <motion.line key={`p${id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={GOLD} strokeWidth={9} strokeLinecap="round" animate={{ opacity: [0.05, 0.6, 0.05] }} transition={{ duration: 1.6, repeat: Infinity }} /> }
                 return null
             })}
+            {onTap && (spec.polys ?? []).filter((pl) => !spec.tapOnly || spec.tapOnly.includes(pl.id)).map((pl) => <path key={`ph${pl.id}`} d={`M ${pl.pts.map((k) => pts[k].join(' ')).join(' L ')} Z`} fill="transparent" stroke="none" style={{ cursor: 'pointer' }} onClick={() => onTap(pl.id)} />)}
             {onTap && (spec.segs ?? []).filter((x) => x.id).map((s) => {
                 const [a, b] = segEnds(pts, s)
                 return <line key={`h${s.id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={30} strokeLinecap="round" style={{ cursor: 'pointer' }} onClick={() => onTap(s.id!)} />
             })}
-            {onTap && (spec.angs ?? []).filter((x) => x.id).map((an) => (
-                <path key={`h${an.id}`} d={sectorPath(angGeom(pts, an), Math.max((an.r ?? 28) + 16, 44))} fill="transparent" stroke="none" style={{ cursor: 'pointer' }} onClick={() => onTap(an.id!)} />
+            {onTap && (spec.angs ?? []).filter((x) => x.id && (!spec.tapOnly || spec.tapOnly.includes(x.id))).map((an) => (
+                <path key={`h${an.id}`} d={sectorPath(angGeom(pts, an), Math.max((an.r ?? 28) + 44, 90))} fill="transparent" stroke="none" style={{ cursor: 'pointer' }} onClick={() => onTap(an.id!)} />
             ))}
         </motion.svg>
     )
@@ -399,7 +406,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     }, [i])
     const tapping = cur.k === 'tap'
     const patched = visible?.k === 'tap' && visible.step.patch ? visible.step.patch(found) : {}
-    const shownSpec: FSpec = { ...spec, ...patched, hit: tapping || visible?.k === 'tap' ? found : spec.hit, bad }
+    const shownSpec: FSpec = { ...spec, ...patched, hit: tapping || visible?.k === 'tap' ? found : spec.hit, bad, tapOnly: tapping && visible?.k === 'tap' ? visible.step.answers : undefined }
     return (
         <div ref={ref} className="w-full flex flex-col items-center gap-3 min-h-[200px]">
             {cond && <EgeTaskCard num={17} compact badge={false} text={cond.text} focus={shownSpec.cf ?? []} markColors={cond.colors ?? DEFAULT_COND_COLORS} />}

@@ -213,7 +213,7 @@ const CondDraw = ({ text, colors, init, beats, stopAt, onDone }: { text: string;
     return (
         <div ref={rootRef} className="w-full flex flex-col items-center gap-3">
             <EgeTaskCard num={17} compact badge={false} text={text} lit={lit} focus={focus} markColors={colors} bounce />
-            <div className="w-full flex justify-center"><Fig spec={spec} max={420} onTap={tapping ? (id) => {
+            <div className="w-full flex justify-center"><Fig spec={tapping ? { ...spec, tapOnly: tapping.ids } : spec} max={420} onTap={tapping ? (id) => {
                 if (tapping.found.includes(id)) return
                 if (!tapping.ids.includes(id)) { setSpec((p) => ({ ...p, bounce: { id, c: BAD, n: Date.now(), err: true } })); return }
                 const found = [...tapping.found, id]

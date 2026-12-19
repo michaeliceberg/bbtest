@@ -78,11 +78,13 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                         if (markColors && s.key && markColors[s.key]) {
                             return (
                                 <span key={i} className="rounded-[3px] px-[3px] font-bold transition-colors duration-500"
-                                    style={{ backgroundColor: on ? markColors[s.key] : 'transparent', color: on ? MARK_INK : INK, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>
-                                    {on && lit === undefined
+                                    style={{ backgroundColor: 'transparent', color: on ? MARK_INK : INK, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>
+                                    {on
+                                        // «дыхание» маркера (вариант F, выбор пользователя 2026-12-19): каждое слово — своя плашка, плавно пульсирует по кругу
                                         ? tokens(s.text).map((w, k) => !w.trim() ? w : (
-                                            <motion.span key={k} className="inline-block" initial={{ scale: 1.35, y: -4 }} animate={{ scale: 1, y: 0 }}
-                                                transition={{ type: 'spring', stiffness: 420, damping: 11, delay: k * 0.03 }}><MathText>{w}</MathText></motion.span>
+                                            <motion.span key={k} className="inline-block rounded-[3px] px-[3px] mx-[-1px]"
+                                                style={{ backgroundColor: markColors[s.key as string], color: MARK_INK, opacity: lit === undefined || wordNo++ < lit ? 1 : 0.3 }}
+                                                animate={{ scale: [1, 1.07, 1] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}><MathText>{w}</MathText></motion.span>
                                         ))
                                         : body(s.text, s.key)}
                                 </span>

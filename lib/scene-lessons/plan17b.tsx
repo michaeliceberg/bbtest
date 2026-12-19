@@ -269,6 +269,9 @@ const T6 = (st: number, base = 0, ex: { ae?: boolean; ce?: boolean; bounce?: FSp
     }
     if (st >= 8) { const k = angs.findIndex((x) => x.id === 'bca'); angs[k] = { ...angs[k], c: C.blue, label: 'α' } }
     if (st >= 8.2) focus = undefined
+    let polys: FSpec['polys']
+    if (st >= 8.21 && st < 8.5) polys = [{ id: 'tCBA', pts: ['C', 'B', 'A'], c: C.orange, on: st >= 8.25 }, { id: 'tABL', pts: ['A', 'B', 'L'], c: C.teal, on: st >= 8.23 }]
+    if (st >= 8.27 && st < 8.5) angs.push({ at: 'B', a: 'A', b: 'C', c: GOLD, r: 30, arcs: 2, id: 'abc' })
     if (st >= 8.5) cf = ['b']
     if (st >= 9) { ticks.push({ a: 'A', b: 'L', n: 2, c: C.green }, { a: 'L', b: 'C', n: 2, c: C.green }); reg(9, 'tAL', 'tLC') }
     if (st >= 10) {
@@ -278,7 +281,7 @@ const T6 = (st: number, base = 0, ex: { ae?: boolean; ce?: boolean; bounce?: FSp
     if (st >= 11) angs.push({ at: 'C', a: 'A', b: 'E', c: C.orange, r: 34, label: '2α', id: 'ace' })
     const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), K: shown.includes('K') ? [10, 12] : null }
     const view = viewOf(pts, showE ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 17, 26)
-    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, still, lbl: st < 2 ? 2.4 : 0.15, bounce: ex.bounce }
+    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, still, polys, lbl: st < 2 ? 2.4 : 0.15, bounce: ex.bounce }
 }
 const COND6 = {
     text: '{{par|В параллелограмме $ABCD$}} {{ang|угол $BAC$ вдвое больше угла $CAD$}}. {{bis|Биссектриса угла $BAC$ пересекает отрезок $BC$ в точке $L$}}. {{ext|На продолжении стороны $CD$ за точку $D$ выбрана такая точка $E$, что $AE = CE$}}.\n{{a|а) Докажите, что $AL \\cdot BC = AB \\cdot AC$.}}\n{{b|б) Найдите $EL$, если $AC = 8$, $\\operatorname{tg}\\angle BCA = \\tfrac{1}{2}$.}}',
@@ -321,7 +324,15 @@ const S6 = [
                 look('Углы CAD и BCA — это', ['накрест лежащие', 'вертикальные', 'смежные', 'односторонние'], 'Они по разные стороны от AC'),
                 look('Накрест лежащие равны. ∠BCA =', ['α', '2α', '90°', 'α : 2'], 'Как ∠CAD', T6(8, 5.8)),
                 pause(500), upd(T6(8.2, 5.8)),
-                look('Какие треугольники подобны?', ['ABL и CBA', 'ALC и ABC', 'ABL и ALC', 'ни одни'], 'Общий угол B и по α'),
+                upd(T6(8.21, 5.8)), pause(600),
+                tap({ prompt: <>Посмотрим на треугольник. Нажми на <Mk c={C.teal}>ABL</Mk></>, answers: ['tABL'], ok: 'Треугольник ABL: стороны AB и AL', why: () => 'Нужен треугольник с вершинами A, B и L' }),
+                upd(T6(8.23, 5.8)), pause(500),
+                tap({ prompt: <>А теперь на <Mk c={C.orange}>CBA</Mk>: в нём стороны BC и AC</>, answers: ['tCBA'], ok: 'Треугольник CBA — большой', why: () => 'Нужен большой треугольник с вершинами C, B и A' }),
+                upd(T6(8.25, 5.8)), pause(500),
+                tap({ prompt: <>Что у них <Mk c={C.blue}>равно</Mk>? Нажми на равные углы</>, answers: ['bal', 'bca'], ok: 'Оба угла по α', why: () => 'Ищем два угла по α' }),
+                look('Есть ещё общий угол. Он при вершине', ['B', 'A', 'C', 'L'], 'Он входит в оба треугольника', T6(8.27, 5.8)),
+                look('Два угла равны двум углам. Треугольники', ['подобны', 'равны', 'прямоугольные', 'равнобедренные'], 'Признак подобия'),
+                look('ABL подобен', ['CBA', 'ABC', 'BCA', 'CAB'], 'A ↔ C, B ↔ B, L ↔ A'),
                 look('Из подобия AB : CB = AL : CA. Значит', ['AL · BC = AB · AC', 'AL · AB = BC · AC', 'AL = AB', 'BC = AC'], 'Перемножаем накрест'),
             ], 420, COND6),
         ],
