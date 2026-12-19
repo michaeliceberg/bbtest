@@ -96,10 +96,13 @@ const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSp
     // многоугольник: треугольник BDE (бледный, по нажатию заливается)
     let polys: FSpec['polys']
     if (st >= 6 && st < 7) polys = [{ id: 'tBDE', pts: ['B', 'D', 'E'], c: C.teal, on: st >= 6.2 }]
+    // вопрос «Четырёхугольник ACED —»: он залит цветом, остальное бледное
+    if (st >= 4.4 && st < 4.5) polys = [{ id: 'qACED', pts: ['A', 'C', 'E', 'D'], c: C.teal, on: true }]
     // бледное: нужное, но сейчас не в фокусе
     const OQ = ['boc', 'cod', 'O']
     let pale: string[] | undefined
-    if (st >= 6 && st < 7) pale = ['ab', 'cd', 'ad', 'ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
+    if (st >= 4.4 && st < 4.5) pale = ['ab', 'bc', 'cd', 'bd', 'B', ...OQ]
+    else if (st >= 6 && st < 7) pale = ['ab', 'cd', 'ad', 'ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
     else if (st >= 7 && st < 8) pale = ['ab', 'cd', 'ad', 'ce', 'be', 'A', 'tAD', 'tCE']
     else if (st >= 8 && st < 9) pale = ['ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
     else if (st >= 9) pale = ['ab', 'cd', 'ad', 'ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
@@ -155,7 +158,8 @@ const S1: Scene[] = [
                 pause(500),
                 line(<>Через D проводим <Mk c={C.teal}>DE</Mk><Par />AC, E лежит на продолжении BC</>, 3200),
                 upd(T1(4.3, 4.2)), pause(2800),
-                lookK('Прямые AC и DE параллельны, AD и CE тоже. Четырёхугольник ACED —', ['параллелограмм', 'трапеция', 'ромб', 'прямоугольник'], 'Две пары параллельных сторон'),
+                upd(T1(4.4, 4.3)), pause(700),
+                lookK('Прямые AC и DE параллельны, AD и CE тоже. Четырёхугольник ACED —', ['параллелограмм', 'трапеция', 'ромб', 'прямоугольник'], 'Две пары параллельных сторон', T1(4.5, 4.4)),
                 tap({ prompt: <>Нажми на отрезок, равный <Mk c={C.orange}>AD</Mk></>, answers: ['ce'], ok: 'CE = AD', why: (id) => (id === 'de' ? 'DE равен AC, а нужен равный AD' : 'Ищем отрезок, равный основанию AD'), patch: (f) => (f.length ? T1(4.7, 4.3) : T1(4.3, 4.3)) }),
                 pause(400),
                 tap({ prompt: <>А теперь равный <Mk c={C.blue}>AC</Mk></>, answers: ['de'], ok: 'DE = AC = 6', why: () => 'Ищем отрезок, равный диагонали AC', patch: (f) => (f.length ? T1(4.8, 4.7) : T1(4.7, 4.7)) }),
