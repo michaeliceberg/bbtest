@@ -48,7 +48,7 @@ export const shuffle = <T,>(a: T[]) => {
 }
 
 export type FSeg = { a: string; b: string; c?: string; w?: number; dash?: boolean; id?: string; ea?: number; eb?: number; arrow?: 'a' | 'b' | 'ab'; d?: number /* задержка «проведения» линии, с */ }
-export type FAng = { at: string; a: string; b: string; c: string; r?: number; arcs?: number; right?: boolean; label?: string; lc?: string; id?: string; fill?: boolean; other?: boolean; lr?: number }
+export type FAng = { at: string; a: string; b: string; c: string; r?: number; arcs?: number; right?: boolean; label?: string; lc?: string; id?: string; fill?: boolean; other?: boolean; lr?: number; lo?: P2 }
 export type FTick = { a: string; b: string; n: number; c?: string }
 export type FCirc = { c: string; r: number; col?: string; w?: number; id?: string; dash?: boolean }
 export type FDot = { p: string; c?: string; open?: boolean }
@@ -69,6 +69,7 @@ export type FSpec = {
     focus?: string[]                           // id отрезков, углов и окружностей, которые остаются яркими; остальное бледнеет
     cf?: string[]                              // какие куски условия подсвечены (ключи {{ключ|текст}})
     lbl?: number                               // подписи точек появляются с этой задержкой, с
+    bounce?: { id: string; c: string; n: number } // отрезок «подпрыгивает» цветной накладкой (n — номер, чтобы повторять)
     still?: string[]                           // id отрезков, углов, имена точек и «t»+концы засечек, которые уже были на чертеже: рисуем сразу, без анимации
 }
 
@@ -191,7 +192,8 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
             })}
             {(spec.dots ?? []).map((d, i) => {
                 const p = pts[d.p]
-                return <circle key={`d${i}`} cx={p[0]} cy={p[1]} r={6} fill={d.open ? DARK : (d.c ?? '#F2F7FB')} stroke={d.c ?? '#F2F7FB'} strokeWidth={3} />
+                return <motion.circle key={`d${i}`} cx={p[0]} cy={p[1]} r={6} fill={d.open ? DARK : (d.c ?? '#F2F7FB')} stroke={d.c ?? '#F2F7FB'} strokeWidth={3}
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }} initial={{ scale: st_(d.p) ? 1 : 0.2 }} animate={{ scale: st_(d.p) ? 1 : [0.2, 2.1, 1] }} transition={{ duration: 0.6, ease: 'easeOut' }} />
             })}
             {labeled.map((k) => {
                 const p = pts[k]
@@ -210,13 +212,21 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
             {(spec.angs ?? []).map((an, i) => {
                 if (!an.label) return null
                 const g = angGeom(pts, an)
-                const p = g.at(0.5, (an.lr ?? (an.r ?? 28) + 22 + (an.arcs ?? 1) * 4))
+                const p0 = g.at(0.5, (an.lr ?? (an.r ?? 28) + 22 + (an.arcs ?? 1) * 4))
+                const p: P2 = [p0[0] + (an.lo?.[0] ?? 0), p0[1] + (an.lo?.[1] ?? 0)]
                 return <g key={`l${i}${an.label}`} style={op(an.id)}><motion.text x={p[0]} y={p[1]} textAnchor="middle" dominantBaseline="central" fontSize={20} fontWeight={900} fill={over(an.id, an.lc ?? an.c)}
                     style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }} initial={st_(an.id) ? { scale: 1, opacity: 1 } : { scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{an.label}</motion.text></g>
             })}
             {(spec.texts ?? []).map((t, i) => (
                 <text key={`x${i}`} x={t.x} y={t.y} textAnchor="middle" dominantBaseline="central" fontSize={t.size ?? 20} fontWeight={800} fill={t.c ?? '#F2F7FB'} style={{ ...FONT, ...outline, ...(spec.focus && !spec.focus.includes('texts') ? { opacity: 0.2 } : {}) }}>{t.t}</text>
             ))}
+            {spec.bounce && (() => {
+                const bs = (spec.segs ?? []).find((x) => x.id === spec.bounce!.id)
+                if (!bs) return null
+                const [a, b] = segEnds(pts, bs)
+                return <motion.line key={`bo${spec.bounce.id}${spec.bounce.n}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={spec.bounce.c} strokeWidth={11} strokeLinecap="round"
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }} initial={{ opacity: 0, scale: 1 }} animate={{ opacity: [0, 1, 1, 0.9, 0], scale: [1, 1.08, 0.97, 1.03, 1] }} transition={{ duration: 0.9, ease: 'easeInOut' }} />
+            })()}
             {onTap && pulse.map((id) => {
                 const an = (spec.angs ?? []).find((x) => x.id === id), sg = (spec.segs ?? []).find((x) => x.id === id)
                 if (an) return <motion.path key={`p${id}`} d={sectorPath(angGeom(pts, an), (an.r ?? 28) + 2)} fill={GOLD} stroke="none" animate={{ opacity: [0.05, 0.45, 0.05] }} transition={{ duration: 1.6, repeat: Infinity }} />

@@ -214,7 +214,7 @@ export const P17_HEIGHT_BIS: SceneLesson = {
 // 5.8 то же без подсветки и без E (пункт а); 6 стороны BC, AD параллельны; 7 углы CAD и BCA; 8 BCA = α;
 // 8.5 пункт б (E снова на чертеже); 9 равные AL и LC; 10 высота LK; 11 угол ACE = 2α.
 // base — стадия, до которой элементы уже были на чертеже: их рисуем сразу, без анимации.
-const T6 = (st: number, base = 0): FSpec => {
+const T6 = (st: number, base = 0, ex: { ae?: boolean; ce?: boolean; bounce?: FSpec['bounce'] } = {}): FSpec => {
     const t = 0.5, al = Math.atan(t)
     const A: P2 = [0, 0], Cc: P2 = [8, 0]
     const AB = (8 * Math.sin(al)) / Math.sin(Math.PI - 3 * al)
@@ -242,22 +242,23 @@ const T6 = (st: number, base = 0): FSpec => {
     }
     if (st >= 2) { segs.push({ a: 'A', b: 'C', id: 'ac', d: 0 }); cf = ['ang']; reg(2, 'ac') }
     if (st >= 2.2) { angs.push({ at: 'A', a: 'C', b: 'D', c: C.blue, r: 34, label: 'α', id: 'cad' }); reg(2.2, 'cad') }
-    if (st >= 2.4 && st < 3.2) { angs.push({ at: 'A', a: 'B', b: 'C', c: C.orange, r: 46, label: st >= 2.5 ? '2α' : '?', id: 'bac' }); reg(2.4, 'bac') }
-    if (st >= 3) {
-        shown.push('L'); dots.push({ p: 'L' }); cf = ['bis']; reg(3, 'al', 'L')
-        segs.push({ a: 'A', b: 'L', c: C.purple, w: 4, id: 'al', d: 0 })
-    }
+    if (st >= 2.4 && st < 3.5) { angs.push({ at: 'A', a: 'B', b: 'C', c: C.orange, r: st >= 3.2 ? 54 : 46, lo: st >= 3.2 ? [26, -24] : undefined, label: st >= 2.5 ? '2α' : '?', id: 'bac' }); reg(2.4, 'bac') }
+    if (st >= 3) { segs.push({ a: 'A', b: 'L', c: C.purple, w: 4, id: 'al', d: 0 }); cf = ['bis']; reg(3, 'al') }
+    if (st >= 3.1) { shown.push('L'); dots.push({ p: 'L' }); reg(3.1, 'L') }
     if (st >= 3.2) {
         angs.push({ at: 'A', a: 'B', b: 'L', c: C.blue, r: 40, label: st >= 3.5 ? 'α' : '?', id: 'bal' }, { at: 'A', a: 'L', b: 'C', c: C.blue, r: 40, label: st >= 3.5 ? 'α' : '?', id: 'lac' })
         reg(3.2, 'bal', 'lac')
     }
     if (showE) {
-        shown.push('E'); dots.push({ p: 'E' }); cf = st < 5 ? ['ext'] : cf; reg(4, 'de', 'E', 'ae', 'ce', 'tAE', 'tCE')
+        shown.push('E'); dots.push({ p: 'E' }); cf = st < 5 ? ['ext'] : cf; reg(4, 'de', 'E')
         segs.push({ a: 'D', b: 'E', id: 'de', d: 0 })
-        if (st >= 4.5 || st >= 8.5) {
-            segs.push({ a: 'A', b: 'E', c: C.orange, w: 4, id: 'ae', d: 0 }, { a: 'C', b: 'E', c: C.orange, w: 4, id: 'ce', d: 0.1 })
-            ticks.push({ a: 'A', b: 'E', n: 1, c: C.orange }, { a: 'C', b: 'E', n: 1, c: C.orange })
-            still.push(...(4.5 <= base ? ['tAE', 'tCE'] : []))
+        if (st >= 4.2) {
+            const aeOn = st >= 4.5 || st >= 8.5 || !!ex.ae, ceOn = st >= 4.5 || st >= 8.5 || !!ex.ce
+            segs.push({ a: 'A', b: 'E', c: aeOn ? C.orange : undefined, w: 4, id: 'ae', d: 0 }, { a: 'C', b: 'E', c: ceOn ? C.orange : undefined, w: 4, id: 'ce', d: 0.1 })
+            if (aeOn) ticks.push({ a: 'A', b: 'E', n: 1, c: C.orange })
+            if (ceOn) ticks.push({ a: 'C', b: 'E', n: 1, c: C.orange })
+            reg(4.2, 'ae', 'ce')
+            if (4.5 <= base) still.push('tAE', 'tCE')
         }
     }
     if (st >= 5 && st < 5.8) { cf = ['a']; focus = ['al', 'bc', 'ab', 'ac'] }
@@ -277,7 +278,7 @@ const T6 = (st: number, base = 0): FSpec => {
     if (st >= 11) angs.push({ at: 'C', a: 'A', b: 'E', c: C.orange, r: 34, label: '2α', id: 'ace' })
     const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), K: shown.includes('K') ? [10, 12] : null }
     const view = viewOf(pts, showE ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 17, 26)
-    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, still, lbl: 2.4 }
+    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, still, lbl: st < 2 ? 2.4 : 0.15, bounce: ex.bounce }
 }
 const COND6 = {
     text: '{{par|В параллелограмме $ABCD$}} {{ang|угол $BAC$ вдвое больше угла $CAD$}}. {{bis|Биссектриса угла $BAC$ пересекает отрезок $BC$ в точке $L$}}. {{ext|На продолжении стороны $CD$ за точку $D$ выбрана такая точка $E$, что $AE = CE$}}.\n{{a|а) Докажите, что $AL \\cdot BC = AB \\cdot AC$.}}\n{{b|б) Найдите $EL$, если $AC = 8$, $\\operatorname{tg}\\angle BCA = \\tfrac{1}{2}$.}}',
@@ -295,12 +296,21 @@ const S6 = [
                 { ask: { round: askRound('Пусть ∠CAD = α. Тогда ∠BAC =', ['2α', 'α', 'α : 2', '90°'], '«Вдвое больше»'), onCorrect: T6(2.5) } },
             ],
             bis: [
-                { patch: T6(3), wait: 1300 },
+                { patch: T6(3), wait: 1000 },
+                { patch: T6(3.1), wait: 1100 },
                 { ask: { round: askRound('Биссектриса делит угол', ['пополам', 'на три части', 'как 1 : 2', 'под 90°'], 'Делит на две равные части'), onCorrect: T6(3.2) } },
                 { ask: { round: askRound('Угол 2α пополам. Каждая часть =', ['α', '2α', '4α', '90°'], '2α : 2'), onCorrect: T6(3.5) } },
             ],
-            ext: [{ patch: T6(4), wait: 1500 }, { patch: T6(4.5), wait: 1500 }],
-            a: [{ patch: T6(5), wait: 1500 }],
+            ext: [
+                { patch: T6(4), wait: 1500 },
+                { patch: T6(4.2), wait: 900 },
+                { tapAsk: { prompt: 'Отметь равные отрезки: нажми на AE и на CE', ids: ['ae', 'ce'], patch: (f) => T6(f.length === 2 ? 4.5 : 4.2, 0, { ae: f.includes('ae'), ce: f.includes('ce') }) } },
+            ],
+            a: [
+                { patch: T6(5), wait: 900 },
+                ...[['al', C.purple], ['bc', C.green], ['ab', C.orange], ['ac', GOLD]].flatMap(([id, c], i) => [{ patch: T6(5, 0, { bounce: { id, c, n: i + 1 } }), wait: id === 'bc' ? 1300 : 800 }]),
+                ...[['al', C.purple], ['bc', C.green], ['ab', C.orange], ['ac', GOLD]].flatMap(([id, c], i) => [{ patch: T6(5, 0, { bounce: { id, c, n: i + 11 } }), wait: id === 'bc' ? 1300 : 800 }]),
+            ],
         },
     }),
     {

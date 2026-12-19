@@ -158,12 +158,13 @@ export const viewOf = (pts: Record<string, P2>, keys: string[], pad: number, pad
 // ---------- Чтение условия с одновременным рисованием ----------
 // Читаем по словам; дочитали кусок {{ключ|…}} — пауза, кусок горит маркером, ниже рисуется то, о чём он.
 // beats[ключ] — список шагов {patch, wait}: чертёж меняется патчем и мы ждём конца анимации. Остановка на куске stopAt (его не читаем).
-export type DrawBeat = { patch?: FSpec; wait?: number; ask?: { round: ChoiceRound; onCorrect: FSpec } }
+export type DrawBeat = { patch?: FSpec; wait?: number; ask?: { round: ChoiceRound; onCorrect: FSpec }; tapAsk?: { prompt: string; ids: string[]; patch: (found: string[]) => FSpec } }
 const CondDraw = ({ text, colors, init, beats, stopAt, onDone }: { text: string; colors: Record<string, string>; init: FSpec; beats: Record<string, DrawBeat[]>; stopAt?: string; onDone: () => void }) => {
     const words = useMemo(() => readWords(text), [text])
     const [lit, setLit] = useState(0)
     const [focus, setFocus] = useState<string[]>([])
     const [spec, setSpec] = useState<FSpec>(init)
+    const [tapping, setTapping] = useState<{ prompt: string; ids: string[]; patch: (f: string[]) => FSpec; found: string[]; res: () => void } | null>(null)
     const [asking, setAsking] = useState<{ round: ChoiceRound; onCorrect: FSpec; res: () => void } | null>(null)
     useEffect(() => {
         let dead = false
@@ -182,11 +183,12 @@ const CondDraw = ({ text, colors, init, beats, stopAt, onDone }: { text: string;
                     for (const b of beats[key] ?? []) {
                         if (dead) return
                         if (b.patch) setSpec((p) => ({ ...p, ...b.patch }))
+                        if (b.tapAsk) { const t = b.tapAsk; await new Promise<void>((res) => setTapping({ prompt: t.prompt, ids: t.ids, patch: t.patch, found: [], res })) }
                         if (b.ask) { const a = b.ask; await new Promise<void>((res) => setAsking({ round: a.round, onCorrect: a.onCorrect, res })) }
                         await sleep(b.wait ?? 700)
                     }
                     await sleep(700)
-                    setFocus([])
+                    if (!(stopAt && words[i + 1]?.key === stopAt) && i + 1 < words.length) setFocus([])
                 }
             }
             if (!dead) onDone()
@@ -197,7 +199,14 @@ const CondDraw = ({ text, colors, init, beats, stopAt, onDone }: { text: string;
     return (
         <div className="w-full flex flex-col items-center gap-3">
             <EgeTaskCard num={17} compact badge={false} text={text} lit={lit} focus={focus} markColors={colors} bounce />
-            <div className="w-full flex justify-center"><Fig spec={spec} max={420} /></div>
+            <div className="w-full flex justify-center"><Fig spec={spec} max={420} onTap={tapping ? (id) => {
+                if (tapping.found.includes(id)) return
+                if (!tapping.ids.includes(id)) { setSpec((p) => ({ ...p, bad: id })); setTimeout(() => setSpec((p) => ({ ...p, bad: null })), 700); return }
+                const found = [...tapping.found, id]
+                setSpec((p) => ({ ...p, ...tapping.patch(found) }))
+                if (found.length === tapping.ids.length) { const r = tapping.res; setTapping(null); r() } else setTapping({ ...tapping, found })
+            } : undefined} /></div>
+            {tapping && <div className="w-full text-center text-xl font-black text-[#F2F7FB] leading-snug">{tapping.prompt}</div>}
             {asking && <div key={asking.round.prompt} className="w-full flex flex-col items-center">
                 <ChoiceGame rounds={[asking.round]} onPick={() => setSpec((p) => ({ ...p, ...asking.onCorrect }))} onDone={() => { const r = asking.res; setAsking(null); r() }} />
             </div>}
