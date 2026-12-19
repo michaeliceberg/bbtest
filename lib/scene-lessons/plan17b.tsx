@@ -4,7 +4,7 @@
 // Чертежи посчитаны по настоящей геометрии (числа в условии сходятся с рисунком).
 
 import { ack, C, deck, dessert, GOLD, line, Mk, pause, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { buildScene, condDrawScene, condScene, fit, fpoint, hid, ix, look, viewOf } from './plan17kit'
+import { askRound, buildScene, condDrawScene, condScene, fit, fpoint, hid, ix, look, viewOf } from './plan17kit'
 import type { SceneLesson } from './types'
 
 const rad = (d: number) => (d * Math.PI) / 180
@@ -210,6 +210,7 @@ export const P17_HEIGHT_BIS: SceneLesson = {
 // ===== Задача 6. Параллелограмм, ∠BAC = 2∠CAD, биссектриса AL, AE = CE; tg BCA = 1/2, AC = 8 =====
 // Чертёж рисуется прямо при чтении условия. Стадии (st): 1 стороны и вершины; 2 диагональ AC и дуги; 2.5 подписи α, 2α;
 // 3 биссектриса AL и точка L; 3.5 подписи α, α; 4 продолжение DE и точка E; 4.5 отрезки AE = CE; 5 подсветка AL, BC, AB, AC;
+// (2 AC; 2.2 дуга CAD = α; 2.4 дуга BAC с «?»; 2.5 «?» → 2α; 3 биссектриса AL; 3.2 две дуги с «?»; 3.5 «?» → α)
 // 5.8 то же без подсветки и без E (пункт а); 6 стороны BC, AD параллельны; 7 углы CAD и BCA; 8 BCA = α;
 // 8.5 пункт б (E снова на чертеже); 9 равные AL и LC; 10 высота LK; 11 угол ACE = 2α.
 // base — стадия, до которой элементы уже были на чертеже: их рисуем сразу, без анимации.
@@ -239,18 +240,17 @@ const T6 = (st: number, base = 0): FSpec => {
         segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.55, c: parC }, { a: 'C', b: 'D', id: 'cd', d: 1.1 }, { a: 'A', b: 'D', id: 'ad', d: 1.65, c: parC })
         shown.push('A', 'B', 'C', 'D'); cf = ['par']; reg(1, 'ab', 'bc', 'cd', 'ad', 'A', 'B', 'C', 'D')
     }
-    if (st >= 2) {
-        segs.push({ a: 'A', b: 'C', id: 'ac', d: 0 }); cf = ['ang']; reg(2, 'ac')
-        angs.push({ at: 'A', a: 'C', b: 'D', c: C.blue, r: 34, id: 'cad' }); reg(2, 'cad')
-        if (st < 3) { angs.push({ at: 'A', a: 'B', b: 'C', c: C.orange, r: 46, id: 'bac' }); reg(2, 'bac') }
-    }
-    if (st >= 2.5) { angs[0] = { ...angs[0], label: 'α' }; if (st < 3) angs[1] = { ...angs[1], label: '2α' } }
+    if (st >= 2) { segs.push({ a: 'A', b: 'C', id: 'ac', d: 0 }); cf = ['ang']; reg(2, 'ac') }
+    if (st >= 2.2) { angs.push({ at: 'A', a: 'C', b: 'D', c: C.blue, r: 34, label: 'α', id: 'cad' }); reg(2.2, 'cad') }
+    if (st >= 2.4 && st < 3.2) { angs.push({ at: 'A', a: 'B', b: 'C', c: C.orange, r: 46, label: st >= 2.5 ? '2α' : '?', id: 'bac' }); reg(2.4, 'bac') }
     if (st >= 3) {
-        shown.push('L'); dots.push({ p: 'L' }); cf = ['bis']; reg(3, 'al', 'L', 'bal', 'lac')
+        shown.push('L'); dots.push({ p: 'L' }); cf = ['bis']; reg(3, 'al', 'L')
         segs.push({ a: 'A', b: 'L', c: C.purple, w: 4, id: 'al', d: 0 })
-        angs.push({ at: 'A', a: 'B', b: 'L', c: C.blue, r: 40, id: 'bal' }, { at: 'A', a: 'L', b: 'C', c: C.blue, r: 40, id: 'lac' })
     }
-    if (st >= 3.5) { angs[1] = { ...angs[1], label: 'α' }; angs[2] = { ...angs[2], label: 'α' } }
+    if (st >= 3.2) {
+        angs.push({ at: 'A', a: 'B', b: 'L', c: C.blue, r: 40, label: st >= 3.5 ? 'α' : '?', id: 'bal' }, { at: 'A', a: 'L', b: 'C', c: C.blue, r: 40, label: st >= 3.5 ? 'α' : '?', id: 'lac' })
+        reg(3.2, 'bal', 'lac')
+    }
     if (showE) {
         shown.push('E'); dots.push({ p: 'E' }); cf = st < 5 ? ['ext'] : cf; reg(4, 'de', 'E', 'ae', 'ce', 'tAE', 'tCE')
         segs.push({ a: 'D', b: 'E', id: 'de', d: 0 })
@@ -276,7 +276,7 @@ const T6 = (st: number, base = 0): FSpec => {
     }
     if (st >= 11) angs.push({ at: 'C', a: 'A', b: 'E', c: C.orange, r: 34, label: '2α', id: 'ace' })
     const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), K: shown.includes('K') ? [10, 12] : null }
-    const view = viewOf(pts, showE ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 30)
+    const view = viewOf(pts, showE ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 17, 26)
     return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, still, lbl: 2.4 }
 }
 const COND6 = {
@@ -285,11 +285,20 @@ const COND6 = {
 }
 const S6 = [
     condDrawScene({
-        text: COND6.text, colors: COND6.colors, init: T6(0), stopAt: 'b', next: 'Давай докажем пункт а',
+        text: COND6.text, colors: COND6.colors, init: T6(0), stopAt: 'b', next: 'Давай докажем пункт а)',
         beats: {
             par: [{ patch: T6(1), wait: 4800 }],
-            ang: [{ patch: T6(2), wait: 1000 }, { patch: T6(2.5), wait: 1100 }],
-            bis: [{ patch: T6(3), wait: 1300 }, { patch: T6(3.5), wait: 1000 }],
+            ang: [
+                { patch: T6(2), wait: 1100 },
+                { patch: T6(2.2), wait: 1300 },
+                { patch: T6(2.4), wait: 600 },
+                { ask: { round: askRound('Пусть ∠CAD = α. Тогда ∠BAC =', ['2α', 'α', 'α : 2', '90°'], '«Вдвое больше»'), onCorrect: T6(2.5) } },
+            ],
+            bis: [
+                { patch: T6(3), wait: 1300 },
+                { ask: { round: askRound('Биссектриса делит угол', ['пополам', 'на три части', 'как 1 : 2', 'под 90°'], 'Делит на две равные части'), onCorrect: T6(3.2) } },
+                { ask: { round: askRound('Угол 2α пополам. Каждая часть =', ['α', '2α', '4α', '90°'], '2α : 2'), onCorrect: T6(3.5) } },
+            ],
             ext: [{ patch: T6(4), wait: 1500 }, { patch: T6(4.5), wait: 1500 }],
             a: [{ patch: T6(5), wait: 1500 }],
         },

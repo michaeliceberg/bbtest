@@ -4,16 +4,17 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
-import type { Scene } from '@/components/geometry/scene-engine'
+import { ChoiceGame, type ChoiceRound, type Scene } from '@/components/geometry/scene-engine'
 import { choice, deck, Fig, line, pause, upd, type DStep, type FSpec, type P2 } from './planKit'
 
 // Мини-упражнение «что тут видно / что делаем»: верный вариант первым (движок перемешивает)
 // Короткие варианты — в одну строку, средние — плитками 2 на 2, длинные — столбиком
-export const look = (prompt: string, options: string[], hint: string, onCorrect?: Partial<FSpec>) => {
+export const askRound = (prompt: string, options: string[], hint: string): ChoiceRound => {
     const n = Math.max(...options.map((o) => o.length))
     const layout = options.length === 4 && n <= 5 ? { row: true } : n <= 26 ? { pair: true } : { compact: true }
-    return choice({ prompt, options, correct: options[0], hint, ...layout }, onCorrect)
+    return { prompt, options, correct: options[0], hint, ...layout }
 }
+export const look = (prompt: string, options: string[], hint: string, onCorrect?: Partial<FSpec>) => choice(askRound(prompt, options, hint), onCorrect)
 
 export const hid = (pts: Record<string, P2>, keep: string[] = []) =>
     Object.fromEntries(Object.keys(pts).filter((k) => !keep.includes(k)).map((k) => [k, null]))
@@ -148,21 +149,22 @@ export const buildScene = (full: FSpec, groups: Reveal[]): Scene => {
 
 // «Камера»: окно viewBox вокруг нужных точек, с полями pad и тем же соотношением сторон, что у чертежа
 // «Камера»: окно viewBox вплотную к нужным точкам (поля pad), форма окна свободная — чертёж занимает всю ширину
-export const viewOf = (pts: Record<string, P2>, keys: string[], pad: number): [number, number, number, number] => {
+export const viewOf = (pts: Record<string, P2>, keys: string[], pad: number, padY = pad): [number, number, number, number] => {
     const xs = keys.map((k) => pts[k][0]), ys = keys.map((k) => pts[k][1])
-    const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad
-    return [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0]
+    const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - padY
+    return [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + padY - y0]
 }
 
 // ---------- Чтение условия с одновременным рисованием ----------
 // Читаем по словам; дочитали кусок {{ключ|…}} — пауза, кусок горит маркером, ниже рисуется то, о чём он.
 // beats[ключ] — список шагов {patch, wait}: чертёж меняется патчем и мы ждём конца анимации. Остановка на куске stopAt (его не читаем).
-export type DrawBeat = { patch: FSpec; wait: number }
+export type DrawBeat = { patch?: FSpec; wait?: number; ask?: { round: ChoiceRound; onCorrect: FSpec } }
 const CondDraw = ({ text, colors, init, beats, stopAt, onDone }: { text: string; colors: Record<string, string>; init: FSpec; beats: Record<string, DrawBeat[]>; stopAt?: string; onDone: () => void }) => {
     const words = useMemo(() => readWords(text), [text])
     const [lit, setLit] = useState(0)
     const [focus, setFocus] = useState<string[]>([])
     const [spec, setSpec] = useState<FSpec>(init)
+    const [asking, setAsking] = useState<{ round: ChoiceRound; onCorrect: FSpec; res: () => void } | null>(null)
     useEffect(() => {
         let dead = false
         const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -176,13 +178,14 @@ const CondDraw = ({ text, colors, init, beats, stopAt, onDone }: { text: string;
                 await sleep(wordMs(word))
                 if (key && last) {
                     setFocus([key])
-                    await sleep(500)
+                    await sleep(1300)
                     for (const b of beats[key] ?? []) {
                         if (dead) return
-                        setSpec((p) => ({ ...p, ...b.patch }))
-                        await sleep(b.wait)
+                        if (b.patch) setSpec((p) => ({ ...p, ...b.patch }))
+                        if (b.ask) { const a = b.ask; await new Promise<void>((res) => setAsking({ round: a.round, onCorrect: a.onCorrect, res })) }
+                        await sleep(b.wait ?? 700)
                     }
-                    await sleep(500)
+                    await sleep(700)
                     setFocus([])
                 }
             }
@@ -195,6 +198,9 @@ const CondDraw = ({ text, colors, init, beats, stopAt, onDone }: { text: string;
         <div className="w-full flex flex-col items-center gap-3">
             <EgeTaskCard num={17} compact badge={false} text={text} lit={lit} focus={focus} markColors={colors} bounce />
             <div className="w-full flex justify-center"><Fig spec={spec} max={420} /></div>
+            {asking && <div key={asking.round.prompt} className="w-full flex flex-col items-center">
+                <ChoiceGame rounds={[asking.round]} onPick={() => setSpec((p) => ({ ...p, ...asking.onCorrect }))} onDone={() => { const r = asking.res; setAsking(null); r() }} />
+            </div>}
         </div>
     )
 }
