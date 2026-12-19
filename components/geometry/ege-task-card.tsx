@@ -77,19 +77,11 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                         // цветные маркеры (несколько сразу): фон самого текста, переносится по строкам вместе с ним
                         if (markColors && s.key && markColors[s.key]) {
                             return (
-                                <span key={i} className="rounded-[3px] px-[3px] font-bold transition-colors duration-500"
-                                    style={{ backgroundColor: 'transparent', color: on ? MARK_INK : INK, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>
-                                    {on
-                                        // «дыхание» маркера (вариант F, выбор пользователя 2026-12-19): каждое слово — своя плашка, плавно пульсирует по кругу
-                                        ? tokens(s.text).map((w, k) => !w.trim() ? w : (
-                                            // буквы стоят на месте; дышит только плашка за ними (слитно по всей фразе: плашки соседних слов перекрываются)
-                                            <span key={k} className="relative inline-block" style={{ color: MARK_INK, opacity: lit === undefined || wordNo++ < lit ? 1 : 0.3 }}>
-                                                <motion.span aria-hidden className="absolute rounded-[3px]" style={{ inset: '-1px -3px', backgroundColor: markColors[s.key as string] }}
-                                                    animate={{ scale: [1, 1.09, 1] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }} />
-                                                <span className="relative"><MathText>{w}</MathText></span>
-                                            </span>
-                                        ))
-                                        : body(s.text, s.key)}
+                                // «дыхание» маркера (вариант I, выбор пользователя 2026-12-19): одна сплошная плашка на всю фразу
+                                // (фон самого куска, на каждой строке прямоугольник одной высоты), цвет плавно светлеет и возвращается; буквы стоят на месте
+                                <span key={i} className={`rounded-[3px] px-[3px] font-bold transition-colors duration-500 ${on ? 'mark-breath' : ''}`}
+                                    style={{ ['--mk' as string]: markColors[s.key], backgroundColor: on ? markColors[s.key] : 'transparent', color: on ? MARK_INK : INK, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>
+                                    {body(s.text, s.key)}
                                 </span>
                             )
                         }
