@@ -4,8 +4,10 @@
 // Перед каждым важным решением — мини-упражнение «куда смотреть»: нажми на чертеже или выбери, что здесь видно.
 
 import type { Scene } from '@/components/geometry/scene-engine'
-import { ack, C, choice, deck, dessert, line, Mk, pause, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { buildScene, condScene } from './plan17kit'
+import { MathText } from '@/components/geometry/plain-math'
+import { ack, C, choice, deck, dessert, GOLD, line, Mk, pause, tap, trial, upd, type FSpec, type P2 } from './planKit'
+import { askRound, buildScene, condDrawScene, condScene, fit, ix, look as lookK, viewOf } from './plan17kit'
+import { lookRow, Par } from './plan17b'
 import type { SceneLesson } from './types'
 
 // Мини-упражнение «что тут видно / что делаем»: вопрос короткий, варианты перемешивает движок
@@ -15,88 +17,216 @@ const look = (prompt: string, options: string[], hint: string) =>
 const hid = (pts: Record<string, P2>, keep: string[] = []) => Object.fromEntries(Object.keys(pts).filter((k) => !keep.includes(k)).map((k) => [k, null]))
 
 // ===== Задача 1. Диагонали трапеции 6 и 8, сумма оснований 10 =====
-const T1 = (st: number): FSpec => {
-    const s = 26, X = (x: number): number => 30 + s * (x + 0.6), Y = (y: number): number => 18 + s * y
-    const pts: Record<string, P2> = {
-        B: [X(0), Y(0)], C: [X(3), Y(0)], A: [X(-0.6), Y(4.8)], D: [X(6.4), Y(4.8)], E: [X(10), Y(0)], L: [X(6.4), Y(0)],
-        O: [X(1.2), Y(1.8)],
-    }
-    // O: пересечение AC и BD
-    const ix = (p: P2, q: P2, r: P2, u: P2): P2 => {
-        const d = (q[0] - p[0]) * (u[1] - r[1]) - (q[1] - p[1]) * (u[0] - r[0])
-        const t = ((r[0] - p[0]) * (u[1] - r[1]) - (r[1] - p[1]) * (u[0] - r[0])) / d
-        return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
-    }
+// Оформление как у урока 632 (эталон): условие читается и сразу рисуется, шпаргалка, чертёж не перерисовывается, быстрый повтор пути.
+// Стадии (st): 1 стороны и вершины; 1.2 нажимаем на основания; 1.5 основания оранжевые, BC + AD = 10; 2 диагональ AC; 2.2 «6»; 2.4 диагональ BD;
+// 2.6 «8»; 3 точка O и угол «?» между диагоналями.
+// Пункт а: 4.2 AC бирюзовая (её сдвигаем); 4.3 DE, точка E, продолжение CE; 4.7 CE = AD (засечки); 4.8 DE = AC = 6; 5 BE; 5.2 BE = 10;
+// 6 треугольник BDE; 6.2 он выбран; 6.3 стороны 8, 6, 10 из шпаргалки; 6.5 прямой угол D; 7 AC ∥ DE и угол при O; 7.5 угол BOC = 90°.
+// Пункт б: 8 пункт б; 8.2 высота DL; 8.4 прямой угол L; 9 площадь; 9.2 S = 24; 9.4 гипотенуза; 9.6 5 · DL = 24; 10 DL = 4,8.
+const P1_SUM = '$BC+AD=10$', P1_AC = '$AC=6$', P1_BD = '$BD=8$', P1_DE = '$DE=6$', P1_BE = '$BE=10$', P1_S = '$S=24$', P1_H = '$DL=4{,}8$'
+const GRAY = '#8FA3AF'
+const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSpec['bounce'] } = {}): FSpec => {
+    const A: P2 = [-0.6, 0], B: P2 = [0, 4.8], Cc: P2 = [3, 4.8], D: P2 = [6.4, 0], E: P2 = [10, 4.8], L: P2 = [6.4, 4.8]
+    const VB: [number, number] = [350, 200]
+    const { pts } = fit({ A, B, C: Cc, D, E, L }, VB, 20)
     pts.O = ix(pts.A, pts.C, pts.B, pts.D)
-    const base = { vb: [350, 175] as [number, number], pts }
-    const segs: NonNullable<FSpec['segs']> = [
-        { a: 'A', b: 'B', id: 'ab' }, { a: 'B', b: 'C', id: 'bc' }, { a: 'C', b: 'D', id: 'cd' }, { a: 'A', b: 'D', id: 'ad' },
-        { a: 'A', b: 'C', id: 'AC', c: st >= 1 ? undefined : undefined }, { a: 'B', b: 'D', id: 'BD' },
-    ]
-    const names: NonNullable<FSpec['names']> = { ...hid(pts, ['A', 'B', 'C', 'D']) }
-    const texts: NonNullable<FSpec['texts']> = [
-        { x: 95, y: 82, t: '6', c: C.orange, size: 17 }, { x: 150, y: 100, t: '8', c: C.blue, size: 17 },
-    ]
-    const ticks: NonNullable<FSpec['ticks']> = []
+    const segs: NonNullable<FSpec['segs']> = []
     const angs: NonNullable<FSpec['angs']> = []
+    const ticks: NonNullable<FSpec['ticks']> = []
+    const texts: NonNullable<FSpec['texts']> = []
     const dots: NonNullable<FSpec['dots']> = []
-    if (st >= 1) {
-        names.E = null
-        segs.push({ a: 'C', b: 'E', id: 'CE', c: C.purple, w: 4 }, { a: 'D', b: 'E', id: 'DE', c: C.orange, w: 4 })
-        names.E = [8, -4]
+    const shown: string[] = []
+    const still: string[] = []
+    const reg = (at: number, ...ids: string[]) => { if (at <= base) still.push(...ids) }
+    // подпись рядом с отрезком: точка на доле t отрезка p–q, сдвинутая на off пикселей по нормали
+    const lab = (p: P2, q: P2, t: number, off: number): [number, number] => {
+        const dx = q[0] - p[0], dy = q[1] - p[1], L2 = Math.hypot(dx, dy) || 1
+        return [p[0] + dx * t + (dy / L2) * off, p[1] + dy * t - (dx / L2) * off]
     }
-    if (st >= 2) { ticks.push({ a: 'C', b: 'E', n: 2, c: C.purple }, { a: 'A', b: 'D', n: 2, c: C.purple }); texts.push({ x: 135, y: 38, t: 'BE = 10', c: C.green, size: 16 }) }
-    if (st >= 3) angs.push({ at: 'D', a: 'B', b: 'E', c: C.green, right: true, r: 14, id: 'angD' })
-    if (st >= 4) angs.push({ at: 'O', a: 'C', b: 'D', c: C.green, right: true, r: 12, id: 'angO' })
-    if (st >= 5) { segs.push({ a: 'D', b: 'L', id: 'DL', c: C.green, w: 4 }); names.L = [0, -12]; angs.push({ at: 'L', a: 'D', b: 'E', c: C.green, right: true, r: 10 }); dots.push({ p: 'L' }) }
-    if (st >= 6) texts.push({ x: 255, y: 90, t: 'h = ?', c: C.green, size: 18 })
-    return { ...base, segs, names, texts, ticks, angs, dots }
+    const showE = st >= 4.3
+    const baseOn = st >= 1.5 && st < 8
+    const bcOn = !!ex.bc || baseOn, adOn = !!ex.ad || baseOn
+    const parT = (st >= 4.2 && st < 4.8) || (st >= 7 && st < 7.5)
+    const beOn = (st >= 5.2 && st < 8) || (st >= 9.4 && st < 9.7)
+    let cf: string[] = []
+    if (st >= 1) cf = ['tr']
+    if (st >= 2) cf = ['dg']
+    if (st >= 3) cf = ['a']
+    if (st >= 4 && st < 7) cf = ['tr', 'dg']
+    if (st >= 7 && st < 8) cf = ['a']
+    if (st >= 8) cf = ['b']
+    if (st >= 1) {
+        segs.push(
+            { a: 'A', b: 'B', id: 'ab', d: 0 },
+            { a: 'B', b: 'C', id: 'bc', d: 0.55, c: bcOn ? C.orange : undefined, w: bcOn ? 4 : undefined },
+            { a: 'C', b: 'D', id: 'cd', d: 1.1 },
+            { a: 'A', b: 'D', id: 'ad', d: 1.65, c: adOn ? C.orange : undefined, w: adOn ? 4 : undefined },
+        )
+        shown.push('A', 'B', 'C', 'D'); reg(1, 'ab', 'bc', 'cd', 'ad', 'A', 'B', 'C', 'D')
+    }
+    if (st >= 2) { segs.push({ a: 'A', b: 'C', id: 'ac', c: parT || (st >= 4.2 && st < 4.8) ? C.teal : C.blue, w: 4, d: 0 }); reg(2, 'ac') }
+    if (st >= 2.4) { segs.push({ a: 'B', b: 'D', id: 'bd', c: C.green, w: 4, d: 0 }); reg(2.4, 'bd') }
+    if (st >= 3) { shown.push('O'); dots.push({ p: 'O' }); reg(3, 'O', 'boc') }
+    if (showE) {
+        shown.push('E'); dots.push({ p: 'E' }); reg(4.3, 'de', 'E')
+        segs.push({ a: 'D', b: 'E', id: 'de', c: parT ? C.teal : C.blue, w: 4, d: 0 })
+        segs.push({ a: 'C', b: 'E', id: 'ce', c: st >= 4.7 && st < 8 ? C.orange : undefined, w: st >= 4.7 && st < 8 ? 4 : undefined, d: 0.6 }); reg(4.3, 'ce')
+    }
+    if (beOn) segs.push({ a: 'B', b: 'E', id: 'be', c: C.orange, w: 4, d: 0 })
+    if (st >= 8.2) { segs.push({ a: 'D', b: 'L', id: 'dl', c: C.purple, w: 4, d: 0 }); shown.push('L'); dots.push({ p: 'L' }); reg(8.2, 'dl', 'L') }
+    // засечки: AD = CE (две, оранжевые), AC = DE (одна, синие)
+    if (st >= 4.7) { ticks.push({ a: 'A', b: 'D', n: 2, c: C.orange }, { a: 'C', b: 'E', n: 2, c: C.orange }); reg(4.7, 'tAD', 'tCE') }
+    if (st >= 4.8) { ticks.push({ a: 'A', b: 'C', n: 1, c: C.blue }, { a: 'D', b: 'E', n: 1, c: C.blue }); reg(4.8, 'tAC', 'tDE') }
+    // углы
+    if (st >= 3) {
+        if (st >= 7.5) angs.push({ at: 'O', a: 'B', b: 'C', c: GOLD, right: true, id: 'boc' })
+        else angs.push({ at: 'O', a: 'B', b: 'C', c: GRAY, r: 22, lr: 30, label: '?', id: 'boc' })
+    }
+    if (st >= 7 && st < 7.5) angs.push({ at: 'O', a: 'C', b: 'D', c: GRAY, r: 20, id: 'cod' })
+    if (st >= 6.5) { angs.push({ at: 'D', a: 'B', b: 'E', c: GOLD, right: true, id: 'bde' }); reg(6.5, 'bde') }
+    if (st >= 8.4) { angs.push({ at: 'L', a: 'D', b: 'E', c: GOLD, right: true, id: 'dll' }); reg(8.4, 'dll') }
+    // числа на чертеже: сказанное в условии есть и на чертеже
+    if (st >= 1.5 && st < 3.9) { const x = (pts.A[0] + pts.D[0]) / 2; texts.push({ x, y: pts.A[1] + 24, t: 'BC + AD = 10', c: C.orange, size: 17 }) }
+    if (st >= 2.2 && st < 8) { const [x, y] = lab(pts.A, pts.C, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18 }) }
+    if (st >= 2.6) { const [x, y] = lab(pts.B, pts.D, 0.66, -15); texts.push({ x, y, t: '8', c: C.green, size: 18 }) }
+    if (st >= 4.8) { const [x, y] = lab(pts.D, pts.E, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18 }) }
+    if (st >= 5.2) texts.push({ x: pts.B[0] + (pts.E[0] - pts.B[0]) * 0.83, y: pts.B[1] - 15, t: '10', c: C.orange, size: 18 })
+    if (st >= 8.4 && st < 10) texts.push({ x: pts.D[0] - 24, y: (pts.D[1] + pts.L[1]) / 2, t: 'h = ?', c: C.purple, size: 17 })
+    if (st >= 10) texts.push({ x: pts.D[0] - 22, y: (pts.D[1] + pts.L[1]) / 2, t: '4,8', c: C.purple, size: 19 })
+    // многоугольник: треугольник BDE (бледный, по нажатию заливается)
+    let polys: FSpec['polys']
+    if (st >= 6 && st < 7) polys = [{ id: 'tBDE', pts: ['B', 'D', 'E'], c: C.teal, on: st >= 6.2 }]
+    // бледное: нужное, но сейчас не в фокусе
+    const OQ = ['boc', 'cod', 'O']
+    let pale: string[] | undefined
+    if (st >= 6 && st < 7) pale = ['ab', 'cd', 'ad', 'ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
+    else if (st >= 7 && st < 8) pale = ['ab', 'cd', 'ad', 'ce', 'be', 'A', 'tAD', 'tCE']
+    else if (st >= 8 && st < 9) pale = ['ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
+    else if (st >= 9) pale = ['ab', 'cd', 'ad', 'ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
+    // шпаргалка
+    const padC: string[] = []
+    if (st >= 1.5) padC.push(P1_SUM)
+    if (st >= 2.2) padC.push(P1_AC)
+    if (st >= 2.6) padC.push(P1_BD)
+    if (st >= 4.8) padC.push(P1_DE)
+    if (st >= 5.2) padC.push(P1_BE)
+    if (st >= 9.2) padC.push(P1_S)
+    if (st >= 10) padC.push(P1_H)
+    const hot: string[] = []
+    if (st >= 5 && st < 5.2) hot.push(P1_SUM)
+    if (st >= 6.3 && st < 6.5) hot.push(P1_BD, P1_DE, P1_BE)
+    if (st >= 9 && st < 9.2) hot.push(P1_BD, P1_DE)
+    if (st >= 9.4 && st < 9.6) hot.push(P1_BE)
+    if (st >= 9.6 && st < 10) hot.push(P1_S)
+    const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), O: shown.includes('O') ? [0, 27] : null }
+    const view = viewOf(pts, showE ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 17, 28)
+    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, cf, still, polys, pale, pad: padC.length ? padC : undefined, padHot: hot.length ? hot : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce }
 }
+const COND1 = {
+    text: '{{tr|Сумма оснований трапеции $ABCD$ равна $10$,}} {{dg|а её диагонали равны $6$ и $8$.}}\n{{a|а) Докажите, что диагонали трапеции перпендикулярны.}}\n{{b|б) Найдите высоту трапеции.}}',
+    colors: { tr: C.orange, dg: C.blue, a: GOLD, b: C.green } as Record<string, string>,
+}
+const COND1D = { ...COND1, only: true }
 const S1: Scene[] = [
-    condScene(1),
+    condDrawScene({
+        text: COND1.text, colors: COND1.colors, init: T1(0), stopAt: 'b', next: 'Давай докажем пункт а)',
+        beats: {
+            tr: [
+                { patch: T1(1), wait: 4800 },
+                { tapAsk: { prompt: 'Отметь основания: нажми на BC и на AD', ids: ['bc', 'ad'], patch: (f) => T1(f.length === 2 ? 1.5 : 1.2, 0, { bc: f.includes('bc'), ad: f.includes('ad') }) } },
+            ],
+            dg: [
+                { patch: T1(2), wait: 1100 },
+                { patch: T1(2.2), wait: 1100 },
+                { patch: T1(2.4), wait: 900 },
+                { ask: { round: askRound('Пусть AC = 6. Тогда BD =', ['8', '6', '10', '14'], 'Диагонали 6 и 8'), onCorrect: T1(2.6) } },
+            ],
+            a: [
+                { patch: T1(3), wait: 1200 },
+                { loop: [['ac', C.blue, 800], ['bd', C.green, 2000]].map(([id, c, w], i) => ({ patch: T1(3, 0, { bounce: { id: id as string, c: c as string, n: i + 1 } }), wait: w as number })) },
+            ],
+        },
+    }),
     {
-        title: 'Чертёж', next: 'Условие разобрал', parts: [
-            { t: 'say', text: 'Трапеция: диагонали 6 и 8', keep: true },
-            deck(T1(0), [
-                line(<>Сумма оснований — <Mk c={C.green}>10</Mk></>),
-                tap({ prompt: <>Нажми обе <Mk c={C.purple}>диагонали</Mk></>, answers: ['AC', 'BD'], ok: 'Диагонали: 6 и 8', why: (id) => (id === 'bc' || id === 'ad' ? 'Это основание' : 'Это боковая сторона') }),
-                tap({ prompt: <>Нажми два <Mk c={C.orange}>основания</Mk></>, answers: ['bc', 'ad'], ok: 'Основания: BC и AD, их сумма 10', why: (id) => (id === 'ab' || id === 'cd' ? 'Это боковая сторона' : 'Это диагональ') }),
-                ack('Понял: диагонали 6 и 8, основания в сумме 10'),
-            ]),
+        title: 'Сдвигаем диагональ', next: 'Вижу DE = AC = 6', parts: [
+            deck(T1(3.9, 3.9), [
+                pause(900),
+                lookK('Основания надо поставить в одну линию. Сдвинем', ['диагональ AC', 'высоту', 'медиану', 'биссектрису'], 'AC — диагональ с известной длиной', T1(4.2, 3.9)),
+                pause(500),
+                line(<>Через D проводим <Mk c={C.teal}>DE</Mk><Par />AC, E лежит на продолжении BC</>, 1600),
+                upd(T1(4.3, 4.2)), pause(1700),
+                lookK('Прямые AC и DE параллельны, AD и CE тоже. Четырёхугольник ACED —', ['параллелограмм', 'трапеция', 'ромб', 'прямоугольник'], 'Две пары параллельных сторон'),
+                tap({ prompt: <>Нажми на отрезок, равный <Mk c={C.orange}>AD</Mk></>, answers: ['ce'], ok: 'CE = AD', why: (id) => (id === 'de' ? 'DE равен AC, а нужен равный AD' : 'Ищем отрезок, равный основанию AD'), patch: (f) => (f.length ? T1(4.7, 4.3) : T1(4.3, 4.3)) }),
+                pause(400),
+                tap({ prompt: <>А теперь равный <Mk c={C.blue}>AC</Mk></>, answers: ['de'], ok: 'DE = AC = 6', why: () => 'Ищем отрезок, равный диагонали AC', patch: (f) => (f.length ? T1(4.8, 4.7) : T1(4.7, 4.7)) }),
+            ], 420, COND1D),
         ],
     },
     {
-        title: 'Доказываем', next: 'Пункт а) готов', parts: [
-            { t: 'say', text: 'Пункт а: диагонали перпендикулярны', keep: true },
-            deck(T1(0), [
-                look('Известна сумма оснований. Что строим?', ['Сдвигаем диагональ: параллелограмм', 'Проводим высоту', 'Строим окружность', 'Ищем среднюю линию'], 'Сумма оснований появляется, если приставить одно основание к другому'),
-                upd(T1(1)), line(<>Из D проводим <Mk c={C.orange}>DE ∥ AC</Mk>, E на продолжении BC</>), pause(600),
-                tap({ prompt: <>Нажми отрезок, равный <Mk c={C.purple}>AD</Mk></>, answers: ['CE'], ok: 'ACED — параллелограмм: CE = AD', why: (id) => (id === 'DE' ? 'DE равен AC, а нам нужен равный AD' : 'Ищем отрезок, равный основанию AD') }),
-                upd(T1(2)), line(<>BE = BC + CE = BC + AD = <Mk c={C.green}>10</Mk></>),
-                ack('Понял, BE = 10'),
-                look('В треугольнике BDE стороны 8, 6, 10. Что это значит?', ['Он прямоугольный (3, 4, 5)', 'Он равнобедренный', 'Он равносторонний', 'Он тупоугольный'], '6 · 6 + 8 · 8 = 10 · 10'),
-                upd(T1(3)),
-                tap({ prompt: <>Нажми прямой угол в <Mk c={C.blue}>BDE</Mk></>, answers: ['angD'], ok: 'Угол BDE = 90°', why: () => 'Прямой угол против самой длинной стороны, против 10' }),
-                look('DE ∥ AC. Как перенести 90° на диагонали?', ['Соответственные углы при параллельных', 'Сумма углов треугольника', 'Теорема Пифагора', 'Вертикальные углы'], 'Параллельная прямая и секущая BD'),
-                upd(T1(4)),
-                tap({ prompt: <>Нажми на угол между <Mk c={C.purple}>диагоналями</Mk></>, answers: ['angO'], ok: 'Диагонали перпендикулярны. Пункт а решён', why: () => 'Нужен угол в точке пересечения диагоналей' }),
-                ack('Понял, диагонали под 90°'),
-            ]),
+        title: 'Длина BE', next: 'BE = 10', parts: [
+            deck(T1(4.8, 4.8), [
+                pause(500), upd(T1(5, 4.8)), pause(700),
+                lookK('CE = AD. Тогда BE = BC + CE = BC +', ['AD', 'AC', 'BD', 'DE'], 'CE равен основанию AD'),
+                lookRow('$$BE=BC+AD=$$ Смотри в шпаргалку', ['10', '6', '8', '24'], 'Сумма оснований записана в шпаргалке', T1(5.2, 5)),
+            ], 420, COND1D),
         ],
     },
     {
-        title: 'Высота', next: 'Пункт б) готов', parts: [
-            { t: 'say', text: 'Пункт б: высота трапеции', keep: true },
-            deck(T1(4), [
-                look('Где спрятана высота трапеции?', ['Высота DL в треугольнике BDE', 'Это диагональ AC', 'Это сторона DE', 'Это отрезок BC'], 'Расстояние между параллельными BE и AD'),
-                upd(T1(5)),
-                tap({ prompt: <>Нажми <Mk c={C.green}>высоту</Mk> к гипотенузе BE</>, answers: ['DL'], ok: 'DL — и высота трапеции, и высота к гипотенузе', why: () => 'Высота идёт из прямого угла к гипотенузе BE' }),
-                look('Как найти высоту к гипотенузе, зная стороны?', ['Катет на катет и разделить на гипотенузу', 'Гипотенузу на катет', 'Сумму катетов пополам', 'Катет разделить на катет'], 'Площадь двумя способами'),
-                upd(T1(6)),
-                look('Считаем: 6 · 8 : 10 =', ['4,8', '4,5', '5', '7,2'], '48 : 10'),
-                ack('Понял, высота 4,8'),
-            ]),
-            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Сумма оснований известна: сдвигаем диагональ', 'Стороны 6, 8, 10: прямой угол', 'Высота к гипотенузе: 6 · 8 : 10 = 4,8'] },
+        title: 'Треугольник BDE', next: 'Вижу прямой угол D', parts: [
+            deck(T1(5.2, 5.2), [
+                pause(700), upd(T1(6, 5.2)), pause(800),
+                tap({ prompt: <>Посмотрим на треугольник. Нажми на <Mk c={C.teal}>BDE</Mk></>, answers: ['tBDE'], ok: 'Треугольник BDE', why: () => 'Нужен треугольник с вершинами B, D и E', patch: (f) => (f.length ? T1(6.2, 5.2) : T1(6, 5.2)) }),
+                upd(T1(6.3, 6.2)), pause(600),
+                lookRow('$$6\\cdot 6+8\\cdot 8=$$ Числа — в шпаргалке', ['100', '48', '14', '200'], 'Шестёрка и восьмёрка записаны в шпаргалке'),
+                lookRow('$$36+64=100=10\\cdot 10$$ Значит, угол BDE', ['прямой', 'острый', 'тупой', 'нулевой'], 'Против самой длинной стороны', T1(6.5, 6.3)),
+            ], 420, COND1D),
+        ],
+    },
+    {
+        title: 'Угол между диагоналями', next: 'Пункт а) готов', parts: [
+            deck(T1(6.5, 6.5), [
+                pause(500), upd(T1(7, 6.5)), pause(700),
+                line(<>Прямые <i>AC</i><Par /><i>DE</i> параллельны, BD пересекает обе</>, 1700),
+                tap({ prompt: <>Нажми на угол при O, <Mk c={C.orange}>соответственный</Mk> углу BDE</>, answers: ['boc'], ok: '∠BOC и ∠BDE — соответственные', why: (id) => (id === 'cod' ? 'Этот угол смежный с BOC' : 'Нужен угол при O, лежащий так же, как BDE') }),
+                lookK('Соответственные углы при параллельных', ['равны', 'в сумме 180°', 'не связаны', 'дополняют до 90°'], 'Параллельные линии, одна секущая'),
+                lookK('∠BDE = 90°. Значит, ∠BOC =', ['90°', '45°', '60°', '180°'], 'Как соответственный ему', T1(7.5, 7)),
+            ], 420, COND1D),
+        ],
+    },
+    {
+        title: 'Высота', next: 'Вижу высоту DL', parts: [
+            deck(T1(7.5, 7.5), [
+                pause(500), upd(T1(8, 7.5)), pause(900),
+                lookK('Высота трапеции — перпендикуляр между основаниями. Проведём из D перпендикуляр к', ['BE', 'AB', 'AC', 'CD'], 'К прямой, на которой лежит основание BC', T1(8.2, 8)),
+                pause(1000), upd(T1(8.4, 8.2)), pause(600),
+                lookK('В треугольнике BDE отрезок DL — высота к', ['гипотенузе', 'катету BD', 'катету DE', 'вершине B'], 'Она падает из прямого угла'),
+            ], 420, COND1D),
+        ],
+    },
+    {
+        title: 'Длина DL', next: 'DL = 4,8', parts: [
+            deck(T1(8.4, 8.4), [
+                pause(500), upd(T1(9, 8.4)), pause(800),
+                lookRow('$$\\dfrac12\\cdot 6\\cdot 8=$$ Площадь по катетам', ['24', '48', '14', '12'], 'Половина произведения катетов', T1(9.2, 9)),
+                upd(T1(9.4, 9.2)), pause(600),
+                lookRow('$$\\dfrac12\\cdot 10\\cdot DL=$$ Та же площадь через BE и DL', ['$5DL$', '$10DL$', '$20DL$', '$\\tfrac{DL}{2}$'], 'Половина от десяти'),
+                upd(T1(9.6, 9.4)), pause(500),
+                lookRow('$$5DL=24$$ Разделим обе части на', ['5', '24', '10', '2'], 'Чтобы остался один DL'),
+                lookRow('$$DL=\\dfrac{24}{5}=$$', ['$4{,}8$', '$4$', '$5{,}2$', '$6$'], 'Двадцать четыре разделить на пять', T1(10, 9.6)),
+            ], 420, COND1D),
+            { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Сдвигаем диагональ', 'Стороны 6, 8, 10: угол 90°', 'Высота: 6 · 8 : 10 = 4,8'] },
+        ],
+    },
+    {
+        title: 'Весь путь', next: 'DL = 4,8', parts: [
+            deck(T1(3.9, 3.9), [
+                upd(T1(4.8, 3.9)), line(<MathText>Сдвинули диагональ: DE = AC = 6</MathText>), ack('Понял, DE = AC = 6'),
+                upd(T1(5.2, 4.8)), line(<MathText>BE = BC + AD = 10</MathText>), ack('Понял, BE = 10'),
+                upd(T1(6.5, 5.2)), line(<MathText>Стороны 6, 8, 10: угол D прямой</MathText>), ack('Понял, угол D прямой'),
+                upd(T1(7.5, 6.5)), line(<><i>AC</i><Par /><i>DE</i>: диагонали под 90°</>), ack('Понял, диагонали под 90°'),
+                upd(T1(8.4, 7.5)), line(<MathText>DL — высота трапеции и высота к гипотенузе</MathText>), ack('Понял, DL — высота'),
+                upd(T1(10, 8.4)), line(<MathText>{'$DL=\\dfrac{6\\cdot 8}{10}=4{,}8$'}</MathText>, 1500),
+            ], 420, COND1D),
         ],
     },
 ]
@@ -105,15 +235,8 @@ export const P17_DIAG: SceneLesson = {
     mascot: 'Трапеция',
     last: 'Задача решена',
     scenes: S1,
-    trials: [
-        trial('Сдвиг', 'Известна сумма оснований трапеции. Что строим?', ['Параллелограмм: сдвигаем диагональ', 'Вписанную окружность', 'Серединный перпендикуляр', 'Биссектрису'], 'Параллелограмм: сдвигаем диагональ', 'Основания встают в одну линию'),
-        trial('Прямой угол', 'Стороны треугольника $9, 12, 15$. Он…', ['Прямоугольный', 'Остроугольный', 'Тупоугольный', 'Равнобедренный'], 'Прямоугольный', '81 + 144 = 225'),
-        trial('Высота', 'Катеты $9$ и $12$, гипотенуза $15$. Высота к гипотенузе?', ['$7{,}2$', '$6$', '$9$', '$10{,}8$'], '$7{,}2$', '9 · 12 : 15'),
-        trial('Высота', 'Диагонали трапеции $3$ и $4$, сумма оснований $5$. Высота?', ['$2{,}4$', '$2$', '$1{,}2$', '$3{,}5$'], '$2{,}4$', '3 · 4 : 5'),
-        trial('Высота', 'Диагонали $12$ и $16$, сумма оснований $20$. Высота?', ['$9{,}6$', '$8$', '$12$', '$4{,}8$'], '$9{,}6$', '12 · 16 : 20'),
-        trial('Пункт а', 'Параллельные $DE$ и $AC$. Угол $BDE = 90°$. Чему равен угол между диагоналями?', ['$90°$', '$45°$', '$60°$', '$180°$'], '$90°$', 'Соответственные углы равны'),
-        dessert('Что с лицом после трапеции?', ['Диагонали перпендикулярны, я тоже', 'Сдвигаю проблемы по диагонали', 'Трапеция есть, баллы тоже', 'Параллелограмм в голове сложился']),
-    ],
+    // упражнения убраны (как в уроке 632): урок заканчивается быстрым повтором пути и одним десертом
+    trials: [dessert('Что с лицом после трапеции?', ['Диагонали перпендикулярны, я тоже', 'Сдвигаю проблемы по диагонали', 'Высота 4,8, а настроение выше', 'Параллелограмм в голове сложился'])],
 }
 
 // ===== Задача 2. Две окружности в трапеции (AB=10, BC=9, CD=30, AD=39) =====

@@ -332,12 +332,12 @@ const COND6 = {
     colors: { par: C.teal, ang: C.blue, bis: C.purple, ext: C.orange, a: GOLD, b: C.green } as Record<string, string>,
 }
 // Знак параллельности: две наклонные чёрточки (шрифтовой «∥» мелкий и сливается в одну)
-const Par = () => (
+export const Par = () => (
     <span className="inline-flex items-center gap-[4px] mx-2 align-middle">
         {[0, 1].map((i) => <span key={i} className="inline-block h-[0.95em] w-[3px] rounded-sm bg-[#F2F7FB] -skew-x-[16deg]" />)}
     </span>
 )
-const lookRow = (prompt: string, options: string[], hint: string, onCorrect?: Partial<FSpec>) => choice({ prompt, options, correct: options[0], hint, row: true, small: true }, onCorrect)
+export const lookRow = (prompt: string, options: string[], hint: string, onCorrect?: Partial<FSpec>) => choice({ prompt, options, correct: options[0], hint, row: true, small: true }, onCorrect)
 // Подстановка в формулу: сначала буквы, потом на месте tg α баунсом появляются 1/2
 const TG_LET = '$$\\operatorname{tg}2\\alpha=\\dfrac{2\\cdot\\operatorname{tg}\\alpha}{1-\\operatorname{tg}\\alpha\\cdot\\operatorname{tg}\\alpha}$$'
 const H = `\\textcolor{${GOLD}}{\\frac12}`
@@ -517,6 +517,7 @@ export const P17_PAR_BIS: SceneLesson = {
     mascot: 'Параллелограмм и биссектриса',
     last: 'Задача решена',
     scenes: S6,
-    trials: [],   // урок заканчивается быстрым повтором пути (решение пользователя 2026-12-19: упражнения убраны)
+    // упражнения убраны (решение пользователя 2026-12-19): урок заканчивается быстрым повтором пути и одним десертом
+    trials: [dessert('Двойной угол взят. Что дальше?', ['Двадцать две трети баллов', 'Удваиваю тангенс и уверенность', 'Делю диагональ и стресс пополам', 'Параллелограмм сошёлся, я тоже'])],
 }
 void pause
