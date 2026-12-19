@@ -7,6 +7,7 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
+import { KeyRound } from 'lucide-react'
 import { AckButton, After, ChoiceGame, Note, type ChoiceRound } from '@/components/geometry/scene-engine'
 import { pickWrongTryPhrase, useWalkthroughCombo } from '@/components/geometry/WalkthroughLog'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
@@ -79,6 +80,9 @@ export type FSpec = {
     still?: string[]                           // id отрезков, углов, имена точек и «t»+концы засечек, которые уже были на чертеже: рисуем сразу, без анимации
 }
 
+// Перетаскиваемая копия отрезка a–b: ученик сам «сдвигает» её параллельно, пока точка a не сядет в toA
+export type DragSpec = { a: string; b: string; toA: string; c: string; onDone: () => void }
+
 const segEnds = (pts: FSpec['pts'], s: FSeg): [P2, P2, P2] => {
     const a = pts[s.a], b = pts[s.b]
     const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1
@@ -109,8 +113,20 @@ const sectorPath = (g: ReturnType<typeof angGeom>, r: number) => {
 
 const outline = { paintOrder: 'stroke' as const, stroke: DARK, strokeWidth: 5, strokeLinejoin: 'round' as const }
 
-export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: string) => void; max?: number }) => {
+export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id: string) => void; max?: number; drag?: DragSpec }) => {
     const { pts, vb } = spec
+    const svgRef = useRef<SVGSVGElement>(null)
+    const [off, setOff] = useState<P2>([0, 0])
+    const [dragging, setDragging] = useState(false)
+    const [snapped, setSnapped] = useState(false)
+    const grab = useRef<P2>([0, 0])
+    const toSvg = (e: React.PointerEvent): P2 => {
+        const svg = svgRef.current, m = svg?.getScreenCTM()
+        if (!svg || !m) return [0, 0]
+        const q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY
+        const r = q.matrixTransform(m.inverse())
+        return [r.x, r.y]
+    }
     const hit = spec.hit ?? [], bad = spec.bad ?? null, pulse = spec.pulse ?? []
     const over = (id: string | undefined, c: string | undefined) => (id && id === bad ? BAD : id && hit.includes(id) ? OK : c)
     const st_ = (id?: string) => !!id && !!spec.still?.includes(id)
@@ -119,7 +135,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
     const labeled = Object.keys(pts).filter((k) => !k.startsWith('_') && spec.names?.[k] !== null)
     const cen: P2 = labeled.length ? [labeled.reduce((s, k) => s + pts[k][0], 0) / labeled.length, labeled.reduce((s, k) => s + pts[k][1], 0) / labeled.length] : [vb[0] / 2, vb[1] / 2]
     return (
-        <motion.svg initial={false} animate={{ viewBox: (spec.view ?? [0, 0, vb[0], vb[1]]).join(' ') }} transition={{ duration: 0.9, ease: 'easeInOut' }} className="w-full select-none overflow-visible" style={{ maxWidth: max, touchAction: 'manipulation' }}>
+        <motion.svg ref={svgRef} initial={false} animate={{ viewBox: (spec.view ?? [0, 0, vb[0], vb[1]]).join(' ') }} transition={{ duration: 0.9, ease: 'easeInOut' }} className="w-full select-none overflow-visible" style={{ maxWidth: max, touchAction: 'manipulation' }}>
             {(spec.polys ?? []).map((pl) => {
                 const on = !!pl.on || hit.includes(pl.id)
                 return <path key={`pl${pl.id}`} d={`M ${pl.pts.map((k) => pts[k].join(' ')).join(' L ')} Z`} fill={pl.c} fillOpacity={on ? 0.33 : 0.07} stroke={pl.c} strokeOpacity={on ? 0.95 : 0.4} strokeWidth={2.5} strokeDasharray={on ? undefined : '6 6'} strokeLinejoin="round" style={op(pl.id)} />
@@ -253,9 +269,44 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
             {onTap && (spec.angs ?? []).filter((x) => x.id && (!spec.tapOnly || spec.tapOnly.includes(x.id))).map((an) => (
                 <path key={`h${an.id}`} d={sectorPath(angGeom(pts, an), Math.max((an.r ?? 28) + 44, 90))} fill="transparent" stroke="none" style={{ cursor: 'pointer' }} onClick={() => onTap(an.id!)} />
             ))}
+            {drag && (() => {
+                const A = pts[drag.a], B = pts[drag.b], T = pts[drag.toA]
+                const goal: P2 = [T[0] - A[0], T[1] - A[1]]
+                const release = () => {
+                    if (!dragging) return
+                    setDragging(false)
+                    if (Math.hypot(off[0] - goal[0], off[1] - goal[1]) < 30) { setOff(goal); setSnapped(true); playJustClick(); setTimeout(drag.onDone, 900) } else setOff([0, 0])
+                }
+                return (
+                    <g>
+                        {!snapped && <motion.circle cx={T[0]} cy={T[1]} r={17} fill="none" stroke={GOLD} strokeWidth={3} strokeDasharray="5 5" style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                            animate={{ opacity: [0.3, 1, 0.3], scale: [1, 1.15, 1] }} transition={{ duration: 1.4, repeat: Infinity }} />}
+                        <g style={{ transform: `translate(${off[0]}px, ${off[1]}px)`, transition: dragging ? 'none' : 'transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1)' }}>
+                            <line x1={A[0]} y1={A[1]} x2={B[0]} y2={B[1]} stroke={drag.c} strokeWidth={6} strokeLinecap="round" />
+                            <circle cx={A[0]} cy={A[1]} r={5} fill={drag.c} /><circle cx={B[0]} cy={B[1]} r={5} fill={drag.c} />
+                            {!snapped && <line x1={A[0]} y1={A[1]} x2={B[0]} y2={B[1]} stroke="transparent" strokeWidth={48} strokeLinecap="round" style={{ cursor: dragging ? 'grabbing' : 'grab', touchAction: 'none' }}
+                                onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); const p = toSvg(e); grab.current = [p[0] - off[0], p[1] - off[1]]; setDragging(true) }}
+                                onPointerMove={(e) => { if (dragging) { const p = toSvg(e); setOff([p[0] - grab.current[0], p[1] - grab.current[1]]) } }}
+                                onPointerUp={release} onPointerCancel={release} />}
+                        </g>
+                    </g>
+                )
+            })()}
         </motion.svg>
     )
 }
+
+// «Фишка задачи» (вариант A со страницы /test-task-trick): золотая карточка с ярлыком; ход, в котором весь секрет решения
+export const TrickCard = ({ children, title = 'ФИШКА ЗАДАЧИ' }: { children: React.ReactNode; title?: string }) => (
+    <motion.div initial={{ opacity: 0, y: 14, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16 }}
+        className="relative mt-3 w-full rounded-2xl border-[3px] px-4 pb-4 pt-6 text-center text-xl font-black leading-snug text-white" style={{ borderColor: GOLD, background: '#241F10' }}>
+        <div className="absolute -top-3.5 left-4 flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-black tracking-wide" style={{ background: GOLD, color: '#10181C' }}>
+            <KeyRound size={15} strokeWidth={3} /> {title}
+        </div>
+        {children}
+    </motion.div>
+)
+export const Gold = ({ children }: { children: React.ReactNode }) => <span style={{ color: GOLD }}>{children}</span>
 
 export const Prompt = ({ children }: { children: React.ReactNode }) => (
     <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB] leading-relaxed">{children}</motion.div>
@@ -325,6 +376,7 @@ export const AngleSlider = ({ build, range, step, init, caption, goals, unit = '
 
 // ===== Колода шагов под чертежом: чертёж стоит, меняются строки, кнопки и вопросы =====
 export type TapStep = { prompt: React.ReactNode; answers: string[]; ok: string; why: (id: string) => string; patch?: (found: string[]) => Partial<FSpec> }
+export type DragStep = { card?: React.ReactNode; prompt: React.ReactNode; a: string; b: string; toA: string; c: string; ok: string }
 export type DStep =
     | { k: 'upd'; patch: Partial<FSpec> }
     | { k: 'pause'; ms: number }
@@ -333,6 +385,7 @@ export type DStep =
     | { k: 'choice'; round: ChoiceRound; onCorrect?: Partial<FSpec> }
     | { k: 'tap'; step: TapStep }
     | { k: 'ratio'; spec: RatioSpec }
+    | { k: 'drag'; step: DragStep }
 export const upd = (patch: Partial<FSpec>): DStep => ({ k: 'upd', patch })
 export const pause = (ms: number): DStep => ({ k: 'pause', ms })
 export const line = (node: React.ReactNode, ms?: number): DStep => ({ k: 'line', node, ms })
@@ -341,6 +394,7 @@ export const ack = (label: string): DStep => ({ k: 'ack', label })
 export const choice = (round: ChoiceRound, onCorrect?: Partial<FSpec>): DStep => ({ k: 'choice', round, onCorrect })
 export const tap = (step: TapStep): DStep => ({ k: 'tap', step })
 export const ratio = (spec: RatioSpec): DStep => ({ k: 'ratio', spec })
+export const drag = (step: DragStep): DStep => ({ k: 'drag', step })
 
 
 // ===== Конструктор отношения сторон подобных треугольников (шаг ratio) =====
@@ -523,19 +577,21 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     const [spec, setSpec] = useState<FSpec>(initial)
     const [found, setFound] = useState<string[]>([])
     const [bad, setBad] = useState<string | null>(null)
+    const [dragDone, setDragDone] = useState(false)
     const onTapRef = useRef<((id: string) => void) | undefined>()
     const next = (from: number) => () => {
         if (from === steps.length - 1) { onDone(); return }
         setI((cur) => (cur === from ? from + 1 : cur))
     }
     let shown = -1
-    for (let j = 0; j <= i; j++) if (['line', 'choice', 'tap', 'ratio'].includes(steps[j].k)) shown = j
+    for (let j = 0; j <= i; j++) if (['line', 'choice', 'tap', 'ratio', 'drag'].includes(steps[j].k)) shown = j
     const visible = shown >= 0 ? steps[shown] : null
     const cur = steps[i]
     const ref = useBringIntoView(i)
     useEffect(() => {
         if (cur.k === 'upd') { setSpec((s) => ({ ...s, ...cur.patch })); const t = setTimeout(next(i), 60); return () => clearTimeout(t) }
         if (cur.k === 'tap') { setFound([]); setBad(null) }
+        if (cur.k === 'drag') setDragDone(false)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [i])
     const tapping = cur.k === 'tap'
@@ -557,10 +613,20 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
                     })}
                 </div>
             )}
-            <div className="w-full flex justify-center"><Fig spec={shownSpec} max={visible?.k === 'ratio' ? Math.min(max ?? 420, 290) : max} onTap={tapping ? (id) => onTapRef.current?.(id) : undefined} /></div>
+            <div className="w-full flex justify-center"><Fig spec={shownSpec} max={visible?.k === 'ratio' ? Math.min(max ?? 420, 290) : max} onTap={tapping ? (id) => onTapRef.current?.(id) : undefined}
+                drag={cur.k === 'drag' && visible?.k === 'drag' ? { a: visible.step.a, b: visible.step.b, toA: visible.step.toA, c: visible.step.c, onDone: () => { setDragDone(true); const n = next(shown); setTimeout(n, 900) } } : undefined} /></div>
             {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)} ms={visible.ms}>{visible.node}</Line></div>}
             {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={next(shown)} onPick={() => { if (visible.onCorrect) setSpec((s) => ({ ...s, ...visible.onCorrect })) }} /></div>}
             {visible?.k === 'tap' && <div key={shown} className="w-full"><TapAsk step={visible.step} found={found} setFound={setFound} setBad={setBad} onTapRef={onTapRef} onDone={next(shown)} getSpec={() => spec} /></div>}
+            {visible?.k === 'drag' && (
+                <div key={shown} className="w-full flex flex-col items-center gap-2">
+                    {visible.step.card}
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1 }} className="w-full flex flex-col items-center gap-2">
+                        <Prompt>{visible.step.prompt}</Prompt>
+                        {dragDone && <Note ok>{visible.step.ok}</Note>}
+                    </motion.div>
+                </div>
+            )}
             {visible?.k === 'ratio' && <div key={shown} className="w-full"><RatioBuilder spec={visible.spec} onDone={next(shown)} /></div>}
             {cur.k === 'ack' && <AckButton key={`a${i}`} label={cur.label} onDone={next(i)} />}
             {cur.k === 'pause' && <After key={`p${i}`} ms={cur.ms} onDone={next(i)} />}

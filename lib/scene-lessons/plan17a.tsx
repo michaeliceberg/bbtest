@@ -5,7 +5,7 @@
 
 import type { Scene } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
-import { ack, C, choice, deck, dessert, GOLD, line, Mk, pause, tap, trial, upd, type FSpec, type P2 } from './planKit'
+import { ack, C, choice, deck, dessert, drag, Gold, GOLD, line, Mk, pause, tap, trial, TrickCard, upd, type FSpec, type P2 } from './planKit'
 import { askRound, buildScene, condDrawScene, condScene, fit, ix, look as lookK, viewOf } from './plan17kit'
 import { lookRow, Par } from './plan17b'
 import type { SceneLesson } from './types'
@@ -153,11 +153,14 @@ const S1: Scene[] = [
     {
         title: 'Сдвигаем диагональ', next: 'Вижу DE = AC = 6', parts: [
             deck(T1(3.9, 3.9), [
-                pause(900),
-                lookK('Основания надо поставить в одну линию. Сдвинем', ['диагональ AC', 'высоту', 'медиану', 'биссектрису'], 'AC — диагональ с известной длиной', T1(4.2, 3.9)),
-                pause(500),
-                line(<>Через D проводим <Mk c={C.teal}>DE</Mk><Par />AC, E лежит на продолжении BC</>, 3200),
-                upd(T1(4.3, 4.2)), pause(2800),
+                pause(900), upd(T1(4.2, 3.9)),
+                drag({
+                    card: <TrickCard>Основания надо поставить <Gold>в одну линию</Gold>.<br /><Gold>Сдвинем</Gold> диагональ <i>AC</i></TrickCard>,
+                    prompt: <>Потяни <Mk c={C.teal}>AC</Mk> параллельно: пусть <b>A</b> сядет в <b>D</b></>,
+                    a: 'A', b: 'C', toA: 'D', c: C.teal, ok: 'Получили DE, параллельную AC',
+                }),
+                upd(T1(4.3, 4.3)),
+                line(<>Теперь <Mk c={C.teal}>DE</Mk><Par />AC, а E лежит на продолжении BC</>, 3000), pause(1800),
                 upd(T1(4.4, 4.3)), pause(700),
                 lookK('Прямые AC и DE параллельны, AD и CE тоже. Четырёхугольник ACED —', ['параллелограмм', 'трапеция', 'ромб', 'прямоугольник'], 'Две пары параллельных сторон', T1(4.5, 4.4)),
                 tap({ prompt: <>Нажми на отрезок, равный <Mk c={C.orange}>AD</Mk></>, answers: ['ce'], ok: 'CE = AD', why: (id) => (id === 'de' ? 'DE равен AC, а нужен равный AD' : 'Ищем отрезок, равный основанию AD'), patch: (f) => (f.length ? T1(4.7, 4.3) : T1(4.3, 4.3)) }),

@@ -6,6 +6,13 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { KeyRound, Lock, LockOpen, Sparkles, Eye, Lightbulb } from 'lucide-react'
+import Lottie from '@/components/lottie-player'
+import LArchimed from '@/public/LottieArchimed.json'
+import LSparks from '@/public/LottieSelectSparks.json'
+import LStars from '@/public/LottieSelectStars.json'
+import LDiamond from '@/public/LottieSelectDiamond.json'
+import LCrown from '@/public/LottieSelectCrown.json'
+import LRainbow from '@/public/LottieSelectRainbow.json'
 
 const INK = '#10181C'
 const GOLD = '#F2C35B'
@@ -163,12 +170,46 @@ const Card = ({ v }: { v: V }) => {
     )
 }
 
+// Эмоция: карточка A с Lottie справа сверху (поверх рамки), «выпрыгивает» вместе с карточкой
+const EMO = [
+    { id: 'E1', name: 'Архимед (озарение)', data: LArchimed },
+    { id: 'E2', name: 'Искры', data: LSparks },
+    { id: 'E3', name: 'Звёзды', data: LStars },
+    { id: 'E4', name: 'Бриллиант', data: LDiamond },
+    { id: 'E5', name: 'Корона', data: LCrown },
+    { id: 'E6', name: 'Радуга', data: LRainbow },
+]
+const EmoCard = ({ e }: { e: (typeof EMO)[number] }) => {
+    const [k, setK] = useState(0)
+    return (
+        <div className="rounded-2xl border-2 border-[#2B3B43] p-4" style={{ background: PANEL }}>
+            <div className="text-base font-black text-white">{e.id}. {e.name}</div>
+            <div className="mt-4" key={k}>
+                <motion.div initial={{ opacity: 0, y: 14, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16 }}
+                    className="relative rounded-2xl border-[3px] px-4 pb-4 pt-6" style={{ borderColor: GOLD, background: '#241F10' }}>
+                    <div className="absolute -top-3.5 left-4 flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-black tracking-wide" style={{ background: GOLD, color: INK }}>
+                        <KeyRound size={15} strokeWidth={3} /> ФИШКА ЗАДАЧИ
+                    </div>
+                    <motion.div className="pointer-events-none absolute -right-3 -top-12 h-24 w-24" initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 11, delay: 0.5 }}>
+                        <Lottie animationData={e.data} loop className="h-full w-full" />
+                    </motion.div>
+                    <TrickText />
+                </motion.div>
+            </div>
+            <div className="mt-3"><Btn onClick={() => setK((x) => x + 1)}>Повторить</Btn></div>
+        </div>
+    )
+}
+
 export default function Page() {
     return (
         <div className="mx-auto flex min-h-screen max-w-[420px] flex-col gap-4 bg-[#161F23] p-4">
             <h1 className="text-xl font-black text-white">Фишка задачи</h1>
             <p className="text-sm text-[#9FB3BD]">Ход, в котором весь секрет решения и который ученик не видит сам. Пример из урока 627: «Основания надо поставить в одну линию. Сдвинем диагональ AC». Нажми «Повторить» и выбери вариант или сочетание.</p>
             {VARIANTS.map((v) => <Card key={v.id} v={v} />)}
+            <h2 className="mt-4 text-lg font-black text-white">Эмоция в карточке A</h2>
+            <p className="text-sm text-[#9FB3BD]">Анимация из тех, что уже лежат в проекте.</p>
+            {EMO.map((e) => <EmoCard key={e.id} e={e} />)}
         </div>
     )
 }
