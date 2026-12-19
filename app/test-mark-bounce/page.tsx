@@ -105,18 +105,31 @@ const CSS = `
 .mk-sweep{background:linear-gradient(100deg,var(--c) 0 38%,#B9F1DC 50%,var(--c) 62% 100%);background-size:260% 100%;animation:mkSweep 2.2s ease-in-out infinite}
 .mk-edge{animation:mkEdge 1.4s ease-in-out infinite}
 .mk-padglow{animation:mkPad 1.4s ease-in-out infinite,mkGlow 1.4s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.mk-pad,.mk-glow,.mk-sweep,.mk-edge,.mk-padglow{animation:none}}
+@keyframes mkM{0%,100%{background-color:var(--c)}50%{background-color:color-mix(in srgb,var(--c) 30%,white)}}
+@keyframes mkFlash{0%,52%{background-color:var(--c)}56%{background-color:color-mix(in srgb,var(--c) 8%,white)}100%{background-color:var(--c)}}
+@keyframes mkBeat{0%{background-color:var(--c)}7%{background-color:color-mix(in srgb,var(--c) 12%,white)}16%{background-color:var(--c)}25%{background-color:color-mix(in srgb,var(--c) 12%,white)}42%,100%{background-color:var(--c)}}
+@keyframes mkDim{0%,100%{background-color:var(--c)}50%{background-color:color-mix(in srgb,var(--c) 55%,#1B262C)}}
+@keyframes mkWipe{0%{background-size:0% 100%}38%,100%{background-size:100% 100%}}
+@keyframes mkFast{0%{background-position:130% 0}42%,100%{background-position:-30% 0}}
+.mk-M{animation:mkM 1.2s ease-in-out infinite}
+.mk-N{animation:mkFlash 2s ease-out infinite}
+.mk-O{animation:mkBeat 2s ease-out infinite}
+.mk-P{animation:mkDim 0.9s ease-in-out infinite}
+.mk-Q{background-color:color-mix(in srgb,var(--c) 38%,transparent);background-image:linear-gradient(var(--c),var(--c));background-repeat:no-repeat;background-position:left;animation:mkWipe 2s ease-out infinite}
+.mk-R{background:linear-gradient(100deg,var(--c) 0 36%,#fff 47% 53%,var(--c) 64% 100%);background-size:260% 100%;animation:mkFast 1.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.mk-pad,.mk-glow,.mk-sweep,.mk-edge,.mk-padglow,.mk-M,.mk-N,.mk-O,.mk-P,.mk-Q,.mk-R{animation:none}}
 `
 const Big = ({ c }: { c: string }) => <span style={{ fontStyle: 'italic', fontWeight: 500, fontSize: '1.14em' }}>{c}</span>
 const PHRASE = <>угол <Big c="BAC" /> вдвое больше угла <Big c="CAD" /></>
 type U = { id: string; title: string; note: string; cls: string }
 const UNITED: U[] = [
-    { id: 'Сейчас', title: 'Сейчас в уроке (для сравнения): плашка у каждого слова', note: 'Видно: у слов с заглавными и курсивом плашка выше, по краям стыки.', cls: '' },
-    { id: 'H', title: 'H. Одна плашка, дышит высотой', note: 'Единый прямоугольник на всю фразу. Дыхание: плашка мягко «раздувается» вверх и вниз на 3 px, буквы стоят на месте, вёрстка не двигается.', cls: 'mk mk-pad' },
-    { id: 'I', title: 'I. Одна плашка, дышит яркостью', note: 'Размер не меняется, цвет плавно светлеет и возвращается. Самый спокойный вариант.', cls: 'mk mk-glow' },
-    { id: 'J', title: 'J. Одна плашка, по ней бежит блик', note: 'Светлая полоса медленно проходит по плашке слева направо, как бегущий маркер.', cls: 'mk mk-sweep' },
-    { id: 'K', title: 'K. Одна плашка, дышит высотой и яркостью', note: 'H и I вместе: вдох — плашка шире и светлее.', cls: 'mk mk-padglow' },
-    { id: 'L', title: 'L. Одна плашка, светлая окантовка пульсирует', note: 'Размер и цвет те же, по внутреннему краю мягко проступает светлая рамка.', cls: 'mk mk-edge' },
+    { id: 'Сейчас', title: 'Сейчас в уроке (I): плавное свечение', note: 'Для сравнения: цвет светлеет на треть и плавно возвращается, без паузы.', cls: 'mk mk-glow' },
+    { id: 'M', title: 'M. Сильное свечение', note: 'Тот же плавный вдох, но светлеет почти до белого-зелёного (70% белого вместо 32%). Просто контрастнее.', cls: 'mk mk-M' },
+    { id: 'N', title: 'N. Вспышка раз в две секунды', note: 'Плашка стоит спокойно, резко вспыхивает почти белым и медленно гаснет. Пауза между вспышками даёт глазу «зацепку».', cls: 'mk mk-N' },
+    { id: 'O', title: 'O. Тук-тук (двойная вспышка)', note: 'Две быстрые вспышки подряд, как сердцебиение, потом пауза. Самое заметное.', cls: 'mk mk-O' },
+    { id: 'P', title: 'P. Мигание ярко и приглушённо', note: 'Плашка быстро «гаснет» наполовину и снова загорается (0,9 с). Как неоновая вывеска.', cls: 'mk mk-P' },
+    { id: 'Q', title: 'Q. Маркер перепроводится', note: 'Плашка бледная, раз в две секунды по ней заново проводят полным маркером слева направо. Как будто выделяют заново.', cls: 'mk mk-Q' },
+    { id: 'R', title: 'R. Яркий блик пробегает и пауза', note: 'Белая полоса быстро пробегает по плашке слева направо, потом пауза. Заметнее прежнего блика (J).', cls: 'mk mk-R' },
 ]
 const UCard = ({ u }: { u: U }) => {
     const [k, setK] = useState(0)
@@ -157,7 +170,7 @@ export default function Page() {
             <h1 className="text-white font-black text-xl">Баунс текстовыделения</h1>
             <p className="text-[#9FB3BD] text-sm">Куски условия, на которых сейчас внимание. Нажми «Повторить» и выбери вариант (или сочетание).</p>
             <style>{CSS}</style>
-            <h2 className="text-white font-black text-lg mt-2">Единая плашка на всю фразу (фраза переносится на две строки)</h2>
+            <h2 className="text-white font-black text-lg mt-2">Сильнее мигание: единая плашка на всю фразу</h2>
             {UNITED.map((u) => <UCard key={u.id} u={u} />)}
             <h2 className="text-white font-black text-lg mt-4">Прежние варианты (на коротком куске)</h2>
             {VARIANTS.map((v) => <Card key={v.id} v={v} />)}
