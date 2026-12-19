@@ -110,6 +110,32 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
     const cen: P2 = labeled.length ? [labeled.reduce((s, k) => s + pts[k][0], 0) / labeled.length, labeled.reduce((s, k) => s + pts[k][1], 0) / labeled.length] : [vb[0] / 2, vb[1] / 2]
     return (
         <motion.svg initial={false} animate={{ viewBox: (spec.view ?? [0, 0, vb[0], vb[1]]).join(' ') }} transition={{ duration: 0.9, ease: 'easeInOut' }} className="w-full select-none overflow-visible" style={{ maxWidth: max, touchAction: 'manipulation' }}>
+            {/* Углы — на самом заднем слое, под сторонами */}
+            {(spec.angs ?? []).map((an, i) => {
+                const g = angGeom(pts, an), col = over(an.id, an.c)
+                if (an.fill === false || an.right) return null
+                return <path key={`f${i}`} d={sectorPath(g, (an.r ?? 28) + 2)} fill={col} fillOpacity={0.28} stroke="none" style={op(an.id)} />
+            })}
+            {(spec.angs ?? []).map((an, i) => {
+                const g = angGeom(pts, an), col = over(an.id, an.c)
+                const r = an.r ?? 28
+                const v = g.v
+                if (an.right) {
+                    const ua: P2 = [Math.cos(g.ta), Math.sin(g.ta)], ub: P2 = [Math.cos(g.tb), Math.sin(g.tb)], s = 15
+                    const p1: P2 = [v[0] + ua[0] * s, v[1] + ua[1] * s], p3: P2 = [v[0] + ub[0] * s, v[1] + ub[1] * s], p2: P2 = [p1[0] + ub[0] * s, p1[1] + ub[1] * s]
+                    return <motion.path key={`r${i}`} d={`M ${v[0]} ${v[1]} L ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]} L ${p3[0]} ${p3[1]} Z`}
+                        fill={col} fillOpacity={0.3} stroke={col} strokeWidth={3} strokeLinejoin="round"
+                        initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce} style={{ transformBox: 'fill-box', transformOrigin: `${v[0] > p2[0] ? 'right' : 'left'} ${v[1] > p2[1] ? 'bottom' : 'top'}` }} />
+                }
+                return (
+                    <g key={`a${i}`} style={op(an.id)}>
+                        {Array.from({ length: an.arcs ?? 1 }, (_, k) => (
+                            <motion.path key={`${k}${col}`} d={arcPath(g, r + k * 5)} fill="none" stroke={col} strokeWidth={3.5} strokeLinecap="round"
+                                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />
+                        ))}
+                    </g>
+                )
+            })}
             {(spec.circs ?? []).map((ci, i) => {
                 const o = pts[ci.c], col = over(ci.id, ci.col)
                 return (
@@ -118,11 +144,6 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                         {col && <motion.circle key={`${ci.c}${col}`} cx={o[0]} cy={o[1]} r={ci.r} fill="none" stroke={col} strokeWidth={(ci.w ?? 3) + 2} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8 }} />}
                     </Fragment>
                 )
-            })}
-            {(spec.angs ?? []).map((an, i) => {
-                const g = angGeom(pts, an), col = over(an.id, an.c)
-                if (an.fill === false || an.right) return null
-                return <path key={`f${i}`} d={sectorPath(g, (an.r ?? 28) + 2)} fill={col} fillOpacity={0.28} stroke="none" style={op(an.id)} />
             })}
             {(spec.segs ?? []).map((s, i) => {
                 const [a, b] = segEnds(pts, s)
@@ -148,26 +169,6 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                             initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7 }} />}
                         {(s.arrow === 'b' || s.arrow === 'ab') && head(b, 1)}
                         {(s.arrow === 'a' || s.arrow === 'ab') && head(a, -1)}
-                    </g>
-                )
-            })}
-            {(spec.angs ?? []).map((an, i) => {
-                const g = angGeom(pts, an), col = over(an.id, an.c)
-                const r = an.r ?? 28
-                const v = g.v
-                if (an.right) {
-                    const ua: P2 = [Math.cos(g.ta), Math.sin(g.ta)], ub: P2 = [Math.cos(g.tb), Math.sin(g.tb)], s = 15
-                    const p1: P2 = [v[0] + ua[0] * s, v[1] + ua[1] * s], p3: P2 = [v[0] + ub[0] * s, v[1] + ub[1] * s], p2: P2 = [p1[0] + ub[0] * s, p1[1] + ub[1] * s]
-                    return <motion.path key={`r${i}`} d={`M ${v[0]} ${v[1]} L ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]} L ${p3[0]} ${p3[1]} Z`}
-                        fill={col} fillOpacity={0.3} stroke={col} strokeWidth={3} strokeLinejoin="round"
-                        initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce} style={{ transformBox: 'fill-box', transformOrigin: `${v[0] > p2[0] ? 'right' : 'left'} ${v[1] > p2[1] ? 'bottom' : 'top'}` }} />
-                }
-                return (
-                    <g key={`a${i}`} style={op(an.id)}>
-                        {Array.from({ length: an.arcs ?? 1 }, (_, k) => (
-                            <motion.path key={`${k}${col}`} d={arcPath(g, r + k * 5)} fill="none" stroke={col} strokeWidth={3.5} strokeLinecap="round"
-                                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />
-                        ))}
                     </g>
                 )
             })}

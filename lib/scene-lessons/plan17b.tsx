@@ -231,6 +231,8 @@ const T6 = (st: number): FSpec => {
     if (st >= 1) { segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.55 }, { a: 'C', b: 'D', id: 'cd', d: 1.1 }, { a: 'A', b: 'D', id: 'ad', d: 1.65 }); shown.push('A', 'B', 'C', 'D'); cf = ['par'] }
     if (st >= 2) { segs.push({ a: 'A', b: 'C', id: 'ac', d: 0 }); cf = ['ang'] }
     if (st >= 3) { angs.push({ at: 'A', a: 'C', b: 'D', c: C.blue, r: 30, id: 'cad' }, { at: 'A', a: 'B', b: 'C', c: C.orange, r: 40, id: 'bac' }); focus = ['ac', 'cad', 'bac'] }
+    if (st >= 3.4 && st < 4) angs[0] = { ...angs[0], label: 'α' }
+    if (st >= 3.6 && st < 4) angs[1] = { ...angs[1], label: '?' }
     if (st >= 4) { angs[0] = { ...angs[0], label: 'α' }; angs[1] = { ...angs[1], label: '2α' } }
     let pulse: string[] | undefined
     if (st === 5) pulse = ['bca']
@@ -269,6 +271,7 @@ const S6 = [
                 upd(T6(2)), pause(1200),
                 upd(T6(3)),
                 tap({ prompt: <>Нажми угол, который <Mk c={C.orange}>вдвое больше</Mk></>, answers: ['bac'], ok: 'Это ∠BAC', why: () => 'Этот угол меньше. Ищем больший' }),
+                upd(T6(3.4)), pause(900), upd(T6(3.6)), pause(500),
                 look('∠CAD = α. Тогда ∠BAC =', ['2α', 'α', 'α : 2', '90°'], '«Вдвое больше»'),
                 upd(T6(4)),
             ], 360, COND6),
