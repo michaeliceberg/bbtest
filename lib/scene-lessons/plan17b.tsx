@@ -240,7 +240,7 @@ const T6 = (st: number, base = 0, ex: { ae?: boolean; ce?: boolean; bounce?: FSp
     const parC2 = st >= 12 && st < 13 ? C.teal : undefined // AB ∥ CD в решении пункта «б»
     let cf: string[] = [], focus: string[] | undefined
     if (st >= 1) {
-        segs.push({ a: 'A', b: 'B', id: 'ab', d: 0, c: parC2 }, { a: 'B', b: 'C', id: 'bc', d: 0.55, c: parC }, { a: 'C', b: 'D', id: 'cd', d: 1.1, c: parC2 }, { a: 'A', b: 'D', id: 'ad', d: 1.65, c: parC })
+        segs.push({ a: 'A', b: 'B', id: 'ab', d: 0, c: parC2 }, { a: 'B', b: 'C', id: 'bc', d: 0.55, c: parC }, { a: 'C', b: 'D', id: 'cd', d: 1.1 }, { a: 'A', b: 'D', id: 'ad', d: 1.65, c: parC })
         shown.push('A', 'B', 'C', 'D'); cf = ['par']; reg(1, 'ab', 'bc', 'cd', 'ad', 'A', 'B', 'C', 'D')
     }
     if (st >= 2) { segs.push({ a: 'A', b: 'C', id: 'ac', d: 0 }); cf = ['ang']; reg(2, 'ac') }
@@ -277,36 +277,54 @@ const T6 = (st: number, base = 0, ex: { ae?: boolean; ce?: boolean; bounce?: FSp
     if (st >= 8.27 && st < 8.5) angs.push({ at: 'B', a: 'A', b: 'C', c: GOLD, r: 30, arcs: 2, id: 'abc' })
     if (st >= 8.5) cf = ['b']
     // ---- пункт б: посылки по порядку, следствие в конце ----
-    // 8.6 треугольник ALC (остальное бледное); 9 AL = LC; 9.5 E и L равноудалены от A и C; 10 прямая LE и точка K;
-    // 10.5 KC = 4; 11 треугольник LKC и угол 90°; 11.5 LK = 2; 12 треугольник EKC и угол ACE; 13 KE = 16/3
+    // 8.6 треугольник ALC; 9 AL = LC; 9.5 четырёхугольник EALC; 10 линия LE; 10.4 точка K; 10.6 AK = KC; 10.8 AC = 8; 10.9 AK = 4; 11 KC = 4;
+    // 11.5 треугольник LKC; 11.7 прямой угол; 11.9 LK = 2; 12 угол ACE (AB ∥ CD); 12.5 ACE = 2α; 13 tg 2α; 13.2 треугольник EKC; 13.5 EK = 16/3; 14 вся LE
     if (st >= 8.6) { segs.push({ a: 'L', b: 'C', id: 'lc', d: 0 }); reg(8.6, 'lc') }
-    if (st >= 8.6 && st < 9.5) polys = [{ id: 'tALC', pts: ['A', 'L', 'C'], c: C.green, on: true }]
     if (st >= 9) { ticks.push({ a: 'A', b: 'L', n: 2, c: C.green }, { a: 'L', b: 'C', n: 2, c: C.green }); reg(9, 'tAL', 'tLC') }
-    if (st >= 10) {
-        shown.push('K'); dots.push({ p: 'K' })
-        segs.push({ a: 'L', b: 'K', c: C.purple, w: 4, id: 'lk', d: 0 }, { a: 'K', b: 'E', c: C.purple, w: 4, id: 'ke', d: 0.35 }); reg(10, 'lk', 'ke', 'K')
-    }
+    if (st >= 10) { segs.push({ a: 'L', b: 'E', c: C.purple, w: 4, id: 'le', d: 0 }); reg(10, 'le') }
+    if (st >= 10.4) { shown.push('K'); dots.push({ p: 'K' }); reg(10.4, 'K') }
+    if (st >= 10.6) { ticks.push({ a: 'A', b: 'K', n: 3, c: C.blue }, { a: 'K', b: 'C', n: 3, c: C.blue }); reg(10.6, 'tAK', 'tKC') }
+    if (st >= 11.5 && st < 14) { segs.push({ a: 'K', b: 'C', id: 'kc', d: 0 }); reg(11.5, 'kc') }
+    if (st >= 11.5) { segs.push({ a: 'L', b: 'K', c: C.purple, w: 4, id: 'lk', d: 0 }); reg(11.5, 'lk') }
+    if (st >= 13) { segs.push({ a: 'K', b: 'E', c: C.purple, w: 4, id: 'ke', d: 0 }); reg(13, 'ke') }
+    if (st >= 12 && st < 13) segs.push({ a: 'C', b: 'D', c: C.teal, w: 4, id: 'cd2', d: 0 })
     const kx = pts.K[0], ky = pts.K[1]
-    if (st >= 10.5) texts.push({ x: kx + (pts.C[0] - kx) * 0.3, y: ky + 20, t: '4', c: C.blue, size: 18 })
-    if (st >= 11 && st < 12) polys = [{ id: 'tLKC', pts: ['L', 'K', 'C'], c: C.green, on: true }]
-    if (st >= 11) angs.push({ at: 'K', a: 'L', b: 'C', c: GOLD, r: 20, lr: 46, label: st >= 11.2 ? '90°' : '?', id: 'lkc' })
-    if (st >= 11.5) texts.push({ x: kx + 14, y: (ky + pts.L[1]) / 2, t: '2', c: C.green, size: 18 })
-    if (st >= 12 && st < 13) polys = [{ id: 'tEKC', pts: ['E', 'K', 'C'], c: C.orange, on: true }]
+    if (st >= 10.8 && st < 10.9) texts.push({ x: pts.A[0] + (pts.C[0] - pts.A[0]) * 0.3, y: ky + 22, t: 'AC = 8', c: GOLD, size: 17 })
+    if (st >= 10.9 && st < 11.5) texts.push({ x: pts.A[0] + (kx - pts.A[0]) * 0.5, y: ky + 22, t: '4', c: C.blue, size: 18 })
+    if ((st >= 11 && st < 12) || st >= 13) texts.push({ x: kx + (pts.C[0] - kx) * 0.5, y: ky + 22, t: '4', c: C.blue, size: 18 })
+    if ((st >= 11.9 && st < 12) || st >= 14) texts.push({ x: kx + 14, y: (ky + pts.L[1]) / 2, t: '2', c: C.green, size: 18 })
+    if (st >= 13.5) texts.push({ x: kx + 20, y: (ky + pts.E[1]) / 2, t: '16/3', c: C.orange, size: 16 })
+    if (st >= 11.7) { angs.push({ at: 'K', a: 'L', b: 'C', c: GOLD, right: true, id: 'lkc' }); reg(11.7, 'lkc') }
+    if (st >= 13.2) { angs.push({ at: 'K', a: 'E', b: 'C', c: C.orange, right: true, id: 'ekc' }); reg(13.2, 'ekc') }
     if (st >= 12 && st < 13) angs.push({ at: 'A', a: 'B', b: 'C', c: C.orange, r: 52, lr: 104, label: '2α', id: 'bac' })
     if (st >= 12) angs.push({ at: 'C', a: 'A', b: 'E', c: C.orange, r: 34, label: st >= 12.5 ? '2α' : '?', id: 'ace' })
-    if (st >= 13) texts.push({ x: kx + 18, y: (ky + pts.E[1]) / 2, t: '16/3', c: C.orange, size: 16 })
+    const padC: string[] = []
+    if (st >= 8.6) padC.push('$AC=8$', '$\\operatorname{tg}\\alpha=\\tfrac12$')
+    if (st >= 11) padC.push('$KC=4$')
+    if (st >= 11.9) padC.push('$LK=2$')
+    if (st >= 13) padC.push('$\\operatorname{tg}2\\alpha=\\tfrac43$')
+    if (st >= 13.5) padC.push('$EK=\\tfrac{16}{3}$')
     if (st >= 8.6 && st < 9.5) pale = ['ab', 'bc', 'ad', 'cd', 'de', 'ae', 'ce', 'B', 'D', 'E', 'tAE', 'tCE', 'bal', 'cad']
-    else if (st >= 9.5 && st < 11) pale = ['ab', 'bc', 'ad', 'cd', 'B', 'D', 'bal', 'cad']
-    else if (st >= 11 && st < 12) pale = ['ab', 'bc', 'ad', 'cd', 'de', 'ae', 'ce', 'ke', 'al', 'B', 'D', 'E', 'tAE', 'tCE', 'tAL', 'tLC', 'bal', 'cad', 'lac', 'bca']
-    else if (st >= 12 && st < 13) pale = ['bc', 'ad', 'de', 'al', 'lc', 'lk', 'D', 'L', 'tAL', 'tLC', 'bal', 'cad', 'lac', 'bca', 'lkc']
+    else if (st >= 9.5 && st < 10.4) pale = ['ab', 'bc', 'ad', 'cd', 'ac', 'B', 'D', 'bal', 'cad', 'lac', 'bca']
+    else if (st >= 10.4 && st < 11.5) pale = ['ab', 'bc', 'ad', 'cd', 'B', 'D', 'bal', 'cad', 'lac', 'bca']
+    else if (st >= 11.5 && st < 12) pale = ['ab', 'bc', 'ad', 'cd', 'de', 'ae', 'ce', 'le', 'ac', 'al', 'A', 'B', 'D', 'E', 'tAE', 'tCE', 'tAL', 'tAK', 'bal', 'cad', 'lac']
+    else if (st >= 12 && st < 13) pale = ['bc', 'ad', 'ae', 'tAE', 'al', 'lc', 'le', 'lk', 'L', 'K', 'tAL', 'tLC', 'tAK', 'tKC', 'bal', 'cad', 'lac', 'bca', 'lkc']
+    else if (st >= 13 && st < 14) pale = ['ab', 'bc', 'ad', 'cd', 'ac', 'ae', 'al', 'lc', 'le', 'lk', 'A', 'B', 'D', 'L', 'tAE', 'tAL', 'tLC', 'tAK', 'bal', 'cad', 'lac', 'bca', 'lkc']
+    else if (st >= 14) pale = ['ab', 'bc', 'ad', 'cd', 'de', 'ae', 'ce', 'ac', 'B', 'D', 'tAE', 'tCE', 'tAL', 'tLC', 'tAK', 'tKC', 'bal', 'cad', 'lac', 'bca', 'lkc', 'ace', 'ekc']
     const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), K: shown.includes('K') ? [10, 12] : null }
     const view = viewOf(pts, showE ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 17, 26)
-    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, still, polys, pale, lbl: st < 2 ? 2.4 : 0.15, bounce: ex.bounce }
+    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, still, polys, pale, pad: padC.length ? padC : undefined, lbl: st < 2 ? 2.4 : 0.15, bounce: ex.bounce }
 }
 const COND6 = {
     text: '{{par|В параллелограмме $ABCD$}} {{ang|угол $BAC$ вдвое больше угла $CAD$}}. {{bis|Биссектриса угла $BAC$ пересекает отрезок $BC$ в точке $L$}}. {{ext|На продолжении стороны $CD$ за точку $D$ выбрана такая точка $E$, что $AE = CE$}}.\n{{a|а) Докажите, что $AL \\cdot BC = AB \\cdot AC$.}}\n{{b|б) Найдите $EL$, если $AC = 8$, $\\operatorname{tg}\\angle BCA = \\tfrac{1}{2}$.}}',
     colors: { par: C.teal, ang: C.blue, bis: C.purple, ext: C.orange, a: GOLD, b: C.green } as Record<string, string>,
 }
+// Знак параллельности: две наклонные чёрточки (шрифтовой «∥» мелкий и сливается в одну)
+const Par = () => (
+    <span className="inline-flex items-center gap-[4px] mx-2 align-middle">
+        {[0, 1].map((i) => <span key={i} className="inline-block h-[0.95em] w-[3px] rounded-sm bg-[#F2F7FB] -skew-x-[16deg]" />)}
+    </span>
+)
 const COND6D = { ...COND6, only: true }
 const S6 = [
     condDrawScene({
@@ -364,32 +382,93 @@ const S6 = [
         ],
     },
     {
-        title: 'Длина EL', next: 'Пункт б) готов', parts: [
+        title: 'Треугольник ALC', next: 'Вижу AL = LC', parts: [
             deck(T6(8.5, 8.5), [
                 pause(900), upd(T6(8.6, 8.5)), pause(700),
                 tap({ prompt: <>Посмотрим на треугольник ALC. Нажми на <Mk c={C.blue}>равные</Mk> углы</>, answers: ['lac', 'bca'], ok: 'Оба угла по α', why: () => 'Ищем два угла по α' }),
                 look('Два угла равны. Треугольник ALC', ['равнобедренный', 'прямоугольный', 'равносторонний', 'тупоугольный'], 'Есть два равных угла'),
                 tap({ prompt: <>Какие стороны <Mk c={C.green}>равны</Mk>? Нажми на них</>, answers: ['al', 'lc'], ok: 'AL = LC', why: () => 'Равны стороны против равных углов',
                     patch: (f) => f.length === 2 ? T6(9, 8.6) : T6(8.6, 8.6) }),
-                upd(T6(9.5, 9)), pause(600),
-                look('AE = CE. Точка E одинаково далеко от', ['A и C', 'A и B', 'C и D', 'B и D'], 'Концы отрезков AE и CE — это A и C'),
-                look('И точка L: AL = LC. Она одинаково далеко от', ['A и C', 'A и B', 'B и C', 'C и D'], 'Концы отрезков AL и LC — это A и C'),
-                look('Точки, одинаково далёкие от A и C, лежат на', ['серединном перпендикуляре к AC', 'биссектрисе угла B', 'диагонали BD', 'средней линии'], 'Одинаково далеко от концов отрезка AC', T6(10, 9.5)),
-                pause(600),
-                look('K — середина AC, а AC = 8. KC =', ['4', '8', '2', '16'], '8 : 2', T6(10.5, 10)),
-                pause(500), upd(T6(11, 10.5)), pause(700),
-                look('LE — серединный перпендикуляр. Угол LKC =', ['90°', 'α', '45°', '180°'], 'Перпендикуляр даёт прямой угол', T6(11.2, 11)),
-                look('В прямоугольном треугольнике LKC tg α — это', ['LK : KC', 'KC : LK', 'LK · KC', 'LK + KC'], 'Противолежащий катет : прилежащий'),
-                look('tg α = 1/2, KC = 4. LK =', ['2', '4', '8', '1'], '4 · 1/2', T6(11.5, 11.2)),
-                pause(500), upd(T6(12, 11.5)), pause(700),
-                tap({ prompt: <>AB ∥ CD. Нажми на угол, <Mk c={C.orange}>накрест лежащий</Mk> с BAC (он 2α)</>, answers: ['ace'], ok: '∠ACE = 2α', why: () => 'Нужен угол при C между AC и CE',
-                    patch: (f) => f.length ? T6(12.5, 12) : T6(12, 12) }),
-                look('tg 2α при tg α = 1/2:', ['4/3', '3/4', '1', '2'], '(2 · ½) : (1 − ¼)'),
-                look('В треугольнике EKC: EK = KC · tg 2α = 4 · 4/3 =', ['16/3', '8', '4', '12'], '16 : 3', T6(13, 12.5)),
-                pause(500), upd(T6(13.5, 13)), pause(500),
-                look('EL = EK + KL = 16/3 + 2 =', ['22/3', '16/3', '6', '8'], 'Общий знаменатель 3'),
             ], 420, COND6D),
-            { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Накрест лежащие углы равны', 'Два равных угла: треугольник равнобедренный', 'Одинаково далеко от A и C: серединный перпендикуляр', 'tg 2α при tg α = 1/2: 4/3'] },
+        ],
+    },
+    {
+        title: 'Четырёхугольник EALC', next: 'K — середина AC', parts: [
+            deck(T6(9, 9), [
+                upd(T6(9.5, 9)), pause(700),
+                look('Четырёхугольник EALC: верхние стороны равны, нижние тоже. Соединим вершины, проведём', ['LE', 'BE', 'AB', 'LD'], 'Ещё не соединены L и E', T6(10, 9.5)),
+                pause(600),
+                look('Треугольники ALE и CLE: AL = CL, AE = CE и общая сторона', ['LE', 'AC', 'AB', 'CD'], 'Сторона, которая у обоих'),
+                look('Три стороны равны. Треугольники', ['равны', 'подобны', 'прямоугольные', 'равнобедренные'], 'Три стороны равны трём сторонам'),
+                pause(400), upd(T6(10.4, 10)), pause(600),
+                look('LE делит AC в точке K. Равные треугольники делят её пополам: K —', ['середина AC', 'конец AC', 'треть AC', 'продолжение AC'], 'Пополам — это середина', T6(10.6, 10.4)),
+            ], 420, COND6D),
+        ],
+    },
+    {
+        title: 'Длина KC', next: 'KC = 4', parts: [
+            deck(T6(10.6, 10.6), [
+                upd(T6(10.8, 10.6)), pause(900),
+                look('AC = 8, K — середина. AK =', ['4', '8', '2', '16'], '8 : 2', T6(10.9, 10.8)),
+                look('И вторая половинка. KC =', ['4', '8', '2', '16'], 'Те же 8 : 2', T6(11, 10.9)),
+            ], 420, COND6D),
+        ],
+    },
+    {
+        title: 'Угол LKC', next: 'Вижу прямой угол', parts: [
+            deck(T6(11, 11), [
+                upd(T6(11.5, 11)), pause(800),
+                look('K — середина AC. Значит, LK в треугольнике ALC —', ['медиана', 'диагональ', 'радиус', 'хорда'], 'Отрезок в середину стороны'),
+                look('В равнобедренном треугольнике медиана — ещё и', ['высота', 'радиус', 'диагональ', 'хорда'], 'Она падает под прямым углом'),
+                look('Высота даёт угол LKC. Он', ['прямой', 'острый', 'тупой', 'развёрнутый'], 'Высота перпендикулярна основанию', T6(11.7, 11.5)),
+            ], 420, COND6D),
+        ],
+    },
+    {
+        title: 'Длина LK', next: 'LK = 2', parts: [
+            deck(T6(11.7, 11.7), [
+                look('В прямоугольном треугольнике LKC $\\operatorname{tg}\\alpha$ —', ['$\\dfrac{LK}{KC}$', '$\\dfrac{KC}{LK}$', '$LK \\cdot KC$', '$LK + KC$'], 'Противолежащий катет делим на прилежащий'),
+                look('$$\\dfrac{LK}{4}=\\dfrac{1}{2}$$ Умножим обе части на', ['4', '2', 'LK', '8'], 'Чтобы убрать 4 из знаменателя'),
+                look('$$LK=\\dfrac{1}{2}\\cdot 4=$$', ['2', '4', '8', '1'], 'Половина от 4', T6(11.9, 11.7)),
+            ], 420, COND6D),
+        ],
+    },
+    {
+        title: 'Угол ACE', next: 'Вижу ∠ACE = 2α', parts: [
+            deck(T6(11.9, 11.9), [
+                pause(300), upd(T6(12, 11.9)), pause(800),
+                tap({ prompt: <><i>AB</i><Par /><i>CD</i>. Нажми на угол, <Mk c={C.orange}>накрест лежащий</Mk> с BAC (он 2α)</>, answers: ['ace'], ok: '∠ACE = 2α', why: () => 'Нужен угол при C между AC и CE',
+                    patch: (f) => f.length ? T6(12.5, 12) : T6(12, 12) }),
+            ], 420, COND6D),
+        ],
+    },
+    {
+        title: 'tg 2α', next: 'tg 2α = 4/3', parts: [
+            deck(T6(12.5, 12.5), [
+                look('Тангенс двойного угла считают так: $$\\operatorname{tg}2\\alpha=\\dfrac{2\\cdot\\frac12}{1-\\frac12\\cdot\\frac12}$$ Числитель: $2\\cdot\\frac12=$', ['1', '2', '$\\tfrac14$', '$\\tfrac12$'], 'Два раза по половинке'),
+                look('$$\\operatorname{tg}2\\alpha=\\dfrac{1}{1-\\frac12\\cdot\\frac12}$$ Знаменатель: $1-\\tfrac14=$', ['$\\tfrac34$', '$\\tfrac14$', '$\\tfrac12$', '0'], 'Целое минус четверть'),
+                look('$$\\operatorname{tg}2\\alpha=\\dfrac{1}{\\frac34}=$$', ['$\\tfrac43$', '$\\tfrac34$', '1', '3'], 'Единицу делим на три четверти', T6(13, 12.5)),
+            ], 420, COND6D),
+        ],
+    },
+    {
+        title: 'Длина EK', next: 'EK = 16/3', parts: [
+            deck(T6(13, 13), [
+                upd(T6(13.2, 13)), pause(800),
+                look('В прямоугольном треугольнике EKC $\\operatorname{tg}2\\alpha$ —', ['$\\dfrac{EK}{KC}$', '$\\dfrac{KC}{EK}$', '$EK \\cdot KC$', '$EK + KC$'], 'Противолежащий катет делим на прилежащий'),
+                look('$$\\dfrac{EK}{4}=\\dfrac{4}{3}$$ Умножим обе части на', ['4', '3', 'EK', '8'], 'Чтобы убрать 4 из знаменателя'),
+                look('$$EK=\\dfrac{4}{3}\\cdot 4=$$', ['$\\tfrac{16}{3}$', '8', '4', '12'], 'Четыре умножить на 4 и разделить на 3', T6(13.5, 13.2)),
+            ], 420, COND6D),
+        ],
+    },
+    {
+        title: 'Длина EL', next: 'Пункт б) готов', parts: [
+            deck(T6(13.5, 13.5), [
+                upd(T6(14, 13.5)), pause(800),
+                look('$$EL=EK+KL=\\dfrac{16}{3}+2$$ Двойка — это сколько третей?', ['$\\tfrac{6}{3}$', '$\\tfrac{2}{3}$', '$\\tfrac{3}{3}$', '$\\tfrac{9}{3}$'], 'Две целых по три трети'),
+                look('$$EL=\\dfrac{16}{3}+\\dfrac{6}{3}=$$', ['$\\tfrac{22}{3}$', '$\\tfrac{16}{3}$', '6', '8'], 'Числители складываем'),
+            ], 420, COND6D),
+            { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Накрест лежащие углы равны', 'Два равных угла: треугольник равнобедренный', 'В равнобедренном треугольнике медиана — ещё и высота', 'tg 2α при tg α = 1/2: 4/3'] },
         ],
     },
 ]

@@ -16,6 +16,7 @@ import { TrialCounter } from '@/components/trial-counter'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
 import { bounce, DARK, FONT, GOLD, HandUnderline } from '@/components/geometry/plot-kit'
 import { EgeTaskCard } from '@/components/geometry/ege-task-card'
+import { MathText } from '@/components/geometry/plain-math'
 import type { SceneTrial } from './types'
 
 export const C = {
@@ -73,6 +74,7 @@ export type FSpec = {
     bounce?: { id: string; c: string; n: number; err?: boolean } // отрезок «подпрыгивает» цветной накладкой (n — номер, чтобы повторять)
     tapOnly?: string[]                         // при нажатии на чертёж принимаем только эти id (остальное не перехватывает клики)
     pale?: string[]                            // id отрезков, углов и имена точек, которые рисуем бледно (нужны, но сейчас не в фокусе); засечки — «t»+концы
+    pad?: string[]                             // «шпаргалка»: известные величины сбоку от чертежа ($…$)
     still?: string[]                           // id отрезков, углов, имена точек и «t»+концы засечек, которые уже были на чертеже: рисуем сразу, без анимации
 }
 
@@ -111,7 +113,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
     const hit = spec.hit ?? [], bad = spec.bad ?? null, pulse = spec.pulse ?? []
     const over = (id: string | undefined, c: string | undefined) => (id && id === bad ? BAD : id && hit.includes(id) ? OK : c)
     const st_ = (id?: string) => !!id && !!spec.still?.includes(id)
-    const PALE: React.CSSProperties = { opacity: 0.2, transition: 'opacity 0.5s' }
+    const PALE: React.CSSProperties = { opacity: 0.12, transition: 'opacity 0.5s' }
     const op = (id?: string): React.CSSProperties => (id && spec.pale?.includes(id) ? PALE : spec.focus ? { opacity: id && spec.focus.includes(id) ? 1 : 0.2, transition: 'opacity 0.5s' } : {})
     const labeled = Object.keys(pts).filter((k) => !k.startsWith('_') && spec.names?.[k] !== null)
     const cen: P2 = labeled.length ? [labeled.reduce((s, k) => s + pts[k][0], 0) / labeled.length, labeled.reduce((s, k) => s + pts[k][1], 0) / labeled.length] : [vb[0] / 2, vb[1] / 2]
@@ -135,9 +137,9 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                 if (an.right) {
                     const ua: P2 = [Math.cos(g.ta), Math.sin(g.ta)], ub: P2 = [Math.cos(g.tb), Math.sin(g.tb)], s = 15
                     const p1: P2 = [v[0] + ua[0] * s, v[1] + ua[1] * s], p3: P2 = [v[0] + ub[0] * s, v[1] + ub[1] * s], p2: P2 = [p1[0] + ub[0] * s, p1[1] + ub[1] * s]
-                    return <motion.path key={`r${i}`} d={`M ${v[0]} ${v[1]} L ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]} L ${p3[0]} ${p3[1]} Z`}
+                    return <g key={`r${i}`} style={op(an.id)}><motion.path d={`M ${v[0]} ${v[1]} L ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]} L ${p3[0]} ${p3[1]} Z`}
                         fill={col} fillOpacity={0.3} stroke={col} strokeWidth={3} strokeLinejoin="round"
-                        initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce} style={{ transformBox: 'fill-box', transformOrigin: `${v[0] > p2[0] ? 'right' : 'left'} ${v[1] > p2[1] ? 'bottom' : 'top'}` }} />
+                        initial={{ scale: st_(an.id) ? 1 : 0.3, opacity: st_(an.id) ? 1 : 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce} style={{ transformBox: 'fill-box', transformOrigin: `${v[0] > p2[0] ? 'right' : 'left'} ${v[1] > p2[1] ? 'bottom' : 'top'}` }} /></g>
                 }
                 return (
                     <g key={`a${i}`} style={op(an.id)}>
@@ -541,6 +543,15 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     return (
         <div ref={ref} className="w-full flex flex-col items-center gap-3 min-h-[200px]">
             {cond && <EgeTaskCard num={17} compact badge={false} text={condShown(cond, shownSpec.cf)} focus={shownSpec.cf ?? []} markColors={cond.colors ?? DEFAULT_COND_COLORS} />}
+            {!!shownSpec.pad?.length && (
+                <div className="w-full flex flex-wrap items-center justify-center gap-1.5">
+                    <span className="text-[11px] font-black uppercase tracking-wide text-[#6E8591] mr-1">Шпаргалка</span>
+                    {shownSpec.pad.map((x) => (
+                        <motion.span key={x} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={bounce}
+                            className="rounded-lg border-2 border-[#2C3A41] bg-[#1B262C] px-2 py-0.5 text-sm font-black text-[#F2F7FB]"><MathText>{x}</MathText></motion.span>
+                    ))}
+                </div>
+            )}
             <div className="w-full flex justify-center"><Fig spec={shownSpec} max={visible?.k === 'ratio' ? Math.min(max ?? 420, 290) : max} onTap={tapping ? (id) => onTapRef.current?.(id) : undefined} /></div>
             {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)}>{visible.node}</Line></div>}
             {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={next(shown)} onPick={() => { if (visible.onCorrect) setSpec((s) => ({ ...s, ...visible.onCorrect })) }} /></div>}
