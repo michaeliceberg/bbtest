@@ -82,9 +82,12 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                                     {on
                                         // «дыхание» маркера (вариант F, выбор пользователя 2026-12-19): каждое слово — своя плашка, плавно пульсирует по кругу
                                         ? tokens(s.text).map((w, k) => !w.trim() ? w : (
-                                            <motion.span key={k} className="inline-block rounded-[3px] px-[3px] mx-[-1px]"
-                                                style={{ backgroundColor: markColors[s.key as string], color: MARK_INK, opacity: lit === undefined || wordNo++ < lit ? 1 : 0.3 }}
-                                                animate={{ scale: [1, 1.07, 1] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}><MathText>{w}</MathText></motion.span>
+                                            // буквы стоят на месте; дышит только плашка за ними (слитно по всей фразе: плашки соседних слов перекрываются)
+                                            <span key={k} className="relative inline-block" style={{ color: MARK_INK, opacity: lit === undefined || wordNo++ < lit ? 1 : 0.3 }}>
+                                                <motion.span aria-hidden className="absolute rounded-[3px]" style={{ inset: '-1px -3px', backgroundColor: markColors[s.key as string] }}
+                                                    animate={{ scale: [1, 1.09, 1] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }} />
+                                                <span className="relative"><MathText>{w}</MathText></span>
+                                            </span>
                                         ))
                                         : body(s.text, s.key)}
                                 </span>

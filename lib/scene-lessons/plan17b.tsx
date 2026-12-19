@@ -233,7 +233,9 @@ const T6 = (st: number, base = 0, ex: { ae?: boolean; ce?: boolean; bounce?: FSp
     const still: string[] = []
     // reg — запоминаем, что к стадии base уже было на чертеже
     const reg = (at: number, ...ids: string[]) => { if (at <= base) still.push(...ids) }
-    const showE = (st >= 4 && st < 5.8) || st >= 8.5
+    const showE = st >= 4
+    // в решении пункта «а» E и равные отрезки остаются на чертеже, но бледные: нужны для целостности, смотреть на них не надо
+    const pale = st >= 5.8 && st < 8.5 ? ['de', 'ae', 'ce', 'E', 'tAE', 'tCE'] : undefined
     const parC = st >= 6 && st < 8.2 ? C.teal : undefined
     let cf: string[] = [], focus: string[] | undefined
     if (st >= 1) {
@@ -281,12 +283,13 @@ const T6 = (st: number, base = 0, ex: { ae?: boolean; ce?: boolean; bounce?: FSp
     if (st >= 11) angs.push({ at: 'C', a: 'A', b: 'E', c: C.orange, r: 34, label: '2α', id: 'ace' })
     const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), K: shown.includes('K') ? [10, 12] : null }
     const view = viewOf(pts, showE ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 17, 26)
-    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, still, polys, lbl: st < 2 ? 2.4 : 0.15, bounce: ex.bounce }
+    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, still, polys, pale, lbl: st < 2 ? 2.4 : 0.15, bounce: ex.bounce }
 }
 const COND6 = {
     text: '{{par|В параллелограмме $ABCD$}} {{ang|угол $BAC$ вдвое больше угла $CAD$}}. {{bis|Биссектриса угла $BAC$ пересекает отрезок $BC$ в точке $L$}}. {{ext|На продолжении стороны $CD$ за точку $D$ выбрана такая точка $E$, что $AE = CE$}}.\n{{a|а) Докажите, что $AL \\cdot BC = AB \\cdot AC$.}}\n{{b|б) Найдите $EL$, если $AC = 8$, $\\operatorname{tg}\\angle BCA = \\tfrac{1}{2}$.}}',
     colors: { par: C.teal, ang: C.blue, bis: C.purple, ext: C.orange, a: GOLD, b: C.green } as Record<string, string>,
 }
+const COND6D = { ...COND6, only: true }
 const S6 = [
     condDrawScene({
         text: COND6.text, colors: COND6.colors, init: T6(0), stopAt: 'b', next: 'Давай докажем пункт а)',
@@ -334,7 +337,7 @@ const S6 = [
                 look('Два угла равны двум углам. Треугольники', ['подобны', 'равны', 'прямоугольные', 'равнобедренные'], 'Признак подобия'),
                 look('ABL подобен', ['CBA', 'ABC', 'BCA', 'CAB'], 'A ↔ C, B ↔ B, L ↔ A'),
                 look('Из подобия AB : CB = AL : CA. Значит', ['AL · BC = AB · AC', 'AL · AB = BC · AC', 'AL = AB', 'BC = AC'], 'Перемножаем накрест'),
-            ], 420, COND6),
+            ], 420, COND6D),
         ],
     },
     {
@@ -351,7 +354,7 @@ const S6 = [
                 look('tg 2α при tg α = 1/2:', ['4/3', '3/4', '1', '2'], '(2 · ½) : (1 − ¼)'),
                 look('KE = KC · tg 2α = 4 · 4/3 =', ['16/3', '8', '4', '12'], '16 : 3'),
                 look('EL = EK + KL = 16/3 + 2 =', ['22/3', '16/3', '6', '8'], 'Общий знаменатель 3'),
-            ], 420, COND6),
+            ], 420, COND6D),
             { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Углы при параллельных: накрест лежащие равны', 'Два угла по 30° в треугольнике: он равнобедренный', 'tg 2α при tg α = 1/2: 4/3'] },
         ],
     },

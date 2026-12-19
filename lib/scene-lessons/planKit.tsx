@@ -72,6 +72,7 @@ export type FSpec = {
     polys?: { id: string; pts: string[]; c: string; on?: boolean }[]   // многоугольники (треугольники): бледные, при on залиты своим цветом; по ним можно нажимать
     bounce?: { id: string; c: string; n: number; err?: boolean } // отрезок «подпрыгивает» цветной накладкой (n — номер, чтобы повторять)
     tapOnly?: string[]                         // при нажатии на чертёж принимаем только эти id (остальное не перехватывает клики)
+    pale?: string[]                            // id отрезков, углов и имена точек, которые рисуем бледно (нужны, но сейчас не в фокусе); засечки — «t»+концы
     still?: string[]                           // id отрезков, углов, имена точек и «t»+концы засечек, которые уже были на чертеже: рисуем сразу, без анимации
 }
 
@@ -110,7 +111,8 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
     const hit = spec.hit ?? [], bad = spec.bad ?? null, pulse = spec.pulse ?? []
     const over = (id: string | undefined, c: string | undefined) => (id && id === bad ? BAD : id && hit.includes(id) ? OK : c)
     const st_ = (id?: string) => !!id && !!spec.still?.includes(id)
-    const op = (id?: string): React.CSSProperties => (spec.focus ? { opacity: id && spec.focus.includes(id) ? 1 : 0.2, transition: 'opacity 0.5s' } : {})
+    const PALE: React.CSSProperties = { opacity: 0.2, transition: 'opacity 0.5s' }
+    const op = (id?: string): React.CSSProperties => (id && spec.pale?.includes(id) ? PALE : spec.focus ? { opacity: id && spec.focus.includes(id) ? 1 : 0.2, transition: 'opacity 0.5s' } : {})
     const labeled = Object.keys(pts).filter((k) => !k.startsWith('_') && spec.names?.[k] !== null)
     const cen: P2 = labeled.length ? [labeled.reduce((s, k) => s + pts[k][0], 0) / labeled.length, labeled.reduce((s, k) => s + pts[k][1], 0) / labeled.length] : [vb[0] / 2, vb[1] / 2]
     return (
@@ -187,7 +189,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                 const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1
                 const ux = dx / L, uy = dy / L, m = mid(a, b)
                 return (
-                    <g key={`t${i}${t.c}`} style={spec.focus && !spec.focus.includes('ticks') ? { opacity: 0.2, transition: 'opacity 0.5s' } : undefined}>
+                    <g key={`t${i}${t.c}`} style={spec.pale?.includes(`t${t.a}${t.b}`) || (spec.focus && !spec.focus.includes('ticks')) ? PALE : undefined}>
                         {Array.from({ length: t.n }, (_, k) => {
                             const o = (k - (t.n - 1) / 2) * 7
                             const cx = m[0] + ux * o, cy = m[1] + uy * o
@@ -200,7 +202,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
             {(spec.dots ?? []).map((d, i) => {
                 const p = pts[d.p]
                 return <motion.circle key={`d${i}`} cx={p[0]} cy={p[1]} r={6} fill={d.open ? DARK : (d.c ?? '#F2F7FB')} stroke={d.c ?? '#F2F7FB'} strokeWidth={3}
-                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }} initial={{ scale: st_(d.p) ? 1 : 0.2 }} animate={{ scale: st_(d.p) ? 1 : [0.2, 2.1, 1] }} transition={{ duration: 0.6, ease: 'easeOut' }} />
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center', ...(spec.pale?.includes(d.p) ? PALE : {}) }} initial={{ scale: st_(d.p) ? 1 : 0.2 }} animate={{ scale: st_(d.p) ? 1 : [0.2, 2.1, 1] }} transition={{ duration: 0.6, ease: 'easeOut' }} />
             })}
             {labeled.map((k) => {
                 const p = pts[k]
@@ -214,7 +216,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                     <motion.text key={`n${k}`} x={p[0] + dx} y={p[1] + dy} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill="#F2F7FB" style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }}
                         initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay: spec.lbl! + (spec.lbl! > 1 ? Math.max(0, labeled.indexOf(k)) * 0.45 : 0) }}>{nm(k)}</motion.text>
                 )
-                return <text key={`n${k}`} x={p[0] + dx} y={p[1] + dy} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill="#F2F7FB" style={{ ...FONT, ...outline }}>{nm(k)}</text>
+                return <text key={`n${k}`} x={p[0] + dx} y={p[1] + dy} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill="#F2F7FB" style={{ ...FONT, ...outline, ...(spec.pale?.includes(k) ? PALE : {}) }}>{nm(k)}</text>
             })}
             {(spec.angs ?? []).map((an, i) => {
                 if (!an.label) return null
@@ -383,7 +385,13 @@ const TapAsk = ({ step, found, setFound, setBad, onTapRef, onDone, getSpec }: {
 
 // Цвета подсветки по умолчанию: ключи b, g, a… не заданы — берём жёлтый маркер
 const DEFAULT_COND_COLORS: Record<string, string> = {}
-export type DeckCond = { text: string; colors?: Record<string, string> }
+export type DeckCond = { text: string; colors?: Record<string, string>; only?: boolean } // only — показывать только активные куски (по spec.cf)
+// Сжатая карточка условия: только активные куски {{ключ|текст}} (если ни один не активен — всё условие)
+const condShown = (cond: DeckCond, cf?: string[]) => {
+    if (!cond.only || !cf?.length) return cond.text
+    const parts = [...cond.text.matchAll(/\{\{([^|}]+)\|((?:[^{}]|\{[^{}]*\})+?)\}\}/g)].filter((m) => cf.includes(m[1])).map((m) => m[0])
+    return parts.length ? parts.join('\n') : cond.text
+}
 export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FSpec; steps: DStep[]; onDone: () => void; max?: number; cond?: DeckCond }) => {
     const [i, setI] = useState(0)
     const [spec, setSpec] = useState<FSpec>(initial)
@@ -409,7 +417,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     const shownSpec: FSpec = { ...spec, ...patched, hit: tapping || visible?.k === 'tap' ? found : spec.hit, bad, tapOnly: tapping && visible?.k === 'tap' ? visible.step.answers : undefined }
     return (
         <div ref={ref} className="w-full flex flex-col items-center gap-3 min-h-[200px]">
-            {cond && <EgeTaskCard num={17} compact badge={false} text={cond.text} focus={shownSpec.cf ?? []} markColors={cond.colors ?? DEFAULT_COND_COLORS} />}
+            {cond && <EgeTaskCard num={17} compact badge={false} text={condShown(cond, shownSpec.cf)} focus={shownSpec.cf ?? []} markColors={cond.colors ?? DEFAULT_COND_COLORS} />}
             <div className="w-full flex justify-center"><Fig spec={shownSpec} max={max} onTap={tapping ? (id) => onTapRef.current?.(id) : undefined} /></div>
             {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)}>{visible.node}</Line></div>}
             {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={next(shown)} onPick={() => { if (visible.onCorrect) setSpec((s) => ({ ...s, ...visible.onCorrect })) }} /></div>}
