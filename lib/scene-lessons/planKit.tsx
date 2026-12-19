@@ -8,7 +8,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { AckButton, After, ChoiceGame, Note, type ChoiceRound } from '@/components/geometry/scene-engine'
-import { useWalkthroughCombo } from '@/components/geometry/WalkthroughLog'
+import { pickWrongTryPhrase, useWalkthroughCombo } from '@/components/geometry/WalkthroughLog'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { TrialDifficulty } from '@/components/difficulty-badge'
@@ -329,6 +329,7 @@ export type DStep =
     | { k: 'ack'; label: string }
     | { k: 'choice'; round: ChoiceRound; onCorrect?: Partial<FSpec> }
     | { k: 'tap'; step: TapStep }
+    | { k: 'ratio'; spec: RatioSpec }
 export const upd = (patch: Partial<FSpec>): DStep => ({ k: 'upd', patch })
 export const pause = (ms: number): DStep => ({ k: 'pause', ms })
 export const line = (node: React.ReactNode): DStep => ({ k: 'line', node })
@@ -336,6 +337,128 @@ export const ack = (label: string): DStep => ({ k: 'ack', label })
 // onCorrect — чертёж меняется В МОМЕНТ верного нажатия (без задержки), чтобы отклик был мгновенным
 export const choice = (round: ChoiceRound, onCorrect?: Partial<FSpec>): DStep => ({ k: 'choice', round, onCorrect })
 export const tap = (step: TapStep): DStep => ({ k: 'tap', step })
+export const ratio = (spec: RatioSpec): DStep => ({ k: 'ratio', spec })
+
+
+// ===== Конструктор отношения сторон подобных треугольников (шаг ratio) =====
+// Сверху «△ABL ∼ △CBA»: у каждой пары букв подчёркивание (первые две, вторые две, первая и третья дугой).
+// Ниже три дроби с пустыми слотами и шесть плиток-отрезков. Верно собранное: лишняя дробь бледнеет, пропадает, остальные съезжают;
+// затем вопрос «Из этого следует» (after). Слоты заполняются по очереди: числитель, знаменатель, следующая дробь…
+export type RatioFrac = { n: string; d: string; idx: [number, number] }
+export type RatioSpec = { tri: [string, string]; fracs: RatioFrac[]; keep: number[]; hints: string[]; tiles: string[]; after: ChoiceRound }
+
+const TriName = ({ letters, c, pair }: { letters: string; c: string; pair: [number, number] | null }) => {
+    const arc = !!pair && pair[1] - pair[0] === 2
+    const pk = pair ? pair.join('') : 'x'
+    return (
+        <span className="inline-flex items-baseline text-2xl font-black text-[#F2F7FB]">
+            <span className="mr-[2px]">△</span>
+            <span className="relative inline-flex">
+                {letters.split('').map((ch, i) => {
+                    const on = !!pair && pair.includes(i)
+                    return (
+                        <span key={i} className="relative inline-block w-[1.05em] text-center transition-colors duration-300" style={{ color: on ? c : '#F2F7FB' }}>
+                            {ch}
+                            {on && <motion.span key={`${i}${pk}`} aria-hidden className="absolute left-[8%] right-[8%] -bottom-[4px] h-[4px] rounded-full" style={{ background: c, transformOrigin: 'left' }}
+                                initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.4, ease: 'easeOut' }} />}
+                        </span>
+                    )
+                })}
+                {arc && (
+                    <svg aria-hidden className="absolute left-0 right-0 -top-[12px] w-full h-[14px]" viewBox="0 0 100 14" preserveAspectRatio="none">
+                        <motion.path key={pk} d="M 16.7 13 Q 50 -7 83.3 13" fill="none" stroke={c} strokeWidth={3.5} strokeLinecap="round" vectorEffect="non-scaling-stroke"
+                            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, ease: 'easeOut', delay: 0.2 }} />
+                    </svg>
+                )}
+            </span>
+        </span>
+    )
+}
+
+const RSlot = ({ val, active, c }: { val?: string; active: boolean; c: string }) => (
+    <span className="inline-flex items-center justify-center min-w-[58px] h-[44px] rounded-xl border-2 px-2 text-xl font-black"
+        style={{ borderStyle: val ? 'solid' : 'dashed', borderColor: val ? c : active ? '#C385F7' : '#3A4F5A', color: val ? c : '#C385F7', ['--slot-c' as string]: '#C385F7' }}>
+        {val ? <motion.span initial={{ scale: 1.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 13 }}>{val}</motion.span>
+            : active ? <span className="animate-slot-label">?</span> : null}
+    </span>
+)
+
+const RatioBuilder = ({ spec, onDone }: { spec: RatioSpec; onDone: () => void }) => {
+    const total = spec.fracs.length * 2
+    const expected = spec.fracs.flatMap((f) => [f.n, f.d])
+    const [filled, setFilled] = useState(0)
+    const [used, setUsed] = useState<number[]>([])
+    const [wrong, setWrong] = useState<number[]>([])
+    const [phase, setPhase] = useState<'build' | 'pale' | 'fade' | 'gone' | 'choice'>('build')
+    const [phrase, setPhrase] = useState('')
+    const missed = useRef(false)
+    const combo = useWalkthroughCombo()
+    const stage = Math.min(Math.floor(filled / 2), spec.fracs.length - 1)
+    const building = phase === 'build'
+    const pick = (ti: number) => {
+        if (!building || used.includes(ti) || wrong.includes(ti)) return
+        if (spec.tiles[ti] === expected[filled]) {
+            playJustClick(); setUsed([...used, ti]); setWrong([]); setPhrase(''); setFilled(filled + 1)
+            if (filled + 1 === total) { showAnswerMeme(true); combo(!missed.current) }
+        } else {
+            missed.current = true; setWrong([...wrong, ti]); setPhrase(pickWrongTryPhrase())
+            playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false)
+        }
+    }
+    useEffect(() => {
+        if (filled < total) return
+        const ts = [
+            setTimeout(() => setPhase('pale'), 1500),
+            setTimeout(() => setPhase('fade'), 3000),
+            setTimeout(() => setPhase('gone'), 3500),
+            setTimeout(() => setPhase('choice'), 4300),
+        ]
+        return () => ts.forEach(clearTimeout)
+    }, [filled, total])
+    const vis = spec.fracs.map((_, k) => k).filter((k) => phase === 'gone' || phase === 'choice' ? spec.keep.includes(k) : true)
+    const dim = (k: number) => !spec.keep.includes(k) ? (phase === 'pale' ? 0.2 : phase === 'fade' ? 0 : 1) : 1
+    const pair = building && filled < total ? spec.fracs[stage].idx : null
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <div className="flex items-center gap-3 pt-3">
+                <TriName letters={spec.tri[0]} c={C.teal} pair={pair} />
+                <span className="text-2xl font-black text-[#F2F7FB]">∼</span>
+                <TriName letters={spec.tri[1]} c={C.orange} pair={pair} />
+            </div>
+            <div className="min-h-[22px] text-[15px] font-bold text-[#9FB3BD] text-center">{building && filled < total ? spec.hints[stage] : ''}</div>
+            <div className="flex items-center justify-center gap-2">
+                {vis.map((k, vi) => {
+                    const f = spec.fracs[k]
+                    const sn = k * 2, sd = k * 2 + 1
+                    return (
+                        <motion.div key={k} layout="position" className="flex items-center gap-2" animate={{ opacity: dim(k) }} transition={{ duration: 0.5, layout: { type: 'spring', stiffness: 220, damping: 24 } }}>
+                            {vi > 0 && <span className="text-2xl font-black text-[#F2F7FB]">=</span>}
+                            <span className="inline-flex flex-col items-center gap-1">
+                                <RSlot val={filled > sn ? f.n : undefined} active={filled === sn} c={C.teal} />
+                                <span className="h-[3px] w-full rounded-full bg-[#F2F7FB]" />
+                                <RSlot val={filled > sd ? f.d : undefined} active={filled === sd} c={C.orange} />
+                            </span>
+                        </motion.div>
+                    )
+                })}
+            </div>
+            {building && filled < total && (
+                <div className="drop-in-options grid grid-cols-3 gap-2 w-full max-w-[340px]">
+                    {spec.tiles.map((t, ti) => {
+                        const isUsed = used.includes(ti), isWrong = wrong.includes(ti)
+                        return (
+                            <button key={t + ti} type="button" disabled={isUsed || isWrong} onClick={() => pick(ti)}
+                                className={`min-h-[52px] rounded-xl border-2 border-b-4 text-2xl font-black transition-colors ${isUsed ? 'border-[#2B3B43] bg-[#161F23] text-[#F2F7FB] opacity-20'
+                                    : isWrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]' : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB] hover:border-[#4A90D9]'}`}>{t}</button>
+                        )
+                    })}
+                </div>
+            )}
+            {building && phrase && <Note ok={false}>{phrase}</Note>}
+            {phase === 'choice' && <div className="w-full flex flex-col items-center"><ChoiceGame rounds={[spec.after]} onDone={onDone} /></div>}
+        </div>
+    )
+}
 
 const Line = ({ children, onDone }: { children: React.ReactNode; onDone: () => void }) => {
     useEffect(() => { const t = setTimeout(onDone, 1100); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -403,7 +526,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
         setI((cur) => (cur === from ? from + 1 : cur))
     }
     let shown = -1
-    for (let j = 0; j <= i; j++) if (['line', 'choice', 'tap'].includes(steps[j].k)) shown = j
+    for (let j = 0; j <= i; j++) if (['line', 'choice', 'tap', 'ratio'].includes(steps[j].k)) shown = j
     const visible = shown >= 0 ? steps[shown] : null
     const cur = steps[i]
     const ref = useBringIntoView(i)
@@ -418,10 +541,11 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     return (
         <div ref={ref} className="w-full flex flex-col items-center gap-3 min-h-[200px]">
             {cond && <EgeTaskCard num={17} compact badge={false} text={condShown(cond, shownSpec.cf)} focus={shownSpec.cf ?? []} markColors={cond.colors ?? DEFAULT_COND_COLORS} />}
-            <div className="w-full flex justify-center"><Fig spec={shownSpec} max={max} onTap={tapping ? (id) => onTapRef.current?.(id) : undefined} /></div>
+            <div className="w-full flex justify-center"><Fig spec={shownSpec} max={visible?.k === 'ratio' ? Math.min(max ?? 420, 290) : max} onTap={tapping ? (id) => onTapRef.current?.(id) : undefined} /></div>
             {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)}>{visible.node}</Line></div>}
             {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={next(shown)} onPick={() => { if (visible.onCorrect) setSpec((s) => ({ ...s, ...visible.onCorrect })) }} /></div>}
             {visible?.k === 'tap' && <div key={shown} className="w-full"><TapAsk step={visible.step} found={found} setFound={setFound} setBad={setBad} onTapRef={onTapRef} onDone={next(shown)} getSpec={() => spec} /></div>}
+            {visible?.k === 'ratio' && <div key={shown} className="w-full"><RatioBuilder spec={visible.spec} onDone={next(shown)} /></div>}
             {cur.k === 'ack' && <AckButton key={`a${i}`} label={cur.label} onDone={next(i)} />}
             {cur.k === 'pause' && <After key={`p${i}`} ms={cur.ms} onDone={next(i)} />}
         </div>

@@ -1446,7 +1446,7 @@ body {
   89% { transform: translateY(-3px) scale(1.04); }
 }
 
-/* Дыхание текстового выделения (вариант I): цвет плашки плавно светлеет и возвращается, размер и буквы не меняются */
-@keyframes mark-breath { 0%, 100% { background-color: var(--mk); } 50% { background-color: color-mix(in srgb, var(--mk) 68%, white); } }
-.mark-breath { animation: mark-breath 1.4s ease-in-out infinite; }
+/* Дыхание текстового выделения (вариант P, выбор пользователя 2026-12-19): плашка быстро приглушается наполовину и снова загорается, размер и буквы не меняются */
+@keyframes mark-breath { 0%, 100% { background-color: var(--mk); } 50% { background-color: color-mix(in srgb, var(--mk) 55%, #1B262C); } }
+.mark-breath { animation: mark-breath 0.9s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mark-breath { animation: none; } }
