@@ -74,6 +74,7 @@ export type FSpec = {
     bounce?: { id: string; c: string; n: number; err?: boolean } // отрезок «подпрыгивает» цветной накладкой (n — номер, чтобы повторять)
     tapOnly?: string[]                         // при нажатии на чертёж принимаем только эти id (остальное не перехватывает клики)
     pale?: string[]                            // id отрезков, углов и имена точек, которые рисуем бледно (нужны, но сейчас не в фокусе); засечки — «t»+концы
+    padHot?: string[]                          // фишки шпаргалки, которые сейчас используем: подпрыгивают
     pad?: string[]                             // «шпаргалка»: известные величины сбоку от чертежа ($…$)
     still?: string[]                           // id отрезков, углов, имена точек и «t»+концы засечек, которые уже были на чертеже: рисуем сразу, без анимации
 }
@@ -327,14 +328,14 @@ export type TapStep = { prompt: React.ReactNode; answers: string[]; ok: string; 
 export type DStep =
     | { k: 'upd'; patch: Partial<FSpec> }
     | { k: 'pause'; ms: number }
-    | { k: 'line'; node: React.ReactNode }
+    | { k: 'line'; node: React.ReactNode; ms?: number }
     | { k: 'ack'; label: string }
     | { k: 'choice'; round: ChoiceRound; onCorrect?: Partial<FSpec> }
     | { k: 'tap'; step: TapStep }
     | { k: 'ratio'; spec: RatioSpec }
 export const upd = (patch: Partial<FSpec>): DStep => ({ k: 'upd', patch })
 export const pause = (ms: number): DStep => ({ k: 'pause', ms })
-export const line = (node: React.ReactNode): DStep => ({ k: 'line', node })
+export const line = (node: React.ReactNode, ms?: number): DStep => ({ k: 'line', node, ms })
 export const ack = (label: string): DStep => ({ k: 'ack', label })
 // onCorrect — чертёж меняется В МОМЕНТ верного нажатия (без задержки), чтобы отклик был мгновенным
 export const choice = (round: ChoiceRound, onCorrect?: Partial<FSpec>): DStep => ({ k: 'choice', round, onCorrect })
@@ -462,8 +463,8 @@ const RatioBuilder = ({ spec, onDone }: { spec: RatioSpec; onDone: () => void })
     )
 }
 
-const Line = ({ children, onDone }: { children: React.ReactNode; onDone: () => void }) => {
-    useEffect(() => { const t = setTimeout(onDone, 1100); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+const Line = ({ children, onDone, ms = 1100 }: { children: React.ReactNode; onDone: () => void; ms?: number }) => {
+    useEffect(() => { const t = setTimeout(onDone, ms); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
             className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB] leading-relaxed">{children}</motion.div>
@@ -546,14 +547,18 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
             {!!shownSpec.pad?.length && (
                 <div className="w-full flex flex-wrap items-center justify-center gap-1.5">
                     <span className="text-[11px] font-black uppercase tracking-wide text-[#6E8591] mr-1">Шпаргалка</span>
-                    {shownSpec.pad.map((x) => (
-                        <motion.span key={x} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={bounce}
-                            className="rounded-lg border-2 border-[#2C3A41] bg-[#1B262C] px-2 py-0.5 text-sm font-black text-[#F2F7FB]"><MathText>{x}</MathText></motion.span>
-                    ))}
+                    {shownSpec.pad.map((x) => {
+                        const hot = !!shownSpec.padHot?.includes(x)
+                        return (
+                            <motion.span key={x} initial={{ opacity: 0, scale: 0.4 }} animate={hot ? { opacity: 1, scale: 1, y: [0, -6, 0] } : { opacity: 1, scale: 1, y: 0 }}
+                                transition={hot ? { y: { duration: 0.75, repeat: Infinity, ease: 'easeInOut' }, default: bounce } : bounce}
+                                className="rounded-lg border-2 px-2 py-0.5 text-sm font-black text-[#F2F7FB]" style={{ borderColor: hot ? GOLD : '#2C3A41', background: hot ? '#3A3216' : '#1B262C' }}><MathText>{x}</MathText></motion.span>
+                        )
+                    })}
                 </div>
             )}
             <div className="w-full flex justify-center"><Fig spec={shownSpec} max={visible?.k === 'ratio' ? Math.min(max ?? 420, 290) : max} onTap={tapping ? (id) => onTapRef.current?.(id) : undefined} /></div>
-            {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)}>{visible.node}</Line></div>}
+            {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)} ms={visible.ms}>{visible.node}</Line></div>}
             {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={next(shown)} onPick={() => { if (visible.onCorrect) setSpec((s) => ({ ...s, ...visible.onCorrect })) }} /></div>}
             {visible?.k === 'tap' && <div key={shown} className="w-full"><TapAsk step={visible.step} found={found} setFound={setFound} setBad={setBad} onTapRef={onTapRef} onDone={next(shown)} getSpec={() => spec} /></div>}
             {visible?.k === 'ratio' && <div key={shown} className="w-full"><RatioBuilder spec={visible.spec} onDone={next(shown)} /></div>}

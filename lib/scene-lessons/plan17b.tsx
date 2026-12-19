@@ -3,7 +3,11 @@
 // ЕГЭ 17 планиметрия, часть 2: параллелограмм и окружность, высота и биссектриса в описанной окружности, параллелограмм с биссектрисой.
 // Чертежи посчитаны по настоящей геометрии (числа в условии сходятся с рисунком).
 
-import { ack, C, deck, dessert, GOLD, line, Mk, pause, ratio, tap, trial, upd, type FSpec, type P2 } from './planKit'
+import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
+import { bounce } from '@/components/geometry/plot-kit'
+import { MathText } from '@/components/geometry/plain-math'
+import { ack, C, choice, deck, dessert, GOLD, line, Mk, pause, ratio, tap, trial, upd, type FSpec, type P2 } from './planKit'
 import { askRound, buildScene, condDrawScene, condScene, fit, fpoint, hid, ix, look, viewOf } from './plan17kit'
 import type { SceneLesson } from './types'
 
@@ -214,6 +218,7 @@ export const P17_HEIGHT_BIS: SceneLesson = {
 // 5.8 то же без подсветки и без E (пункт а); 6 стороны BC, AD параллельны; 7 углы CAD и BCA; 8 BCA = α;
 // 8.5 пункт б (E снова на чертеже); 9 равные AL и LC; 10 высота LK; 11 угол ACE = 2α.
 // base — стадия, до которой элементы уже были на чертеже: их рисуем сразу, без анимации.
+const P_AC = '$AC=8$', P_TG = '$\\operatorname{tg}\\alpha=\\tfrac12$', P_KC = '$KC=4$', P_LK = '$LK=2$', P_TG2 = '$\\operatorname{tg}2\\alpha=\\tfrac43$', P_EK = '$EK=\\tfrac{16}{3}$'
 const T6 = (st: number, base = 0, ex: { ae?: boolean; ce?: boolean; bounce?: FSpec['bounce'] } = {}): FSpec => {
     const t = 0.5, al = Math.atan(t)
     const A: P2 = [0, 0], Cc: P2 = [8, 0]
@@ -285,13 +290,13 @@ const T6 = (st: number, base = 0, ex: { ae?: boolean; ce?: boolean; bounce?: FSp
     if (st >= 10.4) { shown.push('K'); dots.push({ p: 'K' }); reg(10.4, 'K') }
     if (st >= 10.6) { ticks.push({ a: 'A', b: 'K', n: 3, c: C.blue }, { a: 'K', b: 'C', n: 3, c: C.blue }); reg(10.6, 'tAK', 'tKC') }
     if (st >= 11.5 && st < 14) { segs.push({ a: 'K', b: 'C', id: 'kc', d: 0 }); reg(11.5, 'kc') }
-    if (st >= 11.5) { segs.push({ a: 'L', b: 'K', c: C.purple, w: 4, id: 'lk', d: 0 }); reg(11.5, 'lk') }
-    if (st >= 13) { segs.push({ a: 'K', b: 'E', c: C.purple, w: 4, id: 'ke', d: 0 }); reg(13, 'ke') }
+    if (st >= 11.5) { segs.push({ a: 'L', b: 'K', c: st >= 14 ? C.green : C.purple, w: 4, id: 'lk', d: 0 }); reg(11.5, 'lk') }
+    if (st >= 13) { segs.push({ a: 'K', b: 'E', c: st >= 14 ? C.orange : C.purple, w: 4, id: 'ke', d: 0 }); reg(13, 'ke') }
     if (st >= 12 && st < 13) segs.push({ a: 'C', b: 'D', c: C.teal, w: 4, id: 'cd2', d: 0 })
     const kx = pts.K[0], ky = pts.K[1]
     if (st >= 10.8 && st < 10.9) texts.push({ x: pts.A[0] + (pts.C[0] - pts.A[0]) * 0.3, y: ky + 22, t: 'AC = 8', c: GOLD, size: 17 })
     if (st >= 10.9 && st < 11.5) texts.push({ x: pts.A[0] + (kx - pts.A[0]) * 0.5, y: ky + 22, t: '4', c: C.blue, size: 18 })
-    if ((st >= 11 && st < 12) || st >= 13) texts.push({ x: kx + (pts.C[0] - kx) * 0.5, y: ky + 22, t: '4', c: C.blue, size: 18 })
+    if ((st >= 11 && st < 12) || (st >= 13 && st < 14)) texts.push({ x: kx + (pts.C[0] - kx) * 0.5, y: ky + 22, t: '4', c: C.blue, size: 18 })
     if ((st >= 11.9 && st < 12) || st >= 14) texts.push({ x: kx + 14, y: (ky + pts.L[1]) / 2, t: '2', c: C.green, size: 18 })
     if (st >= 13.5) texts.push({ x: kx + 20, y: (ky + pts.E[1]) / 2, t: '16/3', c: C.orange, size: 16 })
     if (st >= 11.7) { angs.push({ at: 'K', a: 'L', b: 'C', c: GOLD, right: true, id: 'lkc' }); reg(11.7, 'lkc') }
@@ -299,21 +304,28 @@ const T6 = (st: number, base = 0, ex: { ae?: boolean; ce?: boolean; bounce?: FSp
     if (st >= 12 && st < 13) angs.push({ at: 'A', a: 'B', b: 'C', c: C.orange, r: 52, lr: 104, label: '2α', id: 'bac' })
     if (st >= 12) angs.push({ at: 'C', a: 'A', b: 'E', c: C.orange, r: 34, label: st >= 12.5 ? '2α' : '?', id: 'ace' })
     const padC: string[] = []
-    if (st >= 8.6) padC.push('$AC=8$', '$\\operatorname{tg}\\alpha=\\tfrac12$')
-    if (st >= 11) padC.push('$KC=4$')
-    if (st >= 11.9) padC.push('$LK=2$')
-    if (st >= 13) padC.push('$\\operatorname{tg}2\\alpha=\\tfrac43$')
-    if (st >= 13.5) padC.push('$EK=\\tfrac{16}{3}$')
+    if (st >= 8.6) padC.push(P_AC, P_TG)
+    if (st >= 11) padC.push(P_KC)
+    if (st >= 11.9) padC.push(P_LK)
+    if (st >= 13) padC.push(P_TG2)
+    if (st >= 13.5) padC.push(P_EK)
+    const hot: string[] = []
+    if (st >= 10.8 && st < 10.9) hot.push(P_AC)
+    if (st >= 11.7 && st < 11.9) hot.push(P_TG, P_KC)
+    if (st >= 12.6 && st < 12.7) hot.push(P_TG)
+    if (st >= 13.2 && st < 13.5) hot.push(P_KC, P_TG2)
+    if (st >= 14 && st < 14.2) hot.push(P_LK, P_EK)
+    if (st >= 14.5) texts.push({ x: kx - 34, y: (pts.L[1] + pts.E[1]) / 2, t: '22/3', c: GOLD, size: 18 })
     if (st >= 8.6 && st < 9.5) pale = ['ab', 'bc', 'ad', 'cd', 'de', 'ae', 'ce', 'B', 'D', 'E', 'tAE', 'tCE', 'bal', 'cad']
     else if (st >= 9.5 && st < 10.4) pale = ['ab', 'bc', 'ad', 'cd', 'ac', 'B', 'D', 'bal', 'cad', 'lac', 'bca']
     else if (st >= 10.4 && st < 11.5) pale = ['ab', 'bc', 'ad', 'cd', 'B', 'D', 'bal', 'cad', 'lac', 'bca']
     else if (st >= 11.5 && st < 12) pale = ['ab', 'bc', 'ad', 'cd', 'de', 'ae', 'ce', 'le', 'ac', 'al', 'A', 'B', 'D', 'E', 'tAE', 'tCE', 'tAL', 'tAK', 'bal', 'cad', 'lac']
     else if (st >= 12 && st < 13) pale = ['bc', 'ad', 'ae', 'tAE', 'al', 'lc', 'le', 'lk', 'L', 'K', 'tAL', 'tLC', 'tAK', 'tKC', 'bal', 'cad', 'lac', 'bca', 'lkc']
     else if (st >= 13 && st < 14) pale = ['ab', 'bc', 'ad', 'cd', 'ac', 'ae', 'al', 'lc', 'le', 'lk', 'A', 'B', 'D', 'L', 'tAE', 'tAL', 'tLC', 'tAK', 'bal', 'cad', 'lac', 'bca', 'lkc']
-    else if (st >= 14) pale = ['ab', 'bc', 'ad', 'cd', 'de', 'ae', 'ce', 'ac', 'B', 'D', 'tAE', 'tCE', 'tAL', 'tLC', 'tAK', 'tKC', 'bal', 'cad', 'lac', 'bca', 'lkc', 'ace', 'ekc']
+    else if (st >= 14) pale = ['al', 'ab', 'bc', 'ad', 'cd', 'de', 'ae', 'ce', 'ac', 'B', 'D', 'tAE', 'tCE', 'tAL', 'tLC', 'tAK', 'tKC', 'bal', 'cad', 'lac', 'bca', 'lkc', 'ace', 'ekc']
     const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), K: shown.includes('K') ? [10, 12] : null }
     const view = viewOf(pts, showE ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 17, 26)
-    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, still, polys, pale, pad: padC.length ? padC : undefined, lbl: st < 2 ? 2.4 : 0.15, bounce: ex.bounce }
+    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, focus, cf, still, polys, pale, pad: padC.length ? padC : undefined, padHot: hot.length ? hot : undefined, lbl: st < 2 ? 2.4 : 0.15, bounce: ex.bounce }
 }
 const COND6 = {
     text: '{{par|В параллелограмме $ABCD$}} {{ang|угол $BAC$ вдвое больше угла $CAD$}}. {{bis|Биссектриса угла $BAC$ пересекает отрезок $BC$ в точке $L$}}. {{ext|На продолжении стороны $CD$ за точку $D$ выбрана такая точка $E$, что $AE = CE$}}.\n{{a|а) Докажите, что $AL \\cdot BC = AB \\cdot AC$.}}\n{{b|б) Найдите $EL$, если $AC = 8$, $\\operatorname{tg}\\angle BCA = \\tfrac{1}{2}$.}}',
@@ -325,6 +337,18 @@ const Par = () => (
         {[0, 1].map((i) => <span key={i} className="inline-block h-[0.95em] w-[3px] rounded-sm bg-[#F2F7FB] -skew-x-[16deg]" />)}
     </span>
 )
+const lookRow = (prompt: string, options: string[], hint: string, onCorrect?: Partial<FSpec>) => choice({ prompt, options, correct: options[0], hint, row: true, small: true }, onCorrect)
+// Подстановка в формулу: сначала буквы, потом на месте tg α баунсом появляются 1/2
+const TG_LET = '$$\\operatorname{tg}2\\alpha=\\dfrac{2\\cdot\\operatorname{tg}\\alpha}{1-\\operatorname{tg}\\alpha\\cdot\\operatorname{tg}\\alpha}$$'
+const H = `\\textcolor{${GOLD}}{\\frac12}`
+const TG_NUM = `$$\\operatorname{tg}2\\alpha=\\dfrac{2\\cdot ${H}}{1-${H}\\cdot ${H}}$$`
+const SubFormula = () => {
+    const [on, setOn] = useState(false)
+    useEffect(() => { const t = setTimeout(() => setOn(true), 1100); return () => clearTimeout(t) }, [])
+    return on
+        ? <motion.div key="n" initial={{ scale: 0.8, opacity: 0.2 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}><MathText>{TG_NUM}</MathText></motion.div>
+        : <MathText>{TG_LET}</MathText>
+}
 const COND6D = { ...COND6, only: true }
 const S6 = [
     condDrawScene({
@@ -445,9 +469,12 @@ const S6 = [
     {
         title: 'tg 2α', next: 'tg 2α = 4/3', parts: [
             deck(T6(12.5, 12.5), [
-                look('Тангенс двойного угла считают так: $$\\operatorname{tg}2\\alpha=\\dfrac{2\\cdot\\frac12}{1-\\frac12\\cdot\\frac12}$$ Числитель: $2\\cdot\\frac12=$', ['1', '2', '$\\tfrac14$', '$\\tfrac12$'], 'Два раза по половинке'),
-                look('$$\\operatorname{tg}2\\alpha=\\dfrac{1}{1-\\frac12\\cdot\\frac12}$$ Знаменатель: $1-\\tfrac14=$', ['$\\tfrac34$', '$\\tfrac14$', '$\\tfrac12$', '0'], 'Целое минус четверть'),
-                look('$$\\operatorname{tg}2\\alpha=\\dfrac{1}{\\frac34}=$$', ['$\\tfrac43$', '$\\tfrac34$', '1', '3'], 'Единицу делим на три четверти', T6(13, 12.5)),
+                upd(T6(12.6, 12.5)), pause(500),
+                lookRow(TG_LET + ' Чему равен $\\operatorname{tg}\\alpha$? Смотри в шпаргалку', ['$\\tfrac12$', '2', '1', '$\\tfrac43$'], 'Он записан в шпаргалке', T6(12.7, 12.6)),
+                line(<SubFormula />, 2600),
+                lookRow(TG_NUM + ' Числитель: $2\\cdot\\frac12=$', ['1', '2', '$\\tfrac14$', '$\\tfrac12$'], 'Два раза по половинке'),
+                lookRow('$$\\operatorname{tg}2\\alpha=\\dfrac{1}{1-\\frac12\\cdot\\frac12}$$ Знаменатель: $1-\\tfrac14=$', ['$\\tfrac34$', '$\\tfrac14$', '$\\tfrac12$', '0'], 'Целое минус четверть'),
+                lookRow('$$\\operatorname{tg}2\\alpha=\\dfrac{1}{\\frac34}=$$', ['$\\tfrac43$', '$\\tfrac34$', '1', '3'], 'Единицу делим на три четверти', T6(13, 12.7)),
             ], 420, COND6D),
         ],
     },
@@ -455,20 +482,33 @@ const S6 = [
         title: 'Длина EK', next: 'EK = 16/3', parts: [
             deck(T6(13, 13), [
                 upd(T6(13.2, 13)), pause(800),
-                look('В прямоугольном треугольнике EKC $\\operatorname{tg}2\\alpha$ —', ['$\\dfrac{EK}{KC}$', '$\\dfrac{KC}{EK}$', '$EK \\cdot KC$', '$EK + KC$'], 'Противолежащий катет делим на прилежащий'),
-                look('$$\\dfrac{EK}{4}=\\dfrac{4}{3}$$ Умножим обе части на', ['4', '3', 'EK', '8'], 'Чтобы убрать 4 из знаменателя'),
-                look('$$EK=\\dfrac{4}{3}\\cdot 4=$$', ['$\\tfrac{16}{3}$', '8', '4', '12'], 'Четыре умножить на 4 и разделить на 3', T6(13.5, 13.2)),
+                lookRow('В прямоугольном треугольнике EKC $\\operatorname{tg}2\\alpha$ —', ['$\\dfrac{EK}{KC}$', '$\\dfrac{KC}{EK}$', '$EK \\cdot KC$', '$EK + KC$'], 'Противолежащий катет делим на прилежащий'),
+                lookRow('$$\\operatorname{tg}2\\alpha=\\dfrac{EK}{KC}=\\dfrac{EK}{4}=\\dfrac{4}{3}$$ Умножим обе части на', ['4', '3', 'EK', '8'], 'Чтобы убрать 4 из знаменателя'),
+                lookRow('$$EK=\\dfrac{4}{3}\\cdot 4=$$', ['$\\tfrac{16}{3}$', '8', '4', '12'], 'Четыре умножить на 4 и разделить на 3', T6(13.5, 13.2)),
             ], 420, COND6D),
         ],
     },
     {
         title: 'Длина EL', next: 'Пункт б) готов', parts: [
             deck(T6(13.5, 13.5), [
-                upd(T6(14, 13.5)), pause(800),
-                look('$$EL=EK+KL=\\dfrac{16}{3}+2$$ Двойка — это сколько третей?', ['$\\tfrac{6}{3}$', '$\\tfrac{2}{3}$', '$\\tfrac{3}{3}$', '$\\tfrac{9}{3}$'], 'Две целых по три трети'),
-                look('$$EL=\\dfrac{16}{3}+\\dfrac{6}{3}=$$', ['$\\tfrac{22}{3}$', '$\\tfrac{16}{3}$', '6', '8'], 'Числители складываем'),
+                upd(T6(14, 13.5)), pause(900),
+                lookRow('EL состоит из двух отрезков. EL =', ['EK + KL', 'EK · KL', 'EK − KL', 'EK : KL'], 'Целое — это сумма кусочков', T6(14.2, 14)),
+                lookRow('$$EL=\\dfrac{16}{3}+2=$$', ['$\\tfrac{22}{3}$', '$\\tfrac{16}{3}$', '6', '8'], 'Двойка — это шесть третей', T6(14.5, 14.2)),
             ], 420, COND6D),
             { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Накрест лежащие углы равны', 'Два равных угла: треугольник равнобедренный', 'В равнобедренном треугольнике медиана — ещё и высота', 'tg 2α при tg α = 1/2: 4/3'] },
+        ],
+    },
+    {
+        title: 'Весь путь', next: 'EL = 22/3', parts: [
+            deck(T6(8.6, 8.6), [
+                upd(T6(9, 9)), line(<MathText>Два угла по α: AL = LC</MathText>), ack('Понял, AL = LC'),
+                upd(T6(10.6, 10.6)), line(<MathText>LE делит AC пополам</MathText>), ack('Понял, K — середина'),
+                upd(T6(11.7, 11.7)), line(<MathText>Медиана — ещё и высота: угол прямой</MathText>), ack('Понял, угол прямой'),
+                upd(T6(11.9, 11.9)), line(<MathText>tg α = 1/2 и KC = 4, значит LK = 2</MathText>), ack('Понял, LK = 2'),
+                upd(T6(13, 13)), line(<MathText>Углы 2α, tg 2α = 4/3</MathText>), ack('Понял, tg 2α = 4/3'),
+                upd(T6(13.5, 13.5)), line(<MathText>Из EKC: EK = 16/3</MathText>), ack('Понял, EK = 16/3'),
+                upd(T6(14.5, 14.5)), line(<MathText>{'$EL=\\tfrac{16}{3}+2=\\tfrac{22}{3}$'}</MathText>, 1500),
+            ], 420, COND6D),
         ],
     },
 ]
@@ -477,14 +517,6 @@ export const P17_PAR_BIS: SceneLesson = {
     mascot: 'Параллелограмм и биссектриса',
     last: 'Задача решена',
     scenes: S6,
-    trials: [
-        trial('Накрест', 'В параллелограмме $BC \\parallel AD$. Диагональ $AC$ — секущая. $\\angle CAD = 25°$. $\\angle BCA =$', ['$25°$', '$50°$', '$155°$', '$65°$'], '$25°$', 'Накрест лежащие равны'),
-        trial('Биссектриса', 'Биссектриса делит угол $70°$. Каждая часть?', ['$35°$', '$70°$', '$140°$', '$20°$'], '$35°$', 'Пополам'),
-        trial('Подобие', 'Два угла одного треугольника равны двум углам другого. Они…', ['Подобны', 'Равны', 'Прямоугольные', 'Равнобедренные'], 'Подобны', 'Признак по двум углам'),
-        trial('Тангенс', '$\\operatorname{tg}\\alpha = \\tfrac{1}{2}$, прилежащий катет $4$. Противолежащий?', ['$2$', '$8$', '$4$', '$1$'], '$2$', '4 · 1/2'),
-        trial('Двойной угол', '$\\operatorname{tg}\\alpha = \\tfrac{1}{2}$. $\\operatorname{tg} 2\\alpha =$', ['$\\tfrac{4}{3}$', '$1$', '$\\tfrac{3}{4}$', '$2$'], '$\\tfrac{4}{3}$', '2 · ½ : (1 − ¼)'),
-        trial('Равные стороны', 'Равнобедренный треугольник $AEC$, $AE = CE$. Где лежит $E$ относительно $AC$?', ['На серединном перпендикуляре', 'На биссектрисе угла A', 'На продолжении AC', 'Внутри AC'], 'На серединном перпендикуляре', 'Одинаково далеко от A и C'),
-        dessert('Параллелограмм и биссектриса', ['Накрест лежащие, накрест довольные', 'Биссектриса пополам, мысли тоже', 'Два угла по α, ни слёз', 'Подобие найдено, баллы подобны мечте']),
-    ],
+    trials: [],   // урок заканчивается быстрым повтором пути (решение пользователя 2026-12-19: упражнения убраны)
 }
 void pause
