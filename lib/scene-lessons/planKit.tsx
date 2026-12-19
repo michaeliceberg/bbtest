@@ -48,7 +48,7 @@ export const shuffle = <T,>(a: T[]) => {
 }
 
 export type FSeg = { a: string; b: string; c?: string; w?: number; dash?: boolean; id?: string; ea?: number; eb?: number; arrow?: 'a' | 'b' | 'ab'; d?: number /* задержка «проведения» линии, с */ }
-export type FAng = { at: string; a: string; b: string; c: string; r?: number; arcs?: number; right?: boolean; label?: string; lc?: string; id?: string; fill?: boolean; other?: boolean; lr?: number; lo?: P2 }
+export type FAng = { at: string; a: string; b: string; c: string; r?: number; arcs?: number; right?: boolean; label?: string; lc?: string; id?: string; fill?: boolean; other?: boolean; lr?: number; lo?: P2; noArc?: boolean }
 export type FTick = { a: string; b: string; n: number; c?: string }
 export type FCirc = { c: string; r: number; col?: string; w?: number; id?: string; dash?: boolean }
 export type FDot = { p: string; c?: string; open?: boolean }
@@ -69,7 +69,7 @@ export type FSpec = {
     focus?: string[]                           // id отрезков, углов и окружностей, которые остаются яркими; остальное бледнеет
     cf?: string[]                              // какие куски условия подсвечены (ключи {{ключ|текст}})
     lbl?: number                               // подписи точек появляются с этой задержкой, с
-    bounce?: { id: string; c: string; n: number } // отрезок «подпрыгивает» цветной накладкой (n — номер, чтобы повторять)
+    bounce?: { id: string; c: string; n: number; err?: boolean } // отрезок «подпрыгивает» цветной накладкой (n — номер, чтобы повторять)
     still?: string[]                           // id отрезков, углов, имена точек и «t»+концы засечек, которые уже были на чертеже: рисуем сразу, без анимации
 }
 
@@ -116,13 +116,14 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
             {/* Углы — на самом заднем слое, под сторонами */}
             {(spec.angs ?? []).map((an, i) => {
                 const g = angGeom(pts, an), col = over(an.id, an.c)
-                if (an.fill === false || an.right) return null
+                if (an.fill === false || an.right || an.noArc) return null
                 return <path key={`f${i}`} d={sectorPath(g, (an.r ?? 28) + 2)} fill={col} fillOpacity={0.28} stroke="none" style={op(an.id)} />
             })}
             {(spec.angs ?? []).map((an, i) => {
                 const g = angGeom(pts, an), col = over(an.id, an.c)
                 const r = an.r ?? 28
                 const v = g.v
+                if (an.noArc) return null
                 if (an.right) {
                     const ua: P2 = [Math.cos(g.ta), Math.sin(g.ta)], ub: P2 = [Math.cos(g.tb), Math.sin(g.tb)], s = 15
                     const p1: P2 = [v[0] + ua[0] * s, v[1] + ua[1] * s], p3: P2 = [v[0] + ub[0] * s, v[1] + ub[1] * s], p2: P2 = [p1[0] + ub[0] * s, p1[1] + ub[1] * s]
@@ -180,7 +181,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                 const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1
                 const ux = dx / L, uy = dy / L, m = mid(a, b)
                 return (
-                    <g key={`t${i}${t.c}`} style={spec.focus ? { opacity: 0.2, transition: 'opacity 0.5s' } : undefined}>
+                    <g key={`t${i}${t.c}`} style={spec.focus && !spec.focus.includes('ticks') ? { opacity: 0.2, transition: 'opacity 0.5s' } : undefined}>
                         {Array.from({ length: t.n }, (_, k) => {
                             const o = (k - (t.n - 1) / 2) * 7
                             const cx = m[0] + ux * o, cy = m[1] + uy * o
@@ -225,7 +226,7 @@ export const Fig = ({ spec, onTap, max = 340 }: { spec: FSpec; onTap?: (id: stri
                 if (!bs) return null
                 const [a, b] = segEnds(pts, bs)
                 return <motion.line key={`bo${spec.bounce.id}${spec.bounce.n}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={spec.bounce.c} strokeWidth={11} strokeLinecap="round"
-                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }} initial={{ opacity: 0, scale: 1 }} animate={{ opacity: [0, 1, 1, 0.9, 0], scale: [1, 1.08, 0.97, 1.03, 1] }} transition={{ duration: 0.9, ease: 'easeInOut' }} />
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }} initial={{ opacity: 0, scale: 1 }} animate={spec.bounce.err ? { opacity: [0, 1, 0, 1, 0], scale: [1, 1.1, 1, 1.1, 1] } : { opacity: [0, 1, 1, 0.9, 0], scale: [1, 1.08, 0.97, 1.03, 1] }} transition={{ duration: 0.9, ease: 'easeInOut' }} />
             })()}
             {onTap && pulse.map((id) => {
                 const an = (spec.angs ?? []).find((x) => x.id === id), sg = (spec.segs ?? []).find((x) => x.id === id)

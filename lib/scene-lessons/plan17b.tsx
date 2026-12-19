@@ -242,7 +242,7 @@ const T6 = (st: number, base = 0, ex: { ae?: boolean; ce?: boolean; bounce?: FSp
     }
     if (st >= 2) { segs.push({ a: 'A', b: 'C', id: 'ac', d: 0 }); cf = ['ang']; reg(2, 'ac') }
     if (st >= 2.2) { angs.push({ at: 'A', a: 'C', b: 'D', c: C.blue, r: 34, label: 'α', id: 'cad' }); reg(2.2, 'cad') }
-    if (st >= 2.4 && st < 3.5) { angs.push({ at: 'A', a: 'B', b: 'C', c: C.orange, r: st >= 3.2 ? 54 : 46, lo: st >= 3.2 ? [26, -24] : undefined, label: st >= 2.5 ? '2α' : '?', id: 'bac' }); reg(2.4, 'bac') }
+    if (st >= 2.4 && st < 3.5) { angs.push({ at: 'A', a: 'B', b: 'C', c: C.orange, r: 46, lr: st >= 3.2 ? 104 : undefined, noArc: st >= 3.2, label: st >= 2.5 ? '2α' : '?', id: 'bac' }); reg(2.4, 'bac') }
     if (st >= 3) { segs.push({ a: 'A', b: 'L', c: C.purple, w: 4, id: 'al', d: 0 }); cf = ['bis']; reg(3, 'al') }
     if (st >= 3.1) { shown.push('L'); dots.push({ p: 'L' }); reg(3.1, 'L') }
     if (st >= 3.2) {
@@ -261,7 +261,7 @@ const T6 = (st: number, base = 0, ex: { ae?: boolean; ce?: boolean; bounce?: FSp
             if (4.5 <= base) still.push('tAE', 'tCE')
         }
     }
-    if (st >= 5 && st < 5.8) { cf = ['a']; focus = ['al', 'bc', 'ab', 'ac'] }
+    if (st >= 5 && st < 5.8) { cf = ['a']; focus = ['ab', 'bc', 'cd', 'ad', 'ac', 'al', 'de', 'ae', 'ce', 'ticks'] }
     if (st >= 5.8 && st < 8.5) cf = ['a']
     if (st >= 6 && st < 8.2) { cf = ['par']; focus = ['bc', 'ad'] }
     if (st >= 7) {
@@ -308,8 +308,7 @@ const S6 = [
             ],
             a: [
                 { patch: T6(5), wait: 900 },
-                ...[['al', C.purple], ['bc', C.green], ['ab', C.orange], ['ac', GOLD]].flatMap(([id, c], i) => [{ patch: T6(5, 0, { bounce: { id, c, n: i + 1 } }), wait: id === 'bc' ? 1300 : 800 }]),
-                ...[['al', C.purple], ['bc', C.green], ['ab', C.orange], ['ac', GOLD]].flatMap(([id, c], i) => [{ patch: T6(5, 0, { bounce: { id, c, n: i + 11 } }), wait: id === 'bc' ? 1300 : 800 }]),
+                { loop: [['al', C.purple, 800], ['bc', C.green, 1700], ['ab', C.orange, 800], ['ac', GOLD, 2200]].map(([id, c, w], i) => ({ patch: T6(5, 0, { bounce: { id: id as string, c: c as string, n: i + 1 } }), wait: w as number })) },
             ],
         },
     }),

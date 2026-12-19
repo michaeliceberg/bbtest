@@ -2,10 +2,10 @@
 
 // Общие помощники разборов ЕГЭ 17: «мини-упражнение куда смотреть», подгонка мировых координат чертежа под экран.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
 import { ChoiceGame, type ChoiceRound, type Scene } from '@/components/geometry/scene-engine'
-import { choice, deck, Fig, line, pause, upd, type DStep, type FSpec, type P2 } from './planKit'
+import { BAD, choice, deck, Fig, line, pause, upd, type DStep, type FSpec, type P2 } from './planKit'
 
 // Мини-упражнение «что тут видно / что делаем»: верный вариант первым (движок перемешивает)
 // Короткие варианты — в одну строку, средние — плитками 2 на 2, длинные — столбиком
@@ -158,16 +158,21 @@ export const viewOf = (pts: Record<string, P2>, keys: string[], pad: number, pad
 // ---------- Чтение условия с одновременным рисованием ----------
 // Читаем по словам; дочитали кусок {{ключ|…}} — пауза, кусок горит маркером, ниже рисуется то, о чём он.
 // beats[ключ] — список шагов {patch, wait}: чертёж меняется патчем и мы ждём конца анимации. Остановка на куске stopAt (его не читаем).
-export type DrawBeat = { patch?: FSpec; wait?: number; ask?: { round: ChoiceRound; onCorrect: FSpec }; tapAsk?: { prompt: string; ids: string[]; patch: (found: string[]) => FSpec } }
+export type DrawBeat = { patch?: FSpec; wait?: number; ask?: { round: ChoiceRound; onCorrect: FSpec }; tapAsk?: { prompt: string; ids: string[]; patch: (found: string[]) => FSpec }; loop?: DrawBeat[] }
 const CondDraw = ({ text, colors, init, beats, stopAt, onDone }: { text: string; colors: Record<string, string>; init: FSpec; beats: Record<string, DrawBeat[]>; stopAt?: string; onDone: () => void }) => {
     const words = useMemo(() => readWords(text), [text])
     const [lit, setLit] = useState(0)
+    const rootRef = useRef<HTMLDivElement>(null)
     const [focus, setFocus] = useState<string[]>([])
     const [spec, setSpec] = useState<FSpec>(init)
     const [tapping, setTapping] = useState<{ prompt: string; ids: string[]; patch: (f: string[]) => FSpec; found: string[]; res: () => void } | null>(null)
     const [asking, setAsking] = useState<{ round: ChoiceRound; onCorrect: FSpec; res: () => void } | null>(null)
     useEffect(() => {
         let dead = false
+        let finished = false
+        const finish = () => { if (!finished) { finished = true; onDone() } }
+        // предки сцены бледнеют, когда ученик пошёл дальше — тогда зацикленные подсказки прекращаем
+        const dimmed = () => { for (let el: HTMLElement | null = rootRef.current; el; el = el.parentElement) { if (parseFloat(getComputedStyle(el).opacity) < 0.9) return true } return false }
         const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
         void (async () => {
             await sleep(700)
@@ -182,6 +187,15 @@ const CondDraw = ({ text, colors, init, beats, stopAt, onDone }: { text: string;
                     await sleep(1300)
                     for (const b of beats[key] ?? []) {
                         if (dead) return
+                        if (b.loop) {
+                            // один круг — и кнопка «дальше» уже доступна; подсказка при этом крутится, пока ученик не уйдёт
+                            for (let round = 0; ; round++) {
+                                for (const x of b.loop) { if (dead) return; if (x.patch) setSpec((p) => ({ ...p, ...x.patch })); await sleep(x.wait ?? 800) }
+                                if (round === 0) finish()
+                                await sleep(1600)
+                                if (dead || dimmed()) return
+                            }
+                        }
                         if (b.patch) setSpec((p) => ({ ...p, ...b.patch }))
                         if (b.tapAsk) { const t = b.tapAsk; await new Promise<void>((res) => setTapping({ prompt: t.prompt, ids: t.ids, patch: t.patch, found: [], res })) }
                         if (b.ask) { const a = b.ask; await new Promise<void>((res) => setAsking({ round: a.round, onCorrect: a.onCorrect, res })) }
@@ -191,17 +205,17 @@ const CondDraw = ({ text, colors, init, beats, stopAt, onDone }: { text: string;
                     if (!(stopAt && words[i + 1]?.key === stopAt) && i + 1 < words.length) setFocus([])
                 }
             }
-            if (!dead) onDone()
+            if (!dead) finish()
         })()
         return () => { dead = true }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
     return (
-        <div className="w-full flex flex-col items-center gap-3">
+        <div ref={rootRef} className="w-full flex flex-col items-center gap-3">
             <EgeTaskCard num={17} compact badge={false} text={text} lit={lit} focus={focus} markColors={colors} bounce />
             <div className="w-full flex justify-center"><Fig spec={spec} max={420} onTap={tapping ? (id) => {
                 if (tapping.found.includes(id)) return
-                if (!tapping.ids.includes(id)) { setSpec((p) => ({ ...p, bad: id })); setTimeout(() => setSpec((p) => ({ ...p, bad: null })), 700); return }
+                if (!tapping.ids.includes(id)) { setSpec((p) => ({ ...p, bounce: { id, c: BAD, n: Date.now(), err: true } })); return }
                 const found = [...tapping.found, id]
                 setSpec((p) => ({ ...p, ...tapping.patch(found) }))
                 if (found.length === tapping.ids.length) { const r = tapping.res; setTapping(null); r() } else setTapping({ ...tapping, found })
