@@ -250,79 +250,147 @@ export const P17_DIAG: SceneLesson = {
 }
 
 // ===== Задача 2. Две окружности в трапеции (AB=10, BC=9, CD=30, AD=39) =====
-const T2 = (st: number): FSpec => {
-    const s = 8.4, bx = 5 / 3, h = Math.sqrt(875) / 3, r = h / 2
-    const X = (x: number): number => 22 + s * x, Y = (y: number): number => 12 + s * (h - y)
-    const pts: Record<string, P2> = {
-        A: [X(0), Y(0)], D: [X(39), Y(0)], B: [X(bx), Y(h)], C: [X(bx + 9), Y(h)],
-        O1: [X(35 / 6), Y(r)], O2: [X(39 - 29.1666667), Y(r)],
-        K: [X(bx / 2), Y(h / 2)], N: [X((bx + 9 + 39 + 0) / 2 + 0), Y(h / 2)],
+// Оформление как у уроков 632 и 627. Стадии (st): 1 трапеция; 2 круг O₁; 2.2 ждём нажатия на стороны; 2.5 стороны O₁ синие; 3 круг O₂; 3.2 ждём; 3.5 стороны O₂ оранжевые;
+// 4–4.3 числа на сторонах (AB, BC, CD, AD); 5 O₁O₂ с «?»; пункт а: 5.5 бледное, 6 средняя линия KN; 6.5 O₁O₂ зелёная;
+// пункт б: 7 биссектрисы AO₁ и BO₁; 7.5 прямой угол; 8 середина K, 8.2 O₁K = 5; 8.5 O₂N = 15; 9 KN = 24; 10 O₁O₂ = 4.
+const P2_AB = '$AB=10$', P2_CD = '$CD=30$', P2_KN = '$KN=24$', P2_K = '$O_1K=5$', P2_N = '$O_2N=15$'
+const T2 = (st: number, base = 0, ex: { t1?: string[]; t2?: string[]; bounce?: FSpec['bounce'] } = {}): FSpec => {
+    const bx = 5 / 3, h = Math.sqrt(875) / 3, r = h / 2
+    const VB: [number, number] = [350, 150]
+    const world: Record<string, P2> = {
+        A: [0, 0], D: [39, 0], B: [bx, h], C: [bx + 9, h], O1: [35 / 6, r], O2: [39 - 29.1666667, r],
+        K: [bx / 2, h / 2], N: [(bx + 9 + 39) / 2, h / 2],
     }
-    pts.N = [(pts.C[0] + pts.D[0]) / 2, Y(h / 2)]
-    const circs: NonNullable<FSpec['circs']> = [{ c: 'O1', r: r * s, col: undefined, id: 'c1' }, { c: 'O2', r: r * s, id: 'c2' }]
-    const segs: NonNullable<FSpec['segs']> = [{ a: 'A', b: 'B', id: 'ab' }, { a: 'B', b: 'C', id: 'bc' }, { a: 'C', b: 'D', id: 'cd' }, { a: 'A', b: 'D', id: 'ad' }]
-    const names: NonNullable<FSpec['names']> = { ...hid(pts, ['A', 'B', 'C', 'D']), O1: [0, 16], O2: [0, 16] }
-    const dots: NonNullable<FSpec['dots']> = [{ p: 'O1', c: C.blue }, { p: 'O2', c: C.orange }]
-    const texts: NonNullable<FSpec['texts']> = [
-        { x: 2, y: 78, t: '10', c: C.green, size: 14 }, { x: 175, y: 8, t: '9', c: C.green, size: 14 }, { x: 300, y: 56, t: '30', c: C.green, size: 14 }, { x: 185, y: 118, t: '39', c: C.green, size: 14 },
-    ]
-    const angs: NonNullable<FSpec['angs']> = []
-    if (st >= 1) { segs.push({ a: 'K', b: 'N', id: 'mid', c: C.purple, w: 3, dash: false }); names.K = [-14, 0]; names.N = [14, 0] }
-    if (st >= 2) { segs.push({ a: 'O1', b: 'O2', id: 'o1o2', c: C.green, w: 5 }) }
-    if (st >= 3) { segs.push({ a: 'A', b: 'O1', c: C.blue, w: 3, id: 'ao' }, { a: 'B', b: 'O1', c: C.blue, w: 3, id: 'bo' }); angs.push({ at: 'O1', a: 'A', b: 'B', c: C.green, right: true, r: 12, id: 'ang' }); names.K = [-14, 0] }
-    if (st >= 4) { segs.push({ a: 'C', b: 'O2', c: C.orange, w: 3 }, { a: 'D', b: 'O2', c: C.orange, w: 3 }); angs.push({ at: 'O2', a: 'C', b: 'D', c: C.green, right: true, r: 12 }) }
-    if (st >= 5) { texts.push({ x: 60, y: 62, t: '5', c: C.blue, size: 15 }, { x: 255, y: 62, t: '15', c: C.orange, size: 15 }, { x: 155, y: 56, t: '24', c: C.purple, size: 15 }) }
-    return { vb: [360, 135], pts, circs, segs, names, dots, texts, angs }
+    const { pts, s } = fit(world, VB, 16)
+    const still: string[] = [], shown: string[] = []
+    const reg = (at: number, ...ids: string[]) => { if (at <= base) still.push(...ids) }
+    const segs: NonNullable<FSpec['segs']> = [], angs: NonNullable<FSpec['angs']> = [], texts: NonNullable<FSpec['texts']> = [], dots: NonNullable<FSpec['dots']> = []
+    const circs: NonNullable<FSpec['circs']> = []
+    const lab = (p: P2, q: P2, t: number, off: number): [number, number] => {
+        const dx = q[0] - p[0], dy = q[1] - p[1], L2 = Math.hypot(dx, dy) || 1
+        return [p[0] + dx * t + (dy / L2) * off, p[1] + dy * t - (dx / L2) * off]
+    }
+    const side = (id: string, mine: string[] | undefined, c: string) => (mine?.includes(id) ? { c, w: 4 } : {})
+    const t1 = st >= 2.5 ? ['bc', 'ad', 'ab'] : ex.t1, t2 = st >= 3.5 ? ['bc', 'cd', 'ad'] : ex.t2
+    const col = (id: string) => (t1?.includes(id) && t2?.includes(id) ? C.teal : t1?.includes(id) ? C.blue : t2?.includes(id) ? C.orange : undefined)
+    const cs = (id: string) => { const c = col(id); return c ? { c, w: 4 } : {} }
+    void side
+    let cf: string[] = []
+    if (st >= 2) cf = ['c1']
+    if (st >= 3) cf = ['c2']
+    if (st >= 4) cf = ['nm']
+    if (st >= 5) cf = ['a']
+    if (st >= 7) cf = ['b']
+    segs.push({ a: 'A', b: 'B', id: 'ab', d: 0, ...cs('ab') }, { a: 'B', b: 'C', id: 'bc', d: 0.5, ...cs('bc') }, { a: 'C', b: 'D', id: 'cd', d: 1, ...cs('cd') }, { a: 'A', b: 'D', id: 'ad', d: 1.5, ...cs('ad') })
+    shown.push('A', 'B', 'C', 'D'); reg(1, 'ab', 'bc', 'cd', 'ad', 'A', 'B', 'C', 'D')
+    if (st >= 2) { circs.push({ c: 'O1', r: r * s, id: 'c1', col: st < 2.6 ? C.blue : undefined }); dots.push({ p: 'O1', c: C.blue }); shown.push('O1'); reg(2, 'c1', 'O1') }
+    if (st >= 3) { circs.push({ c: 'O2', r: r * s, id: 'c2', col: st < 3.6 ? C.orange : undefined }); dots.push({ p: 'O2', c: C.orange }); shown.push('O2'); reg(3, 'c2', 'O2') }
+    if (st >= 4 && st < 8) { const [x, y] = lab(pts.A, pts.B, 0.5, 14); texts.push({ x, y, t: '10', c: C.green, size: 16 }) }
+    if (st >= 4.1) { const [x, y] = lab(pts.B, pts.C, 0.5, 14); texts.push({ x, y: y - 2, t: '9', c: C.green, size: 16 }) }
+    if (st >= 4.2 && st < 8.4) { const [x, y] = lab(pts.C, pts.D, 0.5, 14); texts.push({ x, y, t: '30', c: C.green, size: 16 }) }
+    if (st >= 4.3) { const [x, y] = lab(pts.A, pts.D, 0.5, -16); texts.push({ x, y, t: '39', c: C.green, size: 16 }) }
+    if (st >= 5 && st < 6.5) { segs.push({ a: 'O1', b: 'O2', id: 'o1o2', c: GRAY, w: 4, dash: true, d: 0 }); const [x, y] = lab(pts.O1, pts.O2, 0.5, -15); texts.push({ x, y, t: '?', c: GRAY, size: 18 }) }
+    if (st >= 6 && st < 8) { segs.push({ a: 'K', b: 'N', id: 'mid', c: C.purple, w: 3, dash: false, d: 0 }); shown.push('K', 'N'); reg(6, 'mid', 'K', 'N') }
+    if (st >= 6.5) { segs.push({ a: 'O1', b: 'O2', id: 'o1o2g', c: C.green, w: 5, d: 0 }); reg(6.5, 'o1o2g') }
+    if (st >= 7) { segs.push({ a: 'A', b: 'O1', c: C.blue, w: 3, id: 'ao', d: 0 }, { a: 'B', b: 'O1', c: C.blue, w: 3, id: 'bo', d: 0 }); reg(7, 'ao', 'bo') }
+    if (st >= 7.5) { angs.push({ at: 'O1', a: 'A', b: 'B', c: GOLD, right: true, r: 12, id: 'ang' }); reg(7.5, 'ang') }
+    if (st >= 8) { shown.push('K', 'N'); reg(8, 'K', 'N') }
+    if (st >= 8) { segs.push({ a: 'K', b: 'O1', c: C.blue, w: 4, id: 'ko', d: 0 }); reg(8, 'ko') }
+    if (st >= 8.2) { const [x, y] = lab(pts.K, pts.O1, 0.5, 13); texts.push({ x, y: y - 3, t: '5', c: C.blue, size: 16 }) }
+    if (st >= 8.5) { segs.push({ a: 'N', b: 'O2', c: C.orange, w: 4, id: 'no', d: 0 }); reg(8.5, 'no'); const [x, y] = lab(pts.N, pts.O2, 0.5, -13); texts.push({ x, y: y - 3, t: '15', c: C.orange, size: 16 }) }
+    if (st >= 9) texts.push({ x: (pts.K[0] + pts.N[0]) / 2, y: pts.K[1] - 8, t: '24', c: C.purple, size: 17 })
+    const pale: string[] | undefined = (st >= 5.5 && st < 6.5) ? ['ab', 'cd', 'A', 'D'] : (st >= 7 && st < 8) ? ['bc', 'cd', 'ad', 'c2', 'O2', 'C', 'D', 'mid', 'N'] : (st >= 8 && st < 9) ? ['ao', 'bo', 'bc', 'ad', 'A', 'B'] : undefined
+    const pad: string[] = []
+    if (st >= 4) pad.push(P2_AB); if (st >= 4.2) pad.push(P2_CD)
+    if (st >= 8.2) pad.push(P2_K); if (st >= 8.5) pad.push(P2_N); if (st >= 9) pad.push(P2_KN)
+    const hot: string[] = []
+    if (st >= 8 && st < 8.2) hot.push(P2_AB)
+    if (st >= 8.4 && st < 8.5) hot.push(P2_CD)
+    if (st >= 9.5 && st < 10) hot.push(P2_KN, P2_K, P2_N)
+    const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), O1: shown.includes('O1') ? [-4, 17] : null, O2: shown.includes('O2') ? [4, 17] : null, K: shown.includes('K') ? [-13, 0] : null, N: shown.includes('N') ? [13, 0] : null }
+    return { vb: VB, pts, segs, angs, texts, dots, circs, names, cf, still, pale, pad: pad.length ? pad : undefined, padHot: hot.length ? hot : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce, view: viewOf(pts, st < 5.5 ? ['A', 'B', 'C', 'D'] : ['A', 'B', 'C', 'N'], st < 5.5 ? 16 : 30, 28) }
 }
+const COND2 = {
+    text: '{{c1|Окружность с центром $O_1$ касается оснований $BC$ и $AD$ и боковой стороны $AB$ трапеции $ABCD$.}} {{c2|Окружность с центром $O_2$ касается сторон $BC$, $CD$ и $AD$.}} {{nm|Известно, что $AB = 10$, $BC = 9$, $CD = 30$, $AD = 39$.}}\n{{a|а) Докажите, что прямая $O_1O_2$ параллельна основаниям трапеции $ABCD$.}}\n{{b|б) Найдите $O_1O_2$.}}',
+    colors: { c1: C.blue, c2: C.orange, nm: C.green, a: GOLD, b: C.green } as Record<string, string>,
+}
+const COND2D = { ...COND2, only: true }
 const S2: Scene[] = [
-    condScene(2),
-    buildScene(T2(0), [
-        { say: "Рисуем трапецию ABCD: основания BC и AD", segs: ["ab", "bc", "cd", "ad"], pts: ["A", "B", "C", "D"] },
-        { say: "Первая окружность касается BC, AD и боковой стороны AB", pts: ["O1"], circs: ["c1"], q: look("Окружность касается обоих оснований. Где её центр?", ["Посередине между основаниями", "Рядом с вершиной A", "На стороне CD", "Над трапецией"], "Одинаково далеко от BC и AD") },
-        { say: "Вторая окружность касается BC, CD и AD", pts: ["O2"], circs: ["c2"] },
-    ]),
+    condDrawScene({
+        text: COND2.text, colors: COND2.colors, init: T2(0), stopAt: 'b', next: 'Давай докажем пункт а)',
+        beats: {
+            c1: [
+                { patch: T2(1), wait: 3600 },
+                { patch: T2(2), wait: 1600 },
+                { tapAsk: { prompt: 'Нажми стороны, которых касается круг O₁', ids: ['bc', 'ad', 'ab'], patch: (f) => T2(f.length === 3 ? 2.5 : 2.2, 0, { t1: f }) } },
+            ],
+            c2: [
+                { patch: T2(3), wait: 1600 },
+                { tapAsk: { prompt: 'Нажми стороны, которых касается круг O₂', ids: ['bc', 'cd', 'ad'], patch: (f) => T2(f.length === 3 ? 3.5 : 3.2, 0, { t2: f }) } },
+            ],
+            nm: [
+                { patch: T2(4), wait: 1000 },
+                { patch: T2(4.1), wait: 1000 },
+                { patch: T2(4.2), wait: 1000 },
+                { patch: T2(4.3), wait: 900 },
+            ],
+            a: [
+                { patch: T2(5), wait: 1200 },
+                { loop: [1, 2].map((n) => ({ patch: T2(5, 0, { bounce: { id: 'o1o2', c: C.green, n } }), wait: 2200 })) },
+            ],
+        },
+    }),
     {
-        title: 'Чертёж', next: 'Условие разобрал', parts: [
-            { t: 'say', text: 'Две окружности в трапеции', keep: true },
-            deck(T2(0), [
-                line(<>Круг O₁ касается <Mk c={C.blue}>BC, AD и AB</Mk></>),
-                line(<>Круг O₂ касается <Mk c={C.orange}>BC, AD и CD</Mk></>),
-                tap({ prompt: <>Нажми стороны, которых касается <Mk c={C.blue}>O₁</Mk></>, answers: ['bc', 'ad', 'ab'], ok: 'O₁: оба основания и боковая AB', why: () => 'O₁ не касается этой стороны' }),
-                ack('Понял, O₁ касается двух оснований'),
-            ]),
+        title: 'Центры на средней линии', next: 'Пункт а) готов', parts: [
+            deck(T2(4.3, 4.3), [
+                pause(500), upd(T2(5.5, 4.3)), pause(900),
+                lookK('Круг касается обоих оснований BC и AD. Где его центр?', ['Посередине между основаниями', 'Рядом с вершиной A', 'На стороне CD', 'Над трапецией'], 'Одинаково далеко от BC и AD', T2(6, 5.5)),
+                pause(900),
+                lookK('А центр O₂? Он тоже касается обоих оснований', ['Тоже на этой линии', 'На диагонали AC', 'На стороне CD', 'Не знаем'], 'Те же рассуждения', T2(6.5, 6)),
+                pause(700),
+                line(<>O₁ и O₂ лежат на одной линии, <Mk c={C.green}>параллельной основаниям</Mk></>, 3600), pause(1200),
+            ], 420, COND2D),
         ],
     },
     {
-        title: 'Параллельность', next: 'Пункт а) готов', parts: [
-            { t: 'say', text: 'Пункт а: O₁O₂ параллельна основаниям', keep: true },
-            deck(T2(0), [
-                look('Центр O₁ и основания BC, AD. Что заметим?', ['O₁ одинаково далеко от BC и AD (радиус)', 'O₁ лежит на диагонали', 'O₁ лежит на AB', 'O₁ ближе к BC'], 'Круг касается обоих оснований'),
-                look('Где лежат точки, одинаково далёкие от двух параллельных прямых?', ['На средней линии между ними', 'На диагонали', 'На высоте', 'На боковой стороне'], 'Ровно посередине'),
-                upd(T2(1)),
-                tap({ prompt: <>Нажми <Mk c={C.purple}>среднюю линию</Mk></>, answers: ['mid'], ok: 'Средняя линия KN: O₁ лежит на ней', why: () => 'Нужна линия посередине между основаниями' }),
-                look('А центр O₂? Он тоже касается обоих оснований', ['Тоже на средней линии', 'На диагонали AC', 'На стороне CD', 'Не знаем'], 'Те же рассуждения'),
-                upd(T2(2)),
-                line(<>O₁ и O₂ на средней линии, значит <Mk c={C.green}>O₁O₂ ∥ основаниям</Mk></>),
-                ack('Понял, оба центра на средней линии'),
-            ]),
+        title: 'Прямой угол при O₁', next: 'Вижу прямой угол', parts: [
+            deck(T2(6.5, 6.5), [
+                pause(500), upd(T2(7, 6.5)), pause(900),
+                line(<TrickCard>Центр круга в угле лежит на <Gold>биссектрисе</Gold>.<br />Углы A и B при боковой стороне дают <Gold>180°</Gold></TrickCard>, 5200), pause(1200),
+                lookK('Биссектрисы делят углы A и B пополам. Их половинки в сумме', ['90°', '180°', '45°', '60°'], 'Половина от 180°'),
+                lookK('Значит, в треугольнике AO₁B угол при O₁', ['прямой', 'острый', 'тупой', 'развёрнутый'], 'Сумма двух углов 90°, остаётся 90°', T2(7.5, 7)),
+            ], 420, COND2D),
         ],
     },
     {
-        title: 'Длина O₁O₂', next: 'Пункт б) готов', parts: [
-            { t: 'say', text: 'Пункт б: найдём O₁O₂', keep: true },
-            deck(T2(2), [
-                look('Что подсказывает окружность, вписанная в угол?', ['Центр лежит на биссектрисе угла', 'Центр лежит на высоте', 'Центр на медиане', 'Центр в вершине'], 'Касается обеих сторон угла'),
-                upd(T2(3)),
-                look('Углы A и B при боковой AB в сумме 180°. Чему равен угол AO₁B?', ['90°', '180°', '60°', '45°'], 'Половинки: 90° из 180°'),
-                tap({ prompt: <>Нажми <Mk c={C.green}>прямой угол</Mk> при O₁</>, answers: ['ang'], ok: 'Треугольник AO₁B прямоугольный', why: () => 'Прямой угол при центре O₁' }),
-                look('K — середина AB. Что такое O₁K в прямоугольном треугольнике?', ['Медиана к гипотенузе: половина AB', 'Высота к катету', 'Биссектриса', 'Равна AB'], 'Медиана к гипотенузе равна половине гипотенузы'),
-                upd(T2(4)), line(<>Так же для O₂: O₂N = CD : 2 = <Mk c={C.orange}>15</Mk></>),
-                upd(T2(5)),
-                look('KN — средняя линия: (9 + 39) : 2 =', ['24', '48', '30', '12'], 'Полусумма оснований'),
-                look('Вся KN = KO₁ + O₁O₂ + O₂N. Чему равно O₁O₂?', ['24 − 5 − 15 = 4', '24 + 5 + 15 = 44', '24 − 15 = 9', '5 + 15 = 20'], 'Из всей линии вычитаем два куска'),
-                ack('Понял, O₁O₂ = 4'),
-            ]),
-            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Круг касается двух оснований: центр на средней линии', 'Круг в угле: центр на биссектрисе', 'Медиана к гипотенузе 10: равна 5'] },
+        title: 'Медиана к гипотенузе', next: 'O₁K = 5, O₂N = 15', parts: [
+            deck(T2(7.5, 7.5), [
+                pause(500), upd(T2(8, 7.5)), pause(900),
+                lookK('K — середина AB. O₁K в прямоугольном треугольнике — это', ['медиана к гипотенузе', 'высота', 'катет', 'биссектриса'], 'Из прямого угла к середине гипотенузы'),
+                lookRow('$$O_1K=AB:2=$$ Длина AB — в шпаргалке', ['5', '10', '20', '2'], 'Половина гипотенузы', T2(8.2, 8)),
+                pause(600), upd(T2(8.4, 8.2)), pause(700),
+                lookRow('$$O_2N=CD:2=$$ Так же для круга O₂', ['15', '30', '60', '10'], 'Половина гипотенузы CD', T2(8.5, 8.2)),
+            ], 420, COND2D),
+        ],
+    },
+    {
+        title: 'Длина O₁O₂', next: 'O₁O₂ = 4', parts: [
+            deck(T2(8.5, 8.5), [
+                pause(500), upd(T2(9, 8.5)), pause(900),
+                lookRow('$$KN=(9+39):2=$$ Средняя линия трапеции', ['24', '48', '30', '12'], 'Полусумма оснований', T2(9.5, 9)),
+                lookRow('$$KN-O_1K-O_2N=$$ Числа — в шпаргалке. Это и есть O₁O₂', ['4', '44', '9', '20'], 'Из всей линии вычитаем два куска', T2(10, 9.5)),
+            ], 420, COND2D),
+            { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Круг между основаниями: центр на средней линии', 'Круг в угле: центр на биссектрисе', 'Медиана к гипотенузе 10: равна 5'] },
+        ],
+    },
+    {
+        title: 'Весь путь', next: 'O₁O₂ = 4', parts: [
+            deck(T2(4.3, 4.3), [
+                upd(T2(6.5, 4.3)), line(<MathText>Оба круга между основаниями: центры на средней линии</MathText>), ack('Понял, центры на средней линии'),
+                upd(T2(7.5, 6.5)), line(<MathText>Биссектрисы углов A и B: угол при O₁ прямой</MathText>), ack('Понял, угол при O₁ прямой'),
+                upd(T2(8.5, 7.5)), line(<MathText>Медиана к гипотенузе: O₁K = 5, O₂N = 15</MathText>), ack('Понял, 5 и 15'),
+                upd(T2(10, 8.5)), line(<MathText>{'$O_1O_2=24-5-15=4$'}</MathText>, 1500),
+            ], 420, COND2D),
         ],
     },
 ]
@@ -331,15 +399,8 @@ export const P17_TWOCIRC: SceneLesson = {
     mascot: 'Две окружности',
     last: 'Задача решена',
     scenes: S2,
-    trials: [
-        trial('Где центр', 'Круг касается двух параллельных оснований. Где его центр?', ['На средней линии', 'На диагонали', 'На боковой стороне', 'На высоте'], 'На средней линии', 'Одинаково далеко от обоих оснований'),
-        trial('Угол', 'Центр круга в угле лежит на…', ['Биссектрисе угла', 'Медиане', 'Высоте', 'Стороне угла'], 'Биссектрисе угла', 'Одинаково далеко от сторон угла'),
-        trial('Средняя линия', 'Основания $9$ и $39$. Средняя линия?', ['$24$', '$48$', '$30$', '$12$'], '$24$', '(9 + 39) : 2'),
-        trial('Медиана', 'Гипотенуза прямоугольного треугольника $30$. Медиана к ней?', ['$15$', '$30$', '$60$', '$10$'], '$15$', 'Половина гипотенузы'),
-        trial('Итог', 'Средняя линия $24$, куски по бокам $5$ и $15$. Середина?', ['$4$', '$44$', '$9$', '$20$'], '$4$', '24 − 5 − 15'),
-        trial('Итог', 'Средняя линия $20$, куски по бокам $3$ и $4$. Середина?', ['$13$', '$27$', '$7$', '$17$'], '$13$', '20 − 3 − 4'),
-        dessert('Что с центрами?', ['Нашёл их все на средней линии', 'Центр внимания — это я', 'Мой центр тяжести — шпаргалка', 'Центр вселенной — пятёрка']),
-    ],
+    // упражнения убраны (как в 632): быстрый повтор пути и один десерт по теме
+    trials: [dessert('Что с центрами?', ['Нашёл их все на средней линии', 'Центр внимания — это я', 'Мой центр тяжести — шпаргалка', 'Центр вселенной — пятёрка'])],
 }
 
 // ===== Задача 3. Равные хорды на сторонах трапеции: AK=15, KL=6, LB=5 =====
