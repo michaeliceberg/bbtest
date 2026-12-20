@@ -85,7 +85,7 @@ export type FSpec = {
 
 // Перетаскиваемая копия отрезка a–b: ученик сам «сдвигает» её параллельно, пока точка a не сядет в toA
 export type BeatStyle = 'scale' | 'halo' | 'sonar' | 'heart'
-export const BEAT_STYLE: BeatStyle = 'scale'   // выбор пользователя на /test-beat
+export const BEAT_STYLE: BeatStyle = 'sonar'   // выбор пользователя на /test-beat
 export type DragSpec = { a: string; b: string; toA: string; c: string; onDone: () => void }
 
 const segEnds = (pts: FSpec['pts'], s: FSeg): [P2, P2, P2] => {
@@ -667,7 +667,8 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     }, [i])
     const tapping = cur.k === 'tap'
     const patched = visible?.k === 'tap' && visible.step.patch ? visible.step.patch(found) : {}
-    const shownSpec: FSpec = { ...spec, ...patched, hit: tapping || visible?.k === 'tap' ? found : spec.hit, bad, tapOnly: tapping && visible?.k === 'tap' ? visible.step.answers : undefined }
+    const beatSame = tapping && visible?.k === 'tap' && visible.step.same?.length ? { beat: visible.step.same } : {}   // ищем равный отрезок: образец бьётся, пока ищем
+    const shownSpec: FSpec = { ...spec, ...beatSame, ...patched, hit: tapping || visible?.k === 'tap' ? found : spec.hit, bad, tapOnly: tapping && visible?.k === 'tap' ? visible.step.answers : undefined }
     return (
         <div ref={ref} className="w-full flex flex-col items-center gap-3 min-h-[200px]">
             {cond && <EgeTaskCard num={17} compact badge={false} text={condShown(cond, shownSpec.cf)} focus={shownSpec.cf ?? []} markColors={cond.colors ?? DEFAULT_COND_COLORS} />}

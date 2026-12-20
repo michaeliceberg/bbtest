@@ -25,7 +25,7 @@ const hid = (pts: Record<string, P2>, keep: string[] = []) => Object.fromEntries
 // Пункт б: 8 пункт б; 8.2 высота DL; 8.4 прямой угол L; 9 площадь; 9.2 S = 24; 9.4 гипотенуза; 9.6 5 · DL = 24; 10 DL = 4,8.
 const P1_SUM = '$BC+AD=10$', P1_AC = '$AC=6$', P1_BD = '$BD=8$', P1_DE = '$DE=6$', P1_BE = '$BE=10$', P1_S = '$S=24$', P1_H = '$DL=4{,}8$'
 const GRAY = '#8FA3AF'
-const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSpec['bounce'] } = {}): FSpec => {
+const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSpec['bounce']; beat?: string[] } = {}): FSpec => {
     const A: P2 = [-0.6, 0], B: P2 = [0, 4.8], Cc: P2 = [3, 4.8], D: P2 = [6.4, 0], E: P2 = [10, 4.8], L: P2 = [6.4, 4.8]
     const VB: [number, number] = [350, 200]
     const { pts } = fit({ A, B, C: Cc, D, E, L }, VB, 20)
@@ -128,7 +128,7 @@ const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSp
     if (st >= 9.6 && st < 10) hot.push(P1_S)
     const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), O: shown.includes('O') ? [0, 27] : null }
     const view = viewOf(pts, showE || st >= 4.2 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 17, 28)
-    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, cf, still, polys, pale, pad: padC.length ? padC : undefined, padHot: hot.length ? hot : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce }
+    return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, cf, still, polys, pale, pad: padC.length ? padC : undefined, padHot: hot.length ? hot : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce, beat: ex.beat }
 }
 const COND1 = {
     text: '{{tr|Сумма оснований трапеции $ABCD$ равна $10$,}} {{dg|а её диагонали равны $6$ и $8$.}}\n{{a|а) Докажите, что диагонали трапеции перпендикулярны.}}\n{{b|б) Найдите высоту трапеции.}}',
@@ -201,7 +201,8 @@ const S1: Scene[] = [
             deck(T1(6.5, 6.5), [
                 pause(500), upd(T1(7, 6.5)), pause(700),
                 line(<>Прямые <i>AC</i><Par /><i>DE</i> параллельны, BD пересекает обе</>, 1700), ack('Круто, заметил'),
-                tap({ prompt: <>Нажми на угол при O, <Mk c={C.orange}>соответственный</Mk> углу BDE</>, answers: ['boc'], ok: '∠BOC и ∠BDE — соответственные', why: (id) => (id === 'cod' ? 'Этот угол смежный с BOC' : 'Нужен угол при O, лежащий так же, как BDE') }),
+                tap({ prompt: <>Нажми на угол при O, <Mk c={C.orange}>соответственный</Mk> углу BDE</>, answers: ['boc'], ok: '∠BOC и ∠BDE — соответственные', why: (id) => (id === 'cod' ? 'Этот угол смежный с BOC' : 'Нужен угол при O, лежащий так же, как BDE'), patch: () => ({ beat: ['bde'] }) }),
+                upd(T1(7, 6.5, { beat: ['bde', 'boc'] })),
                 lookK('Соответственные углы при параллельных', ['равны', 'в сумме 180°', 'не связаны', 'дополняют до 90°'], 'Параллельные линии, одна секущая'),
                 lookK('∠BDE = 90°. Значит, ∠BOC =', ['90°', '45°', '60°', '180°'], 'Как соответственный ему', T1(7.5, 7)),
             ], 420, COND1D),
