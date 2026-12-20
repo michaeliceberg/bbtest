@@ -305,7 +305,6 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
                 if (sg) { const [a, b] = segEnds(pts, sg); return <motion.line key={`p${id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={GOLD} strokeWidth={9} strokeLinecap="round" animate={{ opacity: [0.05, 0.6, 0.05] }} transition={{ duration: 1.6, repeat: Infinity }} /> }
                 return null
             })}
-            {onTap && (spec.polys ?? []).filter((pl) => !spec.tapOnly || spec.tapOnly.includes(pl.id)).map((pl) => <path key={`ph${pl.id}`} d={`M ${pl.pts.map((k) => pts[k].join(' ')).join(' L ')} Z`} fill="transparent" stroke="none" style={{ cursor: 'pointer' }} onClick={() => onTap(pl.id)} />)}
             {onTap && (spec.segs ?? []).filter((x) => x.id).map((s) => {
                 const [a, b] = segEnds(pts, s)
                 return <line key={`h${s.id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={30} strokeLinecap="round" style={{ cursor: 'pointer' }} onClick={() => onTap(s.id!)} />
@@ -313,6 +312,8 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
             {onTap && (spec.angs ?? []).filter((x) => x.id && (!spec.tapOnly || spec.tapOnly.includes(x.id))).map((an) => (
                 <path key={`h${an.id}`} d={sectorPath(angGeom(pts, an), Math.max((an.r ?? 28) + 44, 90))} fill="transparent" stroke="none" style={{ cursor: 'pointer' }} onClick={() => onTap(an.id!)} />
             ))}
+            {/* поверх сторон и углов: нажатие в любом месте внутри треугольника, даже на проведённой в нём стороне, считается нажатием на треугольник */}
+            {onTap && (spec.polys ?? []).filter((pl) => !spec.tapOnly || spec.tapOnly.includes(pl.id)).map((pl) => <path key={`ph${pl.id}`} d={`M ${pl.pts.map((k) => pts[k].join(' ')).join(' L ')} Z`} fill="transparent" stroke="none" style={{ cursor: 'pointer' }} onClick={() => onTap(pl.id)} />)}
             {drag && (() => {
                 const A = pts[drag.a], B = pts[drag.b], T = pts[drag.toA]
                 const goal: P2 = [T[0] - A[0], T[1] - A[1]]
@@ -445,6 +446,7 @@ export type DStep =
     | { k: 'pause'; ms: number }
     | { k: 'line'; node: React.ReactNode; ms?: number }
     | { k: 'ack'; label: string }
+    | { k: 'calc'; rows: CalcRow[] }   // «выписываем в столбик»: строки появляются по одной и остаются на экране, значение занимает место выражения
     | { k: 'squint'; node?: React.ReactNode }   // плашка «Давай кое-что заметим» с роликом: остаётся до конца колоды, потом ролик встаёт на паузу
     | { k: 'choice'; round: ChoiceRound; onCorrect?: Partial<FSpec> }
     | { k: 'tap'; step: TapStep }
@@ -455,6 +457,54 @@ export const pause = (ms: number): DStep => ({ k: 'pause', ms })
 export const line = (node: React.ReactNode, ms?: number): DStep => ({ k: 'line', node, ms })
 export const ack = (label: string): DStep => ({ k: 'ack', label })
 export const squint = (node?: React.ReactNode): DStep => ({ k: 'squint', node })
+export type CalcRow = { label: string; expr: string; value: string; options: string[]; hint: string; c?: string }   // label, expr — LaTeX без $; options[0] — верный
+export const calc = (rows: CalcRow[]): DStep => ({ k: 'calc', rows })
+
+// Столбик вычислений: BD² = 8·8 = ? → после верного ответа 8·8 исчезает, число влетает на его место: BD² = 64. Строки не стираются.
+const CalcNotes = ({ rows, idx }: { rows: CalcRow[]; idx: number }) => (
+    <div className="grid w-full grid-cols-[auto_auto] items-center justify-center gap-x-2 gap-y-1.5 text-2xl font-black text-[#F2F7FB]">
+        {rows.slice(0, idx + 1).map((r, i) => {
+            const done = i < idx
+            return (
+                <Fragment key={r.label}>
+                    <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="text-right"><MathText>{`$\\textcolor{${r.c ?? '#F2F7FB'}}{${r.label}}=$`}</MathText></motion.div>
+                    <div className="min-w-[130px] text-left">
+                        {done
+                            ? <motion.span className="inline-block" initial={{ x: 70, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}><MathText>{`$${r.value}$`}</MathText></motion.span>
+                            : <motion.span className="inline-flex items-center gap-1.5" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><MathText>{`$${r.expr}=$`}</MathText>
+                                <span className="inline-flex h-9 w-12 items-center justify-center rounded-lg border-2 border-dashed border-[#B58CFF] text-xl font-black text-[#B58CFF] animate-slot-label">?</span></motion.span>}
+                    </div>
+                </Fragment>
+            )
+        })}
+    </div>
+)
+const CalcOptions = ({ row, onRight }: { row: CalcRow; onRight: () => void }) => {
+    const [order, setOrder] = useState<string[]>(row.options)
+    const [wrong, setWrong] = useState<string[]>([])
+    const [right, setRight] = useState(false)
+    useEffect(() => {
+        const a = [...row.options]
+        for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]] }
+        if (a[0] === row.options[0]) a.push(a.shift()!)   // верный не на первом месте
+        setOrder(a)
+    }, [row])
+    const pick = (o: string) => {
+        if (right || wrong.includes(o)) return
+        if (o === row.options[0]) { setRight(true); playJustClick(); setTimeout(onRight, 1000) } else { setWrong((w) => [...w, o]); playSound(WRONG_ANSWER_SOUND) }
+    }
+    return (
+        <div className="flex w-full flex-col items-center gap-2">
+            <div className="drop-in-options grid w-full grid-cols-4 gap-2">
+                {order.map((o) => (
+                    <button key={o} type="button" onClick={() => pick(o)} disabled={right || wrong.includes(o)}
+                        className={`min-h-[60px] rounded-xl border-2 border-b-4 px-1 text-2xl font-black transition-colors ${right && o === row.options[0] ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]' : wrong.includes(o) ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]' : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB]'}`}>{o}</button>
+                ))}
+            </div>
+            {wrong.length > 0 && !right && <Note ok={false}>{row.hint}</Note>}
+        </div>
+    )
+}
 // onCorrect — чертёж меняется В МОМЕНТ верного нажатия (без задержки), чтобы отклик был мгновенным
 export const choice = (round: ChoiceRound, onCorrect?: Partial<FSpec>): DStep => ({ k: 'choice', round, onCorrect })
 export const tap = (step: TapStep): DStep => ({ k: 'tap', step })
@@ -648,6 +698,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     const [dragDone, setDragDone] = useState(false)
     const [plate, setPlate] = useState<{ node?: React.ReactNode } | null>(null)
     const [deckDone, setDeckDone] = useState(false)
+    const [notes, setNotes] = useState<{ rows: CalcRow[]; idx: number } | null>(null)
     const [held, setHeld] = useState<{ ids: string[]; left: number } | null>(null)   // найденные пары бьются на следующих двух вопросах: рассуждение про них
     const onTapRef = useRef<((id: string) => void) | undefined>()
     const next = (from: number) => () => {
@@ -661,6 +712,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     const ref = useBringIntoView(i)
     useEffect(() => {
         if (cur.k === 'upd') { setSpec((s) => ({ ...s, ...cur.patch })); const t = setTimeout(next(i), 60); return () => clearTimeout(t) }
+        if (cur.k === 'calc') setNotes({ rows: cur.rows, idx: 0 })
         if (cur.k === 'squint') { setPlate({ node: cur.node }); const t = setTimeout(next(i), 1300); return () => clearTimeout(t) }
         if (cur.k === 'tap' || cur.k === 'drag' || cur.k === 'ratio') setHeld(null)
         if (cur.k === 'tap') { setFound([]); setBad(null) }
@@ -689,6 +741,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
             )}
             <div className="w-full flex justify-center"><Fig spec={shownSpec} max={visible?.k === 'ratio' ? Math.min(max ?? 420, 290) : max} onTap={tapping ? (id) => onTapRef.current?.(id) : undefined}
                 drag={cur.k === 'drag' && visible?.k === 'drag' ? { a: visible.step.a, b: visible.step.b, toA: visible.step.toA, c: visible.step.c, onDone: () => { setDragDone(true); next(shown)() } } : undefined} /></div>
+            {notes && <CalcNotes rows={notes.rows} idx={notes.idx} />}
             {plate && <div className="w-full"><SquintPlate variant={SQUINT_VARIANT} stopped={deckDone}>{plate.node}</SquintPlate></div>}
             {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)} ms={visible.ms}>{visible.node}</Line></div>}
             {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={() => { setHeld((h) => (h && h.left > 1 ? { ...h, left: h.left - 1 } : null)); next(shown)() }} onPick={() => { if (visible.onCorrect) setSpec((s) => ({ ...s, ...visible.onCorrect })) }} /></div>}
@@ -702,6 +755,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
                 </div>
             )}
             {visible?.k === 'ratio' && <div key={shown} className="w-full"><RatioBuilder spec={visible.spec} onDone={next(shown)} /></div>}
+            {cur.k === 'calc' && notes && notes.idx < cur.rows.length && <CalcOptions key={`c${i}${notes.idx}`} row={cur.rows[notes.idx]} onRight={() => { const last = notes.idx + 1 >= cur.rows.length; setNotes({ rows: cur.rows, idx: notes.idx + 1 }); if (last) setTimeout(next(i), 700) }} />}
             {cur.k === 'ack' && <AckButton key={`a${i}`} label={cur.label} onDone={next(i)} />}
             {cur.k === 'pause' && <After key={`p${i}`} ms={cur.ms} onDone={next(i)} />}
         </div>

@@ -207,7 +207,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
                     <div className="flex flex-col gap-2">
                         <TrialCounter n={r + 1} total={rounds.length} />
                         <motion.div key={r} ref={promptRef} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
-                            className="w-full text-center text-2xl md:text-3xl font-black text-[#F2F7FB]">
+                            className="w-full text-center text-2xl md:text-3xl font-black text-[#F2F7FB] whitespace-pre-line">
                             {view ?? <L>{done && filled ? filled : round.prompt}</L>}
                         </motion.div>
                     </div>
@@ -222,7 +222,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
                 </div>
             )}
             <motion.div key={r} ref={promptRef} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
-                className="w-full text-center text-2xl md:text-3xl font-black text-[#F2F7FB]">
+                className="w-full text-center text-2xl md:text-3xl font-black text-[#F2F7FB] whitespace-pre-line">
                 {view ?? <L>{done && filled ? filled : round.prompt}</L>}
             </motion.div>
             </>)}
