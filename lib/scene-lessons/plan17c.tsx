@@ -331,71 +331,139 @@ export const P17_TOUCH_CIRC: SceneLesson = {
 }
 
 // ===== Задача 9. Прямоугольник, BM ⟂ AC, MB = MD, BC = 9 =====
-const T9 = (st: number): FSpec => {
+// Оформление как у уроков 632, 627, 628. Стадии (st): 1 прямоугольник; 1.5 диагональ AC; 2 прямая BM и прямой угол K; 3 точка M; 3.5 MB = MD;
+// 4.5 углы ABM и DBC (пункт а); 5 диагональ BD, углы β; 6 равные MB, MD; 7 все углы по 30°; пункт б: 8 CD; 8.5 AM = 3, MD = 6; 9 CM; 9.5 OH; 10 ответ.
+const P9_BC = '$BC=9$', P9_EQ = '$MB=MD$'
+const T9 = (st: number, base = 0, ex: { bounce?: FSpec['bounce'] } = {}): FSpec => {
     const w = 3 * Math.sqrt(3)
     const A: P2 = [0, 0], D: P2 = [9, 0], B: P2 = [0, w], Cc: P2 = [9, w], M: P2 = [3, 0], O: P2 = [4.5, w / 2]
     const K = fpoint(B, A, Cc)
     const Hh = fpoint(O, M, Cc)
-    const { pts } = fit({ A, B, C: Cc, D, M, O, K, H: Hh }, [360, 190], 26)
-    const segs: NS = [{ a: 'A', b: 'B', id: 'ab' }, { a: 'B', b: 'C', id: 'bc' }, { a: 'C', b: 'D', id: 'cd' }, { a: 'A', b: 'D', id: 'ad' }, { a: 'A', b: 'C', id: 'ac' }, { a: 'B', b: 'D', id: 'bd' }, { a: 'B', b: 'M', c: C.purple, w: 4, id: 'bm' }]
-    const angs: NA = [], ticks: NT = [], texts: NX = []
-    if (st >= 1) angs.push({ at: 'K', a: 'B', b: 'C', c: C.green, right: true, r: 11, id: 'rk' })
-    if (st >= 2) ticks.push({ a: 'M', b: 'B', n: 2, c: C.green }, { a: 'M', b: 'D', n: 2, c: C.green })
-    if (st >= 3) angs.push({ at: 'B', a: 'A', b: 'M', c: C.blue, r: 24, label: '30°', id: 'abm' }, { at: 'B', a: 'D', b: 'C', c: C.blue, r: 24, label: '30°', id: 'dbc' })
-    if (st >= 4) { segs.push({ a: 'M', b: 'C', c: C.orange, w: 4, id: 'mc' }, { a: 'O', b: 'H', c: C.green, w: 4, id: 'oh' }); texts.push({ x: (pts.A[0] + pts.M[0]) / 2 - 4, y: pts.A[1] + 18, t: '3', c: C.green, size: 15 }, { x: (pts.M[0] + pts.D[0]) / 2, y: pts.A[1] + 18, t: '6', c: C.green, size: 15 }) }
-    return { vb: [360, 190], pts, segs, angs, ticks, texts, dots: [{ p: 'M' }, { p: 'O' }], names: { ...hid(pts, ['A', 'B', 'C', 'D', 'M', 'O']), O: [0, 14] } }
+    const VB: [number, number] = [360, 190]
+    const { pts } = fit({ A, B, C: Cc, D, M, O, K, H: Hh }, VB, 26)
+    const still: string[] = []
+    const reg = (at: number, ...ids: string[]) => { if (at <= base) still.push(...ids) }
+    const segs: NS = [], angs: NA = [], ticks: NT = [], texts: NX = [], dots: NonNullable<FSpec['dots']> = []
+    const shown: string[] = []
+    let cf: string[] = []
+    if (st >= 1) cf = ['r']
+    if (st >= 1.5) cf = ['p']
+    if (st >= 3) cf = ['m']
+    if (st >= 3.5) cf = ['e']
+    if (st >= 4.5) cf = ['a']
+    if (st >= 8) cf = ['b']
+    const lab = (p: P2, q: P2, t: number, off: number): [number, number] => {
+        const dx = q[0] - p[0], dy = q[1] - p[1], L2 = Math.hypot(dx, dy) || 1
+        return [p[0] + dx * t + (dy / L2) * off, p[1] + dy * t - (dx / L2) * off]
+    }
+    if (st >= 1) {
+        segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.5 }, { a: 'C', b: 'D', id: 'cd', d: 1 }, { a: 'A', b: 'D', id: 'ad', d: 1.5 })
+        shown.push('A', 'B', 'C', 'D'); reg(1, 'ab', 'bc', 'cd', 'ad', 'A', 'B', 'C', 'D')
+    }
+    if (st >= 1.5) { segs.push({ a: 'A', b: 'C', id: 'ac', d: 0, c: st >= 2 ? C.blue : undefined, w: st >= 2 ? 4 : undefined }); reg(1.5, 'ac') }
+    if (st >= 2) { segs.push({ a: 'B', b: 'M', id: 'bm', c: C.purple, w: 4, d: 0 }); angs.push({ at: 'K', a: 'B', b: 'C', c: C.green, right: true, r: 11, id: 'rk' }); reg(2, 'bm', 'rk') }
+    if (st >= 3) { dots.push({ p: 'M' }); shown.push('M'); reg(3, 'M') }
+    if (st >= 3.5 && st < 8) { ticks.push({ a: 'M', b: 'B', n: 2, c: C.green }, { a: 'M', b: 'D', n: 2, c: C.green }); reg(3.5, 'tMB', 'tMD') }
+    if (st >= 4.5 && st < 5.2) angs.push({ at: 'B', a: 'A', b: 'M', c: GOLD, r: 24, id: 'abm' }, { at: 'B', a: 'D', b: 'C', c: GOLD, r: 24, id: 'dbc' })
+    if (st >= 5.2 && st < 8) angs.push({ at: 'B', a: 'A', b: 'M', c: C.blue, r: 24, label: st >= 7 ? '30°' : 'β', id: 'abm' }, { at: 'C', a: 'A', b: 'B', c: C.blue, r: 22, label: st >= 7 ? '30°' : 'β', id: 'acb' })
+    if (st >= 5.4) { segs.push({ a: 'B', b: 'D', id: 'bd', d: 0 }); dots.push({ p: 'O' }); shown.push('O'); reg(5.4, 'bd', 'O') }
+    if (st >= 5.6 && st < 8) angs.push({ at: 'B', a: 'D', b: 'C', c: C.blue, r: 24, label: st >= 7 ? '30°' : 'β', id: 'dbc' })
+    if (st >= 6.2 && st < 8) angs.push({ at: 'D', a: 'M', b: 'B', c: C.blue, r: 22, label: st >= 7 ? '30°' : 'β', id: 'adb' })
+    if (st >= 6.5 && st < 8) angs.push({ at: 'B', a: 'M', b: 'D', c: C.blue, r: 24, label: st >= 7 ? '30°' : 'β', id: 'mbd' })
+    if (st >= 8) {
+        const [x, y] = lab(pts.C, pts.D, 0.5, -14); texts.push({ x, y, t: '3√3', c: C.green, size: 15 })
+    }
+    if (st >= 8.5) { texts.push({ x: (pts.A[0] + pts.M[0]) / 2, y: pts.A[1] + 18, t: '3', c: C.green, size: 15 }, { x: (pts.M[0] + pts.D[0]) / 2, y: pts.A[1] + 18, t: '6', c: C.green, size: 15 }) }
+    if (st >= 9) { segs.push({ a: 'M', b: 'C', c: C.orange, w: 4, id: 'mc', d: 0 }); reg(9, 'mc') }
+    if (st >= 9.5) {
+        const g = st >= 10
+        segs.push({ a: 'O', b: 'H', id: 'oh', d: 0, c: g ? C.green : undefined, w: g ? 4 : undefined }); dots.push({ p: 'H' }); shown.push('H'); reg(9.5, 'oh', 'H')
+    }
+    if (st >= 10.5) texts.push({ x: pts.O[0] + 40, y: pts.O[1] - 14, t: '3√21 : 14', c: C.green, size: 15 })
+    let pale: string[] | undefined
+    if (st >= 5 && st < 6) pale = ['cd', 'ad', 'D', 'M', 'tMB', 'tMD', 'bm']
+    if (st >= 6 && st < 8) pale = ['cd', 'ac', 'rk']
+    if (st >= 8) pale = ['ab', 'bc', 'bd', 'bm', 'B', 'rk', 'abm', 'dbc', 'acb', 'adb', 'mbd']
+    const pad: string[] = []
+    if (st >= 4) pad.push(P9_EQ)
+    if (st >= 8) pad.push(P9_BC)
+    const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), O: shown.includes('O') ? [0, 14] : null }
+    return { vb: VB, pts, segs, angs, ticks, texts, dots, names, cf, still, pale, pad: pad.length ? pad : undefined, padHot: st >= 8 && st < 8.2 ? [P9_BC] : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce }
 }
-const S9 = [
-    condScene(9),
-    buildScene(T9(0), [
-        { say: "Рисуем прямоугольник ABCD", segs: ["ab", "bc", "cd", "ad"], pts: ["A", "B", "C", "D"] },
-        { say: "Проводим диагональ AC", segs: ["ac"] },
-        { say: "Прямая через B перпендикулярно AC пересекает AD в точке M", segs: ["bm"], pts: ["M"], q: look("Прямая из B перпендикулярна AC. Что это за отрезок в треугольнике?", ["Высота из вершины B", "Медиана", "Биссектриса", "Средняя линия"], "Перпендикуляр к стороне") },
-        { say: "Центр прямоугольника O — пересечение диагоналей", segs: ["bd"], pts: ["O"] },
-    ]),
+const COND9 = {
+    text: '{{r|Прямая, проходящая через вершину $B$ прямоугольника $ABCD$}} {{p|перпендикулярно диагонали $AC$,}} {{m|пересекает сторону $AD$ в точке $M$,}} {{e|равноудалённой от вершин $B$ и $D$.}}\n{{a|а) Докажите, что $\\angle ABM = \\angle DBC = 30°$.}}\n{{b|б) Найдите расстояние от центра прямоугольника до прямой $CM$, если $BC = 9$.}}',
+    colors: { r: C.blue, p: C.purple, m: C.orange, e: C.green, a: GOLD, b: C.teal } as Record<string, string>,
+}
+const COND9D = { ...COND9, only: true }
+const S9: Scene[] = [
+    condDrawScene({
+        text: COND9.text, colors: COND9.colors, init: T9(0), stopAt: 'b', next: 'Давай докажем пункт а)',
+        beats: {
+            r: [{ patch: T9(1), wait: 3300 }],
+            p: [
+                { patch: T9(1.5), wait: 1000 },
+                { tapAsk: { prompt: 'Нажми на диагональ AC', ids: ['ac'], patch: (f) => T9(f.length ? 1.6 : 1.5) } },
+                { ask: { round: askRound('Прямая из B перпендикулярна AC. В треугольнике ABC это', ['Высота из вершины B', 'Медиана', 'Биссектриса', 'Средняя линия'], 'Перпендикуляр к стороне'), onCorrect: T9(2) } },
+            ],
+            m: [{ patch: T9(3), wait: 1400 }],
+            e: [
+                { patch: T9(3), wait: 600 },
+                { ask: { round: askRound('M одинаково далека от B и D. Значит', ['MB = MD', 'M — середина AD', 'M — центр', 'MB ⟂ MD'], 'Равные расстояния'), onCorrect: T9(3.5) } },
+            ],
+            a: [
+                { patch: T9(4.5), wait: 1200 },
+                { loop: [['bm', C.purple], ['ac', C.blue]].map(([id, c], i) => ({ patch: T9(4.5, 0, { bounce: { id: id as string, c: c as string, n: i + 1 } }), wait: i ? 2200 : 900 })) },
+            ],
+        },
+    }),
     {
-        title: 'Чертёж', next: 'Условие разобрал', parts: [
-            { t: 'say' as const, text: 'Прямоугольник, прямая через B ⟂ AC', keep: true },
-            deck(T9(0), [
-                tap({ prompt: <>Нажми <Mk c={C.purple}>прямую</Mk> через B</>, answers: ['bm'], ok: 'BM пересекает AD в M', why: () => 'Прямая из B, перпендикулярная AC' }),
-                look('M равноудалена от B и D. Что это значит?', ['MB = MD', 'M — середина AD', 'M — центр', 'MB ⟂ MD'], 'Равные расстояния'),
-                ack('Понял, MB = MD'),
-            ]),
+        title: 'Равные углы', next: 'Вижу углы β', parts: [
+            deck(T9(4.5, 4.5), [
+                pause(500), upd(T9(5, 4.5)), pause(900),
+                tap({ prompt: <>Нажми на <Mk c={C.green}>прямой угол</Mk> между BM и AC</>, answers: ['rk'], ok: 'BM ⟂ AC', why: () => 'Прямой угол в точке пересечения', patch: (f) => (f.length ? T9(5, 4.5) : T9(5, 4.5)) }),
+                look('В треугольнике ABK угол K = 90°. ∠ABM = 90° − ∠BAC. Он равен…', ['∠ACB: тоже 90° − ∠BAC в треугольнике ABC', '∠BAC', '∠ADB', '90°'], 'В треугольнике ABC угол B = 90°', T9(5.2, 5)),
+                pause(700), upd(T9(5.4, 5.2)), pause(500),
+                look('Диагонали прямоугольника равны и делятся пополам. Треугольник OBC?', ['Равнобедренный: ∠ACB = ∠DBC', 'Равносторонний', 'Прямоугольный', 'Тупой'], 'OB = OC', T9(5.6, 5.4)),
+            ], 420, COND9D),
         ],
     },
     {
-        title: 'Пункт а', next: 'Пункт а) готов', parts: [
-            { t: 'say' as const, text: 'Пункт а: ∠ABM = ∠DBC = 30°', keep: true },
-            deck(T9(0), [
-                upd(T9(1)),
-                tap({ prompt: <>Нажми <Mk c={C.green}>прямой угол</Mk> между BM и AC</>, answers: ['rk'], ok: 'BM ⟂ AC', why: () => 'Прямой угол в точке пересечения' }),
-                look('В треугольнике ABK угол K = 90°. ∠ABM = 90° − ∠BAC. Он равен…', ['∠ACB: тоже 90° − ∠BAC в треугольнике ABC', '∠BAC', '∠ADB', '90°'], 'В треугольнике ABC угол B = 90°'),
-                look('Диагонали прямоугольника равны и делятся пополам. Треугольник OBC?', ['Равнобедренный: ∠ACB = ∠DBC', 'Равносторонний', 'Прямоугольный', 'Тупой'], 'OB = OC'),
-                upd(T9(2)),
-                tap({ prompt: <>Нажми <Mk c={C.green}>две равные стороны</Mk> треугольника MBD</>, answers: ['bm', 'ad'], ok: 'MB = MD: ∠MBD = ∠MDB', why: () => 'Это MB и MD (MD лежит на AD)' }),
-                look('∠MDB = ∠ADB = ∠DBC (накрест при BC ∥ AD). Обозначим β. Что с ∠MBD?', ['Тоже β', '2β', '90° − β', '30°'], 'Равнобедренный MBD'),
+        title: 'Три угла по β', next: 'Вижу три угла', parts: [
+            deck(T9(5.6, 5.6), [
+                pause(500), upd(T9(6, 5.6)), pause(700),
+                tap({ prompt: <>Нажми <Mk c={C.green}>две равные стороны</Mk> треугольника MBD</>, answers: ['bm', 'ad'], ok: 'MB = MD: ∠MBD = ∠MDB', why: () => 'Это MB и MD (MD лежит на AD)', patch: (f) => T9(6, 5.6) }),
+                pause(500), upd(T9(6.2, 6)), pause(700),
+                look('∠MDB = ∠ADB = ∠DBC (накрест при BC ∥ AD). Обозначим β. Что с ∠MBD?', ['Тоже β', '2β', '90° − β', '30°'], 'Равнобедренный MBD', T9(6.5, 6.2)),
+                pause(700),
+                line(<TrickCard>Прямой угол B разбит на три равных угла:<br /><Gold>90° : 3 = 30°</Gold></TrickCard>, 5200), pause(1000),
                 look('∠ABM = ∠ACB = ∠DBC = β. Углы при B: β + β + β =', ['90°', '180°', '60°', '45°'], 'Прямой угол B'),
-                upd(T9(3)),
-                look('3β = 90°. β =', ['30°', '45°', '60°', '90°'], '90 : 3'),
-                ack('Понял, оба угла по 30°'),
-            ]),
+                look('3β = 90°. β =', ['30°', '45°', '60°', '90°'], '90 : 3', T9(7, 6.5)),
+            ], 420, COND9D),
         ],
     },
     {
-        title: 'Расстояние', next: 'Пункт б) готов', parts: [
-            { t: 'say' as const, text: 'Пункт б: BC = 9, расстояние от центра до CM', keep: true },
-            deck(T9(3), [
-                look('В треугольнике BCD угол DBC = 30°, BC = 9. CD =', ['3√3', '9√3', '9', '4,5'], 'CD = BC · tg 30°'),
-                look('Треугольник ABM: AB = 3√3, угол 30°. AM = AB · tg 30° =', ['3', '9', '3√3', '6'], '3√3 : √3'),
-                upd(T9(4)),
-                look('MD = 9 − 3 = 6. CM² = CD² + MD² = 27 + 36. CM =', ['3√7', '9', '3√5', '6√3'], 'Корень из 63'),
+        title: 'Расстояние', next: 'Расстояние 3√21/14', parts: [
+            deck(T9(7, 7), [
+                pause(500), upd(T9(8, 7)), pause(900),
+                look('В треугольнике BCD угол DBC = 30°, BC = 9. CD =', ['3√3', '9√3', '9', '4,5'], 'CD = BC · tg 30°', T9(8.2, 8)),
+                look('Треугольник ABM: AB = 3√3, угол 30°. AM = AB · tg 30° =', ['3', '9', '3√3', '6'], '3√3 : √3', T9(8.5, 8.2)),
+                look('MD = 9 − 3 = 6. CM² = CD² + MD² = 27 + 36. CM =', ['3√7', '9', '3√5', '6√3'], 'Корень из 63', T9(9, 8.5)),
                 look('AC = 2 · 3√3 = 6√3. В треугольнике ACM, по теореме косинусов, cos ∠ACM =', ['9 : (2√21)', '1/2', '3/7', '√3/2'], '(108 + 63 − 9) : (2 · 6√3 · 3√7)'),
-                look('sin ∠ACM = √(1 − 81/84) =', ['1 : (2√7)', '9 : (2√21)', '1/2', '√3/2'], '3/84 = 1/28'),
-                tap({ prompt: <>Нажми <Mk c={C.green}>расстояние</Mk> от центра O до прямой CM</>, answers: ['oh'], ok: 'OH ⟂ CM', why: () => 'Расстояние — это перпендикуляр из O на CM' }),
-                look('В треугольнике OHC: OH = OC · sin ∠ACM, OC = 3√3. OH =', ['3√21 : 14', '3√3 : 2', '9 : 2', '3 : 14'], '3√3 · 1/(2√7)'),
-                ack('Понял, расстояние 3√21/14'),
-            ]),
+                look('sin ∠ACM = √(1 − 81/84) =', ['1 : (2√7)', '9 : (2√21)', '1/2', '√3/2'], '3/84 = 1/28', T9(9.5, 9)),
+                tap({ prompt: <>Нажми <Mk c={C.green}>расстояние</Mk> от центра O до прямой CM</>, answers: ['oh'], ok: 'OH ⟂ CM', why: () => 'Расстояние — это перпендикуляр из O на CM', patch: (f) => (f.length ? T9(10, 9.5) : T9(9.5, 9.5)) }),
+                look('В треугольнике OHC: OH = OC · sin ∠ACM, OC = 3√3. OH =', ['3√21 : 14', '3√3 : 2', '9 : 2', '3 : 14'], '3√3 · 1/(2√7)', T9(10.5, 10)),
+            ], 420, COND9D),
             { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Равные расстояния до B и D: треугольник равнобедренный', 'Углы 30° + 30° + 30° = 90°', 'Расстояние до прямой: перпендикуляр, катет против угла'] },
+        ],
+    },
+    {
+        title: 'Весь путь', next: 'Расстояние 3√21/14', parts: [
+            deck(T9(4.5, 4.5), [
+                upd(T9(5.6, 4.5)), line(<MathText>BM ⟂ AC: углы ABM, ACB, DBC равны</MathText>), ack('Понял, три угла равны'),
+                upd(T9(7, 5.6)), line(<MathText>Три угла в прямом: каждый по 30°</MathText>), ack('Понял, углы по 30°'),
+                upd(T9(9, 7)), line(<MathText>CD = 3√3, AM = 3, MD = 6, CM = 3√7</MathText>), ack('Понял, CM = 3√7'),
+                upd(T9(10.5, 9)), line(<MathText>OH = OC · sin ∠ACM = 3√21 : 14</MathText>, 1500),
+            ], 420, COND9D),
         ],
     },
 ]
@@ -404,13 +472,5 @@ export const P17_RECT_PERP: SceneLesson = {
     mascot: 'Прямоугольник',
     last: 'Задача решена',
     scenes: S9,
-    trials: [
-        trial('Равные', 'Точка $M$ одинаково далека от $B$ и $D$. Треугольник $MBD$?', ['Равнобедренный', 'Прямоугольный', 'Равносторонний', 'Тупой'], 'Равнобедренный', 'MB = MD'),
-        trial('Углы', 'Три равных угла в сумме дают $90°$. Каждый?', ['$30°$', '$45°$', '$60°$', '$90°$'], '$30°$', '90 : 3'),
-        trial('Тангенс', 'Катет $3\\sqrt{3}$ прилежит углу $30°$. Противолежащий катет?', ['$3$', '$9$', '$3\\sqrt{3}$', '$6$'], '$3$', '3√3 : √3'),
-        trial('Расстояние', 'Расстояние от точки до прямой — это…', ['Перпендикуляр', 'Любой отрезок', 'Медиана', 'Диагональ'], 'Перпендикуляр', 'Кратчайший отрезок'),
-        trial('Диагонали', 'Диагональ прямоугольника $10$. Расстояние от центра до вершины?', ['$5$', '$10$', '$20$', '$2{,}5$'], '$5$', 'Диагонали делятся пополам'),
-        trial('Синус', 'Косинус угла $\\tfrac{3}{5}$. Синус?', ['$\\tfrac{4}{5}$', '$\\tfrac{2}{5}$', '$\\tfrac{3}{4}$', '$\\tfrac{1}{5}$'], '$\\tfrac{4}{5}$', '√(1 − 9/25)'),
-        dessert('Прямоугольник и тридцатка', ['Три по 30 — и всё сошлось', 'Перпендикуляр есть, лишнего нет', 'Диагональ пополам, нервы тоже', 'Расстояние до пятёрки — ноль']),
-    ],
+    trials: [dessert('Прямоугольник и тридцатка', ['Три по 30 — и всё сошлось', 'Перпендикуляр есть, лишнего нет', 'Диагональ пополам, нервы тоже', 'Расстояние до пятёрки — ноль'])],
 }
