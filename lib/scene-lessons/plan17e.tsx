@@ -269,67 +269,130 @@ export const P17_CYCLIC_PTOL: SceneLesson = {
 }
 
 // ===== Задача 15. Чевианы AC₁ : C₁B = 8 : 3, BA₁ : A₁C = 1 : 2, AB₁ : B₁C = 1 : 3 =====
-const T15 = (st: number): FSpec => {
+// Оформление как у уроков 632, 627, 628. Стадии (st): 1 треугольник; 1.5 точки C1, A1, B1; 2 отношения; 2.2 BB1 и CC1; 2.5 цвет и точка D;
+// 3 цель а): четырёхугольник ADA1B1; 4 бледное; 4.5 BD : DB1 = 1 : 2; 5 DA1 ∥ AC, DA1 = 4; 5.5 равные AB1 и DA1; пункт б: 7 высота AH; 8 числа; 9 ответ.
+const P15_1 = '$AC_1:C_1B=8:3$', P15_2 = '$BA_1:A_1C=1:2$', P15_3 = '$AB_1:B_1C=1:3$', P15_AC = '$AC=16$', P15_BC = '$BC=15$'
+const T15 = (st: number, base = 0, ex: { bounce?: FSpec['bounce'] } = {}): FSpec => {
     const B: P2 = [0, 0], Cc: P2 = [15, 0], A: P2 = [5 / 3, (8 * Math.sqrt(11)) / 3]
     const C1: P2 = [A[0] + (8 / 11) * (B[0] - A[0]), A[1] + (8 / 11) * (B[1] - A[1])]
     const A1: P2 = [5, 0], B1: P2 = [A[0] + (Cc[0] - A[0]) / 4, A[1] + (Cc[1] - A[1]) / 4]
     const D = ix(B, B1, Cc, C1), H: P2 = [5 / 3, 0]
-    const { pts } = fit({ A, B, C: Cc, C1, A1, B1, D, H }, [360, 240], 28)
-    const segs: NS = [{ a: 'A', b: 'B', id: 'ab' }, { a: 'B', b: 'C', id: 'bc' }, { a: 'C', b: 'A', id: 'ca' }, { a: 'B', b: 'B1', c: C.blue, w: 3, id: 'bb1' }, { a: 'C', b: 'C1', c: C.orange, w: 3, id: 'cc1' }]
-    const angs: NA = [], ticks: NT = [], texts: NX = []
-    const names: NonNullable<FSpec['names']> = { ...hid(pts, ['A', 'B', 'C', 'C1', 'A1', 'B1', 'D']), C1: [-14, 10], B1: [10, -6] }
-    if (st >= 1) segs.push({ a: 'A', b: 'D', c: C.purple, w: 4, id: 'ad' }, { a: 'A1', b: 'B1', c: C.green, w: 4, id: 'a1b1' }, { a: 'D', b: 'A1', c: C.green, w: 3, id: 'da1' })
-    if (st >= 2) ticks.push({ a: 'A', b: 'B1', n: 2, c: C.green }, { a: 'D', b: 'A1', n: 2, c: C.green })
-    if (st >= 3) { segs.push({ a: 'A', b: 'H', c: C.orange, w: 4, id: 'ah' }); names.H = [0, 14]; angs.push({ at: 'H', a: 'A', b: 'C', c: C.green, right: true, r: 10 }) }
-    if (st >= 4) texts.push({ x: 150, y: 18, t: 'AC = 16, BC = 15', c: C.green, size: 14 })
-    void pts
-    return { vb: [360, 240], pts, segs, angs, ticks, texts, dots: [{ p: 'D' }], names }
+    const VB: [number, number] = [360, 240]
+    const { pts } = fit({ A, B, C: Cc, C1, A1, B1, D, H }, VB, 28)
+    const still: string[] = []
+    const reg = (at: number, ...ids: string[]) => { if (at <= base) still.push(...ids) }
+    const segs: NS = [], angs: NA = [], ticks: NT = [], texts: NX = [], dots: NonNullable<FSpec['dots']> = []
+    const shown: string[] = []
+    let cf: string[] = []
+    if (st >= 1) cf = ['g']
+    if (st >= 2.2) cf = ['d']
+    if (st >= 3) cf = ['a']
+    if (st >= 7) cf = ['b']
+    const lab = (p: P2, q: P2, t: number, off: number): [number, number] => {
+        const dx = q[0] - p[0], dy = q[1] - p[1], L2 = Math.hypot(dx, dy) || 1
+        return [p[0] + dx * t + (dy / L2) * off, p[1] + dy * t - (dx / L2) * off]
+    }
+    if (st >= 1) {
+        segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.5 }, { a: 'C', b: 'A', id: 'ca', d: 1 }); shown.push('A', 'B', 'C'); reg(1, 'ab', 'bc', 'ca', 'A', 'B', 'C')
+    }
+    if (st >= 1.5) { dots.push({ p: 'C1' }, { p: 'A1' }, { p: 'B1' }); shown.push('C1', 'A1', 'B1'); reg(1.5, 'C1', 'A1', 'B1') }
+    if (st >= 2 && st < 4) {
+        let [x, y] = lab(pts.A, pts.C1, 0.5, -13); texts.push({ x, y, t: '8', c: C.orange, size: 14 })
+        ;[x, y] = lab(pts.C1, pts.B, 0.5, -13); texts.push({ x, y, t: '3', c: C.green, size: 14 })
+        ;[x, y] = lab(pts.B, pts.A1, 0.5, 13); texts.push({ x, y, t: '1', c: C.orange, size: 14 })
+        ;[x, y] = lab(pts.A1, pts.C, 0.5, 13); texts.push({ x, y, t: '2', c: C.green, size: 14 })
+        ;[x, y] = lab(pts.A, pts.B1, 0.5, 13); texts.push({ x, y, t: '1', c: C.orange, size: 14 })
+        ;[x, y] = lab(pts.B1, pts.C, 0.5, 13); texts.push({ x, y, t: '3', c: C.green, size: 14 })
+    }
+    if (st >= 2.2) { const g = st >= 2.5; segs.push({ a: 'B', b: 'B1', id: 'bb1', d: 0, c: g ? C.blue : undefined, w: g ? 3 : undefined }, { a: 'C', b: 'C1', id: 'cc1', d: 0, c: g ? C.orange : undefined, w: g ? 3 : undefined }); reg(2.2, 'bb1', 'cc1') }
+    if (st >= 2.5) { dots.push({ p: 'D' }); shown.push('D'); reg(2.5, 'D') }
+    if (st >= 3) { segs.push({ a: 'A', b: 'D', c: C.purple, w: 4, id: 'ad', d: 0 }, { a: 'A1', b: 'B1', c: C.green, w: 4, id: 'a1b1', d: 0 }, { a: 'D', b: 'A1', c: C.green, w: 3, id: 'da1', d: 0 }); reg(3, 'ad', 'a1b1', 'da1') }
+    if (st >= 4.5 && st < 5) { const [x, y] = lab(pts.B, pts.D, 0.5, 12); texts.push({ x, y, t: '1', c: C.orange, size: 14 }); const [x2, y2] = lab(pts.D, pts.B1, 0.5, 12); texts.push({ x: x2, y: y2, t: '2', c: C.green, size: 14 }) }
+    if (st >= 5 && st < 6) { const [x, y] = lab(pts.D, pts.A1, 0.5, 12); texts.push({ x, y, t: '4', c: C.green, size: 14 }); const [x2, y2] = lab(pts.A, pts.B1, 0.5, 12); texts.push({ x: x2, y: y2, t: '4', c: C.green, size: 14 }) }
+    if (st >= 5.5) ticks.push({ a: 'A', b: 'B1', n: 2, c: C.green }, { a: 'D', b: 'A1', n: 2, c: C.green })
+    const names: NonNullable<FSpec['names']> = { ...hid(pts, shown) }
+    if (shown.includes('C1')) names.C1 = [-14, 10]
+    if (shown.includes('B1')) names.B1 = [10, -6]
+    if (st >= 7) { segs.push({ a: 'A', b: 'H', c: C.orange, w: 4, id: 'ah', d: 0 }); shown.push('H'); names.H = [0, 14]; angs.push({ at: 'H', a: 'A', b: 'C', c: C.green, right: true, r: 10, id: 'rH' }); reg(7, 'ah', 'H', 'rH') }
+    if (st >= 9) texts.push({ x: 8, y: 20, t: 'R = 27√11/11', c: C.green, size: 16 })
+    if (st >= 7) Object.assign(names, hid(pts, shown), { H: [0, 14] })
+    let pale: string[] | undefined
+    if (st >= 4 && st < 7) pale = ['bb1', 'cc1', 'C1']
+    if (st >= 7) pale = ['bb1', 'cc1', 'a1b1', 'da1', 'tAB1', 'tDA1', 'C1']
+    const pad: string[] = []
+    if (st >= 4) pad.push(P15_1, P15_2, P15_3)
+    if (st >= 7) pad.push(P15_AC, P15_BC)
+    return { vb: VB, pts, segs, angs, ticks, texts, dots, names, cf, still, pale, pad: pad.length ? pad : undefined, padHot: st >= 4 && st < 4.2 ? [P15_1, P15_2, P15_3] : st >= 7 && st < 7.2 ? [P15_AC, P15_BC] : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce }
 }
-const S15 = [
-    condScene(15),
-    buildScene(T15(0), [
-        { say: "Рисуем треугольник ABC", segs: ["ab", "bc", "ca"], pts: ["A", "B", "C"] },
-        { say: "Точки C1, A1, B1 на сторонах AB, BC и AC", pts: ["C1", "A1", "B1"], q: look("Отношения заданы по сторонам. Какая теорема связывает отрезки на сторонах?", ["Фалеса и подобие", "Пифагора", "Синусов", "Герона"], "Параллельные прямые отсекают пропорциональные отрезки") },
-        { say: "Отрезки BB1 и CC1 пересекаются в точке D", segs: ["bb1", "cc1"], pts: ["D"] },
-    ]),
+const COND15 = {
+    text: '{{g|На сторонах $AB$, $BC$ и $AC$ треугольника $ABC$ отмечены точки $C_1$, $A_1$ и $B_1$ соответственно, причём $AC_1 : C_1B = 8 : 3$, $BA_1 : A_1C = 1 : 2$, $AB_1 : B_1C = 1 : 3$.}} {{d|Отрезки $BB_1$ и $CC_1$ пересекаются в точке $D$.}}\n{{a|а) Докажите, что четырёхугольник $ADA_1B_1$ — параллелограмм.}}\n{{b|б) Найдите радиус окружности, описанной около треугольника $ABC$, если отрезки $AD$ и $BC$ перпендикулярны, $AC = 16$, $BC = 15$.}}',
+    colors: { g: C.orange, d: C.blue, a: GOLD, b: C.green } as Record<string, string>,
+}
+const COND15D = { ...COND15, only: true }
+const S15: Scene[] = [
+    condDrawScene({
+        text: COND15.text, colors: COND15.colors, init: T15(0), stopAt: 'b', next: 'Давай докажем пункт а)',
+        beats: {
+            g: [
+                { patch: T15(1), wait: 3000 },
+                { patch: T15(1.5), wait: 1200 },
+                { patch: T15(2), wait: 1500 },
+                { ask: { round: askRound('BA₁ : A₁C = 1 : 2. Какую часть BC занимает BA₁?', ['Треть', 'Половину', 'Две трети', 'Четверть'], 'Одна часть из трёх'), onCorrect: T15(2.1) } },
+            ],
+            d: [
+                { patch: T15(2.2), wait: 900 },
+                { tapAsk: { prompt: 'Нажми на BB₁ и на CC₁', ids: ['bb1', 'cc1'], patch: (f) => T15(f.length === 2 ? 2.5 : 2.2) } },
+            ],
+            a: [
+                { patch: T15(3), wait: 1500 },
+                { loop: [['ad', C.purple], ['da1', C.green]].map(([id, c], i) => ({ patch: T15(3, 0, { bounce: { id: id as string, c: c as string, n: i + 1 } }), wait: i ? 2200 : 900 })) },
+            ],
+        },
+    }),
     {
-        title: 'Чертёж', next: 'Условие разобрал', parts: [
-            { t: 'say' as const, text: 'Три точки на сторонах, две чевианы', keep: true },
-            deck(T15(0), [
-                tap({ prompt: <>Нажми <Mk c={C.blue}>BB₁</Mk> и <Mk c={C.orange}>CC₁</Mk></>, answers: ['bb1', 'cc1'], ok: 'Пересекаются в D', why: () => 'Нужны BB₁ и CC₁' }),
-                ack('Понял, D = BB₁ ∩ CC₁'),
-            ]),
+        title: 'Менелай', next: 'Вижу BD : DB₁ = 1 : 2', parts: [
+            deck(T15(3, 3), [
+                pause(500), upd(T15(4, 3)), pause(900),
+                line(<TrickCard>Прямая режет треугольник: идём по кругу, три отношения <Gold>перемножаются в единицу</Gold></TrickCard>, 5400), pause(1000),
+                look('Менелай в треугольнике ABB₁ и прямой C₁C: (8/3) · (BD : DB₁) · (3/4) = 1. BD : DB₁ =', ['1/2', '2', '1/3', '3'], '1 : 2', T15(4.5, 4)),
+            ], 420, COND15D),
         ],
     },
     {
         title: 'Пункт а', next: 'Пункт а) готов', parts: [
-            { t: 'say' as const, text: 'Пункт а: ADA₁B₁ — параллелограмм', keep: true },
-            deck(T15(1), [
-                look('Для параллелограмма хватит: DA₁ ∥ AB₁ и DA₁ = AB₁. Что найти сначала?', ['Отношение BD : DB₁', 'Площадь', 'Радиус', 'Угол A'], 'Из него подобие даст параллельность'),
-                look('Менелай в треугольнике ABB₁ и прямой C₁C: (8/3) · (BD : DB₁) · (3/4) = 1. BD : DB₁ =', ['1/2', '2', '1/3', '3'], '1 : 2'),
+            deck(T15(4.5, 4.5), [
+                pause(500),
                 look('BD : DB₁ = 1 : 2 и BA₁ : A₁C = 1 : 2. Что с DA₁ и B₁C?', ['Параллельны (Фалес)', 'Равны', 'Перпендикулярны', 'Не связаны'], 'Одинаковое отношение от вершины B'),
-                look('DA₁ : B₁C = BD : BB₁ = 1 : 3. При B₁C = 12 получаем DA₁ =', ['4', '12', '3', '6'], '12 : 3'),
-                upd(T15(2)),
-                tap({ prompt: <>Нажми <Mk c={C.green}>два равных</Mk> отрезка AB₁ и DA₁</>, answers: ['da1'], ok: 'AB₁ = 4 и DA₁ = 4, оба параллельны AC', why: () => 'Нужен отрезок DA₁' }),
+                look('DA₁ : B₁C = BD : BB₁ = 1 : 3. При B₁C = 12 получаем DA₁ =', ['4', '12', '3', '6'], '12 : 3', T15(5, 4.5)),
+                pause(500), upd(T15(5.5, 5)), pause(500),
+                tap({ prompt: <>Нажми <Mk c={C.green}>отрезок DA₁</Mk>: он равен AB₁</>, answers: ['da1'], ok: 'AB₁ = 4 и DA₁ = 4, оба параллельны AC', why: () => 'Нужен отрезок DA₁' }),
                 look('DA₁ ∥ AB₁ и DA₁ = AB₁. ADA₁B₁ —', ['Параллелограмм', 'Ромб', 'Трапеция', 'Квадрат'], 'Две стороны равны и параллельны'),
-                ack('Понял, пункт а доказан'),
-            ]),
+                pause(700), line(<><Mk c={C.green}>ADA₁B₁ — параллелограмм</Mk></>, 2600),
+            ], 420, COND15D),
         ],
     },
     {
-        title: 'Радиус', next: 'Пункт б) готов', parts: [
-            { t: 'say' as const, text: 'Пункт б: AD ⟂ BC, AC = 16, BC = 15', keep: true },
-            deck(T15(3), [
+        title: 'Радиус', next: 'R = 27√11 / 11', parts: [
+            deck(T15(5.5, 5.5), [
+                pause(500), upd(T15(7, 5.5)), pause(900),
                 look('Продолжим AD до высоты AH. A₁B₁ ∥ AD, значит A₁B₁…', ['Тоже ⟂ BC, треугольник CA₁B₁ ~ CHA', 'Параллельна BC', 'Равна AC', 'Совпадает с AH'], 'Параллельные прямые'),
                 look('CA₁ = 10, CB₁ = 12, CA = 16. CH = CA₁ · CA : CB₁ =', ['40/3', '10', '20', '8'], '160 : 12'),
                 look('AH² = 256 − 1600/9. AH =', ['8√11/3', '16/3', '4√11', '8'], '704 : 9'),
                 look('BH = 15 − 40/3 = 5/3. AB² = AH² + BH² = 704/9 + 25/9 = 81. AB =', ['9', '16', '15', '8'], 'Корень из 81'),
-                upd(T15(4)),
                 look('Стороны 9, 15, 16. S = ½ · BC · AH = ½ · 15 · 8√11/3 =', ['20√11', '60√11', '40√11', '10√11'], '60√11 : 3'),
-                look('R = abc : (4S) = 9 · 15 · 16 : (80√11) =', ['27√11/11', '27/11', '9√11', '16'], '2160 : (80√11)'),
-                ack('Понял, R = 27√11/11'),
-            ]),
+                look('R = abc : (4S) = 9 · 15 · 16 : (80√11) =', ['27√11/11', '27/11', '9√11', '16'], '2160 : (80√11)', T15(9, 7)),
+            ], 420, COND15D),
             { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Менелай: произведение трёх отношений равно 1', 'Параллельность и равенство: параллелограмм', 'Радиус описанной: abc : (4S) — 9 · 15 · 16 : (4 · 20√11)'] },
+        ],
+    },
+    {
+        title: 'Весь путь', next: 'R = 27√11 / 11', parts: [
+            deck(T15(3, 3), [
+                upd(T15(4.5, 3)), line(<MathText>Менелай: BD : DB₁ = 1 : 2</MathText>), ack('Понял, 1 : 2'),
+                upd(T15(5.5, 4.5)), line(<MathText>DA₁ ∥ AC и DA₁ = AB₁ = 4: параллелограмм</MathText>), ack('Понял, пункт а) доказан'),
+                upd(T15(7, 5.5)), line(<MathText>AH ⟂ BC, стороны 9, 15, 16</MathText>), ack('Понял, AB = 9'),
+                upd(T15(9, 7)), line(<MathText>R = 9 · 15 · 16 : (4 · 20√11) = 27√11/11</MathText>, 1500),
+            ], 420, COND15D),
         ],
     },
 ]
@@ -338,13 +401,5 @@ export const P17_CEVIANS: SceneLesson = {
     mascot: 'Чевианы',
     last: 'Задача решена',
     scenes: S15,
-    trials: [
-        trial('Параллелограмм', 'Две стороны четырёхугольника равны и параллельны. Он…', ['Параллелограмм', 'Ромб', 'Трапеция', 'Квадрат'], 'Параллелограмм', 'Признак'),
-        trial('Фалес', 'На стороне угла отношения $1 : 2$ от вершины на двух линиях. Отрезок между точками…', ['Параллелен третьей стороне', 'Перпендикулярен', 'Равен', 'Вдвое длиннее'], 'Параллелен третьей стороне', 'Обратная теорема Фалеса'),
-        trial('Подобие', 'Коэффициент $\\tfrac{1}{3}$, сторона $12$. Сходственная?', ['$4$', '$36$', '$3$', '$6$'], '$4$', '12 : 3'),
-        trial('Радиус', 'Стороны $13, 14, 15$, площадь $84$. Радиус описанной?', ['$8{,}125$', '$7$', '$6{,}5$', '$4$'], '$8{,}125$', '13 · 14 · 15 : 336'),
-        trial('Пифагор', 'Гипотенуза $16$, катет $\\tfrac{40}{3}$. Второй катет в квадрате?', ['$\\tfrac{704}{9}$', '$\\tfrac{1856}{9}$', '$16$', '$256$'], '$\\tfrac{704}{9}$', '256 − 1600/9'),
-        trial('Площадь', 'Сторона $15$, высота к ней $\\tfrac{8\\sqrt{11}}{3}$. Площадь?', ['$20\\sqrt{11}$', '$40\\sqrt{11}$', '$60$', '$15\\sqrt{11}$'], '$20\\sqrt{11}$', '15 · h : 2'),
-        dessert('Чевианы', ['Отрезки пересеклись, мысли тоже', 'Менелай помог, мама гордится', 'Параллелограмм сложился сам', 'Радиус найден, пятёрка на подходе']),
-    ],
+    trials: [dessert('Чевианы', ['Отрезки пересеклись, мысли тоже', 'Менелай помог, мама гордится', 'Параллелограмм сложился сам', 'Радиус найден, пятёрка на подходе'])],
 }
