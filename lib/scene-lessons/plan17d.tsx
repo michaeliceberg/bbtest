@@ -2,8 +2,10 @@
 
 // ЕГЭ 17 планиметрия, часть 4: трапеция с серединой стороны и параллельным отрезком, прямоугольный треугольник с биссектрисами, треугольник с равными AB = BD.
 
-import { ack, C, deck, dessert, line, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { buildScene, condScene, fit, fpoint, hid, ix, look } from './plan17kit'
+import type { Scene } from '@/components/geometry/scene-engine'
+import { MathText } from '@/components/geometry/plain-math'
+import { ack, C, deck, dessert, Gold, GOLD, line, Mk, pause, tap, trial, TrickCard, upd, type FSpec, type P2 } from './planKit'
+import { askRound, buildScene, condDrawScene, condScene, fit, fpoint, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -12,66 +14,121 @@ type NT = NonNullable<FSpec['ticks']>
 type NX = NonNullable<FSpec['texts']>
 
 // ===== Задача 10. Трапеция, E — середина CD, CK ∥ AE; S(BCK) = 9/100 S(ABCD) =====
-const T10 = (st: number): FSpec => {
+// Оформление как у уроков 632, 627, 628. Стадии (st): 1 трапеция; 2 точка E и равные CE, DE; 3 отрезок AE; 3.5 точка K и отрезок CK; 4 BE и точка O;
+// 4.5 цель а); 4.9 продолжение AE и BC до N; 5 EN фиолетовый; 6 AE = EN, CE = ED; 7 CO = KO; пункт б: 8 цель; 8.5 коэффициент 3/10; 9 ответ 3 : 7.
+const P10_S = '$S_{BCK}=0{,}09\\,S_{ABCD}$'
+const T10 = (st: number, base = 0, ex: { bounce?: FSpec['bounce'] } = {}): FSpec => {
     const A: P2 = [0, 0], D: P2 = [7, 0], B: P2 = [1.5, 3.5], Cc: P2 = [4.5, 3.5], E: P2 = [5.75, 1.75], K: P2 = [1.05, 2.45], N: P2 = [11.5, 3.5]
     const O = ix(Cc, K, B, E)
-    const { pts } = fit({ A, B, C: Cc, D, E, K, O, N }, [360, 200], 24)
-    const segs: NS = [{ a: 'A', b: 'B', id: 'ab' }, { a: 'B', b: 'C', id: 'bc' }, { a: 'C', b: 'D', id: 'cd' }, { a: 'A', b: 'D', id: 'ad' }, { a: 'C', b: 'K', c: C.orange, w: 3, id: 'ck' }, { a: 'B', b: 'E', c: C.blue, w: 3, id: 'be' }]
-    const angs: NA = [], ticks: NT = [], texts: NX = []
-    const names: NonNullable<FSpec['names']> = { ...hid(pts, ['A', 'B', 'C', 'D', 'E', 'K', 'O']) }
-    if (st >= 1) { segs.push({ a: 'C', b: 'N', c: C.purple, w: 3, id: 'cn' }, { a: 'A', b: 'E', c: C.purple, w: 4, id: 'ae' }, { a: 'E', b: 'N', c: C.purple, w: 4, id: 'en' }); names.N = [8, -4] }
-    if (st >= 2) ticks.push({ a: 'A', b: 'E', n: 1, c: C.green }, { a: 'E', b: 'N', n: 1, c: C.green }, { a: 'C', b: 'E', n: 2, c: C.green }, { a: 'E', b: 'D', n: 2, c: C.green })
-    if (st >= 3) ticks.push({ a: 'C', b: 'O', n: 3, c: C.green }, { a: 'O', b: 'K', n: 3, c: C.green })
-    if (st >= 4) texts.push({ x: 70, y: 16, t: 'S(BCK) = 9/100 S(ABCD)', c: C.green, size: 14 })
-    return { vb: [360, 200], pts, segs, angs, ticks, texts, dots: [{ p: 'E' }, { p: 'O' }, { p: 'K' }], names }
+    const VB: [number, number] = [360, 200]
+    const { pts } = fit({ A, B, C: Cc, D, E, K, O, N }, VB, 24)
+    const still: string[] = []
+    const reg = (at: number, ...ids: string[]) => { if (at <= base) still.push(...ids) }
+    const segs: NS = [], angs: NA = [], ticks: NT = [], texts: NX = [], dots: NonNullable<FSpec['dots']> = []
+    const shown: string[] = []
+    let cf: string[] = []
+    if (st >= 1) cf = ['e']
+    if (st >= 3) cf = ['k']
+    if (st >= 4) cf = ['o']
+    if (st >= 4.5) cf = ['a']
+    if (st >= 8) cf = ['b']
+    if (st >= 1) {
+        segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.5 }, { a: 'C', b: 'D', id: 'cd', d: 1 }, { a: 'A', b: 'D', id: 'ad', d: 1.5 })
+        shown.push('A', 'B', 'C', 'D'); reg(1, 'ab', 'bc', 'cd', 'ad', 'A', 'B', 'C', 'D')
+    }
+    if (st >= 2) { dots.push({ p: 'E' }); shown.push('E'); ticks.push({ a: 'C', b: 'E', n: 2, c: C.green }, { a: 'E', b: 'D', n: 2, c: C.green }); reg(2, 'E', 'tCE', 'tED') }
+    const par = st >= 3.5
+    if (st >= 3) { segs.push({ a: 'A', b: 'E', id: 'ae', c: C.purple, w: 4, d: 0 }); reg(3, 'ae') }
+    if (st >= 3.5 && st < 4) { segs.push({ a: 'C', b: 'K', id: 'ck', c: C.orange, w: 4, d: 0 }); dots.push({ p: 'K' }); shown.push('K'); reg(3.5, 'ck', 'K') }
+    if (par && st >= 4) {
+        dots.push({ p: 'K' }); shown.push('K')
+        segs.push({ a: 'C', b: 'O', id: 'co', c: C.orange, w: 4, d: 0 }, { a: 'O', b: 'K', id: 'ko', c: C.orange, w: 4, d: 0 }, { a: 'B', b: 'E', id: 'be', c: C.blue, w: 4, d: 0 })
+        dots.push({ p: 'O' }); shown.push('O'); reg(4, 'co', 'ko', 'be', 'O', 'K')
+    }
+    if (st >= 4.9) {
+        const g = st >= 5
+        segs.push({ a: 'E', b: 'N', id: 'en', d: 0, c: g ? C.purple : undefined, w: g ? 4 : undefined }, { a: 'C', b: 'N', id: 'cn', d: 0.5 }); dots.push({ p: 'N' }); shown.push('N'); reg(4.9, 'en', 'cn', 'N')
+    }
+    if (st >= 6) { ticks.push({ a: 'A', b: 'E', n: 1, c: C.green }, { a: 'E', b: 'N', n: 1, c: C.green }); reg(6, 'tAE', 'tEN') }
+    if (st >= 7) { ticks.push({ a: 'C', b: 'O', n: 3, c: C.green }, { a: 'O', b: 'K', n: 3, c: C.green }); reg(7, 'tCO', 'tOK') }
+    if (st >= 8.5 && st < 9) texts.push({ x: 70, y: 16, t: 'k = 3/10', c: C.green, size: 16 })
+    if (st >= 9) texts.push({ x: 70, y: 16, t: 'BC : AD = 3 : 7', c: C.green, size: 16 })
+    let pale: string[] | undefined
+    if (st >= 4.9 && st < 8) pale = ['cd', 'ad', 'D']
+    if (st >= 8) pale = ['cd', 'ad', 'D', 'ae', 'be', 'E', 'O', 'tAE', 'tEN', 'tCE', 'tED', 'tCO', 'tOK']
+    const pad: string[] = []
+    if (st >= 8) pad.push(P10_S)
+    const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), N: shown.includes('N') ? [8, -4] : null }
+    return { vb: VB, pts, segs, angs, ticks, texts, dots, names, cf, still, pale, pad: pad.length ? pad : undefined, padHot: st >= 8 && st < 8.2 ? [P10_S] : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce }
 }
-const S10 = [
-    condScene(10),
-    buildScene(T10(0), [
-        { say: "Рисуем трапецию ABCD", segs: ["ab", "bc", "cd", "ad"], pts: ["A", "B", "C", "D"] },
-        { say: "E — середина боковой стороны CD", pts: ["E"] },
-        { say: "На стороне AB берём точку K так, что CK ∥ AE", segs: ["ck"], pts: ["K"], q: look("CK ∥ AE. Какие углы получаются при этих параллельных?", ["Равные: соответственные и накрест лежащие", "Всегда прямые", "Сумма 90°", "Никакие"], "Параллельные дают равные углы") },
-        { say: "Отрезки CK и BE пересекаются в точке O", segs: ["be"], pts: ["O"] },
-    ]),
+const COND10 = {
+    text: '{{e|Точка $E$ — середина боковой стороны $CD$ трапеции $ABCD$.}} {{k|На стороне $AB$ взяли точку $K$ так, что прямые $CK$ и $AE$ параллельны.}} {{o|Отрезки $CK$ и $BE$ пересекаются в точке $O$.}}\n{{a|а) Докажите, что $CO = KO$.}}\n{{b|б) Найдите отношение оснований трапеции $BC$ и $AD$, если площадь треугольника $BCK$ составляет $\\tfrac{9}{100}$ площади трапеции $ABCD$.}}',
+    colors: { e: C.green, k: C.orange, o: C.blue, a: GOLD, b: C.teal } as Record<string, string>,
+}
+const COND10D = { ...COND10, only: true }
+const S10: Scene[] = [
+    condDrawScene({
+        text: COND10.text, colors: COND10.colors, init: T10(0), stopAt: 'b', next: 'Давай докажем пункт а)',
+        beats: {
+            e: [
+                { patch: T10(1), wait: 3800 },
+                { ask: { round: askRound('E — середина стороны CD. Отрезки CE и DE —', ['Равны', 'CE вдвое больше', 'DE вдвое больше', 'Перпендикулярны'], 'Середина делит пополам'), onCorrect: T10(2) } },
+            ],
+            k: [
+                { patch: T10(3), wait: 1200 },
+                { patch: T10(3.5), wait: 1200 },
+                { tapAsk: { prompt: 'Нажми две параллельные линии: AE и CK', ids: ['ae', 'ck'], patch: (f) => T10(3.5) } },
+            ],
+            o: [{ patch: T10(4), wait: 1500 }],
+            a: [
+                { patch: T10(4.5), wait: 1200 },
+                { loop: [1, 2].map((n) => ({ patch: T10(4.5, 0, { bounce: { id: n === 1 ? 'co' : 'ko', c: C.green, n } }), wait: 2000 })) },
+            ],
+        },
+    }),
     {
-        title: 'Чертёж', next: 'Условие разобрал', parts: [
-            { t: 'say' as const, text: 'E — середина CD, CK ∥ AE', keep: true },
-            deck(T10(0), [
-                tap({ prompt: <>Нажми две <Mk c={C.purple}>параллельные</Mk> линии AE и CK</>, answers: ['ae', 'ck'], ok: 'CK ∥ AE', why: () => 'Нужны AE и CK' }),
-                tap({ prompt: <>Нажми отрезок, который <Mk c={C.blue}>пересекает</Mk> CK в точке O</>, answers: ['be'], ok: 'BE и CK пересекаются в O', why: () => 'Это отрезок BE' }),
-                ack('Понял, ищем O — середину CK'),
-            ]),
+        title: 'Достройка', next: 'Вижу равные треугольники', parts: [
+            deck(T10(4.5, 4.5), [
+                pause(500), upd(T10(4.9, 4.5)), pause(900),
+                line(<TrickCard>E — середина стороны. Продолжим AE до BC: получатся <Gold>два равных треугольника</Gold></TrickCard>, 5200), pause(1000),
+                tap({ prompt: <>Нажми на <Mk c={C.purple}>продолжение</Mk> AE до точки N</>, answers: ['en'], ok: 'AE продолжили до N', why: () => 'Нужно продолжение за точку E', patch: (f) => (f.length ? T10(5, 4.9) : T10(4.9, 4.9)) }),
+                pause(600),
+                look('Треугольники CEN и DEA: CE = DE, углы при E вертикальные, ∠ECN = ∠EDA (накрест). Они…', ['Равны', 'Только подобны', 'Прямоугольные', 'Равнобедренные'], 'Сторона и два угла', T10(6, 5)),
+            ], 420, COND10D),
         ],
     },
     {
-        title: 'Пункт а', next: 'Пункт а) готов', parts: [
-            { t: 'say' as const, text: 'Пункт а: CO = KO', keep: true },
-            deck(T10(0), [
-                look('E — середина боковой стороны. Какое построение?', ['Продолжить AE до пересечения с BC в точке N', 'Провести высоту', 'Описать окружность', 'Провести диагональ BD'], 'Получатся два одинаковых треугольника'),
-                upd(T10(1)),
-                look('Треугольники CEN и DEA: CE = DE, углы при E вертикальные, ∠ECN = ∠EDA (накрест). Они…', ['Равны', 'Только подобны', 'Прямоугольные', 'Равнобедренные'], 'Сторона и два угла'),
-                tap({ prompt: <>Нажми отрезок, равный <Mk c={C.purple}>AE</Mk></>, answers: ['en'], ok: 'AE = EN: E — середина AN', why: () => 'В равных треугольниках AE соответствует EN' }),
-                upd(T10(2)),
+        title: 'CO = KO', next: 'Пункт а) готов', parts: [
+            deck(T10(6, 6), [
+                pause(500),
                 look('В треугольнике ABN отрезок BE соединяет вершину с серединой стороны. Это…', ['Медиана', 'Высота', 'Биссектриса', 'Средняя линия'], 'К середине AN'),
                 look('CK ∥ AN. Какие треугольники подобны?', ['BKC и BAN', 'BCE и ADE', 'CKO и ENO', 'ABC и ABN'], 'Общий угол B'),
-                look('Медиана BE пересекает CK в O. В подобных треугольниках медиана соответствует медиане. O —', ['Середина CK', 'Точка 1 : 2 на CK', 'Вершина', 'Конец CK'], 'Середина AN соответствует середине CK'),
-                upd(T10(3)), line(<><Mk c={C.green}>CO = KO</Mk></>),
-                ack('Понял, пункт а доказан'),
-            ]),
+                look('Медиана BE пересекает CK в O. В подобных треугольниках медиана соответствует медиане. O —', ['Середина CK', 'Точка 1 : 2 на CK', 'Вершина', 'Конец CK'], 'Середина AN соответствует середине CK', T10(7, 6)),
+                pause(900), line(<><Mk c={C.green}>CO = KO</Mk></>, 2600),
+            ], 420, COND10D),
         ],
     },
     {
-        title: 'Отношение', next: 'Пункт б) готов', parts: [
-            { t: 'say' as const, text: 'Пункт б: BC : AD, если S(BCK) = 9/100 S(ABCD)', keep: true },
-            deck(T10(4), [
+        title: 'Отношение', next: 'BC : AD = 3 : 7', parts: [
+            deck(T10(7, 7), [
+                pause(500), upd(T10(8, 7)), pause(900),
                 look('Треугольники AED и CEN равны. Площадь ABCD и площадь ABN?', ['Равны', 'ABN вдвое больше', 'ABN меньше', 'Не связаны'], 'Отрезали и приклеили то же самое'),
                 look('BKC ~ BAN (коэффициент k). Площади относятся как…', ['k²', 'k', 'k³', '2k'], 'Квадрат коэффициента'),
-                look('k² = 9/100. k =', ['3/10', '9/10', '3/100', '1/10'], 'Корень'),
+                look('k² = 9/100. k =', ['3/10', '9/10', '3/100', '1/10'], 'Корень', T10(8.5, 8)),
                 look('k = BC : BN. BN = BC + CN, а CN = AD. Уравнение?', ['BC : (BC + AD) = 3/10', 'BC : AD = 3/10', 'BC · AD = 3', 'BC + AD = 10'], 'CN = AD из равных треугольников'),
-                look('10 · BC = 3 · BC + 3 · AD. Тогда BC : AD =', ['3 : 7', '7 : 3', '3 : 10', '10 : 3'], '7 BC = 3 AD'),
-                ack('Понял, BC : AD = 3 : 7'),
-            ]),
+                look('10 · BC = 3 · BC + 3 · AD. Тогда BC : AD =', ['3 : 7', '7 : 3', '3 : 10', '10 : 3'], '7 BC = 3 AD', T10(9, 8.5)),
+            ], 420, COND10D),
             { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Середина стороны: достраиваем до равных треугольников', 'Медиана в подобных треугольниках идёт в середину', 'Коэффициент 3 : 10, площади 9 : 100'] },
+        ],
+    },
+    {
+        title: 'Весь путь', next: 'BC : AD = 3 : 7', parts: [
+            deck(T10(4.5, 4.5), [
+                upd(T10(6, 4.5)), line(<MathText>Продолжили AE до N: треугольники равны, AE = EN</MathText>), ack('Понял, E — середина AN'),
+                upd(T10(7, 6)), line(<MathText>Подобные BKC и BAN: медиана BE идёт в середину CK</MathText>), ack('Понял, CO = KO'),
+                upd(T10(8.5, 7)), line(<MathText>Площади 9 : 100, значит k = 3/10</MathText>), ack('Понял, k = 3/10'),
+                upd(T10(9, 8.5)), line(<MathText>BC : (BC + AD) = 3/10, BC : AD = 3 : 7</MathText>, 1500),
+            ], 420, COND10D),
         ],
     },
 ]
@@ -80,15 +137,7 @@ export const P17_TRAP_MID: SceneLesson = {
     mascot: 'Середина стороны',
     last: 'Задача решена',
     scenes: S10,
-    trials: [
-        trial('Достройка', 'В трапеции $E$ — середина боковой стороны. Что часто достраивают?', ['Продолжение AE до пересечения с BC', 'Вписанную окружность', 'Диагональ BD', 'Высоту'], 'Продолжение AE до пересечения с BC', 'Получаем равные треугольники'),
-        trial('Подобие', 'Коэффициент подобия $\\tfrac{3}{10}$. Отношение площадей?', ['$\\tfrac{9}{100}$', '$\\tfrac{3}{10}$', '$\\tfrac{6}{20}$', '$\\tfrac{27}{1000}$'], '$\\tfrac{9}{100}$', 'Квадрат'),
-        trial('Площади', 'Отношение площадей подобных $\\tfrac{4}{25}$. Коэффициент?', ['$\\tfrac{2}{5}$', '$\\tfrac{4}{5}$', '$\\tfrac{16}{625}$', '$\\tfrac{1}{5}$'], '$\\tfrac{2}{5}$', 'Корень'),
-        trial('Медиана', 'Медиана делит противоположную сторону…', ['Пополам', 'В отношении 2 : 1', 'Под прямым углом', 'Как биссектриса'], 'Пополам', 'Идёт в середину'),
-        trial('Уравнение', '$BC : (BC + AD) = \\tfrac{1}{3}$. $BC : AD =$', ['$1 : 2$', '$1 : 3$', '$2 : 1$', '$3 : 1$'], '$1 : 2$', '3BC = BC + AD'),
-        trial('Отношение', '$BC = 6$, $AD = 14$. $BC : AD =$', ['$3 : 7$', '$7 : 3$', '$3 : 10$', '$6 : 20$'], '$3 : 7$', 'Сократить на 2'),
-        dessert('Середина стороны', ['Достроил, и всё сошлось', 'E посередине, я тоже по центру', 'Параллельно живу, подобно мечтаю', 'Медиана в голове, медаль в руках']),
-    ],
+    trials: [dessert('Середина стороны', ['Достроил, и всё сошлось', 'E посередине, я тоже по центру', 'Параллельно живу, подобно мечтаю', 'Медиана в голове, медаль в руках'])],
 }
 
 // ===== Задача 11. Прямоугольный треугольник, CM = BC, CN = AC, биссектрисы CP и CQ =====
