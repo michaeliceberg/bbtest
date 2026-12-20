@@ -4,7 +4,7 @@
 
 import type { Scene } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
-import { ack, C, deck, dessert, Gold, GOLD, line, Mk, pause, tap, trial, TrickCard, upd, type FSpec, type P2 } from './planKit'
+import { ack, C, deck, dessert, Gold, GOLD, line, Mk, pause, squint, tap, trial, TrickCard, upd, type FSpec, type P2 } from './planKit'
 import { askRound, buildScene, condDrawScene, condScene, fit, hid, ix, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
@@ -97,6 +97,7 @@ const S16: Scene[] = [
         title: 'Пункт а', next: 'Пункт а) готов', parts: [
             deck(T16(5, 5), [
                 pause(500),
+                squint(<>Что общего у чисел 12, 16 и 20?</>),
                 look('12² + 16² = 20². Что значит?', ['Обратная теорема Пифагора: угол Q = 90°', 'Угол W = 90°', 'Треугольник равнобедренный', 'Ничего'], '144 + 256 = 400'),
                 pause(400), upd(T16(5.4, 5)), pause(500),
                 tap({ prompt: <>Нажми <Mk c={C.green}>прямой угол</Mk> треугольника PQW</>, answers: ['rq'], ok: 'Угол при Q прямой', why: () => 'Угол напротив стороны 20', patch: (f) => (f.length ? T16(5.5, 5.4) : T16(5.4, 5.4)) }),

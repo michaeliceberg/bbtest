@@ -4,7 +4,7 @@
 
 import type { Scene } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
-import { ack, C, deck, dessert, Gold, GOLD, line, Mk, pause, tap, trial, TrickCard, upd, type FSpec, type P2 } from './planKit'
+import { ack, C, deck, dessert, Gold, GOLD, line, Mk, pause, squint, tap, trial, TrickCard, upd, type FSpec, type P2 } from './planKit'
 import { askRound, buildScene, condDrawScene, condScene, fit, fpoint, hid, look } from './plan17kit'
 import type { SceneLesson } from './types'
 
@@ -232,6 +232,7 @@ const S26: Scene[] = [
                 line(<TrickCard>Медиана к гипотенузе равна ее половине, значит <Gold>AB = 2CM</Gold></TrickCard>, 5000), pause(1000),
                 look('Из подобия: CK : AB = CM : AC. Но AB = 2CM. Тогда 2x : 2CM = CM : 3x. CM² =', ['3x²', 'x²', '9x²', '6x²'], 'CM² = 3x · x'),
                 look('CM = x√3, AB = 2x√3, AC = 3x. BC = √(12x² − 9x²) =', ['x√3', '3x', 'x', '2x'], 'Пифагор'),
+                squint(<>Как связаны BC и AB?</>),
                 look('BC = x√3, а гипотенуза AB = 2x√3. Катет вдвое меньше гипотенузы. ∠A =', ['30°', '45°', '60°', '15°'], 'Катет против 30°'),
                 pause(400), upd(T26(5.4, 4.5)), pause(500),
                 tap({ prompt: <>Нажми на угол <Mk c={C.blue}>при A</Mk>: он 30°</>, answers: ['a30'], ok: '∠BAC = 30°', why: () => 'Нужен угол при A', patch: (f) => (f.length ? T26(5.5, 5.4) : T26(5.4, 5.4)) }),
@@ -383,6 +384,7 @@ const S27: Scene[] = [
                 look('Треугольники AOH и COE: гипотенузы AO = CO, острые углы по β. Они…', ['Равны', 'Подобны только', 'Тупые', 'Нельзя сказать'], 'Гипотенуза и острый угол'),
                 look('Значит OE = AH. Тогда AM : MB = OH : OE = OH : AH =', ['tg α', 'sin α', 'cos α', 'tg 2α'], 'Катет против α на прилежащий'),
                 look('Пусть BC = 17x, AD = 31x. Высота из C: KD = (31x − 17x) : 2 =', ['7x', '14x', '17x', '24x'], 'Равнобедренная трапеция'),
+                squint(<>Что заметим про треугольник AOC?</>),
                 look('Прямоугольный AOC: проекции AC на горизонталь и вертикаль равны. Горизонталь AC = 17x + 7x = 24x. Высота h =', ['24x', '17x', '31x', '12x'], 'Равнобедренный прямоугольный треугольник'),
                 look('tg 2α = h : 7x = 24 : 7. Уравнение 2t : (1 − t²) = 24/7, где t = tg α:', ['12t² + 7t − 12 = 0', 't² = 24/7', 't = 24/7', '7t = 24'], 'Перемножаем', T27(8, 7)),
                 look('Дискриминант 49 + 576 = 625. t = (−7 + 25) : 24 =', ['3/4', '4/3', '1/4', '24/25'], 'Положительный корень', T27(9, 8)),

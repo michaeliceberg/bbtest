@@ -648,6 +648,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     const [dragDone, setDragDone] = useState(false)
     const [plate, setPlate] = useState<{ node?: React.ReactNode } | null>(null)
     const [deckDone, setDeckDone] = useState(false)
+    const [held, setHeld] = useState<{ ids: string[]; left: number } | null>(null)   // найденные пары бьются на следующих двух вопросах: рассуждение про них
     const onTapRef = useRef<((id: string) => void) | undefined>()
     const next = (from: number) => () => {
         if (from === steps.length - 1) { setDeckDone(true); onDone(); return }
@@ -661,6 +662,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     useEffect(() => {
         if (cur.k === 'upd') { setSpec((s) => ({ ...s, ...cur.patch })); const t = setTimeout(next(i), 60); return () => clearTimeout(t) }
         if (cur.k === 'squint') { setPlate({ node: cur.node }); const t = setTimeout(next(i), 1300); return () => clearTimeout(t) }
+        if (cur.k === 'tap' || cur.k === 'drag' || cur.k === 'ratio') setHeld(null)
         if (cur.k === 'tap') { setFound([]); setBad(null) }
         if (cur.k === 'drag') setDragDone(false)
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -668,7 +670,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     const tapping = cur.k === 'tap'
     const patched = visible?.k === 'tap' && visible.step.patch ? visible.step.patch(found) : {}
     const beatSame = tapping && visible?.k === 'tap' && visible.step.same?.length ? { beat: visible.step.same } : {}   // ищем равный отрезок: образец бьётся, пока ищем
-    const shownSpec: FSpec = { ...spec, ...beatSame, ...patched, hit: tapping || visible?.k === 'tap' ? found : spec.hit, bad, tapOnly: tapping && visible?.k === 'tap' ? visible.step.answers : undefined }
+    const shownSpec: FSpec = { ...spec, ...beatSame, ...(held ? { beat: held.ids } : {}), ...patched, hit: tapping || visible?.k === 'tap' ? found : spec.hit, bad, tapOnly: tapping && visible?.k === 'tap' ? visible.step.answers : undefined }
     return (
         <div ref={ref} className="w-full flex flex-col items-center gap-3 min-h-[200px]">
             {cond && <EgeTaskCard num={17} compact badge={false} text={condShown(cond, shownSpec.cf)} focus={shownSpec.cf ?? []} markColors={cond.colors ?? DEFAULT_COND_COLORS} />}
@@ -689,8 +691,8 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
                 drag={cur.k === 'drag' && visible?.k === 'drag' ? { a: visible.step.a, b: visible.step.b, toA: visible.step.toA, c: visible.step.c, onDone: () => { setDragDone(true); next(shown)() } } : undefined} /></div>
             {plate && <div className="w-full"><SquintPlate variant={SQUINT_VARIANT} stopped={deckDone}>{plate.node}</SquintPlate></div>}
             {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)} ms={visible.ms}>{visible.node}</Line></div>}
-            {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={next(shown)} onPick={() => { if (visible.onCorrect) setSpec((s) => ({ ...s, ...visible.onCorrect })) }} /></div>}
-            {visible?.k === 'tap' && <div key={shown} className="w-full"><TapAsk step={visible.step} found={found} setFound={setFound} setBad={setBad} onTapRef={onTapRef} onDone={next(shown)} getSpec={() => spec} /></div>}
+            {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={() => { setHeld((h) => (h && h.left > 1 ? { ...h, left: h.left - 1 } : null)); next(shown)() }} onPick={() => { if (visible.onCorrect) setSpec((s) => ({ ...s, ...visible.onCorrect })) }} /></div>}
+            {visible?.k === 'tap' && <div key={shown} className="w-full"><TapAsk step={visible.step} found={found} setFound={setFound} setBad={setBad} onTapRef={onTapRef} onDone={() => { setHeld({ ids: [...visible.step.answers, ...(visible.step.same ?? [])], left: 2 }); next(shown)() }} getSpec={() => spec} /></div>}
             {visible?.k === 'drag' && (
                 <div key={shown} className="w-full flex flex-col items-center gap-2">
                     {visible.step.card}

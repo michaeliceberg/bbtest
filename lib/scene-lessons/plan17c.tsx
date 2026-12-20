@@ -4,7 +4,7 @@
 
 import type { Scene } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
-import { ack, C, deck, dessert, Gold, GOLD, line, Mk, pause, tap, trial, TrickCard, upd, type FSpec, type P2 } from './planKit'
+import { ack, C, deck, dessert, Gold, GOLD, line, Mk, pause, squint, tap, trial, TrickCard, upd, type FSpec, type P2 } from './planKit'
 import { askRound, buildScene, condDrawScene, condScene, fit, fpoint, hid, look, viewOf } from './plan17kit'
 import type { SceneLesson } from './types'
 
@@ -304,6 +304,7 @@ const S8: Scene[] = [
                 look('Диаметры: AD = 2 · 3, EB = 2 · 4. Что в отношении AD : EB?', ['6 : 8 = 3 : 4', '3 : 4 = 6 : 8 неверно', '2 : 1', '1 : 1'], 'Диаметры'),
                 look('Треугольники ACD и ECB подобны (углы по α и прямой). Пусть AC = 3x. EC =', ['4x', '3x', '5x', 'x'], 'Тот же коэффициент 3 : 4', T8(10.5, 10)),
                 look('Треугольник ABC равнобедренный и прямоугольный. BC =', ['3x', '4x', '5x', '6x'], 'BC = AC', T8(11, 10.5)),
+                squint(<>Что за тройка: 3, 4 и 5?</>),
                 look('Прямоугольный треугольник ECB: катеты 4x и 3x, гипотенуза EB = 8. Уравнение?', ['16x² + 9x² = 64', '4x + 3x = 8', 'x² = 8', '16x² = 64'], 'Пифагор'),
                 look('25x² = 64. x =', ['8/5', '8/25', '64/25', '4/5'], 'Корень'),
                 look('AC = 3x = 3 · 8/5 =', ['4,8', '2,4', '5', '1,6'], '24 : 5', T8(12, 11)),
@@ -423,6 +424,7 @@ const S9: Scene[] = [
                 tap({ prompt: <>Нажми на <Mk c={C.green}>прямой угол</Mk> между BM и AC</>, answers: ['rk'], ok: 'BM ⟂ AC', why: () => 'Прямой угол в точке пересечения', patch: (f) => (f.length ? T9(5, 4.5) : T9(5, 4.5)) }),
                 look('В треугольнике ABK угол K = 90°. ∠ABM = 90° − ∠BAC. Он равен…', ['∠ACB: тоже 90° − ∠BAC в треугольнике ABC', '∠BAC', '∠ADB', '90°'], 'В треугольнике ABC угол B = 90°', T9(5.2, 5)),
                 pause(700), upd(T9(5.4, 5.2)), pause(500),
+                squint(<>Что заметим про отрезки OB и OC?</>),
                 look('Диагонали прямоугольника равны и делятся пополам. Треугольник OBC?', ['Равнобедренный: ∠ACB = ∠DBC', 'Равносторонний', 'Прямоугольный', 'Тупой'], 'OB = OC', T9(5.6, 5.4)),
             ], 420, COND9D),
         ],
