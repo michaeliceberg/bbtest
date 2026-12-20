@@ -2,8 +2,10 @@
 
 // ЕГЭ 17 планиметрия, часть 3: вписанная окружность в равнобедренную трапецию, две касающиеся окружности, прямоугольник и перпендикуляр к диагонали.
 
-import { ack, C, deck, dessert, line, Mk, tap, trial, upd, type FSpec, type P2 } from './planKit'
-import { buildScene, condScene, fit, fpoint, hid, look } from './plan17kit'
+import type { Scene } from '@/components/geometry/scene-engine'
+import { MathText } from '@/components/geometry/plain-math'
+import { ack, C, deck, dessert, Gold, GOLD, line, Mk, pause, tap, trial, TrickCard, upd, type FSpec, type P2 } from './planKit'
+import { askRound, buildScene, condDrawScene, condScene, fit, fpoint, hid, look, viewOf } from './plan17kit'
 import type { SceneLesson } from './types'
 
 type NS = NonNullable<FSpec['segs']>
@@ -12,71 +14,161 @@ type NT = NonNullable<FSpec['ticks']>
 type NX = NonNullable<FSpec['texts']>
 
 // ===== Задача 7. Вписанная окружность в равнобедренную трапецию: AN = 4, MN = 12 =====
-const T7 = (st: number): FSpec => {
+// Оформление как у уроков 632, 627, 628. Стадии (st): 1 трапеция; 2 вписанная окружность; 2.5 точка M; 3 луч AM, точки N и K; 3.5 числа 4 и 12;
+// 4 углы AMD и MCK (пункт а); 5 касательная AH; 5.5 AH = 8; 6 касательные из D; 6.5 DH = DM = 8; 7 AM = AD = 16; 7.5 углы при основании AMD; 8 они α;
+// 9 угол MCK = α; пункт б: 10 CM = x; 11 основания.
+const P7_AN = '$AN=4$', P7_MN = '$MN=12$'
+const T7 = (st: number, base = 0, ex: { bounce?: FSpec['bounce'] } = {}): FSpec => {
     const h = Math.sqrt(12.8 ** 2 - 3.2 ** 2), r = h / 2
     const A: P2 = [0, 0], D: P2 = [16, 0], B: P2 = [3.2, h], Cc: P2 = [12.8, h], O: P2 = [8, r], H: P2 = [8, 0]
     const M: P2 = [14, 7.745966692414834], K: P2 = [22.4, h]
     const N: P2 = [M[0] * 0.25, M[1] * 0.25]
-    const { pts, s } = fit({ A, B, C: Cc, D, K, M, N, H, O }, [360, 210], 24)
-    const segs: NS = [{ a: 'A', b: 'B', id: 'ab' }, { a: 'B', b: 'K', id: 'bk' }, { a: 'C', b: 'D', id: 'cd' }, { a: 'A', b: 'D', id: 'ad' }, { a: 'A', b: 'K', c: C.purple, w: 3, id: 'ak' }]
-    const angs: NA = [], ticks: NT = [], texts: NX = []
-    if (st >= 1) { segs.push({ a: 'D', b: 'H', c: C.green, w: 4, id: 'dh' }, { a: 'D', b: 'M', c: C.green, w: 4, id: 'dm' }); texts.push({ x: pts.H[0] + 14, y: pts.H[1] + 16, t: '8', c: C.green, size: 15 }) }
-    if (st >= 2) ticks.push({ a: 'A', b: 'M', n: 2, c: C.orange }, { a: 'A', b: 'D', n: 2, c: C.orange })
-    if (st >= 3) angs.push({ at: 'D', a: 'A', b: 'M', c: C.blue, r: 24, label: 'α', id: 'aD' }, { at: 'M', a: 'A', b: 'D', c: C.blue, r: 22, label: 'α', id: 'aM' })
-    if (st >= 4) angs.push({ at: 'C', a: 'M', b: 'K', c: C.blue, r: 22, label: 'α', id: 'aC' })
-    if (st >= 5) texts.push({ x: pts.N[0] - 10, y: pts.N[1] - 12, t: '4', c: C.green, size: 14 }, { x: (pts.N[0] + pts.M[0]) / 2 - 12, y: (pts.N[1] + pts.M[1]) / 2 - 10, t: '12', c: C.green, size: 14 })
-    void s
-    return { vb: [360, 210], pts, circs: [{ c: 'O', r: r * s }], segs, angs, ticks, texts, dots: [{ p: 'M' }, { p: 'N' }, { p: 'H' }], names: { ...hid(pts, ['A', 'B', 'C', 'D', 'K', 'M', 'N']), N: [0, -14] } }
+    const VB: [number, number] = [360, 210]
+    const { pts, s } = fit({ A, B, C: Cc, D, K, M, N, H, O }, VB, 24)
+    const still: string[] = []
+    const reg = (at: number, ...ids: string[]) => { if (at <= base) still.push(...ids) }
+    const segs: NS = [], angs: NA = [], ticks: NT = [], texts: NX = [], dots: NonNullable<FSpec['dots']> = [], circs: NonNullable<FSpec['circs']> = []
+    const shown: string[] = []
+    let cf: string[] = []
+    if (st >= 1) cf = ['t']
+    if (st >= 2.5) cf = ['m']
+    if (st >= 3) cf = ['ray']
+    if (st >= 4) cf = ['a']
+    if (st >= 10) cf = ['b']
+    const lab = (p: P2, q: P2, t: number, off: number): [number, number] => {
+        const dx = q[0] - p[0], dy = q[1] - p[1], L2 = Math.hypot(dx, dy) || 1
+        return [p[0] + dx * t + (dy / L2) * off, p[1] + dy * t - (dx / L2) * off]
+    }
+    const ad16 = st >= 7 && st < 10
+    if (st >= 1) {
+        segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.5 }, { a: 'C', b: 'D', id: 'cd', d: 1 }, { a: 'A', b: 'D', id: 'ad', d: 1.5, c: ad16 ? C.orange : undefined, w: ad16 ? 4 : undefined })
+        shown.push('A', 'B', 'C', 'D'); reg(1, 'ab', 'bc', 'cd', 'ad', 'A', 'B', 'C', 'D')
+    }
+    if (st >= 2) { circs.push({ c: 'O', r: r * s, id: 'circ' }); reg(2, 'circ') }
+    if (st >= 2.5) { dots.push({ p: 'M' }); shown.push('M'); reg(2.5, 'M') }
+    if (st >= 3) {
+        segs.push({ a: 'A', b: 'K', id: 'ak', c: C.purple, w: 3, d: 0 }, { a: 'C', b: 'K', id: 'ck', d: 0.6 })
+        dots.push({ p: 'N' }); shown.push('N', 'K'); reg(3, 'ak', 'ck', 'N', 'K')
+    }
+    if (st >= 3.5) {
+        let [x, y] = lab(pts.A, pts.N, 0.5, -13); texts.push({ x, y, t: '4', c: C.green, size: 15 })
+        ;[x, y] = lab(pts.N, pts.M, 0.5, -13); texts.push({ x, y, t: '12', c: C.green, size: 15 })
+    }
+    if (st >= 4 && st < 7.5) {
+        angs.push({ at: 'M', a: 'A', b: 'D', c: GOLD, r: 20, id: 'aM0' }, { at: 'C', a: 'M', b: 'K', c: GOLD, r: 20, id: 'aC0' }); reg(4, 'aM0', 'aC0')
+    }
+    if (st >= 5) { dots.push({ p: 'H' }); shown.push('H'); segs.push({ a: 'A', b: 'H', id: 'ah', c: C.teal, w: 4, d: 0 }); reg(5, 'ah', 'H') }
+    if (st >= 5.5) texts.push({ x: pts.H[0] - 16, y: pts.H[1] - 11, t: '8', c: C.green, size: 15 })
+    if (st >= 6) {
+        const g = st >= 6.5
+        segs.push({ a: 'D', b: 'H', id: 'dh', d: 0, c: g ? C.green : undefined, w: g ? 4 : undefined }, { a: 'D', b: 'M', id: 'dm', d: 0, c: g ? C.green : undefined, w: g ? 4 : undefined }); reg(6, 'dh', 'dm')
+    }
+    if (st >= 6.5) { texts.push({ x: pts.H[0] + 16, y: pts.H[1] - 11, t: '8', c: C.green, size: 15 }); const [x, y] = lab(pts.D, pts.M, 0.5, 13); texts.push({ x, y, t: '8', c: C.green, size: 15 }) }
+    if (ad16) {
+        segs.push({ a: 'A', b: 'M', id: 'am', c: C.orange, w: 4, d: 0 }); ticks.push({ a: 'A', b: 'M', n: 2, c: C.orange }, { a: 'A', b: 'D', n: 2, c: C.orange }); reg(7, 'am', 'tAM', 'tAD')
+    }
+    if (st >= 7.5 && st < 10) angs.push({ at: 'D', a: 'A', b: 'M', c: C.blue, r: 24, label: st >= 8 ? 'α' : undefined, id: 'aD' }, { at: 'M', a: 'A', b: 'D', c: C.blue, r: 22, label: st >= 8 ? 'α' : undefined, id: 'aM' })
+    if (st >= 9 && st < 10) angs.push({ at: 'C', a: 'M', b: 'K', c: C.blue, r: 22, label: 'α', id: 'aC' })
+    if (st >= 10) {
+        let [x, y] = lab(pts.C, pts.M, 0.5, 13); texts.push({ x, y, t: 'x', c: C.purple, size: 16 })
+        ;[x, y] = lab(pts.D, pts.M, 0.5, 13); texts.push({ x, y, t: '8', c: C.green, size: 15 })
+        texts.push({ x: pts.H[0] + 40, y: pts.H[1] + 17, t: '16', c: C.orange, size: 15 })
+    }
+    if (st >= 11) texts.push({ x: (pts.B[0] + pts.C[0]) / 2, y: pts.B[1] - 12, t: '9,6', c: C.green, size: 15 })
+    let pale: string[] | undefined
+    if (st >= 5 && st < 6) pale = ['ab', 'bc', 'ck', 'B', 'C', 'K', 'ak']
+    if (st >= 6 && st < 7) pale = ['ab', 'bc', 'ck', 'B', 'C', 'K']
+    if (st >= 7 && st < 9) pale = ['ab', 'bc', 'ck', 'B', 'C', 'K', 'dh', 'dm', 'ah', 'H']
+    if (st >= 9 && st < 10) pale = ['ab', 'dh', 'dm', 'ah', 'H']
+    if (st >= 10) pale = ['ab', 'ak', 'ck', 'ah', 'dh', 'am', 'K', 'N', 'H', 'tAM']
+    const pad: string[] = []
+    if (st >= 3.5) pad.push(P7_AN, P7_MN)
+    const hot: string[] = []
+    if (st >= 5 && st < 5.2) hot.push(P7_AN, P7_MN)
+    const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), N: shown.includes('N') ? [0, -14] : null, H: shown.includes('H') ? [0, 19] : null }
+    return { vb: VB, view: viewOf(pts, ['A', 'B', 'C', 'D', 'K'], 18, 24), pts, circs, segs, angs, ticks, texts, dots, names, cf, still, pale, pad: pad.length ? pad : undefined, padHot: hot.length ? hot : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce }
 }
-const S7 = [
-    condScene(7),
-    buildScene(T7(0), [
-        { say: "Рисуем равнобедренную трапецию ABCD", segs: ["ab", "bk", "cd", "ad"], pts: ["A", "B", "C", "D"] },
-        { say: "Вписанная окружность касается CD в точке M", pts: ["M"], circs: ["O"], q: look("Окружность вписана в трапецию. С чем она граничит?", ["Касается всех четырёх сторон", "Проходит через вершины", "Касается только оснований", "Пересекает стороны"], "Вписанная касается каждой стороны") },
-        { say: "Луч AM вторично пересекает окружность в N, а прямую BC в K", segs: ["ak"], pts: ["N", "K"] },
-    ]),
+const COND7 = {
+    text: '{{t|Окружность, вписанная в равнобедренную трапецию $ABCD$,}} {{m|касается её боковой стороны $CD$ в точке $M$.}} {{ray|Луч $AM$ вторично пересекает окружность в точке $N$, а прямую $BC$ в точке $K$, причём $AN = 4$, $MN = 12$.}}\n{{a|а) Докажите, что $\\angle AMD = \\angle MCK$.}}\n{{b|б) Найдите основания трапеции.}}',
+    colors: { t: C.blue, m: C.orange, ray: C.purple, a: GOLD, b: C.green } as Record<string, string>,
+}
+const COND7D = { ...COND7, only: true }
+const S7: Scene[] = [
+    condDrawScene({
+        text: COND7.text, colors: COND7.colors, init: T7(0), stopAt: 'b', next: 'Давай докажем пункт а)',
+        beats: {
+            t: [
+                { patch: T7(1), wait: 3800 },
+                { ask: { round: askRound('Окружность вписана в трапецию. С чем она граничит?', ['Касается всех четырёх сторон', 'Проходит через вершины', 'Касается только оснований', 'Пересекает стороны'], 'Вписанная касается каждой стороны'), onCorrect: T7(2) } },
+            ],
+            m: [
+                { patch: T7(2.5), wait: 900 },
+                { tapAsk: { prompt: 'Нажми на сторону, которой касается круг в M', ids: ['cd'], patch: (f) => T7(f.length ? 2.6 : 2.5) } },
+            ],
+            ray: [
+                { patch: T7(3), wait: 1800 },
+                { patch: T7(3.5), wait: 1400 },
+            ],
+            a: [
+                { patch: T7(4), wait: 1200 },
+                { loop: [1, 2].map((n) => ({ patch: T7(4, 0, { bounce: { id: 'cd', c: GOLD, n } }), wait: 2200 })) },
+            ],
+        },
+    }),
     {
-        title: 'Чертёж', next: 'Условие разобрал', parts: [
-            { t: 'say' as const, text: 'Круг в равнобедренной трапеции', keep: true },
-            deck(T7(5), [
-                line(<>Луч AM: сначала точка N, потом <Mk c={C.purple}>M</Mk></>),
-                tap({ prompt: <>Нажми <Mk c={C.purple}>луч AK</Mk></>, answers: ['ak'], ok: 'AN = 4, NM = 12, весь AM = 16', why: () => 'Нужен луч из A через N и M' }),
-                ack('Понял, AM = 4 + 12 = 16'),
-            ]),
+        title: 'Касательная и секущая', next: 'Вижу AH = 8', parts: [
+            deck(T7(4, 4), [
+                pause(500), upd(T7(5, 4)), pause(900),
+                line(<TrickCard>Из одной точки: касательная и секущая.<br /><Gold>8 · 8 = 16 · 4</Gold></TrickCard>, 5200), pause(1000),
+                look('Из A секущая AM = 16 и касательная AH. Что применим?', ['Касательная в квадрате = вся секущая · внешняя часть', 'Теорему Фалеса', 'Среднюю линию', 'Пифагора'], 'Касательная и секущая из одной точки'),
+                look('AH² = AM · AN = 16 · 4 = 64. AH =', ['8', '64', '16', '4'], 'Корень из 64', T7(5.5, 5)),
+            ], 420, COND7D),
+        ],
+    },
+    {
+        title: 'Треугольник AMD', next: 'Вижу равнобедренный AMD', parts: [
+            deck(T7(5.5, 5.5), [
+                pause(500), upd(T7(6, 5.5)), pause(800),
+                look('Трапеция равнобедренная, H — середина AD. Чему равна AD?', ['16', '8', '32', '12'], '2 · AH'),
+                tap({ prompt: <>Нажми две равные <Mk c={C.green}>касательные</Mk> из D</>, answers: ['dh', 'dm'], ok: 'DH = DM = 8', why: () => 'Нужны два отрезка из D до точек касания', patch: (f) => (f.length === 2 ? T7(6.5, 6) : T7(6, 6)) }),
+                pause(700), upd(T7(7, 6.5)), pause(800),
+                look('AM = AD = 16. Какой треугольник AMD?', ['Равнобедренный', 'Прямоугольный', 'Равносторонний', 'Тупой'], 'Две стороны по 16'),
+            ], 420, COND7D),
         ],
     },
     {
         title: 'Пункт а', next: 'Пункт а) готов', parts: [
-            { t: 'say' as const, text: 'Пункт а: ∠AMD = ∠MCK', keep: true },
-            deck(T7(0), [
-                look('Из A секущая AM и касательная AH. Что применим?', ['Касательная в квадрате = вся секущая · внешняя часть', 'Теорему Фалеса', 'Среднюю линию', 'Пифагора'], 'Касательная и секущая из одной точки'),
-                look('AH² = AM · AN = 16 · 4 = 64. AH =', ['8', '64', '16', '4'], 'Корень из 64'),
-                upd(T7(1)),
-                look('Трапеция равнобедренная, H — середина AD. Чему равна AD?', ['16', '8', '32', '12'], '2 · AH'),
-                tap({ prompt: <>Нажми две равные <Mk c={C.green}>касательные</Mk> из D</>, answers: ['dh', 'dm'], ok: 'DH = DM = 8', why: () => 'Нужны два отрезка из D до точек касания' }),
-                upd(T7(2)),
-                look('AM = AD = 16. Какой треугольник AMD?', ['Равнобедренный', 'Прямоугольный', 'Равносторонний', 'Тупой'], 'Две стороны по 16'),
-                upd(T7(3)),
-                tap({ prompt: <>Нажми <Mk c={C.blue}>два равных угла</Mk> при основании AMD</>, answers: ['aD', 'aM'], ok: '∠AMD = ∠ADM = α', why: () => 'Нужны углы против равных сторон AM и AD' }),
-                look('Угол MCK и угол D: BC ∥ AD, секущая CD. Они…', ['Соответственные, равны', 'Односторонние', 'Вертикальные', 'Смежные'], 'K справа, D справа'),
-                upd(T7(4)), line(<><Mk c={C.green}>∠MCK = ∠ADM = ∠AMD</Mk></>),
-                ack('Понял, пункт а доказан'),
-            ]),
+            deck(T7(7, 7), [
+                pause(500), upd(T7(7.5, 7)), pause(600),
+                tap({ prompt: <>Нажми <Mk c={C.blue}>два равных угла</Mk> при основании AMD</>, answers: ['aD', 'aM'], ok: '∠AMD = ∠ADM = α', why: () => 'Нужны углы против равных сторон AM и AD', patch: (f) => (f.length === 2 ? T7(8, 7.5) : T7(7.5, 7.5)) }),
+                pause(700), upd(T7(8.5, 8)), pause(300),
+                look('Угол MCK и угол D: BC ∥ AD, секущая CD. Они…', ['Соответственные, равны', 'Односторонние', 'Вертикальные', 'Смежные'], 'K справа, D справа', T7(9, 8.5)),
+                pause(900), line(<><Mk c={C.green}>∠MCK = ∠ADM = ∠AMD</Mk></>, 3000),
+            ], 420, COND7D),
         ],
     },
     {
-        title: 'Основания', next: 'Пункт б) готов', parts: [
-            { t: 'say' as const, text: 'Пункт б: основания трапеции', keep: true },
-            deck(T7(5), [
+        title: 'Основания', next: 'Основания 16 и 9,6', parts: [
+            deck(T7(9, 9), [
+                pause(500), upd(T7(10, 9)), pause(900),
                 look('Одно основание нашли: AD = 16. Что даёт теорема косинусов в AMD?', ['cos α = (16² + 8² − 16²) : (2 · 16 · 8) = 1/4', 'cos α = 1/2', 'sin α = 1/4', 'tg α = 4'], 'Три стороны: 16, 8, 16'),
                 look('Пусть CM = x. Касательные из C и B. Чему равна BC?', ['2x', 'x', 'x + 8', '16 − x'], 'Круг касается BC в её середине'),
                 look('Высота из C: основание E. DE = (AD − BC) : 2 = (16 − 2x) : 2 =', ['8 − x', '8 + x', '16 − x', 'x'], 'Равнобедренная трапеция'),
                 look('CD = x + 8. cos α = DE : CD. Уравнение?', ['(8 − x) : (8 + x) = 1/4', '(8 + x) : (8 − x) = 1/4', '8 · x = 1/4', 'x = 1/4'], 'Прилежащий катет на гипотенузу'),
                 look('Решаем: 32 − 4x = 8 + x. x =', ['4,8', '8', '2,4', '6'], '24 = 5x'),
-                look('BC = 2x =', ['9,6', '4,8', '16', '12,8'], '2 · 4,8'),
-                ack('Понял, основания 16 и 9,6'),
-            ]),
+                look('BC = 2x =', ['9,6', '4,8', '16', '12,8'], '2 · 4,8', T7(11, 10)),
+            ], 420, COND7D),
             { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Касательная 8, вся секущая 16, внешняя часть 4: 8 · 8 = 16 · 4', 'Касательные из одной точки равны: 8 и 8', 'Косинус угла из трёх сторон: 16, 8, 16'] },
+        ],
+    },
+    {
+        title: 'Весь путь', next: 'Основания 16 и 9,6', parts: [
+            deck(T7(4, 4), [
+                upd(T7(5.5, 4)), line(<MathText>Касательная и секущая: AH · AH = 16 · 4, AH = 8</MathText>), ack('Понял, AH = 8'),
+                upd(T7(7, 5.5)), line(<MathText>Касательные из D по 8, AM = AD = 16</MathText>), ack('Понял, AMD равнобедренный'),
+                upd(T7(9, 7)), line(<MathText>Углы при основании равны: ∠AMD = ∠MCK</MathText>), ack('Понял, пункт а) доказан'),
+                upd(T7(11, 9)), line(<MathText>cos α = 1/4, x = 4,8: основания 16 и 9,6</MathText>, 1500),
+            ], 420, COND7D),
         ],
     },
 ]
@@ -85,15 +177,7 @@ export const P17_INCIRCLE_TRAP: SceneLesson = {
     mascot: 'Круг в трапеции',
     last: 'Задача решена',
     scenes: S7,
-    trials: [
-        trial('Касательная', 'Секущая целиком $9$, внешняя часть $4$. Касательная?', ['$6$', '$36$', '$5$', '$13$'], '$6$', '√(9 · 4)'),
-        trial('Касательные', 'Из точки к кругу две касательные. Одна $7$. Другая?', ['$7$', '$14$', '$3{,}5$', '$49$'], '$7$', 'Равны'),
-        trial('Вписанная трапеция', 'В равнобедренную трапецию вписан круг, боковая $10$. Сумма оснований?', ['$20$', '$10$', '$40$', '$5$'], '$20$', 'Суммы противоположных сторон равны: 10 + 10'),
-        trial('Косинус', 'Стороны треугольника $5, 5, 6$. Косинус угла между сторонами $5$ и $6$?', ['$0{,}6$', '$0{,}8$', '$0{,}5$', '$0{,}3$'], '$0{,}6$', '3 : 5'),
-        trial('Основание', 'Основания $16$ и $10$, равнобедренная. Проекция боковой на большее основание?', ['$3$', '$6$', '$13$', '$26$'], '$3$', '(16 − 10) : 2'),
-        trial('Накрест', '$BC \\parallel AD$, секущая $CD$. Угол $MCK$ и угол $D$ — какие?', ['Соответственные, равны', 'Смежные', 'Вертикальные', 'Не связаны'], 'Соответственные, равны', 'K и D справа'),
-        dessert('Круг в трапеции', ['Касаюсь всех сторон, как мечта', 'Вписался в трапецию, и в вуз тоже', 'Касательные равны, а нервы нет', 'Секущая быстрая, как утро']),
-    ],
+    trials: [dessert('Круг в трапеции', ['Касаюсь всех сторон, как мечта', 'Вписался в трапецию, и в вуз тоже', 'Касательные равны, а нервы нет', 'Секущая быстрая, как утро'])],
 }
 
 // ===== Задача 8. Две окружности касаются внутренним образом; радиусы 3 и 4; AC = 4,8 =====
