@@ -88,7 +88,7 @@ const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSp
     // числа на чертеже: сказанное в условии есть и на чертеже
     if (st >= 1.5 && st < 3.9) { const x = (pts.A[0] + pts.D[0]) / 2; texts.push({ x, y: pts.A[1] + 24, t: 'BC + AD = 10', c: C.orange, size: 17 }) }
     if (st >= 2.2 && st < 8) { const [x, y] = lab(pts.A, pts.C, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18 }) }
-    if (st >= 2.6) { const [x, y] = lab(pts.B, pts.D, 0.66, -15); texts.push({ x, y, t: '8', c: C.green, size: 18 }) }
+    if (st >= 2.6 && !(st >= 4.4 && st < 4.5)) { const [x, y] = lab(pts.B, pts.D, 0.66, -15); texts.push({ x, y, t: '8', c: C.green, size: 18 }) }
     if (st >= 4.8) { const [x, y] = lab(pts.D, pts.E, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18 }) }
     if (st >= 5.2) texts.push({ x: pts.B[0] + (pts.E[0] - pts.B[0]) * 0.83, y: pts.B[1] - 15, t: '10', c: C.orange, size: 18 })
     if (st >= 8.4 && st < 10) texts.push({ x: pts.D[0] - 24, y: (pts.D[1] + pts.L[1]) / 2, t: 'h = ?', c: C.purple, size: 17 })
@@ -96,8 +96,7 @@ const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSp
     // многоугольник: треугольник BDE (бледный, по нажатию заливается)
     let polys: FSpec['polys']
     if (st >= 6 && st < 7) polys = [{ id: 'tBDE', pts: ['B', 'D', 'E'], c: C.teal, on: st >= 6.2 }]
-    // вопрос «Четырёхугольник ACED —»: он залит цветом, остальное бледное
-    if (st >= 4.4 && st < 4.5) polys = [{ id: 'qACED', pts: ['A', 'C', 'E', 'D'], c: C.teal, on: true }]
+    // вопрос «Четырёхугольник ACED —»: без заливки, остальные стороны бледные (pale ниже)
     // бледное: нужное, но сейчас не в фокусе
     const OQ = ['boc', 'cod', 'O']
     let pale: string[] | undefined
@@ -160,7 +159,7 @@ const S1: Scene[] = [
                     a: 'A', b: 'C', toA: 'D', c: C.teal, ok: 'Получили DE, параллельную AC',
                 }),
                 upd(T1(4.3, 4.3)),
-                line(<>Теперь <Mk c={C.teal}>DE</Mk><Par />AC, а E лежит на продолжении BC</>, 3000), pause(1800),
+                line(<>Теперь <Mk c={C.teal}>DE</Mk><Par />AC, а E лежит на продолжении BC</>, 4200), pause(1500),
                 upd(T1(4.4, 4.3)), pause(700),
                 lookK('Прямые AC и DE параллельны, AD и CE тоже. Четырёхугольник ACED —', ['параллелограмм', 'трапеция', 'ромб', 'прямоугольник'], 'Две пары параллельных сторон', T1(4.5, 4.4)),
                 tap({ prompt: <>Нажми на отрезок, равный <Mk c={C.orange}>AD</Mk></>, answers: ['ce'], ok: 'CE = AD', why: (id) => (id === 'de' ? 'DE равен AC, а нужен равный AD' : 'Ищем отрезок, равный основанию AD'), patch: (f) => (f.length ? T1(4.7, 4.3) : T1(4.3, 4.3)) }),
