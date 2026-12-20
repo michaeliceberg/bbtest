@@ -176,92 +176,168 @@ export const P17_PAR_CIRC: SceneLesson = {
 }
 
 // ===== Задача 5. Высота CC1 и биссектриса BB1 пересекают описанную окружность: BM = CN, площадь BDN =====
-const T5 = (st: number): FSpec => {
+// Оформление как у уроков 632, 627, 628. Стадии (st): 1 треугольник; 2 окружность; 3 биссектриса BB1 и высота CC1; 3.5 продолжения до M и N;
+// 4 углы 40° и 85°; 4.5 угол A = 55°; 5 отрезки BM и CN; пункт а: 6 биссектриса делит угол B на 20° и 20°; 6.5 дуги по 40°;
+// 7 высота: угол BCN 50°; 7.5 дуга BN 100°; 8 дуга AN 70°; 8.5 дуги BM = CN = 150°; пункт б: 9 D и угол 30°; 10 углы 75°; 11 высота BH.
+const P5_BH = '$BH=6$'
+const T5 = (st: number, base = 0, ex: { ext?: string[]; bounce?: FSpec['bounce'] } = {}): FSpec => {
     const R = 1
     const B = onC(R, 0), Cc = onC(R, 110), A = onC(R, 190), M = onC(R, 150), N = onC(R, 260)
     const C1 = fpoint(Cc, A, B), B1 = ix(B, M, A, Cc), D = ix(B, Cc, M, N), H = fpoint(B, M, N)
     const world: Record<string, P2> = { B, C: Cc, A, M, N, C1, B1, D, H, _t1: onC(1.16, 130), _t2: onC(1.16, 170), _t3: onC(1.16, 310), _t4: onC(1.16, 225), O: [0, 0] }
-    const { pts, s } = fit(world, [350, 320], 30, { c: [0, 0], r: R })
-    const segs: NonNullable<FSpec['segs']> = [
-        { a: 'A', b: 'B', id: 'ab' }, { a: 'B', b: 'C', id: 'bc' }, { a: 'C', b: 'A', id: 'ca' },
-    ]
-    const angs: NonNullable<FSpec['angs']> = []
-    const ticks: NonNullable<FSpec['ticks']> = []
-    const texts: NonNullable<FSpec['texts']> = []
-    const dots: NonNullable<FSpec['dots']> = []
-    const names: NonNullable<FSpec['names']> = { ...hid(pts, ['A', 'B', 'C']) }
-    if (st >= 1) {
-        segs.push({ a: 'B', b: 'M', c: C.purple, w: 4, id: 'bm' }); names.M = [-10, -8]; names.B1 = [0, 14]; dots.push({ p: 'M' })
-        if (st < 4) angs.push({ at: 'B', a: 'C', b: 'M', c: C.purple, r: 28, label: '20°', id: 'a1' }, { at: 'B', a: 'M', b: 'A', c: C.purple, r: 36, label: '20°', id: 'a2' })
+    const VB: [number, number] = [350, 320]
+    const { pts, s } = fit(world, VB, 30, { c: [0, 0], r: R })
+    const still: string[] = []
+    const reg = (at: number, ...ids: string[]) => { if (at <= base) still.push(...ids) }
+    const segs: NonNullable<FSpec['segs']> = [], angs: NonNullable<FSpec['angs']> = [], ticks: NonNullable<FSpec['ticks']> = [], texts: NonNullable<FSpec['texts']> = [], dots: NonNullable<FSpec['dots']> = []
+    const circs: NonNullable<FSpec['circs']> = []
+    const shown: string[] = []
+    let cf: string[] = []
+    if (st >= 1) cf = ['t']
+    if (st >= 3) cf = ['h']
+    if (st >= 4) cf = ['ang']
+    if (st >= 5) cf = ['a']
+    if (st >= 9) cf = ['b']
+    if (st >= 1) { segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.5 }, { a: 'C', b: 'A', id: 'ca', d: 1 }); shown.push('A', 'B', 'C'); reg(1, 'ab', 'bc', 'ca', 'A', 'B', 'C') }
+    if (st >= 2) { circs.push({ c: 'O', r: R * s, id: 'circ' }); reg(2, 'circ') }
+    if (st >= 3) {
+        segs.push({ a: 'B', b: 'B1', id: 'bb1', c: C.purple, w: 4, d: 0 }, { a: 'C', b: 'C1', id: 'cc1', c: C.orange, w: 4, d: 0.5 })
+        angs.push({ at: 'C1', a: 'B', b: 'C', c: C.green, right: true, r: 11, id: 'rc1' })
+        shown.push('B1', 'C1'); reg(3, 'bb1', 'cc1', 'rc1', 'B1', 'C1')
+    }
+    if (st >= 3.5) {
+        const bm = st >= 3.8 || !!ex.ext?.includes('b1m'), cn = st >= 3.8 || !!ex.ext?.includes('c1n')
+        segs.push({ a: 'B1', b: 'M', id: 'b1m', d: 0, c: bm ? C.purple : undefined, w: bm ? 4 : undefined }, { a: 'C1', b: 'N', id: 'c1n', d: 0.5, c: cn ? C.orange : undefined, w: cn ? 4 : undefined })
+        dots.push({ p: 'M' }, { p: 'N' }); shown.push('M', 'N'); reg(3.5, 'b1m', 'c1n', 'M', 'N')
+    }
+    if (st >= 4) {
+        const f = (p: P2, q: P2, t: number) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
+        void f
+        angs.push({ at: 'B', a: 'C', b: 'A', c: C.blue, r: 26, label: '40°', id: 'angBt' }, { at: 'C', a: 'A', b: 'B', c: C.blue, r: 24, label: '85°', id: 'angCt' }); reg(4, 'angBt', 'angCt')
+    }
+    if (st >= 4.5) { angs.push({ at: 'A', a: 'B', b: 'C', c: C.blue, r: 24, label: '55°', id: 'angAt' }); reg(4.5, 'angAt') }
+    // разбор: старые углы 40/85/55 при B, C, A остаются только в условии
+    const solving = st >= 6
+    const aOn = st >= 6 && st < 7, cOn = st >= 7 && st < 9
+    if (solving) {
+        // углы условия уходят: оставляем только нужные для текущего этапа
+        const drop = ['angBt', 'angCt', 'angAt']
+        for (let i = angs.length - 1; i >= 0; i--) if (drop.includes(angs[i].id ?? '')) angs.splice(i, 1)
+    }
+    if (aOn || (st >= 7 && st < 9)) {
+        angs.push({ at: 'B', a: 'C', b: 'M', c: C.purple, r: 28, label: st >= 6.2 ? '20°' : undefined, id: 'a1' }, { at: 'B', a: 'M', b: 'A', c: C.purple, r: 36, label: st >= 6.2 ? '20°' : undefined, id: 'a2' }); reg(6.2, 'a1', 'a2')
+    }
+    if (st >= 6.5 && st < 9) {
         texts.push({ x: pts._t1[0], y: pts._t1[1], t: '40°', c: C.purple, size: 15 }, { x: pts._t2[0], y: pts._t2[1], t: '40°', c: C.purple, size: 15 })
     }
-    if (st >= 2) {
-        segs.push({ a: 'C', b: 'N', c: C.orange, w: 4, id: 'cn' }); names.N = [8, 10]; names.C1 = [10, 12]; dots.push({ p: 'N' })
-        angs.push({ at: 'C1', a: 'B', b: 'C', c: C.green, right: true, r: 11 }, { at: 'C', a: 'B', b: 'N', c: C.orange, r: 24, label: '50°', id: 'a3' })
-        texts.push({ x: pts._t3[0], y: pts._t3[1], t: '100°', c: C.orange, size: 15 }, { x: pts._t4[0], y: pts._t4[1], t: '70°', c: C.orange, size: 15 })
+    if (cOn || st >= 9) { /* сохранить a3 ниже */ }
+    if (st >= 7 && st < 9) angs.push({ at: 'C', a: 'B', b: 'N', c: C.orange, r: 24, label: st >= 7.2 ? '50°' : undefined, id: 'a3' })
+    if (st >= 7.5 && st < 9) texts.push({ x: pts._t3[0], y: pts._t3[1], t: '100°', c: C.orange, size: 15 })
+    if (st >= 8 && st < 9) texts.push({ x: pts._t4[0], y: pts._t4[1], t: '70°', c: C.orange, size: 15 })
+    if (st >= 8.5 && st < 9) ticks.push({ a: 'B', b: 'M', n: 2, c: C.green }, { a: 'C', b: 'N', n: 2, c: C.green })
+    if (st >= 5 && st < 6) { /* в условии: BM и CN целиком */ segs.push({ a: 'B', b: 'M', id: 'bm', c: C.purple, w: 5, d: 0 }, { a: 'C', b: 'N', id: 'cn', c: C.orange, w: 5, d: 0 }); reg(5, 'bm', 'cn') }
+    if (st >= 9) {
+        segs.push({ a: 'D', b: 'C', c: C.blue, w: 3, id: 'dc', d: 0 }, { a: 'D', b: 'M', c: C.blue, w: 3, id: 'dm', d: 0 }, { a: 'M', b: 'N', c: C.blue, w: 3, id: 'mn', d: 0 }); shown.push('D'); reg(9, 'dc', 'dm', 'mn', 'D')
+        if (st >= 9.5) { angs.push({ at: 'D', a: 'B', b: 'N', c: C.green, r: 30, label: '30°', id: 'angD' }); reg(9.5, 'angD') }
     }
-    if (st >= 3) ticks.push({ a: 'B', b: 'M', n: 2, c: C.green }, { a: 'C', b: 'N', n: 2, c: C.green })
-    if (st >= 4) {
-        segs.push({ a: 'D', b: 'C', c: C.blue, w: 3, id: 'dc' }, { a: 'D', b: 'M', c: C.blue, w: 3, id: 'dm' }, { a: 'M', b: 'N', c: C.blue, w: 3, id: 'mn' }); names.D = [-10, 0]
-        angs.push({ at: 'D', a: 'B', b: 'N', c: C.green, r: 30, label: '30°', id: 'angD' })
+    if (st >= 10) { angs.push({ at: 'N', a: 'D', b: 'B', c: C.blue, r: 24, label: '75°', id: 'angN' }); reg(10, 'angN') }
+    if (st >= 10.5) { angs.push({ at: 'B', a: 'N', b: 'D', c: C.blue, r: 22, label: '75°', id: 'angB' }); reg(10.5, 'angB') }
+    if (st >= 11) {
+        segs.push({ a: 'B', b: 'H', c: C.green, w: 4, id: 'bh', d: 0 }, { a: 'B', b: 'N', c: C.blue, w: 3, id: 'bn', d: 0 }); shown.push('H')
+        angs.push({ at: 'H', a: 'B', b: 'M', c: C.green, right: true, r: 10, id: 'rh' }); reg(11, 'bh', 'bn', 'H', 'rh')
     }
-    if (st >= 5) angs.push({ at: 'N', a: 'D', b: 'B', c: C.blue, r: 24, label: '75°', id: 'angN' }, { at: 'B', a: 'N', b: 'D', c: C.blue, r: 22, label: '75°', id: 'angB' })
-    if (st >= 6) { segs.push({ a: 'B', b: 'H', c: C.green, w: 4, id: 'bh' }, { a: 'B', b: 'N', c: C.blue, w: 3 }); names.H = [12, 0]; angs.push({ at: 'H', a: 'B', b: 'M', c: C.green, right: true, r: 10 }); texts.push({ x: 20, y: 30, t: 'BH = 6', c: C.green, size: 17 }) }
-    void s
-    return { vb: [350, 320], pts, circs: [{ c: 'O', r: R * s, col: undefined }], segs, angs, ticks, texts, dots, names }
+    let pale: string[] | undefined
+    if (st >= 6 && st < 7) pale = ['cc1', 'c1n', 'rc1', 'C1', 'N', 'ca', 'bc', 'bm', 'cn']
+    if (st >= 7 && st < 8.5) pale = ['bb1', 'b1m', 'M', 'B1', 'ca']
+    if (st >= 9) pale = ['ab', 'ca', 'bb1', 'b1m', 'cc1', 'c1n', 'rc1', 'B1', 'C1', 'A']
+    const pad: string[] = []
+    if (st >= 9) pad.push(P5_BH)
+    const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), M: shown.includes('M') ? [-10, -8] : null, B1: shown.includes('B1') ? [0, 14] : null, N: shown.includes('N') ? [8, 10] : null, C1: shown.includes('C1') ? [10, 12] : null, D: shown.includes('D') ? [-10, 0] : null, H: shown.includes('H') ? [12, 0] : null }
+    return { vb: VB, pts, circs, segs, angs, ticks, texts, dots, names, cf, still, pale, pad: pad.length ? pad : undefined, padHot: st >= 9 && st < 9.2 ? [P5_BH] : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce }
 }
-const S5 = [
-    condScene(5),
-    buildScene(T5(0), [
-        { say: "Рисуем треугольник ABC", segs: ["ab", "bc", "ca"], pts: ["A", "B", "C"] },
-        { say: "Описанная окружность проходит через A, B и C", circs: ["O"] },
-    ]),
+const COND5 = {
+    text: '{{t|В треугольнике $ABC$}} {{h|продолжения высоты $CC_1$ и биссектрисы $BB_1$ пересекают описанную окружность в точках $N$ и $M$ соответственно,}} {{ang|$\\angle ABC = 40°$, $\\angle ACB = 85°$.}}\n{{a|а) Докажите, что $BM = CN$.}}\n{{b|б) Прямые $BC$ и $MN$ пересекаются в точке $D$. Найдите площадь треугольника $BDN$, если его высота $BH$ равна $6$.}}',
+    colors: { t: C.blue, h: C.orange, ang: C.green, a: GOLD, b: C.teal } as Record<string, string>,
+}
+const COND5D = { ...COND5, only: true }
+const S5: Scene[] = [
+    condDrawScene({
+        text: COND5.text, colors: COND5.colors, init: T5(0), stopAt: 'b', next: 'Давай докажем пункт а)',
+        beats: {
+            t: [
+                { patch: T5(1), wait: 3300 },
+                { ask: { round: askRound('Описанная окружность —', ['Проходит через A, B и C', 'Касается сторон', 'С центром A', 'Лежит внутри'], 'Описанная проходит через вершины'), onCorrect: T5(2) } },
+            ],
+            h: [
+                { patch: T5(3), wait: 2200 },
+                { patch: T5(3.5), wait: 1200 },
+                { tapAsk: { prompt: 'Отметь продолжения: нажми на B₁M и на C₁N', ids: ['b1m', 'c1n'], patch: (f) => T5(f.length === 2 ? 3.8 : 3.6, 0, { ext: f }) } },
+            ],
+            ang: [
+                { patch: T5(4), wait: 1500 },
+                { ask: { round: askRound('Угол A в этом треугольнике?', ['55°', '45°', '125°', '65°'], '180° − 40° − 85°'), onCorrect: T5(4.5) } },
+            ],
+            a: [
+                { patch: T5(5), wait: 1200 },
+                { loop: [['bm', C.purple], ['cn', C.orange]].map(([id, c], i) => ({ patch: T5(5, 0, { bounce: { id: id as string, c: c as string, n: i + 1 } }), wait: i ? 2200 : 900 })) },
+            ],
+        },
+    }),
     {
-        title: 'Чертёж', next: 'Условие разобрал', parts: [
-            { t: 'say' as const, text: 'Треугольник ABC: углы B = 40°, C = 85°', keep: true },
-            deck(T5(0), [
-                look('Угол A в этом треугольнике?', ['55°', '45°', '125°', '65°'], '180° − 40° − 85°'),
-                line(<>Биссектриса <Mk c={C.purple}>BB₁</Mk> и высота <Mk c={C.orange}>CC₁</Mk> выходят за окружность</>),
-                ack('Понял, ищем точки M и N на окружности'),
-            ]),
-        ],
-    },
-    {
-        title: 'BM = CN', next: 'Пункт а) готов', parts: [
-            { t: 'say' as const, text: 'Пункт а: BM = CN', keep: true },
-            deck(T5(0), [
+        title: 'Хорда BM', next: 'Вижу дугу BM', parts: [
+            deck(T5(5, 5), [
+                pause(500), upd(T5(6, 5)), pause(900),
                 look('Равные хорды в окружности. Что равно у них?', ['Дуги, которые они стягивают', 'Расстояния до других хорд', 'Только углы', 'Ничего'], 'Хорда и дуга — пара'),
-                upd(T5(1)),
-                tap({ prompt: <>Нажми <Mk c={C.purple}>два угла</Mk>, на которые биссектриса делит угол B</>, answers: ['a1', 'a2'], ok: 'По 20°: это вписанные углы', why: () => 'Нужны углы при B, на которые делит биссектриса' }),
-                look('Вписанный угол 20°. Дуга под ним?', ['40°', '20°', '10°', '80°'], 'Дуга вдвое больше'),
-                upd(T5(2)),
-                look('В прямоугольном треугольнике BCC₁ угол B = 40°. Угол BCN =', ['50°', '40°', '90°', '130°'], '90° − 40°'),
-                look('Дуга BN под углом 50° =', ['100°', '50°', '25°', '130°'], 'Вдвое больше'),
-                look('Дуга AB под углом C = 85° равна 170°. Дуга AN =', ['70°', '100°', '85°', '170°'], '170° − 100°'),
-                look('Дуга BM = 110° + 40° = 150°. Дуга CN = 80° + 70° =', ['150°', '110°', '100°', '170°'], 'Складываем дуги'),
-                upd(T5(3)), line(<>Дуги по 150° равны, значит и хорды <Mk c={C.green}>BM = CN</Mk></>),
-                ack('Понял, равные дуги дают равные хорды'),
-            ]),
+                tap({ prompt: <>Нажми <Mk c={C.purple}>два угла</Mk>, на которые биссектриса делит угол B</>, answers: ['a1', 'a2'], ok: 'По 20°: это вписанные углы', why: () => 'Нужны углы при B, на которые делит биссектриса', patch: (f) => (f.length === 2 ? T5(6.2, 6) : T5(6, 6)) }),
+                look('Вписанный угол 20°. Дуга под ним?', ['40°', '20°', '10°', '80°'], 'Дуга вдвое больше', T5(6.5, 6.2)),
+            ], 420, COND5D),
         ],
     },
     {
-        title: 'Площадь BDN', next: 'Пункт б) готов', parts: [
-            { t: 'say' as const, text: 'Пункт б: площадь BDN, высота BH = 6', keep: true },
-            deck(T5(4), [
+        title: 'Хорда CN', next: 'Вижу, что BM = CN', parts: [
+            deck(T5(6.5, 6.5), [
+                pause(500), upd(T5(7, 6.5)), pause(900),
+                look('В прямоугольном треугольнике BCC₁ угол B = 40°. Угол BCN =', ['50°', '40°', '90°', '130°'], '90° − 40°', T5(7.2, 7)),
+                look('Дуга BN под углом 50° =', ['100°', '50°', '25°', '130°'], 'Вдвое больше', T5(7.5, 7.2)),
+                look('Дуга AB под углом C = 85° равна 170°. Дуга AN =', ['70°', '100°', '85°', '170°'], '170° − 100°', T5(8, 7.5)),
+                look('Дуга BM = 110° + 40° = 150°. Дуга CN = 80° + 70° =', ['150°', '110°', '100°', '170°'], 'Складываем дуги', T5(8.5, 8)),
+                pause(700), line(<>Дуги по 150° равны, значит и хорды <Mk c={C.green}>BM = CN</Mk></>, 3200),
+            ], 420, COND5D),
+        ],
+    },
+    {
+        title: 'Угол D', next: 'Угол D = 30°', parts: [
+            deck(T5(8.5, 8.5), [
+                pause(500), upd(T5(9, 8.5)), pause(1100),
                 look('Площадь = ½ · основание · высота. Что ещё нужно?', ['Основание DN', 'Радиус', 'Угол B', 'Сторона AC'], 'Высота BH уже дана'),
                 look('D лежит вне окружности, секущие DB и DN. Угол D равен…', ['Полуразности дуг', 'Полусумме дуг', 'Дуге', 'Двум дугам'], 'Угол вне круга'),
                 look('Какие дуги вычитаем?', ['BN = 100° и CM = 40°', 'BM и CN', 'AB и AC', 'BC и MN'], 'Большая и меньшая, что «зажаты» между секущими'),
-                look('Угол D = (100° − 40°) : 2 =', ['30°', '70°', '140°', '60°'], '60° : 2'),
-                upd(T5(5)),
-                look('Угол N — вписанный на дугу MB = 150°. Он равен', ['75°', '150°', '30°', '50°'], 'Вдвое меньше дуги'),
+                look('Угол D = (100° − 40°) : 2 =', ['30°', '70°', '140°', '60°'], '60° : 2', T5(9.5, 9)),
+            ], 420, COND5D),
+        ],
+    },
+    {
+        title: 'Площадь BDN', next: 'Площадь 36', parts: [
+            deck(T5(9.5, 9.5), [
+                pause(500), upd(T5(10, 9.5)), pause(700),
+                look('Угол N — вписанный на дугу MB = 150°. Он равен', ['75°', '150°', '30°', '50°'], 'Вдвое меньше дуги', T5(10.5, 10)),
                 look('В треугольнике BDN углы D = 30°, N = 75°. Угол B =', ['75°', '60°', '30°', '90°'], '180° − 105°'),
-                line(<>Два угла по 75°: <Mk c={C.green}>DB = DN</Mk></>),
-                upd(T5(6)),
+                line(<>Два угла по 75°: <Mk c={C.green}>DB = DN</Mk></>, 3000), pause(500),
+                upd(T5(11, 10.5)), pause(900),
                 look('В прямоугольном BDH угол D = 30°, BH = 6. DB =', ['12', '6', '6√3', '3'], 'Катет против 30° вдвое меньше гипотенузы'),
                 look('Площадь = ½ · DN · BH = ½ · 12 · 6 =', ['36', '72', '18', '48'], '12 · 6 : 2'),
-                ack('Понял, площадь 36'),
-            ]),
+            ], 420, COND5D),
             { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Равные дуги: равные хорды', 'Угол вне круга: полуразность дуг (100° и 40° дают 30°)', 'Катет против 30° вдвое меньше гипотенузы: 6 и 12'] },
+        ],
+    },
+    {
+        title: 'Весь путь', next: 'Площадь 36', parts: [
+            deck(T5(5, 5), [
+                upd(T5(6.5, 5)), line(<MathText>Биссектриса: углы по 20°, дуга BM = 150°</MathText>), ack('Понял, дуга BM = 150°'),
+                upd(T5(8.5, 6.5)), line(<MathText>Высота: угол 50°, дуга CN = 150°. Хорды равны</MathText>), ack('Понял, BM = CN'),
+                upd(T5(9.5, 8.5)), line(<MathText>Угол вне круга: (100° − 40°) : 2 = 30°</MathText>), ack('Понял, угол D = 30°'),
+                upd(T5(11, 9.5)), line(<MathText>DB = DN = 12, площадь ½ · 12 · 6 = 36</MathText>, 1500),
+            ], 420, COND5D),
         ],
     },
 ]
@@ -270,15 +346,7 @@ export const P17_HEIGHT_BIS: SceneLesson = {
     mascot: 'Высота и биссектриса',
     last: 'Задача решена',
     scenes: S5,
-    trials: [
-        trial('Дуга', 'Вписанный угол $35°$. Дуга под ним?', ['$70°$', '$35°$', '$17{,}5°$', '$140°$'], '$70°$', 'Вдвое больше'),
-        trial('Угол вне круга', 'Две секущие из точки, дуги $90°$ и $30°$. Угол между секущими?', ['$30°$', '$60°$', '$120°$', '$45°$'], '$30°$', '(90 − 30) : 2'),
-        trial('Хорды', 'Дуги равны $150°$. Хорды?', ['Равны', 'Одна больше', 'Одна вдвое больше', 'Не связаны'], 'Равны', 'Равные дуги — равные хорды'),
-        trial('Угол', 'В прямоугольном треугольнике острый угол $40°$. Другой?', ['$50°$', '$40°$', '$90°$', '$140°$'], '$50°$', '90° − 40°'),
-        trial('Катет', 'Катет против $30°$ равен $6$. Гипотенуза?', ['$12$', '$6$', '$3$', '$6\\sqrt{3}$'], '$12$', 'Вдвое больше'),
-        trial('Площадь', 'Основание $10$, высота $4$. Площадь треугольника?', ['$20$', '$40$', '$14$', '$10$'], '$20$', '10 · 4 : 2'),
-        dessert('Хорды и дуги', ['Угол вне круга, а мне хорошо', 'Дуги равны, я спокоен', 'Биссектриса пополам, и я тоже', 'Высота взята, баллы тоже']),
-    ],
+    trials: [dessert('Хорды и дуги', ['Угол вне круга, а мне хорошо', 'Дуги равны, я спокоен', 'Биссектриса пополам, и я тоже', 'Высота взята, баллы тоже'])],
 }
 
 // ===== Задача 6. Параллелограмм, ∠BAC = 2∠CAD, биссектриса AL, AE = CE; tg BCA = 1/2, AC = 8 =====
