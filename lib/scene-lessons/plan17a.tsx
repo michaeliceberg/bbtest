@@ -122,7 +122,7 @@ const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSp
     if (st >= 9.4 && st < 9.6) hot.push(P1_BE)
     if (st >= 9.6 && st < 10) hot.push(P1_S)
     const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), O: shown.includes('O') ? [0, 27] : null }
-    const view = viewOf(pts, showE ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 17, 28)
+    const view = viewOf(pts, showE || st >= 4.2 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'], 17, 28)
     return { vb: VB, view, pts, segs, angs, ticks, texts, dots, names, cf, still, polys, pale, pad: padC.length ? padC : undefined, padHot: hot.length ? hot : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce }
 }
 const COND1 = {

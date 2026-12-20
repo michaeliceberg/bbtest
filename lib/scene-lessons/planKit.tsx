@@ -300,7 +300,7 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
 // Сбоку стикер (public/trick-stickers): случайный и на случайной стороне; всегда повёрнут лицом к тексту (faces — куда смотрит оригинал).
 const TRICK_STICKERS: { src: string; faces: 'left' | 'right' }[] = [
     { src: '/trick-stickers/1.webp', faces: 'left' }, { src: '/trick-stickers/2.webp', faces: 'left' }, { src: '/trick-stickers/3.webp', faces: 'left' },
-    { src: '/trick-stickers/4.webp', faces: 'left' }, { src: '/trick-stickers/5.webp', faces: 'right' }, { src: '/trick-stickers/6.webp', faces: 'right' },
+    { src: '/trick-stickers/4.webp', faces: 'right' }, { src: '/trick-stickers/5.webp', faces: 'right' }, { src: '/trick-stickers/6.webp', faces: 'right' },
 ]
 export const TrickCard = ({ children, title = 'ФИШКА ЗАДАЧИ' }: { children: React.ReactNode; title?: string }) => {
     const [pick, setPick] = useState<{ i: number; side: 'left' | 'right' } | null>(null)
@@ -310,12 +310,12 @@ export const TrickCard = ({ children, title = 'ФИШКА ЗАДАЧИ' }: { chi
     const flip = !!pick && !!st && st.faces !== (pick.side === 'right' ? 'left' : 'right')
     return (
         <motion.div initial={{ opacity: 0, y: 14, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16 }}
-            className="relative mt-10 w-full rounded-2xl border-[3px] px-4 pb-4 pt-6 text-center text-xl font-black leading-snug text-white" style={{ borderColor: GOLD, background: '#241F10' }}>
+            className="relative mt-24 w-full rounded-2xl border-[3px] px-4 pb-4 pt-6 text-center text-xl font-black leading-snug text-white" style={{ borderColor: GOLD, background: '#241F10' }}>
             <div className={`absolute -top-3.5 flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-black tracking-wide ${pick?.side === 'left' ? 'right-4' : 'left-4'}`} style={{ background: GOLD, color: '#10181C' }}>
                 <KeyRound size={15} strokeWidth={3} /> {title}
             </div>
             {pick && st && (
-                <motion.div className={`pointer-events-none absolute -top-[68px] h-[84px] w-[84px] ${pick.side === 'left' ? 'left-1' : 'right-1'}`}
+                <motion.div className={`pointer-events-none absolute -top-[100px] h-[124px] w-[124px] ${pick.side === 'left' ? 'left-1' : 'right-1'}`}
                     initial={{ opacity: 0, y: 30, scale: 0.5 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 11, delay: 0.5 }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={st.src} alt="" draggable={false} className="h-full w-full select-none" style={{ transform: flip ? 'scaleX(-1)' : undefined }} />
