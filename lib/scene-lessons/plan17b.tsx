@@ -7,15 +7,20 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { bounce } from '@/components/geometry/plot-kit'
 import { MathText } from '@/components/geometry/plain-math'
-import { ack, C, choice, deck, dessert, GOLD, line, Mk, pause, ratio, tap, trial, upd, type FSpec, type P2 } from './planKit'
+import { ack, C, choice, deck, dessert, Gold, GOLD, line, Mk, pause, ratio, tap, trial, TrickCard, upd, type FSpec, type P2 } from './planKit'
 import { askRound, buildScene, condDrawScene, condScene, fit, fpoint, hid, ix, look, viewOf } from './plan17kit'
+import type { Scene } from '@/components/geometry/scene-engine'
 import type { SceneLesson } from './types'
 
 const rad = (d: number) => (d * Math.PI) / 180
 const onC = (R: number, d: number): P2 => [R * Math.cos(rad(d)), R * Math.sin(rad(d))]
 
 // ===== Задача 4. Окружность через A, B, C параллелограмма: BK = BE, KE : AC =====
-const T4 = (st: number): FSpec => {
+// Оформление как у уроков 632, 627, 628. Стадии (st): 1 параллелограмм; 2 окружность; 2.5 продолжения DE, DK и точки E, K; 3 отрезки BE, BK;
+// пункт а: 4 трапеция ABCE (остальное бледное); 4.4 диагонали; 5 BE = AC; 6 трапеция ABCK; 6.5 BK; 7 BK = AC = BE;
+// пункт б: 8 угол 30°; 8.5 треугольник KBE; 8.8 угол E; 9 угол 120°; 10 итог.
+const P4_ANG = '$\\angle BAD=30°$'
+const T4 = (st: number, base = 0, ex: { ext?: string[]; par?: string[]; bounce?: FSpec['bounce'] } = {}): FSpec => {
     const b = 4, d = 7, a = rad(30)
     const A: P2 = [0, 0], B: P2 = [b * Math.cos(a), b * Math.sin(a)], D: P2 = [d, 0], Cc: P2 = [B[0] + d, B[1]]
     const dd = 2 * (A[0] * (B[1] - Cc[1]) + B[0] * (Cc[1] - A[1]) + Cc[0] * (A[1] - B[1]))
@@ -24,68 +29,141 @@ const T4 = (st: number): FSpec => {
     const R = Math.hypot(O[0] - A[0], O[1] - A[1])
     const second = (P: P2, u: P2): P2 => { const t = (-2 * ((P[0] - O[0]) * u[0] + (P[1] - O[1]) * u[1])) / (u[0] * u[0] + u[1] * u[1]); return [P[0] + t * u[0], P[1] + t * u[1]] }
     const E = second(A, [1, 0]), K = second(Cc, [D[0] - Cc[0], D[1] - Cc[1]])
-    const { pts, s } = fit({ A, B, C: Cc, D, E, K, O }, [350, 300], 26, { c: O, r: R })
-    const segs: NonNullable<FSpec['segs']> = [
-        { a: 'A', b: 'B', id: 'ab' }, { a: 'B', b: 'C', id: 'bc' }, { a: 'C', b: 'K', id: 'ck' }, { a: 'A', b: 'E', id: 'ae' },
-    ]
-    const angs: NonNullable<FSpec['angs']> = []
-    const ticks: NonNullable<FSpec['ticks']> = []
-    const texts: NonNullable<FSpec['texts']> = []
-    if (st >= 1) segs.push({ a: 'B', b: 'E', c: C.purple, w: 4, id: 'be' }, { a: 'A', b: 'C', c: C.blue, w: 4, id: 'ac' })
-    if (st >= 2) { segs.push({ a: 'B', b: 'K', c: C.orange, w: 4, id: 'bk' }); ticks.push({ a: 'B', b: 'E', n: 2, c: C.green }, { a: 'B', b: 'K', n: 2, c: C.green }, { a: 'A', b: 'C', n: 2, c: C.green }) }
-    if (st >= 3) angs.push({ at: 'A', a: 'B', b: 'D', c: C.blue, r: 24, label: '30°' })
-    if (st >= 4) { segs.push({ a: 'K', b: 'E', c: C.green, w: 4, id: 'ke' }); angs.push({ at: 'B', a: 'K', b: 'E', c: C.green, r: 26, label: '120°' }); texts.push({ x: 262, y: 270, t: 'KE : AC = ?', c: C.green, size: 17 }) }
-    void s
-    return { vb: [350, 300], pts, circs: [{ c: 'O', r: R * s, id: 'circ' }], segs, angs, ticks, texts, names: { ...hid(pts, ['A', 'B', 'C', 'D', 'E', 'K']), K: [-10, 8] }, dots: [{ p: 'E' }, { p: 'K' }] }
+    const VB: [number, number] = [350, 300]
+    const { pts, s } = fit({ A, B, C: Cc, D, E, K, O }, VB, 26, { c: O, r: R })
+    const still: string[] = []
+    const reg = (at: number, ...ids: string[]) => { if (at <= base) still.push(...ids) }
+    const segs: NonNullable<FSpec['segs']> = [], angs: NonNullable<FSpec['angs']> = [], ticks: NonNullable<FSpec['ticks']> = [], dots: NonNullable<FSpec['dots']> = []
+    const shown: string[] = []
+    let cf: string[] = []
+    if (st >= 1) cf = ['c1']
+    if (st >= 2.5) cf = ['c2']
+    if (st >= 4) cf = ['a']
+    if (st >= 8) cf = ['b']
+    const parOn = (id: string) => st >= 4.4 || !!ex.par?.includes(id)
+    if (st >= 1) {
+        segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.5, c: st >= 4 && parOn('bc') && st < 7 ? C.teal : undefined, w: st >= 4 && parOn('bc') && st < 7 ? 5 : undefined }, { a: 'C', b: 'D', id: 'cd', d: 1 }, { a: 'A', b: 'D', id: 'ad', d: 1.5 })
+        shown.push('A', 'B', 'C', 'D'); reg(1, 'ab', 'bc', 'cd', 'ad', 'A', 'B', 'C', 'D')
+    }
+    const circs: NonNullable<FSpec['circs']> = []
+    if (st >= 2) { circs.push({ c: 'O', r: R * s, id: 'circ' }); reg(2, 'circ') }
+    if (st >= 2.5) {
+        const dec = st >= 3 || !!ex.ext?.includes('de'), dkc = st >= 3 || !!ex.ext?.includes('dk')
+        segs.push({ a: 'D', b: 'E', id: 'de', d: 0, c: dec ? C.purple : undefined, w: dec ? 4 : undefined }, { a: 'D', b: 'K', id: 'dk', d: 0.5, c: dkc ? C.orange : undefined, w: dkc ? 4 : undefined })
+        dots.push({ p: 'E' }, { p: 'K' }); shown.push('E', 'K'); reg(2.5, 'de', 'dk', 'E', 'K')
+    }
+    if (st >= 3 && st < 4) { segs.push({ a: 'B', b: 'E', c: C.purple, w: 4, id: 'be', d: 0 }, { a: 'B', b: 'K', c: C.orange, w: 4, id: 'bk', d: 0 }); reg(3, 'be', 'bk') }
+    if (st >= 4 && st < 7) {
+        segs.push({ a: 'A', b: 'E', id: 'ae', c: parOn('ae') ? C.teal : undefined, w: parOn('ae') ? 5 : undefined, d: 0 })
+        if (st < 6) segs.push({ a: 'C', b: 'E', id: 'ce', d: 0 })
+        reg(4, 'ae', 'ce')
+    }
+    if (st >= 4.4 && st < 6) {
+        segs.push({ a: 'B', b: 'E', id: 'be', c: st >= 5 ? C.purple : undefined, w: st >= 5 ? 4 : undefined, d: 0 }, { a: 'A', b: 'C', id: 'ac', c: st >= 5 ? C.blue : undefined, w: st >= 5 ? 4 : undefined, d: 0 })
+        reg(4.4, 'be', 'ac')
+    }
+    if (st >= 5) { ticks.push({ a: 'B', b: 'E', n: 2, c: C.green }, { a: 'A', b: 'C', n: 2, c: C.green }); reg(5, 'tBE', 'tAC') }
+    if (st >= 6) {
+        if (!segs.some((x) => x.id === 'ac')) segs.push({ a: 'A', b: 'C', id: 'ac', c: C.blue, w: 4, d: 0 })
+        if (st >= 6.5) segs.push({ a: 'B', b: 'K', id: 'bk', c: C.orange, w: 4, d: 0 })
+        if (st >= 7) segs.push({ a: 'B', b: 'E', id: 'be', c: C.purple, w: 4, d: 0 })
+        reg(6, 'ac'); reg(6.5, 'bk'); reg(7, 'be')
+    }
+    if (st >= 7) { ticks.push({ a: 'B', b: 'K', n: 2, c: C.green }); reg(7, 'tBK') }
+    if (st >= 8 && st < 9.5) { angs.push({ at: 'A', a: 'B', b: 'D', c: C.blue, r: 24, label: '30°', id: 'angA' }); reg(8, 'angA') }
+    if (st >= 8.5) {
+        segs.push({ a: 'K', b: 'E', id: 'ke', c: C.green, w: 4, d: 0 }); angs.push({ at: 'K', a: 'B', b: 'E', c: C.blue, r: 22, label: '30°', id: 'angK' }); reg(8.5, 'ke', 'angK')
+    }
+    if (st >= 8.8) { angs.push({ at: 'E', a: 'B', b: 'K', c: C.blue, r: 22, label: '30°', id: 'angE' }); reg(8.8, 'angE') }
+    if (st >= 9) { angs.push({ at: 'B', a: 'K', b: 'E', c: C.green, r: 26, label: '120°', id: 'angB' }); reg(9, 'angB') }
+    let pale: string[] | undefined
+    if (st >= 4 && st < 6) pale = ['ad', 'de', 'cd', 'dk', 'D', 'K', 'bk']
+    if (st >= 6 && st < 7) pale = ['ae', 'ce', 'be', 'ad', 'de', 'E', 'tBE']
+    if (st >= 8) pale = ['ab', 'bc', 'cd', 'ad', 'de', 'dk', 'ac', 'tAC', 'tBE', 'tBK', 'C', 'D']
+    const pad: string[] = []
+    if (st >= 8) pad.push(P4_ANG)
+    const hot: string[] = []
+    if (st >= 8 && st < 8.2) hot.push(P4_ANG)
+    const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), K: shown.includes('K') ? [-10, 8] : null }
+    return { vb: VB, view: viewOf(pts, ['A', 'B', 'C', 'D', 'E', 'K'], 20, 26), pts, circs, segs, angs, ticks, names, dots, cf, still, pale, pad: pad.length ? pad : undefined, padHot: hot.length ? hot : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce }
 }
-const S4 = [
-    condScene(4),
-    buildScene(T4(0), [
-        { say: "Рисуем параллелограмм ABCD, продлеваем AD и CD за точку D", segs: ["ab", "bc", "ck", "ae"], pts: ["A", "B", "C", "D"] },
-        { say: "Окружность проходит через A, B и C", circs: ["circ"], q: look("Через три точки проходит ровно одна окружность. Какая?", ["Описанная около треугольника ABC", "Вписанная в ABCD", "С центром D", "С диаметром AC"], "Три точки задают окружность") },
-        { say: "Продолжения пересекают окружность в точках E и K", pts: ["E", "K"] },
-    ]),
+const COND4 = {
+    text: '{{c1|Окружность проходит через вершины $A$, $B$ и $C$ параллелограмма $ABCD$,}} {{c2|пересекает продолжение стороны $AD$ за точку $D$ в точке $E$ и пересекает продолжение стороны $CD$ за точку $D$ в точке $K$.}}\n{{a|а) Докажите, что $BK = BE$.}}\n{{b|б) Найдите отношение $KE : AC$, если $\\angle BAD = 30°$.}}',
+    colors: { c1: C.blue, c2: C.orange, a: GOLD, b: C.green } as Record<string, string>,
+}
+const COND4D = { ...COND4, only: true }
+const S4: Scene[] = [
+    condDrawScene({
+        text: COND4.text, colors: COND4.colors, init: T4(0), stopAt: 'b', next: 'Давай докажем пункт а)',
+        beats: {
+            c1: [
+                { patch: T4(1), wait: 3800 },
+                { ask: { round: askRound('Через три точки проходит ровно одна окружность. Какая?', ['Описанная около ABC', 'Вписанная в ABCD', 'С центром D', 'С диаметром AC'], 'Три точки задают окружность'), onCorrect: T4(2) } },
+            ],
+            c2: [
+                { patch: T4(2.5), wait: 1600 },
+                { tapAsk: { prompt: 'Отметь продолжения: нажми на DE и на DK', ids: ['de', 'dk'], patch: (f) => T4(f.length === 2 ? 3 : 2.8, 0, { ext: f }) } },
+            ],
+            a: [
+                { patch: T4(3), wait: 1200 },
+                { loop: [['be', C.purple], ['bk', C.orange]].map(([id, c], i) => ({ patch: T4(3, 0, { bounce: { id: id as string, c: c as string, n: i + 1 } }), wait: i ? 2200 : 900 })) },
+            ],
+        },
+    }),
     {
-        title: 'Чертёж', next: 'Условие разобрал', parts: [
-            { t: 'say' as const, text: 'Окружность через A, B, C параллелограмма', keep: true },
-            deck(T4(0), [
-                line(<>E и K — где окружность вышла за <Mk c={C.purple}>продолжения</Mk> сторон</>),
-                tap({ prompt: <>Нажми окружность</>, answers: ['circ'], ok: 'Она проходит через A, B, C, E, K', why: () => 'Нужна окружность' }),
-                ack('Понял, пять точек на одной окружности'),
-            ]),
+        title: 'Вписанная трапеция', next: 'Вижу трапецию', parts: [
+            deck(T4(3, 3), [
+                pause(500), upd(T4(4, 3)), pause(900),
+                tap({ prompt: <>Нажми на <Mk c={C.teal}>параллельные</Mk> стороны трапеции ABCE</>, answers: ['bc', 'ae'], ok: 'BC и AE — основания', why: () => 'Параллельны BC и прямая AE', patch: (f) => T4(f.length === 2 ? 4.4 : 4.2, 3, { par: f }) }),
+                pause(500),
+                line(<TrickCard>Если трапеция вписана в окружность, она <Gold>равнобедренная</Gold>: диагонали равны</TrickCard>, 5200), pause(1200),
+            ], 420, COND4D),
         ],
     },
     {
         title: 'BK = BE', next: 'Пункт а) готов', parts: [
-            { t: 'say' as const, text: 'Пункт а: докажем BK = BE', keep: true },
-            deck(T4(0), [
-                look('Четыре точки A, B, C, E на окружности. Какая это трапеция?', ['BC ∥ AE: трапеция ABCE', 'AB ∥ CE', 'Ромб ABCE', 'Квадрат ABCE'], 'В параллелограмме BC ∥ AD, а E лежит на прямой AD'),
-                tap({ prompt: <>Нажми две <Mk c={C.purple}>параллельные</Mk> стороны трапеции</>, answers: ['bc', 'ae'], ok: 'BC ∥ AE — это основания', why: () => 'Параллельны BC и прямая AE' }),
-                look('Трапеция вписана в окружность. Она…', ['Равнобедренная', 'Прямоугольная', 'Любая', 'Только с углом 90°'], 'Вписать можно только равнобедренную'),
-                look('В равнобедренной трапеции равны…', ['Диагонали', 'Основания', 'Высоты', 'Углы при разных основаниях'], 'Боковые и диагонали'),
-                upd(T4(1)),
-                tap({ prompt: <>Нажми <Mk c={C.purple}>диагонали</Mk> трапеции ABCE</>, answers: ['be', 'ac'], ok: 'Диагонали: BE = AC', why: () => 'Диагонали соединяют вершины через одну' }),
+            deck(T4(4.4, 4.4), [
+                pause(500),
+                tap({ prompt: <>Нажми на <Mk c={C.purple}>диагонали</Mk> трапеции ABCE</>, answers: ['be', 'ac'], ok: 'Диагонали: BE = AC', why: () => 'Диагонали соединяют вершины через одну', patch: (f) => (f.length === 2 ? T4(5, 4.4) : T4(4.4, 4.4)) }),
+                pause(600),
                 ack('Понял, BE = AC'),
-                look('То же для CK ∥ AB. Трапеция ABCK, её диагонали…', ['BK и AC', 'BC и AK', 'AB и CK', 'BK и BC'], 'Параллельны AB и CK, основания — они'),
-                upd(T4(2)), line(<>BK = AC и BE = AC, значит <Mk c={C.green}>BK = BE</Mk></>),
-                ack('Понял, BK = BE'),
-            ]),
+                pause(300), upd(T4(6, 5)), pause(800),
+                look('Теперь трапеция ABCK: CK ∥ AB. Её диагонали —', ['BK и AC', 'BC и AK', 'AB и CK', 'BK и BC'], 'Параллельны AB и CK, они основания', T4(6.5, 6)),
+                pause(900), upd(T4(7, 6.5)), pause(500),
+                line(<>BK = AC и BE = AC, значит <Mk c={C.green}>BK = BE</Mk></>, 3200),
+            ], 420, COND4D),
         ],
     },
     {
-        title: 'Отношение', next: 'Пункт б) готов', parts: [
-            { t: 'say' as const, text: 'Пункт б: угол 30°, KE : AC', keep: true },
-            deck(T4(3), [
-                look('Угол BAD = 30°. Что равно ему ещё?', ['∠BKE: опирается на ту же дугу BE', '∠ABC', '∠BCD', '∠KBE'], 'Вписанные углы на одну дугу'),
-                look('Треугольник KBE: BK = BE и ∠K = ∠E = 30°. ∠KBE =', ['120°', '60°', '30°', '90°'], '180° − 30° − 30°'),
-                upd(T4(4)),
-                look('KE — сторона треугольника KBE с углом 120°. Что применим?', ['Теорему синусов: KE = 2R · sin 120°', 'Пифагора', 'Подобие', 'Среднюю линию'], 'Сторона делить на синус противоположного угла = 2R'),
+        title: 'Угол при B', next: 'Вижу 120°', parts: [
+            deck(T4(7, 7), [
+                pause(500), upd(T4(8, 7)), pause(1100),
+                look('Угол BAD = 30°. Какой угол ему равен? Он опирается на ту же дугу BE', ['∠BKE', '∠ABC', '∠BCD', '∠KBE'], 'Вписанные углы на одну дугу равны', T4(8.5, 8)),
+                pause(900), upd(T4(8.8, 8.5)), pause(700),
+                look('В треугольнике KBE стороны BK и BE равны, углы при K и E по 30°. Угол KBE =', ['120°', '60°', '30°', '90°'], '180° − 30° − 30°', T4(9, 8.8)),
+            ], 420, COND4D),
+        ],
+    },
+    {
+        title: 'Отношение', next: 'Отношение √3', parts: [
+            deck(T4(9, 9), [
+                pause(500),
+                look('KE — сторона против угла 120°. Что применим?', ['Теорему синусов', 'Пифагора', 'Подобие', 'Среднюю линию'], 'Сторона делить на синус противоположного угла'),
                 look('KE = 2R · sin 120° =', ['R√3', '2R', 'R', 'R√3 : 2'], 'sin 120° = √3 : 2'),
                 look('Угол ABC = 150°. AC = 2R · sin 150° =', ['R', 'R√3', '2R', 'R : 2'], 'sin 150° = 1 : 2'),
                 look('KE : AC =', ['√3', '√3 : 2', '2', '1'], 'R√3 : R'),
-                ack('Понял, отношение √3'),
-            ]),
+            ], 420, COND4D),
             { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Вписанная трапеция всегда равнобедренная', 'У неё равны диагонали: 6 и 6', 'Теорема синусов: сторона 8 против 30° даёт диаметр 16'] },
+        ],
+    },
+    {
+        title: 'Весь путь', next: 'Отношение √3', parts: [
+            deck(T4(3, 3), [
+                upd(T4(5, 3)), line(<MathText>Трапеция ABCE вписана: диагонали BE и AC равны</MathText>), ack('Понял, BE = AC'),
+                upd(T4(7, 5)), line(<MathText>Так же в ABCK: BK = AC, значит BK = BE</MathText>), ack('Понял, BK = BE'),
+                upd(T4(9, 7)), line(<MathText>Угол 30° даёт в KBE углы 30°, 30°, 120°</MathText>), ack('Понял, угол 120°'),
+                line(<MathText>Теорема синусов: KE : AC = √3</MathText>, 1500),
+            ], 420, COND4D),
         ],
     },
 ]
@@ -94,15 +172,7 @@ export const P17_PAR_CIRC: SceneLesson = {
     mascot: 'Окружность и параллелограмм',
     last: 'Задача решена',
     scenes: S4,
-    trials: [
-        trial('Трапеция', 'Трапеция вписана в окружность. Какая она?', ['Равнобедренная', 'Прямоугольная', 'Любая', 'Только с углом 90°'], 'Равнобедренная', 'Только равнобедренную можно вписать'),
-        trial('Диагонали', 'В равнобедренной трапеции одна диагональ $9$. Другая?', ['$9$', '$18$', '$4{,}5$', '$3$'], '$9$', 'Диагонали равны'),
-        trial('Угол', 'Вписанные углы опираются на одну дугу. Один $30°$. Другой?', ['$30°$', '$60°$', '$15°$', '$90°$'], '$30°$', 'Равны'),
-        trial('Синус', 'Сторона $6$ против угла $30°$. Диаметр окружности?', ['$12$', '$6$', '$3$', '$18$'], '$12$', '6 : 0,5'),
-        trial('Синус', 'Радиус $R$. Сторона против угла $90°$?', ['$2R$', '$R$', '$R\\sqrt{2}$', '$4R$'], '$2R$', 'Диаметр'),
-        trial('Угол', 'В равнобедренном треугольнике углы при основании по $30°$. Угол при вершине?', ['$120°$', '$60°$', '$90°$', '$30°$'], '$120°$', '180° − 60°'),
-        dessert('Пять точек на окружности', ['Все на месте, и я тоже', 'Лишних точек не вижу', 'Окружность замкнулась, баллы пошли', 'Параллелограмм одобрил']),
-    ],
+    trials: [dessert('Пять точек на окружности', ['Все на месте, и я тоже', 'Лишних точек не вижу', 'Окружность замкнулась, баллы пошли', 'Параллелограмм одобрил'])],
 }
 
 // ===== Задача 5. Высота CC1 и биссектриса BB1 пересекают описанную окружность: BM = CN, площадь BDN =====
