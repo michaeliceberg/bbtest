@@ -44,6 +44,8 @@ const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSp
         return [p[0] + dx * t + (dy / L2) * off, p[1] + dy * t - (dx / L2) * off]
     }
     const showE = st >= 4.3
+    // тексты-числа на бледных отрезках тоже прячем: q46 — ищем равные отрезки, q49 — считаем BE
+    const q46 = st >= 4.6 && st < 4.9, q49 = st >= 4.9 && st < 5.2
     const baseOn = st >= 1.5 && st < 8
     const bcOn = !!ex.bc || baseOn, adOn = !!ex.ad || baseOn
     const parT = (st >= 4.2 && st < 4.8) || (st >= 7 && st < 7.5)
@@ -87,10 +89,10 @@ const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSp
     if (st >= 8.4) { angs.push({ at: 'L', a: 'D', b: 'E', c: GOLD, right: true, id: 'dll' }); reg(8.4, 'dll') }
     // числа на чертеже: сказанное в условии есть и на чертеже
     if (st >= 1.5 && st < 3.9) { const x = (pts.A[0] + pts.D[0]) / 2; texts.push({ x, y: pts.A[1] + 24, t: 'BC + AD = 10', c: C.orange, size: 17 }) }
-    if (st >= 2.2 && st < 8) { const [x, y] = lab(pts.A, pts.C, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18 }) }
-    if (st >= 2.6 && !((st >= 4.2 && st < 4.3) || (st >= 4.4 && st < 4.5))) { const [x, y] = lab(pts.B, pts.D, 0.66, -15); texts.push({ x, y, t: '8', c: C.green, size: 18 }) }
-    if (st >= 4.8) { const [x, y] = lab(pts.D, pts.E, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18 }) }
-    if (st >= 5.2) texts.push({ x: pts.B[0] + (pts.E[0] - pts.B[0]) * 0.83, y: pts.B[1] - 15, t: '10', c: C.orange, size: 18 })
+    if (st >= 2.2 && st < 8 && !(q49 || (st >= 6 && st < 7))) { const [x, y] = lab(pts.A, pts.C, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18 }) }
+    if (st >= 2.6 && !((st >= 4.2 && st < 4.3) || (st >= 4.4 && st < 4.5) || q46 || q49)) { const [x, y] = lab(pts.B, pts.D, 0.66, -15); texts.push({ x, y, t: '8', c: C.green, size: 18 }) }
+    if (st >= 4.8 && !q49) { const [x, y] = lab(pts.D, pts.E, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18 }) }
+    if (beOn) texts.push({ x: pts.B[0] + (pts.E[0] - pts.B[0]) * 0.83, y: pts.B[1] - 15, t: '10', c: C.orange, size: 18 })
     if (st >= 8.4 && st < 10) texts.push({ x: pts.D[0] - 24, y: (pts.D[1] + pts.L[1]) / 2, t: 'h = ?', c: C.purple, size: 17 })
     if (st >= 10) texts.push({ x: pts.D[0] - 22, y: (pts.D[1] + pts.L[1]) / 2, t: '4,8', c: C.purple, size: 19 })
     // многоугольник: треугольник BDE (бледный, по нажатию заливается)
@@ -101,9 +103,11 @@ const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSp
     const OQ = ['boc', 'cod', 'O']
     let pale: string[] | undefined
     if ((st >= 4.2 && st < 4.3) || (st >= 4.4 && st < 4.5)) pale = ['ab', 'bc', 'cd', 'bd', 'B', ...OQ]
-    else if (st >= 6 && st < 7) pale = ['ab', 'cd', 'ad', 'ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
-    else if (st >= 7 && st < 8) pale = ['ab', 'cd', 'ad', 'ce', 'be', 'A', 'tAD', 'tCE']
-    else if (st >= 8 && st < 9) pale = ['ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
+    else if (q46) pale = ['ab', 'bd', 'B', ...OQ]
+    else if (q49) pale = ['ab', 'cd', 'ac', 'bd', 'de', 'tAC', 'tDE', ...OQ]
+    else if (st >= 6 && st < 7) pale = ['ab', 'cd', 'ad', 'ac', 'bc', 'ce', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
+    else if (st >= 7 && st < 8) pale = ['ab', 'cd', 'ad', 'bc', 'ce', 'be', 'A', 'tAD', 'tCE']
+    else if (st >= 8 && st < 9) pale = ['ab', 'ad', 'ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
     else if (st >= 9) pale = ['ab', 'cd', 'ad', 'ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
     // шпаргалка
     const padC: string[] = []
@@ -162,7 +166,7 @@ const S1: Scene[] = [
                 line(<>Теперь <Mk c={C.teal}>DE</Mk><Par />AC, а E лежит на продолжении BC</>, 4200), pause(1500),
                 upd(T1(4.4, 4.3)), pause(700),
                 lookK('Прямые AC и DE параллельны, AD и CE тоже. Четырёхугольник ACED —', ['параллелограмм', 'трапеция', 'ромб', 'прямоугольник'], 'Две пары параллельных сторон', T1(4.5, 4.4)),
-                tap({ prompt: <>Нажми на другой отрезок, равный <Mk c={C.orange}>AD</Mk></>, answers: ['ce'], same: ['ad'], ok: 'CE = AD', why: (id) => (id === 'ad' ? 'AD уже отмечен. Ищем другой отрезок, равный ему' : id === 'de' ? 'DE равен AC, а нужен равный AD' : 'Ищем отрезок, равный основанию AD'), patch: (f) => (f.length ? T1(4.7, 4.3) : T1(4.3, 4.3)) }),
+                tap({ prompt: <>Нажми на другой отрезок, равный <Mk c={C.orange}>AD</Mk></>, answers: ['ce'], same: ['ad'], ok: 'CE = AD', why: (id) => (id === 'ad' ? 'AD уже отмечен. Ищем другой отрезок, равный ему' : id === 'de' ? 'DE равен AC, а нужен равный AD' : 'Ищем отрезок, равный основанию AD'), patch: (f) => (f.length ? T1(4.7, 4.3) : T1(4.6, 4.3)) }),
                 pause(400),
                 tap({ prompt: <>А теперь другой отрезок, равный <Mk c={C.blue}>AC</Mk></>, answers: ['de'], same: ['ac'], ok: 'DE = AC = 6', why: (id) => (id === 'ac' ? 'AC уже отмечен. Ищем другой отрезок, равный ему' : 'Ищем отрезок, равный диагонали AC'), patch: (f) => (f.length ? T1(4.8, 4.7) : T1(4.7, 4.7)) }),
             ], 420, COND1D),
@@ -171,7 +175,7 @@ const S1: Scene[] = [
     {
         title: 'Длина BE', next: 'BE = 10', parts: [
             deck(T1(4.8, 4.8), [
-                pause(500), upd(T1(5, 4.8)), pause(700),
+                pause(500), upd(T1(5, 4.8)), pause(900),
                 lookK('CE = AD. Тогда BE = BC + CE = BC +', ['AD', 'AC', 'BD', 'DE'], 'CE равен основанию AD'),
                 lookRow('$$BE=BC+AD=$$ Смотри в шпаргалку', ['10', '6', '8', '24'], 'Сумма оснований записана в шпаргалке', T1(5.2, 5)),
             ], 420, COND1D),
