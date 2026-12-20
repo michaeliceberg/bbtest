@@ -404,82 +404,166 @@ export const P17_TWOCIRC: SceneLesson = {
 }
 
 // ===== Задача 3. Равные хорды на сторонах трапеции: AK=15, KL=6, LB=5 =====
-const T3 = (st: number): FSpec => {
-    const s = 8.5, X = (x: number): number => 14 + s * x, Y = (y: number): number => 10 + s * (24 - y)
+// Оформление как у уроков 632, 627, 628. Стадии (st): 1 окружность и O; 2 трапеция; 2.5 концы хорд; 2.8 ждём нажатия; 3 равные хорды (засечки);
+// пункт а: 4 бледные стороны; 4.2 расстояния от O (равные); 4.5 биссектриса AO; 5 BO; 5.2 ждём CO и DO; 5.6 все четыре биссектрисы;
+// пункт б: 7 K, L и числа 15, 6, 5; 7.5 прямой угол AOB; 8 E и AE = 18; 8.2 BE = 8; 8.5 OE; 9 OE = 12; 10 высота 24.
+const P3_AK = '$AK=15$', P3_KL = '$KL=6$', P3_LB = '$LB=5$', P3_AE = '$AE=18$', P3_BE = '$BE=8$', P3_OE = '$OE=12$'
+const T3 = (st: number, base = 0, ex: { chords?: string[]; bis?: string[]; bounce?: FSpec['bounce'] } = {}): FSpec => {
+    const w: Record<string, P2> = { A: [0, 0], D: [33, 0], B: [10, 24], C: [27.6, 24], O: [18, 12] }
     const R = Math.sqrt(153)
-    const dirx = 5 / 13, diry = 12 / 13
-    const at = (t: number): P2 => [X(t * dirx), Y(t * diry)]
-    const pts: Record<string, P2> = {
-        A: [X(0), Y(0)], D: [X(33), Y(0)], B: [X(10), Y(24)], C: [X(27.6), Y(24)], O: [X(18), Y(12)],
-        K: at(15), L: at(21), E: at(18),
+    const dir: P2 = [5 / 13, 12 / 13]
+    const at = (t: number): P2 => [t * dir[0], t * dir[1]]
+    w.K = at(15); w.L = at(21); w.E = at(18)
+    // хорды: пересечения окружности со сторонами
+    const sides: [string, string][] = [['A', 'B'], ['B', 'C'], ['C', 'D'], ['A', 'D']]
+    sides.forEach(([p, q], i) => {
+        const P = w[p], Q = w[q], dx = Q[0] - P[0], dy = Q[1] - P[1]
+        const A2 = dx * dx + dy * dy, B2 = 2 * (dx * (P[0] - w.O[0]) + dy * (P[1] - w.O[1])), C2 = (P[0] - w.O[0]) ** 2 + (P[1] - w.O[1]) ** 2 - R * R
+        const D2 = Math.sqrt(Math.max(0, B2 * B2 - 4 * A2 * C2))
+        const t1 = (-B2 - D2) / (2 * A2), t2 = (-B2 + D2) / (2 * A2)
+        w[`_h${i + 1}a`] = [P[0] + dx * t1, P[1] + dy * t1]; w[`_h${i + 1}b`] = [P[0] + dx * t2, P[1] + dy * t2]
+        const tt = ((w.O[0] - P[0]) * dx + (w.O[1] - P[1]) * dy) / A2
+        w[`_f${i + 1}`] = [P[0] + dx * tt, P[1] + dy * tt]
+    })
+    const VB: [number, number] = [330, 250]
+    const { pts, s: sc } = fit(w, VB, 18, { c: w.O, r: R })
+    const still: string[] = [], shown: string[] = []
+    const reg = (at2: number, ...ids: string[]) => { if (at2 <= base) still.push(...ids) }
+    const segs: NonNullable<FSpec['segs']> = [], angs: NonNullable<FSpec['angs']> = [], texts: NonNullable<FSpec['texts']> = [], dots: NonNullable<FSpec['dots']> = []
+    const ticks: NonNullable<FSpec['ticks']> = [], circs: NonNullable<FSpec['circs']> = []
+    const lab = (p: P2, q: P2, t: number, off: number): [number, number] => {
+        const dx = q[0] - p[0], dy = q[1] - p[1], L2 = Math.hypot(dx, dy) || 1
+        return [p[0] + dx * t + (dy / L2) * off, p[1] + dy * t - (dx / L2) * off]
     }
-    const circs: NonNullable<FSpec['circs']> = [{ c: 'O', r: R * s, id: 'circ' }]
-    const segs: NonNullable<FSpec['segs']> = [{ a: 'A', b: 'B', id: 'ab' }, { a: 'B', b: 'C', id: 'bc' }, { a: 'C', b: 'D', id: 'cd' }, { a: 'A', b: 'D', id: 'ad' }]
-    const names: NonNullable<FSpec['names']> = { ...hid(pts, ['A', 'B', 'C', 'D']), O: [10, 14] }
-    const dots: NonNullable<FSpec['dots']> = [{ p: 'O', c: C.purple }, { p: 'K' }, { p: 'L' }]
-    const texts: NonNullable<FSpec['texts']> = []
-    const angs: NonNullable<FSpec['angs']> = []
-    const ticks: NonNullable<FSpec['ticks']> = []
-    if (st >= 1) {
-        // перпендикуляры из O на стороны: равные расстояния
-        const f = (a: P2, b: P2): P2 => { const dx = b[0] - a[0], dy = b[1] - a[1], t = ((pts.O[0] - a[0]) * dx + (pts.O[1] - a[1]) * dy) / (dx * dx + dy * dy); return [a[0] + dx * t, a[1] + dy * t] }
-        pts._f1 = f(pts.A, pts.B); pts._f2 = f(pts.B, pts.C); pts._f3 = f(pts.C, pts.D); pts._f4 = f(pts.A, pts.D)
-        segs.push({ a: 'O', b: '_f1', c: C.orange, id: 'p1' }, { a: 'O', b: '_f2', c: C.orange, id: 'p2' }, { a: 'O', b: '_f3', c: C.orange, id: 'p3' }, { a: 'O', b: '_f4', c: C.orange, id: 'p4' })
+    let cf: string[] = []
+    if (st >= 1) cf = ['c']
+    if (st >= 2) cf = ['h']
+    if (st >= 4) cf = ['a']
+    if (st >= 7) cf = ['b']
+    if (st >= 1) { circs.push({ c: 'O', r: R * sc, id: 'circ' }); dots.push({ p: 'O', c: C.purple }); shown.push('O'); reg(1, 'circ', 'O') }
+    if (st >= 2) {
+        segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.5 }, { a: 'C', b: 'D', id: 'cd', d: 1 }, { a: 'A', b: 'D', id: 'ad', d: 1.5 })
+        shown.push('A', 'B', 'C', 'D'); reg(2, 'ab', 'bc', 'cd', 'ad', 'A', 'B', 'C', 'D')
     }
-    if (st >= 2) { segs.push({ a: 'A', b: 'O', c: C.blue, w: 3, id: 'ao' }, { a: 'B', b: 'O', c: C.blue, w: 3, id: 'bo' }, { a: 'C', b: 'O', c: C.blue, w: 3 }, { a: 'D', b: 'O', c: C.blue, w: 3 }) }
-    if (st >= 3) angs.push({ at: 'O', a: 'A', b: 'B', c: C.green, right: true, r: 12, id: 'ang' })
-    if (st >= 4) { names.E = [-12, -4]; names.K = [-12, 2]; names.L = [-12, -4]; texts.push({ x: 4, y: 150, t: '15', c: C.green, size: 14 }, { x: 36, y: 62, t: '6', c: C.green, size: 14 }, { x: 56, y: 22, t: '5', c: C.green, size: 14 }) }
-    if (st >= 5) { segs.push({ a: 'O', b: 'E', c: C.purple, w: 4, id: 'oe' }); texts.push({ x: 112, y: 104, t: 'OE = 12', c: C.purple, size: 16 }) }
-    void ticks
-    return { vb: [320, 220], pts, circs, segs, names, dots, texts, angs }
+    const chordOn = (i: number) => st >= 3 || !!ex.chords?.includes(`h${i}`)
+    if (st >= 2.5) for (let i = 1; i <= 4; i++) {
+        segs.push({ a: `_h${i}a`, b: `_h${i}b`, id: `h${i}`, c: chordOn(i) ? C.orange : undefined, w: chordOn(i) ? 5 : undefined, d: 0 })
+        reg(2.5, `h${i}`)
+        if (chordOn(i)) { ticks.push({ a: `_h${i}a`, b: `_h${i}b`, n: 2, c: C.orange }); reg(3, `t_h${i}a_h${i}b`) }
+    }
+    if (st >= 4.2 && st < 7) for (let i = 1; i <= 4; i++) {
+        segs.push({ a: 'O', b: `_f${i}`, c: C.purple, w: 3, id: `p${i}`, d: 0 }); ticks.push({ a: 'O', b: `_f${i}`, n: 1, c: C.purple }); reg(4.2, `p${i}`, `tO_f${i}`)
+    }
+    const biss = (k: string) => st >= 5.6 || (st >= 4.5 && k === 'a') || (st >= 5 && k === 'b') || !!ex.bis?.includes(k)
+    for (const [k, v] of [['a', 'A'], ['b', 'B'], ['c', 'C'], ['d', 'D']] as const) {
+        const on = biss(k) || (st >= 7 && (k === 'a' || k === 'b'))
+        const cand = (k === 'c' || k === 'd') && st >= 5.2 && st < 7
+        if (on || cand) { segs.push({ a: v, b: 'O', c: on ? C.blue : undefined, w: on ? 4 : undefined, id: `${k}o`, d: 0 }); reg(k === 'a' ? 4.5 : k === 'b' ? 5 : 5.2, `${k}o`) }
+    }
+    if (st >= 7) {
+        dots.push({ p: 'K' }, { p: 'L' }); shown.push('K', 'L'); reg(7, 'K', 'L')
+        let [x, y] = lab(pts.A, pts.B, 7.5 / 26, 13); texts.push({ x, y, t: '15', c: C.green, size: 15 })
+        ;[x, y] = lab(pts.A, pts.B, 18 / 26, 13); texts.push({ x, y, t: '6', c: C.green, size: 15 })
+        ;[x, y] = lab(pts.A, pts.B, 23.5 / 26, 13); texts.push({ x, y, t: '5', c: C.green, size: 15 })
+    }
+    if (st >= 7.5) { angs.push({ at: 'O', a: 'A', b: 'B', c: GOLD, right: true, r: 12, id: 'ang' }); reg(7.5, 'ang') }
+    if (st >= 8) { dots.push({ p: 'E', c: C.purple }); shown.push('E'); reg(8, 'E') }
+    if (st >= 8.5) { segs.push({ a: 'O', b: 'E', c: C.purple, w: 4, id: 'oe', d: 0 }); angs.push({ at: 'E', a: 'O', b: 'B', c: GOLD, right: true, r: 9, id: 'ange' }); reg(8.5, 'oe', 'ange') }
+    if (st >= 9) { const [x, y] = lab(pts.O, pts.E, 0.5, -13); texts.push({ x, y, t: '12', c: C.purple, size: 16 }) }
+    if (st >= 10) { segs.push({ a: '_f4', b: '_f2', c: C.green, w: 5, id: 'hgt', d: 0 }); texts.push({ x: pts.O[0] + 14, y: pts.O[1] - 22, t: '24', c: C.green, size: 18 }) }
+    let pale: string[] | undefined
+    const SIDES = ['ab', 'bc', 'cd', 'ad']
+    if (st >= 4 && st < 7) pale = [...SIDES, 'A', 'B', 'C', 'D']
+    if (st >= 7 && st < 8.5) pale = ['bc', 'cd', 'ad', 'h2', 'h3', 'h4', 'C', 'D', 'p1', 'p2', 'p3', 'p4']
+    if (st >= 8.5) pale = ['bc', 'cd', 'ad', 'h2', 'h3', 'h4', 'C', 'D', 'p1', 'p2', 'p3', 'p4', 'ao', 'bo', 'ang']
+    if (st >= 10) pale = ['ab', 'bc', 'cd', 'ad', 'h1', 'h2', 'h3', 'h4', 'ao', 'bo', 'ang', 'oe', 'ange', 'C', 'D', 'A', 'B', 'K', 'L', 'E']
+    const pad: string[] = []
+    if (st >= 7) pad.push(P3_AK, P3_KL, P3_LB)
+    if (st >= 8) pad.push(P3_AE)
+    if (st >= 8.2) pad.push(P3_BE)
+    if (st >= 9) pad.push(P3_OE)
+    const hot: string[] = []
+    if (st >= 7.9 && st < 8) hot.push(P3_AK, P3_KL)
+    if (st >= 8.1 && st < 8.2) hot.push(P3_LB, P3_KL)
+    if (st >= 8.6 && st < 9) hot.push(P3_AE, P3_BE)
+    const names: NonNullable<FSpec['names']> = { ...hid(pts, shown), O: shown.includes('O') ? [10, 14] : null, K: shown.includes('K') ? [-13, 2] : null, L: shown.includes('L') ? [-13, -4] : null, E: shown.includes('E') ? [-13, 0] : null }
+    return { vb: VB, view: viewOf(pts, ['A', 'B', 'C', 'D'], 18, 24), pts, circs, segs, names, dots, texts, angs, ticks, cf, still, pale, pad: pad.length ? pad : undefined, padHot: hot.length ? hot : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce }
 }
+const COND3 = {
+    text: '{{c|Окружность с центром в точке $O$}} {{h|высекает на всех сторонах трапеции $ABCD$ равные хорды.}}\n{{a|а) Докажите, что биссектрисы всех углов трапеции пересекаются в одной точке.}}\n{{b|б) Найдите высоту трапеции, если окружность пересекает боковую сторону $AB$ в точках $K$ и $L$ так, что $AK = 15$, $KL = 6$, $LB = 5$.}}',
+    colors: { c: C.purple, h: C.orange, a: GOLD, b: C.green } as Record<string, string>,
+}
+const COND3D = { ...COND3, only: true }
 const S3: Scene[] = [
-    condScene(3),
-    buildScene(T3(0), [
-        { say: "Рисуем трапецию ABCD", segs: ["ab", "bc", "cd", "ad"], pts: ["A", "B", "C", "D"] },
-        { say: "Окружность с центром O высекает на сторонах равные хорды", pts: ["O"], circs: ["circ"], q: look("Хорды окружности равны. Что можно сказать про центр?", ["Он одинаково далёк от всех сторон", "Он лежит на вершине", "Он на стороне AB", "Он вне трапеции"], "Равные хорды одинаково далеко от центра") },
-        { say: "Сторону AB окружность пересекает в точках K и L", pts: ["K", "L"] },
-    ]),
+    condDrawScene({
+        text: COND3.text, colors: COND3.colors, init: T3(0), stopAt: 'b', next: 'Давай докажем пункт а)',
+        beats: {
+            c: [{ patch: T3(1), wait: 1500 }],
+            h: [
+                { patch: T3(2), wait: 4200 },
+                { patch: T3(2.5), wait: 1200 },
+                { tapAsk: { prompt: 'Отметь хорды: нажми на каждую из четырёх', ids: ['h1', 'h2', 'h3', 'h4'], patch: (f) => T3(f.length === 4 ? 3 : 2.8, 0, { chords: f }) } },
+            ],
+            a: [
+                { patch: T3(3), wait: 1000 },
+                { loop: [1, 2].map((n) => ({ patch: T3(3, 0, { bounce: { id: 'h1', c: C.orange, n } }), wait: 2200 })) },
+            ],
+        },
+    }),
     {
-        title: 'Чертёж', next: 'Условие разобрал', parts: [
-            { t: 'say', text: 'Окружность режет равные хорды на всех сторонах', keep: true },
-            deck(T3(0), [
-                look('Что значит «равные хорды»?', ['Каждая сторона отсекает хорду одной длины', 'Стороны трапеции равны', 'Окружность вписана в трапецию', 'Хорды параллельны'], 'Хорды на AB, BC, CD и AD одинаковые'),
-                tap({ prompt: <>Нажми <Mk c={C.purple}>окружность</Mk></>, answers: ['circ'], ok: 'Центр O — искомая точка', why: () => 'Нужна окружность с центром O' }),
-                ack('Понял, хорды на всех сторонах равны'),
-            ]),
+        title: 'Расстояния до сторон', next: 'Вижу, где биссектрисы', parts: [
+            deck(T3(3, 3), [
+                pause(500), upd(T3(4, 3)), pause(900),
+                lookK('Хорды равны. Расстояния от O до этих хорд —', ['равны', 'разные', 'нулевые', 'больше радиуса'], 'Равные хорды одинаково далеко от центра', T3(4.2, 4)),
+                pause(1500),
+                lookK('O одинаково далеко от сторон AB и AD. Значит, O лежит на', ['биссектрисе угла A', 'высоте', 'медиане', 'стороне AB'], 'Точки биссектрисы одинаково далеки от сторон угла', T3(4.5, 4.2)),
+                pause(1000), upd(T3(5, 4.5)), pause(700),
+                line(<>Так же и для угла <Mk c={C.blue}>B</Mk></>, 2600),
+                tap({ prompt: <>Нажми на биссектрисы углов <Mk c={C.blue}>C</Mk> и <Mk c={C.blue}>D</Mk></>, answers: ['co', 'do'], ok: 'O на всех четырёх биссектрисах', why: () => 'Нужны отрезки из вершин C и D к центру O', patch: (f) => T3(f.length === 2 ? 5.6 : 5.2, 5, { bis: f.map((x) => x[0]) }) }),
+                pause(500),
+                line(<>Все четыре биссектрисы идут <Mk c={C.blue}>через O</Mk></>, 3600), pause(1200),
+            ], 420, COND3D),
         ],
     },
     {
-        title: 'Биссектрисы', next: 'Пункт а) готов', parts: [
-            { t: 'say', text: 'Пункт а: биссектрисы пересекаются в одной точке', keep: true },
-            deck(T3(0), [
-                look('Равные хорды в одной окружности. Что общего у них?', ['Одинаково далеко от центра', 'Они параллельны', 'Они пересекаются', 'Они диаметры'], 'Чем длиннее хорда, тем ближе к центру'),
-                upd(T3(1)),
-                tap({ prompt: <>Нажми одно из <Mk c={C.orange}>расстояний</Mk> от O до стороны</>, answers: ['p1', 'p2', 'p3', 'p4'].slice(0, 1), ok: 'Все четыре расстояния равны', why: () => 'Нужен перпендикуляр из O на сторону' }),
-                look('O одинаково далеко от сторон угла. Где она лежит?', ['На биссектрисе угла', 'На высоте', 'На медиане', 'На стороне'], 'Точки биссектрисы одинаково далеки от сторон'),
-                upd(T3(2)), line(<>O лежит на биссектрисах <Mk c={C.blue}>всех</Mk> четырёх углов</>),
-                ack('Понял, все биссектрисы идут через O'),
-            ]),
+        title: 'Прямой угол при O', next: 'Вижу прямой угол', parts: [
+            deck(T3(5.6, 5.6), [
+                pause(500), upd(T3(7, 5.6)), pause(1000),
+                lookK('Углы A и B при боковой стороне AB в сумме 180°. Их половинки в сумме', ['90°', '180°', '45°', '60°'], 'Половина от 180°'),
+                lookK('Значит, в треугольнике AOB угол при O', ['прямой', 'острый', 'тупой', 'развёрнутый'], 'Из 180° вычли две половинки, итого 90°', T3(7.5, 7)),
+            ], 420, COND3D),
         ],
     },
     {
-        title: 'Высота', next: 'Пункт б) готов', parts: [
-            { t: 'say', text: 'Пункт б: AK = 15, KL = 6, LB = 5', keep: true },
-            deck(T3(2), [
-                look('Углы A и B при боковой стороне. Сумма?', ['180°', '90°', '360°', '120°'], 'Односторонние при параллельных'),
-                look('Биссектрисы дают половинки: угол AOB =', ['90°', '180°', '45°', '60°'], '180° : 2 = 90°'),
-                upd(T3(3)),
-                tap({ prompt: <>Нажми <Mk c={C.green}>прямой угол</Mk> при O</>, answers: ['ang'], ok: 'AOB — прямоугольный, AB — гипотенуза', why: () => 'Прямой угол при центре O' }),
-                upd(T3(4)),
-                look('E — середина хорды KL. Чему равны AE и BE?', ['AE = 18, BE = 8', 'AE = 15, BE = 5', 'AE = 21, BE = 11', 'AE = 13, BE = 13'], 'К 15 прибавляем половину хорды 3; к 5 тоже 3'),
-                look('OE — высота к гипотенузе. Чему равен её квадрат?', ['AE · BE', 'AE + BE', 'AE : BE', 'AB · AB'], 'Высота из прямого угла: корень из произведения кусков'),
-                upd(T3(5)),
-                look('OE = √(18 · 8) =', ['12', '144', '26', '13'], '144 = 12 · 12'),
-                look('OE — расстояние до стороны, значит радиус вписанного круга. Высота трапеции?', ['24', '12', '26', '6'], 'Высота — это диаметр вписанного круга'),
-                ack('Понял, высота 24'),
-            ]),
-            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Равные хорды: одинаково далеко от центра', 'Одинаково далеко от сторон: центр на биссектрисах', 'Высота к гипотенузе из кусков 18 и 8: 12'] },
+        title: 'Высота OE', next: 'OE = 12', parts: [
+            deck(T3(7.5, 7.5), [
+                pause(500), upd(T3(8, 7.5)), pause(900),
+                lookRow('$$AE=AK+3=$$ E — середина хорды KL', ['18', '15', '21', '9'], 'К 15 прибавляем половину хорды', T3(8.2, 8)),
+                pause(500), upd(T3(8.4, 8.2)), pause(500),
+                lookRow('$$BE=LB+3=$$', ['8', '5', '11', '3'], 'К 5 прибавляем половину хорды', T3(8.5, 8.4)),
+                pause(700),
+                line(<TrickCard>Высота из прямого угла делит гипотенузу на куски 18 и 8:<br /><Gold>OE · OE = 18 · 8</Gold></TrickCard>, 5800), pause(1200),
+                lookRow('$$OE\\cdot OE=18\\cdot 8=144$$ Значит, OE =', ['12', '144', '26', '72'], 'Двенадцать на двенадцать', T3(9, 8.5)),
+            ], 420, COND3D),
+        ],
+    },
+    {
+        title: 'Высота трапеции', next: 'Высота 24', parts: [
+            deck(T3(9, 9), [
+                pause(500),
+                lookK('OE — расстояние от O до стороны AB. Такое же расстояние до оснований. Высота трапеции — это', ['12 + 12 = 24', '12', '26', '36'], 'От нижнего основания до верхнего два радиуса', T3(10, 9)),
+            ], 420, COND3D),
+            { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Равные хорды: одинаково далеко от центра', 'Одинаково далеко от сторон угла: на биссектрисе', 'Высота из прямого угла: 18 · 8 = 12 · 12'] },
+        ],
+    },
+    {
+        title: 'Весь путь', next: 'Высота 24', parts: [
+            deck(T3(3, 3), [
+                upd(T3(5.6, 3)), line(<MathText>Равные хорды: O одинаково далеко от сторон, биссектрисы идут через O</MathText>), ack('Понял, биссектрисы через O'),
+                upd(T3(7.5, 5.6)), line(<MathText>Углы A и B дают прямой угол при O</MathText>), ack('Понял, угол AOB прямой'),
+                upd(T3(9, 7.5)), line(<MathText>OE · OE = 18 · 8, значит OE = 12</MathText>), ack('Понял, OE = 12'),
+                upd(T3(10, 9)), line(<MathText>{'Высота: $12+12=24$'}</MathText>, 1500),
+            ], 420, COND3D),
         ],
     },
 ]
@@ -488,13 +572,6 @@ export const P17_CHORDS: SceneLesson = {
     mascot: 'Равные хорды',
     last: 'Задача решена',
     scenes: S3,
-    trials: [
-        trial('Хорды', 'Две хорды в одной окружности равны. Расстояния от центра до них?', ['Равны', 'Одно больше', 'Одно вдвое больше', 'Не связаны'], 'Равны', 'Равные хорды одинаково далеко от центра'),
-        trial('Биссектриса', 'Точка одинаково далека от сторон угла. Где она?', ['На биссектрисе', 'На высоте', 'На медиане', 'На продолжении стороны'], 'На биссектрисе', 'Свойство биссектрисы'),
-        trial('Угол', 'Биссектрисы двух односторонних углов при параллельных пересеклись. Угол между ними?', ['$90°$', '$180°$', '$45°$', '$60°$'], '$90°$', '180° : 2'),
-        trial('Куски', 'Хорда на стороне: $AK = 10$, $KL = 4$, $LB = 6$. Чему равен $AE$ до середины хорды $E$?', ['$12$', '$10$', '$14$', '$7$'], '$12$', '10 + 2'),
-        trial('Высота', 'Куски $AE = 9$ и $BE = 4$ у прямого угла. Высота к гипотенузе?', ['$6$', '$36$', '$13$', '$5$'], '$6$', '√(9 · 4)'),
-        trial('Итог', 'Радиус вписанного круга $6$. Высота трапеции?', ['$12$', '$6$', '$3$', '$36$'], '$12$', 'Диаметр'),
-        dessert('Что с хордами?', ['Равны, как мои шансы на сто баллов', 'Биссектрисы сошлись, и я тоже', 'Хорда есть, мелодия будет', 'Центр найден, внутренний мир тоже']),
-    ],
+    // упражнения убраны (как в 632): быстрый повтор пути и один десерт по теме
+    trials: [dessert('Что с хордами?', ['Равны, как мои шансы на сто баллов', 'Биссектрисы сошлись, и я тоже', 'Хорда есть, мелодия будет', 'Центр найден, внутренний мир тоже'])],
 }
