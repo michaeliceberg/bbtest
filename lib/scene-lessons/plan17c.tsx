@@ -181,67 +181,144 @@ export const P17_INCIRCLE_TRAP: SceneLesson = {
 }
 
 // ===== Задача 8. Две окружности касаются внутренним образом; радиусы 3 и 4; AC = 4,8 =====
-const T8 = (st: number): FSpec => {
+// Оформление как у уроков 632, 627, 628. Стадии (st): 1 две окружности и C; 1.5 малая синяя, большая оранжевая; 2 треугольник ABC; 2.5 прямой угол C; 3 углы по 45°;
+// 3.5 продолжение AE, точки E и D; 4 отрезки AD и BE; пункт а: 5 угол ACD, AD (остальное бледное); 5.5 центр O₁; 6 треугольник ECB; 6.5 центр O₂;
+// 7 касательная; 7.2 она видна; 7.5 углы α при C и A; 8 угол α при E; 9 AD ∥ BE; пункт б: 10 числа 6 и 8; 10.5 AC = 3x, EC = 4x; 11 BC = 3x; 12 AC = 4,8.
+const P8_AD = '$AD=6$', P8_EB = '$EB=8$'
+const T8 = (st: number, base = 0, ex: { ext?: string[]; bounce?: FSpec['bounce'] } = {}): FSpec => {
     const Cc: P2 = [0, 0], O1: P2 = [3, 0], O2: P2 = [4, 0]
     const A: P2 = [3.84, 2.88], B: P2 = [2.88, -3.84], E: P2 = [5.12, 3.84], Dd: P2 = [2.16, -2.88]
-    const { pts, s } = fit({ C: Cc, A, B, E, D: Dd, O1, O2, _t1: [0, 4.6], _t2: [0, -4.6], _r1: [-0.5, 4], _r2: [8.2, 0] }, [360, 300], 26, { c: O2, r: 4 })
-    const segs: NS = [{ a: 'C', b: 'E', id: 'ce' }, { a: 'C', b: 'B', id: 'cb' }, { a: 'A', b: 'B', id: 'ab' }]
-    const angs: NA = [], ticks: NT = [], texts: NX = []
-    if (st >= 1) { segs.push({ a: 'A', b: 'D', c: C.purple, w: 4, id: 'ad' }); angs.push({ at: 'C', a: 'A', b: 'B', c: C.green, right: true, r: 14, id: 'rc' }) }
-    if (st >= 2) segs.push({ a: 'E', b: 'B', c: C.orange, w: 4, id: 'eb' })
-    if (st >= 3) segs.push({ a: '_t1', b: '_t2', c: C.blue, w: 3, id: 'tg' })
-    if (st >= 5) texts.push({ x: pts.A[0] - 78, y: pts.A[1] + 4, t: 'AD = 6', c: C.purple, size: 15 }, { x: pts.E[0] + 14, y: pts.E[1] + 4, t: 'EB = 8', c: C.orange, size: 15 })
-    return { vb: [360, 300], pts, circs: [{ c: 'O1', r: 3 * s, id: 'c1' }, { c: 'O2', r: 4 * s, id: 'c2' }], segs, angs, ticks, texts, dots: [{ p: 'C' }], names: { ...hid(pts, ['C', 'A', 'B', 'D', 'E']) } }
+    const VB: [number, number] = [360, 300]
+    const { pts, s } = fit({ C: Cc, A, B, E, D: Dd, O1, O2, _t1: [0, 4.6], _t2: [0, -4.6] }, VB, 26, { c: O2, r: 4 })
+    const still: string[] = []
+    const reg = (at: number, ...ids: string[]) => { if (at <= base) still.push(...ids) }
+    const segs: NS = [], angs: NA = [], ticks: NT = [], texts: NX = [], dots: NonNullable<FSpec['dots']> = [], circs: NonNullable<FSpec['circs']> = []
+    const shown: string[] = []
+    let cf: string[] = []
+    if (st >= 1) cf = ['c']
+    if (st >= 2) cf = ['tri']
+    if (st >= 3.5) cf = ['ray']
+    if (st >= 4) cf = ['a']
+    if (st >= 10) cf = ['b']
+    const lab = (p: P2, q: P2, t: number, off: number): [number, number] => {
+        const dx = q[0] - p[0], dy = q[1] - p[1], L2 = Math.hypot(dx, dy) || 1
+        return [p[0] + dx * t + (dy / L2) * off, p[1] + dy * t - (dx / L2) * off]
+    }
+    if (st >= 1) {
+        circs.push({ c: 'O2', r: 4 * s, id: 'c2', col: st >= 1.5 ? C.orange : undefined }, { c: 'O1', r: 3 * s, id: 'c1', col: st >= 1.5 ? C.blue : undefined })
+        dots.push({ p: 'C' }); shown.push('C'); reg(1, 'c1', 'c2', 'C')
+    }
+    if (st >= 2) {
+        segs.push({ a: 'C', b: 'A', id: 'ca', d: 0 }, { a: 'C', b: 'B', id: 'cb', d: 0.5 }, { a: 'A', b: 'B', id: 'ab', d: 1 }); shown.push('A', 'B'); reg(2, 'ca', 'cb', 'ab', 'A', 'B')
+    }
+    if (st >= 2.5) { angs.push({ at: 'C', a: 'A', b: 'B', c: C.green, right: true, r: 14, id: 'rc' }); reg(2.5, 'rc') }
+    if (st >= 3) { angs.push({ at: 'A', a: 'C', b: 'B', c: C.blue, r: 22, label: '45°', id: 'a45' }, { at: 'B', a: 'C', b: 'A', c: C.blue, r: 22, label: '45°', id: 'b45' }); reg(3, 'a45', 'b45') }
+    if (st >= 3.5) {
+        segs.push({ a: 'A', b: 'E', id: 'ae', d: 0 }); dots.push({ p: 'E' }, { p: 'D' }); shown.push('E', 'D'); reg(3.5, 'ae', 'E', 'D')
+    }
+    const adC = st >= 4 && st < 10 ? C.purple : undefined
+    if (st >= 4) {
+        segs.push({ a: 'A', b: 'D', id: 'ad', c: C.purple, w: 4, d: 0 }, { a: 'E', b: 'B', id: 'eb', c: C.orange, w: 4, d: 0.5 }); reg(4, 'ad', 'eb')
+    }
+    void adC
+    if (st >= 5.5) { dots.push({ p: 'O1' }); texts.push({ x: pts.O1[0] - 4, y: pts.O1[1] + 17, t: 'O₁', c: C.blue, size: 14 }); reg(5.5, 'O1') }
+    if (st >= 6.5) { dots.push({ p: 'O2' }); texts.push({ x: pts.O2[0] + 17, y: pts.O2[1] + 17, t: 'O₂', c: C.orange, size: 14 }); reg(6.5, 'O2') }
+    if (st >= 7 && st < 10) { segs.push({ a: '_t1', b: '_t2', c: C.blue, w: 3, id: 'tg', d: 0 }); reg(7, 'tg') }
+    if (st >= 7.5 && st < 10) angs.push({ at: 'C', a: '_t2', b: 'D', c: C.green, r: 20, label: 'α', id: 'aC' }, { at: 'A', a: 'C', b: 'D', c: C.green, r: 20, label: 'α', id: 'aA' })
+    if (st >= 8 && st < 10) angs.push({ at: 'E', a: 'C', b: 'B', c: C.green, r: 20, label: 'α', id: 'aE' })
+    if (st >= 9 && st < 10) ticks.push({ a: 'A', b: 'D', n: 1, c: C.green }, { a: 'E', b: 'B', n: 1, c: C.green })
+    if (st >= 10) {
+        let [x, y] = lab(pts.A, pts.D, 0.5, 14); texts.push({ x, y, t: '6', c: C.purple, size: 15 })
+        ;[x, y] = lab(pts.E, pts.B, 0.5, -14); texts.push({ x, y, t: '8', c: C.orange, size: 15 })
+    }
+    if (st >= 10.5) {
+        let [x, y] = lab(pts.C, pts.A, 0.5, 15); if (st < 12) texts.push({ x, y, t: '3x', c: C.purple, size: 15 })
+        ;[x, y] = lab(pts.C, pts.E, 0.5, -15); texts.push({ x, y, t: '4x', c: C.orange, size: 15 })
+    }
+    if (st >= 11) { const [x, y] = lab(pts.C, pts.B, 0.5, 15); texts.push({ x, y, t: '3x', c: C.purple, size: 15 }) }
+    if (st >= 12) { const [x, y] = lab(pts.C, pts.A, 0.5, 15); texts.push({ x, y, t: '4,8', c: C.green, size: 17 }) }
+    let pale: string[] | undefined
+    if (st >= 5 && st < 6) pale = ['ab', 'ae', 'eb', 'E', 'B', 'c2', 'tAD']
+    if (st >= 6 && st < 7) pale = ['ab', 'ad', 'A', 'D', 'c1', 'O1']
+    if (st >= 7 && st < 10) pale = ['ab', 'eb', 'O2', 'B', 'c2'].filter((x) => st >= 8 || x !== 'c2')
+    if (st >= 8 && st < 10) pale = ['ab']
+    if (st >= 10) pale = ['ab', 'O1', 'O2']
+    const pad: string[] = []
+    if (st >= 10) pad.push(P8_AD, P8_EB)
+    const names: NonNullable<FSpec['names']> = { ...hid(pts, shown) }
+    return { vb: VB, pts, circs, segs, angs, ticks, texts, dots, names, cf, still, pale, pad: pad.length ? pad : undefined, padHot: st >= 10 && st < 10.2 ? [P8_AD, P8_EB] : undefined, lbl: st < 1.3 ? 2.4 : 0.15, bounce: ex.bounce }
 }
-const S8 = [
-    condScene(8),
-    buildScene(T8(0), [
-        { say: "Две окружности касаются внутренним образом в точке C", pts: ["C"], circs: ["c1", "c2"] },
-        { say: "Треугольник ABC равнобедренный прямоугольный, угол C прямой: A на меньшей, B на большей окружности", segs: ["ce", "cb", "ab"], pts: ["A", "B"], q: look("Угол C прямой, треугольник равнобедренный. Какие углы при A и B?", ["Оба по 45°", "Оба по 60°", "90° и 30°", "Оба по 30°"], "Сумма углов 180°, два равны") },
-        { say: "Прямая AC вторично пересекает большую окружность в E", pts: ["E"] },
-        { say: "Прямая BC вторично пересекает меньшую окружность в D", pts: ["D"] },
-    ]),
+const COND8 = {
+    text: '{{c|Две окружности касаются внутренним образом в точке $C$.}} {{tri|Вершины $A$ и $B$ равнобедренного прямоугольного треугольника $ABC$ с прямым углом $C$ лежат на меньшей и большей окружностях соответственно.}} {{ray|Прямая $AC$ вторично пересекает большую окружность в точке $E$, а прямая $BC$ вторично пересекает меньшую окружность в точке $D$.}}\n{{a|а) Докажите, что прямые $AD$ и $BE$ параллельны.}}\n{{b|б) Найдите $AC$, если радиусы окружностей равны $3$ и $4$.}}',
+    colors: { c: C.blue, tri: C.green, ray: C.orange, a: GOLD, b: C.teal } as Record<string, string>,
+}
+const COND8D = { ...COND8, only: true }
+const S8: Scene[] = [
+    condDrawScene({
+        text: COND8.text, colors: COND8.colors, init: T8(0), stopAt: 'b', next: 'Давай докажем пункт а)',
+        beats: {
+            c: [
+                { patch: T8(1), wait: 1800 },
+                { ask: { round: askRound('Внутреннее касание означает…', ['Одна окружность внутри другой', 'Они лежат рядом', 'Пересекаются в двух точках', 'Общих точек нет'], 'Малая внутри большой, общая точка одна'), onCorrect: T8(1.5) } },
+            ],
+            tri: [
+                { patch: T8(2), wait: 3200 },
+                { patch: T8(2.5), wait: 900 },
+                { ask: { round: askRound('Угол C прямой, треугольник равнобедренный. Углы при A и B —', ['Оба по 45°', 'Оба по 60°', '90° и 30°', 'Оба по 30°'], 'Сумма углов 180°, два равны'), onCorrect: T8(3) } },
+            ],
+            ray: [
+                { patch: T8(3.5), wait: 1500 },
+                { tapAsk: { prompt: 'Нажми на продолжение до E', ids: ['ae'], patch: (f) => T8(3.5, 0, { ext: f }) } },
+            ],
+            a: [
+                { patch: T8(4), wait: 1200 },
+                { loop: [['ad', C.purple], ['eb', C.orange]].map(([id, c], i) => ({ patch: T8(4, 0, { bounce: { id: id as string, c: c as string, n: i + 1 } }), wait: i ? 2200 : 900 })) },
+            ],
+        },
+    }),
     {
-        title: 'Чертёж', next: 'Условие разобрал', parts: [
-            { t: 'say' as const, text: 'Две окружности касаются в точке C', keep: true },
-            deck(T8(0), [
-                tap({ prompt: <>Нажми <Mk c={C.purple}>малую</Mk> окружность</>, answers: ['c1'], ok: 'Радиус 3: на ней A и D', why: () => 'Малая — внутри большой' }),
-                tap({ prompt: <>Нажми <Mk c={C.orange}>большую</Mk> окружность</>, answers: ['c2'], ok: 'Радиус 4: на ней B и E', why: () => 'Большая — внешняя' }),
-                ack('Понял, A, D на малой, B, E на большой'),
-            ]),
+        title: 'Диаметры', next: 'Вижу два диаметра', parts: [
+            deck(T8(4, 4), [
+                pause(500), upd(T8(5, 4)), pause(900),
+                look('Угол ACD = 90°. Вписанный угол 90° опирается на', ['Диаметр', 'Радиус', 'Касательную', 'Дугу 90°'], 'Дуга 180°', T8(5.5, 5)),
+                pause(900), upd(T8(6, 5.5)), pause(900),
+                tap({ prompt: <>Нажми на <Mk c={C.orange}>диаметр</Mk> большой окружности</>, answers: ['eb'], ok: 'EB — диаметр: угол ECB тоже 90°', why: () => 'Угол ECB = 90°, значит EB — диаметр', patch: (f) => (f.length ? T8(6.5, 6) : T8(6, 6)) }),
+            ], 420, COND8D),
         ],
     },
     {
-        title: 'Пункт а', next: 'Пункт а) готов', parts: [
-            { t: 'say' as const, text: 'Пункт а: AD ∥ BE', keep: true },
-            deck(T8(0), [
-                look('Угол ACB = 90° (равнобедренный прямоугольный). Что про AD?', ['Угол ACD вписан и равен 90°: AD — диаметр малой', 'AD = AB', 'AD ⊥ BE', 'Ничего'], 'Вписанный угол 90° опирается на диаметр'),
-                upd(T8(1)),
-                tap({ prompt: <>Нажми <Mk c={C.purple}>диаметр малой</Mk> окружности</>, answers: ['ad'], ok: 'AD — диаметр малой', why: () => 'Диаметр соединяет A и D' }),
-                upd(T8(2)),
-                tap({ prompt: <>Нажми <Mk c={C.orange}>диаметр большой</Mk> окружности</>, answers: ['eb'], ok: 'EB — диаметр большой: угол ECB тоже 90°', why: () => 'Угол ECB = 90°, значит EB — диаметр' }),
+        title: 'Касательная', next: 'Пункт а) готов', parts: [
+            deck(T8(6.5, 6.5), [
+                pause(500), upd(T8(7, 6.5)), pause(800),
                 look('Окружности касаются в C. Что проведём?', ['Общую касательную в точке C', 'Хорду AB', 'Высоту из C', 'Среднюю линию'], 'Она одна на обе окружности'),
-                upd(T8(3)),
-                look('Угол между касательной и хордой CD равен вписанному на CD в малой. Это…', ['∠CAD', '∠ACD', '∠ADC', '∠AOD'], 'Вписанный на ту же дугу'),
-                look('Тот же угол между касательной и CB в большой равен…', ['∠CEB', '∠EBC', '∠ECB', '∠EAB'], 'Вписанный на хорду CB'),
-                look('∠CAD = ∠CEB. Прямые AD и EB, секущая AE. Что получаем?', ['Соответственные углы равны: AD ∥ EB', 'AD = EB', 'AD ⊥ EB', 'Ничего'], 'Признак параллельности'),
-                ack('Понял, AD ∥ EB'),
-            ]),
+                look('Угол между касательной и хордой CD равен вписанному на CD в малой. Это…', ['∠CAD', '∠ACD', '∠ADC', '∠AOD'], 'Вписанный на ту же дугу', T8(7.5, 7)),
+                look('Тот же угол между касательной и CB в большой равен…', ['∠CEB', '∠EBC', '∠ECB', '∠EAB'], 'Вписанный на хорду CB', T8(8, 7.5)),
+                look('∠CAD = ∠CEB. Прямые AD и EB, секущая AE. Что получаем?', ['Соответственные углы равны: AD ∥ EB', 'AD = EB', 'AD ⊥ EB', 'Ничего'], 'Признак параллельности', T8(9, 8)),
+            ], 420, COND8D),
         ],
     },
     {
-        title: 'Длина AC', next: 'Пункт б) готов', parts: [
-            { t: 'say' as const, text: 'Пункт б: радиусы 3 и 4, найти AC', keep: true },
-            deck(T8(5), [
+        title: 'Длина AC', next: 'AC = 4,8', parts: [
+            deck(T8(9, 9), [
+                pause(500), upd(T8(10, 9)), pause(900),
                 look('Диаметры: AD = 2 · 3, EB = 2 · 4. Что в отношении AD : EB?', ['6 : 8 = 3 : 4', '3 : 4 = 6 : 8 неверно', '2 : 1', '1 : 1'], 'Диаметры'),
-                look('Треугольники ACD и ECB подобны (углы по α и прямой). Пусть AC = 3x. EC =', ['4x', '3x', '5x', 'x'], 'Тот же коэффициент 3 : 4'),
-                look('Треугольник ABC равнобедренный и прямоугольный. BC =', ['3x', '4x', '5x', '6x'], 'BC = AC'),
+                look('Треугольники ACD и ECB подобны (углы по α и прямой). Пусть AC = 3x. EC =', ['4x', '3x', '5x', 'x'], 'Тот же коэффициент 3 : 4', T8(10.5, 10)),
+                look('Треугольник ABC равнобедренный и прямоугольный. BC =', ['3x', '4x', '5x', '6x'], 'BC = AC', T8(11, 10.5)),
                 look('Прямоугольный треугольник ECB: катеты 4x и 3x, гипотенуза EB = 8. Уравнение?', ['16x² + 9x² = 64', '4x + 3x = 8', 'x² = 8', '16x² = 64'], 'Пифагор'),
                 look('25x² = 64. x =', ['8/5', '8/25', '64/25', '4/5'], 'Корень'),
-                look('AC = 3x = 3 · 8/5 =', ['4,8', '2,4', '5', '1,6'], '24 : 5'),
-                ack('Понял, AC = 4,8'),
-            ]),
+                look('AC = 3x = 3 · 8/5 =', ['4,8', '2,4', '5', '1,6'], '24 : 5', T8(12, 11)),
+            ], 420, COND8D),
             { t: 'remember' as const, title: 'ЗАПОМНИ', lines: ['Угол 90° в окружности: хорда — диаметр', 'Касательная в точке касания помогает найти равные углы', 'Стороны 3x, 4x и гипотенуза 8: 5x = 8'] },
+        ],
+    },
+    {
+        title: 'Весь путь', next: 'AC = 4,8', parts: [
+            deck(T8(4, 4), [
+                upd(T8(6.5, 4)), line(<MathText>Угол 90° опирается на диаметр: AD и EB — диаметры</MathText>), ack('Понял, AD и EB — диаметры'),
+                upd(T8(9, 6.5)), line(<MathText>Касательная даёт равные углы α, значит AD ∥ EB</MathText>), ack('Понял, пункт а) доказан'),
+                upd(T8(11, 9)), line(<MathText>Подобие: AC = 3x, EC = 4x, BC = 3x</MathText>), ack('Понял, 3x и 4x'),
+                upd(T8(12, 11)), line(<MathText>25x² = 64, x = 8/5, AC = 4,8</MathText>, 1500),
+            ], 420, COND8D),
         ],
     },
 ]
@@ -250,15 +327,7 @@ export const P17_TOUCH_CIRC: SceneLesson = {
     mascot: 'Две окружности касаются',
     last: 'Задача решена',
     scenes: S8,
-    trials: [
-        trial('Диаметр', 'Вписанный угол $90°$. На что он опирается?', ['На диаметр', 'На радиус', 'На касательную', 'На дугу 90°'], 'На диаметр', 'Дуга 180°'),
-        trial('Диаметр', 'Радиус $4$. Диаметр?', ['$8$', '$4$', '$2$', '$16$'], '$8$', 'Вдвое'),
-        trial('Подобие', 'Подобные треугольники, стороны $6$ и $8$. Коэффициент?', ['$\\tfrac{3}{4}$', '$\\tfrac{4}{3}$', '$2$', '$\\tfrac{1}{2}$'], '$\\tfrac{3}{4}$', '6 : 8'),
-        trial('Пифагор', 'Катеты $3x$ и $4x$, гипотенуза $10$. $x =$', ['$2$', '$10$', '$5$', '$\\tfrac{10}{7}$'], '$2$', '5x = 10'),
-        trial('Параллельность', 'Соответственные углы при двух прямых равны. Прямые…', ['Параллельны', 'Перпендикулярны', 'Равны', 'Пересекаются'], 'Параллельны', 'Признак'),
-        trial('Касание', 'Окружности касаются, общая касательная в точке касания. Она ⟂ …', ['Линии центров', 'Радиусу малой только', 'Хорде AB', 'Ничему'], 'Линии центров', 'Радиус в точку касания'),
-        dessert('Две окружности', ['Одна во внутреннем мире, другая вокруг', 'Касаются, а я за них', 'Диаметры параллельны, как мои планы', 'Радиусы 3 и 4, пятёрка в итоге']),
-    ],
+    trials: [dessert('Две окружности', ['Одна во внутреннем мире, другая вокруг', 'Касаются, а я за них', 'Диаметры параллельны, как мои планы', 'Радиусы 3 и 4, пятёрка в итоге'])],
 }
 
 // ===== Задача 9. Прямоугольник, BM ⟂ AC, MB = MD, BC = 9 =====
