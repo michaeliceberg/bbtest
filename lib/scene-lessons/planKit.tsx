@@ -296,16 +296,35 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
     )
 }
 
-// «Фишка задачи» (вариант A со страницы /test-task-trick): золотая карточка с ярлыком; ход, в котором весь секрет решения
-export const TrickCard = ({ children, title = 'ФИШКА ЗАДАЧИ' }: { children: React.ReactNode; title?: string }) => (
-    <motion.div initial={{ opacity: 0, y: 14, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16 }}
-        className="relative mt-3 w-full rounded-2xl border-[3px] px-4 pb-4 pt-6 text-center text-xl font-black leading-snug text-white" style={{ borderColor: GOLD, background: '#241F10' }}>
-        <div className="absolute -top-3.5 left-4 flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-black tracking-wide" style={{ background: GOLD, color: '#10181C' }}>
-            <KeyRound size={15} strokeWidth={3} /> {title}
-        </div>
-        {children}
-    </motion.div>
-)
+// «Фишка задачи» (вариант A со страницы /test-task-trick): золотая карточка с ярлыком; ход, в котором весь секрет решения.
+// Сбоку стикер (public/trick-stickers): случайный и на случайной стороне; всегда повёрнут лицом к тексту (faces — куда смотрит оригинал).
+const TRICK_STICKERS: { src: string; faces: 'left' | 'right' }[] = [
+    { src: '/trick-stickers/1.webp', faces: 'left' }, { src: '/trick-stickers/2.webp', faces: 'left' }, { src: '/trick-stickers/3.webp', faces: 'left' },
+    { src: '/trick-stickers/4.webp', faces: 'left' }, { src: '/trick-stickers/5.webp', faces: 'right' }, { src: '/trick-stickers/6.webp', faces: 'right' },
+]
+export const TrickCard = ({ children, title = 'ФИШКА ЗАДАЧИ' }: { children: React.ReactNode; title?: string }) => {
+    const [pick, setPick] = useState<{ i: number; side: 'left' | 'right' } | null>(null)
+    useEffect(() => { setPick({ i: Math.floor(Math.random() * TRICK_STICKERS.length), side: Math.random() < 0.5 ? 'left' : 'right' }) }, [])
+    const st = pick ? TRICK_STICKERS[pick.i] : null
+    // стикер справа смотрит влево (на текст), слева — вправо
+    const flip = !!pick && !!st && st.faces !== (pick.side === 'right' ? 'left' : 'right')
+    return (
+        <motion.div initial={{ opacity: 0, y: 14, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16 }}
+            className="relative mt-10 w-full rounded-2xl border-[3px] px-4 pb-4 pt-6 text-center text-xl font-black leading-snug text-white" style={{ borderColor: GOLD, background: '#241F10' }}>
+            <div className={`absolute -top-3.5 flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-black tracking-wide ${pick?.side === 'left' ? 'right-4' : 'left-4'}`} style={{ background: GOLD, color: '#10181C' }}>
+                <KeyRound size={15} strokeWidth={3} /> {title}
+            </div>
+            {pick && st && (
+                <motion.div className={`pointer-events-none absolute -top-[68px] h-[84px] w-[84px] ${pick.side === 'left' ? 'left-1' : 'right-1'}`}
+                    initial={{ opacity: 0, y: 30, scale: 0.5 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 11, delay: 0.5 }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={st.src} alt="" draggable={false} className="h-full w-full select-none" style={{ transform: flip ? 'scaleX(-1)' : undefined }} />
+                </motion.div>
+            )}
+            {children}
+        </motion.div>
+    )
+}
 export const Gold = ({ children }: { children: React.ReactNode }) => <span style={{ color: GOLD }}>{children}</span>
 
 export const Prompt = ({ children }: { children: React.ReactNode }) => (

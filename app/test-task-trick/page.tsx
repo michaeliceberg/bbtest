@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { KeyRound, Lock, LockOpen, Sparkles, Eye, Lightbulb } from 'lucide-react'
+import { TrickCard, Gold } from '@/lib/scene-lessons/planKit'
 import Lottie from '@/components/lottie-player'
 import LArchimed from '@/public/LottieArchimed.json'
 import LSparks from '@/public/LottieSelectSparks.json'
@@ -201,13 +202,26 @@ const EmoCard = ({ e }: { e: (typeof EMO)[number] }) => {
     )
 }
 
+const StickerDemo = () => {
+    const [k, setK] = useState(0)
+    return (
+        <div className="rounded-2xl border-2 border-[#2B3B43] p-4" style={{ background: PANEL }}>
+            <div key={k}><TrickCard>Основания надо поставить <Gold>в одну линию</Gold>.<br /><Gold>Сдвинем</Gold> диагональ <i>AC</i></TrickCard></div>
+            <div className="mt-3"><Btn onClick={() => setK((x) => x + 1)}>Повторить</Btn></div>
+        </div>
+    )
+}
+
 export default function Page() {
     return (
         <div className="mx-auto flex min-h-screen max-w-[420px] flex-col gap-4 bg-[#161F23] p-4">
             <h1 className="text-xl font-black text-white">Фишка задачи</h1>
             <p className="text-sm text-[#9FB3BD]">Ход, в котором весь секрет решения и который ученик не видит сам. Пример из урока 627: «Основания надо поставить в одну линию. Сдвинем диагональ AC». Нажми «Повторить» и выбери вариант или сочетание.</p>
             {VARIANTS.map((v) => <Card key={v.id} v={v} />)}
-            <h2 className="mt-4 text-lg font-black text-white">Эмоция в карточке A</h2>
+            <h2 className="mt-4 text-lg font-black text-white">Стикеры в карточке (как в уроке)</h2>
+            <p className="text-sm text-[#9FB3BD]">Случайный стикер на случайной стороне, всегда лицом к тексту. Нажми «Повторить».</p>
+            <StickerDemo />
+            <h2 className="mt-4 text-lg font-black text-white">Эмоция в карточке A (Lottie)</h2>
             <p className="text-sm text-[#9FB3BD]">Анимация из тех, что уже лежат в проекте.</p>
             {EMO.map((e) => <EmoCard key={e.id} e={e} />)}
         </div>
