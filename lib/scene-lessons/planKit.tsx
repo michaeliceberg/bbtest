@@ -6,8 +6,9 @@
 // Рисунок не перерисовывается: меняется только spec (новые линии дорисовываются, старые стоят).
 
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, type TargetAndTransition } from 'framer-motion'
 import { KeyRound } from 'lucide-react'
+import { SQUINT_VARIANT, SquintPlate } from '@/components/squint-plate'
 import { AckButton, After, ChoiceGame, Note, type ChoiceRound } from '@/components/geometry/scene-engine'
 import { pickWrongTryPhrase, useWalkthroughCombo } from '@/components/geometry/WalkthroughLog'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
@@ -63,7 +64,7 @@ export type FSpec = {
     circs?: FCirc[]                            // окружности: центр — точка, радиус в пикселях
     dots?: FDot[]
     names?: Record<string, P2 | null>          // смещение подписи точки (null — без подписи)
-    texts?: { x: number; y: number; t: string; c?: string; size?: number }[]
+    texts?: { x: number; y: number; t: string; c?: string; size?: number; id?: string; pale?: boolean }[]   // id — число плавно переезжает на новое место (середина стороны), а не прыгает
     hit?: string[]                             // найденные (зелёные)
     bad?: string | null                        // ошибочный (красный)
     pulse?: string[]                           // зовут нажать
@@ -77,10 +78,14 @@ export type FSpec = {
     pale?: string[]                            // id отрезков, углов и имена точек, которые рисуем бледно (нужны, но сейчас не в фокусе); засечки — «t»+концы
     padHot?: string[]                          // фишки шпаргалки, которые сейчас используем: подпрыгивают
     pad?: string[]                             // «шпаргалка»: известные величины сбоку от чертежа ($…$)
+    beat?: string[]                            // id углов и отрезков, которые «бьются» (пульс), пока ученик сравнивает их: взгляд идёт туда
+    beatStyle?: BeatStyle
     still?: string[]                           // id отрезков, углов, имена точек и «t»+концы засечек, которые уже были на чертеже: рисуем сразу, без анимации
 }
 
 // Перетаскиваемая копия отрезка a–b: ученик сам «сдвигает» её параллельно, пока точка a не сядет в toA
+export type BeatStyle = 'scale' | 'halo' | 'sonar' | 'heart'
+export const BEAT_STYLE: BeatStyle = 'scale'   // выбор пользователя на /test-beat
 export type DragSpec = { a: string; b: string; toA: string; c: string; onDone: () => void }
 
 const segEnds = (pts: FSpec['pts'], s: FSeg): [P2, P2, P2] => {
@@ -245,9 +250,48 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
                 return <g key={`l${i}${an.label}`} style={op(an.id)}><motion.text x={p[0]} y={p[1]} textAnchor="middle" dominantBaseline="central" fontSize={20} fontWeight={900} fill={over(an.id, an.lc ?? an.c)}
                     style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }} initial={st_(an.id) ? { scale: 1, opacity: 1 } : { scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{an.label}</motion.text></g>
             })}
-            {(spec.texts ?? []).map((t, i) => (
+            {(spec.texts ?? []).map((t, i) => t.id ? (
+                <motion.g key={`x${t.id}`} initial={{ x: t.x, y: t.y }} animate={{ x: t.x, y: t.y }} transition={{ duration: 0.9, ease: 'easeInOut' }}>
+                    <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={t.size ?? 20} fontWeight={800} fill={t.c ?? '#F2F7FB'} style={{ ...FONT, ...outline, ...(t.pale ? PALE : spec.focus && !spec.focus.includes('texts') ? { opacity: 0.2 } : {}) }}>{t.t}</text>
+                </motion.g>
+            ) : (
                 <text key={`x${i}`} x={t.x} y={t.y} textAnchor="middle" dominantBaseline="central" fontSize={t.size ?? 20} fontWeight={800} fill={t.c ?? '#F2F7FB'} style={{ ...FONT, ...outline, ...(spec.focus && !spec.focus.includes('texts') ? { opacity: 0.2 } : {}) }}>{t.t}</text>
             ))}
+            {(spec.beat ?? []).map((id) => {
+                const style = spec.beatStyle ?? BEAT_STYLE
+                const an = (spec.angs ?? []).find((x) => x.id === id), sg = (spec.segs ?? []).find((x) => x.id === id)
+                const loop = { repeat: Infinity, ease: 'easeInOut' as const }
+                if (an) {
+                    const g = angGeom(pts, an), col = over(an.id, an.c) ?? GOLD, v = g.v
+                    let d: string
+                    if (an.right) {
+                        const ua: P2 = [Math.cos(g.ta), Math.sin(g.ta)], ub: P2 = [Math.cos(g.tb), Math.sin(g.tb)], q = 15
+                        const p1: P2 = [v[0] + ua[0] * q, v[1] + ua[1] * q], p3: P2 = [v[0] + ub[0] * q, v[1] + ub[1] * q], p2: P2 = [p1[0] + ub[0] * q, p1[1] + ub[1] * q]
+                        d = `M ${v[0]} ${v[1]} L ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]} L ${p3[0]} ${p3[1]} Z`
+                    } else d = sectorPath(g, (an.r ?? 28) + 2)
+                    const origin = { transformBox: 'view-box' as const, transformOrigin: `${v[0]}px ${v[1]}px` }
+                    const P = (key: string, animate: TargetAndTransition, transition: object, sw = 3, fo = 0.35) => (
+                        <motion.path key={key} d={d} fill={col} fillOpacity={fo} stroke={col} strokeWidth={sw} strokeLinejoin="round" style={origin} animate={animate} transition={transition} />
+                    )
+                    if (style === 'halo') return P(`bt${id}`, { opacity: [0.15, 1, 0.15], scale: 1.25 }, { duration: 1.1, ...loop }, 6, 0.5)
+                    if (style === 'sonar') return <g key={`bt${id}`}>{[0, 0.55].map((dl) => P(`bt${id}${dl}`, { opacity: [0.9, 0], scale: [1, 1.9] }, { duration: 1.1, delay: dl, repeat: Infinity, ease: 'easeOut' }, 3, 0.3))}</g>
+                    if (style === 'heart') return P(`bt${id}`, { scale: [1, 1.45, 1, 1.3, 1] }, { duration: 1.2, times: [0, 0.18, 0.36, 0.54, 1], repeat: Infinity, ease: 'easeOut' })
+                    return P(`bt${id}`, { scale: [1, 1.4, 1] }, { duration: 0.9, ...loop })
+                }
+                if (sg) {
+                    const col = over(sg.id, sg.c) ?? GOLD
+                    const [a, b] = segEnds(pts, sg)
+                    const L = (key: string, animate: TargetAndTransition, transition: object, w: number) => (
+                        <motion.line key={key} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={col} strokeWidth={w} strokeLinecap="round" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} animate={animate} transition={transition} />
+                    )
+                    const w = (sg.w ?? 4) + 6
+                    if (style === 'halo') return L(`bt${id}`, { opacity: [0.05, 0.55, 0.05] }, { duration: 1.1, ...loop }, w + 6)
+                    if (style === 'sonar') return <g key={`bt${id}`}>{[0, 0.55].map((dl) => L(`bt${id}${dl}`, { opacity: [0.8, 0], scale: [1, 1.3] }, { duration: 1.1, delay: dl, repeat: Infinity, ease: 'easeOut' }, w))}</g>
+                    if (style === 'heart') return L(`bt${id}`, { opacity: [0.2, 0.95, 0.2, 0.8, 0.2], scale: [1, 1.1, 1, 1.07, 1] }, { duration: 1.2, times: [0, 0.18, 0.36, 0.54, 1], repeat: Infinity, ease: 'easeOut' }, w)
+                    return L(`bt${id}`, { opacity: [0.2, 0.95, 0.2], scale: [1, 1.08, 1] }, { duration: 0.9, ...loop }, w)
+                }
+                return null
+            })}
             {spec.bounce && (() => {
                 const bs = (spec.segs ?? []).find((x) => x.id === spec.bounce!.id)
                 if (!bs) return null
@@ -401,6 +445,7 @@ export type DStep =
     | { k: 'pause'; ms: number }
     | { k: 'line'; node: React.ReactNode; ms?: number }
     | { k: 'ack'; label: string }
+    | { k: 'squint'; node?: React.ReactNode }   // плашка «Давай кое-что заметим» с роликом: остаётся до конца колоды, потом ролик встаёт на паузу
     | { k: 'choice'; round: ChoiceRound; onCorrect?: Partial<FSpec> }
     | { k: 'tap'; step: TapStep }
     | { k: 'ratio'; spec: RatioSpec }
@@ -409,6 +454,7 @@ export const upd = (patch: Partial<FSpec>): DStep => ({ k: 'upd', patch })
 export const pause = (ms: number): DStep => ({ k: 'pause', ms })
 export const line = (node: React.ReactNode, ms?: number): DStep => ({ k: 'line', node, ms })
 export const ack = (label: string): DStep => ({ k: 'ack', label })
+export const squint = (node?: React.ReactNode): DStep => ({ k: 'squint', node })
 // onCorrect — чертёж меняется В МОМЕНТ верного нажатия (без задержки), чтобы отклик был мгновенным
 export const choice = (round: ChoiceRound, onCorrect?: Partial<FSpec>): DStep => ({ k: 'choice', round, onCorrect })
 export const tap = (step: TapStep): DStep => ({ k: 'tap', step })
@@ -600,9 +646,11 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     const [found, setFound] = useState<string[]>([])
     const [bad, setBad] = useState<string | null>(null)
     const [dragDone, setDragDone] = useState(false)
+    const [plate, setPlate] = useState<{ node?: React.ReactNode } | null>(null)
+    const [deckDone, setDeckDone] = useState(false)
     const onTapRef = useRef<((id: string) => void) | undefined>()
     const next = (from: number) => () => {
-        if (from === steps.length - 1) { onDone(); return }
+        if (from === steps.length - 1) { setDeckDone(true); onDone(); return }
         setI((cur) => (cur === from ? from + 1 : cur))
     }
     let shown = -1
@@ -612,6 +660,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     const ref = useBringIntoView(i)
     useEffect(() => {
         if (cur.k === 'upd') { setSpec((s) => ({ ...s, ...cur.patch })); const t = setTimeout(next(i), 60); return () => clearTimeout(t) }
+        if (cur.k === 'squint') { setPlate({ node: cur.node }); const t = setTimeout(next(i), 1300); return () => clearTimeout(t) }
         if (cur.k === 'tap') { setFound([]); setBad(null) }
         if (cur.k === 'drag') setDragDone(false)
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -637,6 +686,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
             )}
             <div className="w-full flex justify-center"><Fig spec={shownSpec} max={visible?.k === 'ratio' ? Math.min(max ?? 420, 290) : max} onTap={tapping ? (id) => onTapRef.current?.(id) : undefined}
                 drag={cur.k === 'drag' && visible?.k === 'drag' ? { a: visible.step.a, b: visible.step.b, toA: visible.step.toA, c: visible.step.c, onDone: () => { setDragDone(true); next(shown)() } } : undefined} /></div>
+            {plate && <div className="w-full"><SquintPlate variant={SQUINT_VARIANT} stopped={deckDone}>{plate.node}</SquintPlate></div>}
             {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)} ms={visible.ms}>{visible.node}</Line></div>}
             {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={next(shown)} onPick={() => { if (visible.onCorrect) setSpec((s) => ({ ...s, ...visible.onCorrect })) }} /></div>}
             {visible?.k === 'tap' && <div key={shown} className="w-full"><TapAsk step={visible.step} found={found} setFound={setFound} setBad={setBad} onTapRef={onTapRef} onDone={next(shown)} getSpec={() => spec} /></div>}

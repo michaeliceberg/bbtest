@@ -5,7 +5,7 @@
 
 import type { Scene } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
-import { ack, C, choice, deck, dessert, drag, Gold, GOLD, line, Mk, pause, tap, trial, TrickCard, upd, type FSpec, type P2 } from './planKit'
+import { ack, C, choice, deck, dessert, drag, Gold, GOLD, line, Mk, pause, squint, tap, trial, TrickCard, upd, type FSpec, type P2 } from './planKit'
 import { askRound, buildScene, condDrawScene, condScene, fit, ix, look as lookK, viewOf } from './plan17kit'
 import { lookRow, Par } from './plan17b'
 import type { SceneLesson } from './types'
@@ -89,10 +89,12 @@ const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSp
     if (st >= 8.4) { angs.push({ at: 'L', a: 'D', b: 'E', c: GOLD, right: true, id: 'dll' }); reg(8.4, 'dll') }
     // числа на чертеже: сказанное в условии есть и на чертеже
     if (st >= 1.5 && st < 3.9) { const x = (pts.A[0] + pts.D[0]) / 2; texts.push({ x, y: pts.A[1] + 24, t: 'BC + AD = 10', c: C.orange, size: 17 }) }
-    if (st >= 2.2 && st < 8 && !(q49 || (st >= 6 && st < 7))) { const [x, y] = lab(pts.A, pts.C, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18 }) }
-    if (st >= 2.6 && !((st >= 4.2 && st < 4.3) || (st >= 4.4 && st < 4.5) || q46 || q49)) { const [x, y] = lab(pts.B, pts.D, 0.66, -15); texts.push({ x, y, t: '8', c: C.green, size: 18 }) }
-    if (st >= 4.8 && !q49) { const [x, y] = lab(pts.D, pts.E, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18 }) }
-    if (beOn) texts.push({ x: pts.B[0] + (pts.E[0] - pts.B[0]) * 0.83, y: pts.B[1] - 15, t: '10', c: C.orange, size: 18 })
+    if (st >= 2.2 && st < 8) { const [x, y] = lab(pts.A, pts.C, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18, id: 'n6ac', pale: q49 || (st >= 6 && st < 7) }) }
+    // выделили треугольник BDE (6.3): длины 8, 6 и 10 переезжают на середины своих сторон
+    const mid = st >= 6.3
+    if (st >= 2.6) { const [x, y] = lab(pts.B, pts.D, mid ? 0.5 : 0.66, -15); texts.push({ x, y, t: '8', c: C.green, size: 18, id: 'n8', pale: (st >= 4.2 && st < 4.3) || (st >= 4.4 && st < 4.5) || q46 || q49 }) }
+    if (st >= 4.8) { const [x, y] = lab(pts.D, pts.E, mid ? 0.5 : 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18, id: 'n6', pale: q49 }) }
+    if (beOn) texts.push({ x: pts.B[0] + (pts.E[0] - pts.B[0]) * (mid ? 0.5 : 0.83), y: pts.B[1] - 15, t: '10', c: C.orange, size: 18, id: 'n10' })
     if (st >= 8.4 && st < 10) texts.push({ x: pts.D[0] - 24, y: (pts.D[1] + pts.L[1]) / 2, t: 'h = ?', c: C.purple, size: 17 })
     if (st >= 10) texts.push({ x: pts.D[0] - 22, y: (pts.D[1] + pts.L[1]) / 2, t: '4,8', c: C.purple, size: 19 })
     // многоугольник: треугольник BDE (бледный, по нажатию заливается)
@@ -163,7 +165,7 @@ const S1: Scene[] = [
                     a: 'A', b: 'C', toA: 'D', c: C.teal, ok: 'Получили DE, параллельную AC',
                 }),
                 upd(T1(4.3, 4.3)), pause(1300),
-                line(<>Теперь <Mk c={C.teal}>DE</Mk><Par />AC, а E лежит на продолжении BC</>, 4200), pause(1500),
+                line(<>Теперь <Mk c={C.teal}>DE</Mk><Par />AC, а E лежит на продолжении BC</>, 4200), ack('Круто, заметил'),
                 upd(T1(4.4, 4.3)), pause(700),
                 lookK('Прямые AC и DE параллельны, AD и CE тоже. Четырёхугольник ACED —', ['параллелограмм', 'трапеция', 'ромб', 'прямоугольник'], 'Две пары параллельных сторон', T1(4.5, 4.4)),
                 tap({ prompt: <>Нажми на другой отрезок, равный <Mk c={C.orange}>AD</Mk></>, answers: ['ce'], same: ['ad'], ok: 'CE = AD', why: (id) => (id === 'ad' ? 'AD уже отмечен. Ищем другой отрезок, равный ему' : id === 'de' ? 'DE равен AC, а нужен равный AD' : 'Ищем отрезок, равный основанию AD'), patch: (f) => (f.length ? T1(4.7, 4.3) : T1(4.6, 4.3)) }),
@@ -186,9 +188,11 @@ const S1: Scene[] = [
             deck(T1(5.2, 5.2), [
                 pause(700), upd(T1(6, 5.2)), pause(800),
                 tap({ prompt: <>Посмотрим на треугольник. Нажми на <Mk c={C.teal}>BDE</Mk></>, answers: ['tBDE'], ok: 'Треугольник BDE', why: () => 'Нужен треугольник с вершинами B, D и E', patch: (f) => (f.length ? T1(6.2, 5.2) : T1(6, 5.2)) }),
-                upd(T1(6.3, 6.2)), pause(600),
-                lookRow('$$6\\cdot 6+8\\cdot 8=$$ Числа — в шпаргалке', ['100', '48', '14', '200'], 'Шестёрка и восьмёрка записаны в шпаргалке'),
-                lookRow('$$36+64=100=10\\cdot 10$$ Значит, угол BDE', ['прямой', 'острый', 'тупой', 'нулевой'], 'Против самой длинной стороны', T1(6.5, 6.3)),
+                upd(T1(6.3, 6.2)), pause(1800),
+                squint(<>Что общего у чисел 6, 8 и 10?</>),
+                lookRow('$$DE^2+BD^2=6\\cdot 6+8\\cdot 8=$$ Сумма квадратов двух сторон', ['100', '48', '14', '200'], 'Шестёрка и восьмёрка записаны в шпаргалке'),
+                lookRow('$$BE^2=10\\cdot 10=$$ Квадрат третьей стороны', ['100', '20', '50', '1000'], 'Десять на десять'),
+                lookK('Сумма квадратов двух сторон равна квадрату третьей: 100 = 100. Значит, угол BDE', ['прямой', 'острый', 'тупой', 'нулевой'], 'Обратная теорема Пифагора', T1(6.5, 6.3)),
             ], 420, COND1D),
         ],
     },
@@ -196,7 +200,7 @@ const S1: Scene[] = [
         title: 'Угол между диагоналями', next: 'Пункт а) готов', parts: [
             deck(T1(6.5, 6.5), [
                 pause(500), upd(T1(7, 6.5)), pause(700),
-                line(<>Прямые <i>AC</i><Par /><i>DE</i> параллельны, BD пересекает обе</>, 1700),
+                line(<>Прямые <i>AC</i><Par /><i>DE</i> параллельны, BD пересекает обе</>, 1700), ack('Круто, заметил'),
                 tap({ prompt: <>Нажми на угол при O, <Mk c={C.orange}>соответственный</Mk> углу BDE</>, answers: ['boc'], ok: '∠BOC и ∠BDE — соответственные', why: (id) => (id === 'cod' ? 'Этот угол смежный с BOC' : 'Нужен угол при O, лежащий так же, как BDE') }),
                 lookK('Соответственные углы при параллельных', ['равны', 'в сумме 180°', 'не связаны', 'дополняют до 90°'], 'Параллельные линии, одна секущая'),
                 lookK('∠BDE = 90°. Значит, ∠BOC =', ['90°', '45°', '60°', '180°'], 'Как соответственный ему', T1(7.5, 7)),
@@ -217,9 +221,9 @@ const S1: Scene[] = [
         title: 'Длина DL', next: 'DL = 4,8', parts: [
             deck(T1(8.4, 8.4), [
                 pause(500), upd(T1(9, 8.4)), pause(800),
-                lookRow('$$\\dfrac12\\cdot 6\\cdot 8=$$ Площадь по катетам', ['24', '48', '14', '12'], 'Половина произведения катетов', T1(9.2, 9)),
+                lookRow('$$S=\\dfrac12\\cdot 6\\cdot 8=$$ Площадь по катетам', ['24', '48', '14', '12'], 'Половина произведения катетов', T1(9.2, 9)),
                 upd(T1(9.4, 9.2)), pause(600),
-                lookRow('$$\\dfrac12\\cdot 10\\cdot DL=$$ Та же площадь через BE и DL', ['$5DL$', '$10DL$', '$20DL$', '$\\tfrac{DL}{2}$'], 'Половина от десяти'),
+                lookRow('$$S=\\dfrac12\\cdot 10\\cdot DL=$$ Та же площадь через BE и DL', ['$5DL$', '$10DL$', '$20DL$', '$\\tfrac{DL}{2}$'], 'Половина от десяти'),
                 upd(T1(9.6, 9.4)), pause(500),
                 lookRow('$$5DL=24$$ Разделим обе части на', ['5', '24', '10', '2'], 'Чтобы остался один DL'),
                 lookRow('$$DL=\\dfrac{24}{5}=$$', ['$4{,}8$', '$4$', '$5{,}2$', '$6$'], 'Двадцать четыре разделить на пять', T1(10, 9.6)),
