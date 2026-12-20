@@ -394,7 +394,7 @@ export const AngleSlider = ({ build, range, step, init, caption, goals, unit = '
 }
 
 // ===== Колода шагов под чертежом: чертёж стоит, меняются строки, кнопки и вопросы =====
-export type TapStep = { prompt: React.ReactNode; answers: string[]; ok: string; why: (id: string) => string; patch?: (found: string[]) => Partial<FSpec> }
+export type TapStep = { prompt: React.ReactNode; answers: string[]; ok: string; why: (id: string) => string; same?: string[]; patch?: (found: string[]) => Partial<FSpec> }
 export type DragStep = { card?: React.ReactNode; prompt: React.ReactNode; a: string; b: string; toA: string; c: string; ok: string }
 export type DStep =
     | { k: 'upd'; patch: Partial<FSpec> }
@@ -564,6 +564,9 @@ const TapAsk = ({ step, found, setFound, setBad, onTapRef, onDone, getSpec }: {
                 solved.current = true; showAnswerMeme(true); combo(!missed.current)
                 setTimeout(onDone, 1700)
             }
+        } else if (step.same?.includes(id)) {
+            // нажал на сам отрезок из вопроса: без красного и без штрафа, только подсказка
+            setWrong(id); setBad(null)
         } else {
             missed.current = true
             setWrong(id); setBad(id); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false)
