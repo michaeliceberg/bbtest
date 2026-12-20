@@ -70,7 +70,7 @@ const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSp
     if (showE) {
         shown.push('E'); dots.push({ p: 'E' }); reg(4.3, 'de', 'E')
         segs.push({ a: 'D', b: 'E', id: 'de', c: parT ? C.teal : C.blue, w: 4, d: 0 })
-        segs.push({ a: 'C', b: 'E', id: 'ce', c: st >= 4.7 && st < 8 ? C.orange : undefined, w: st >= 4.7 && st < 8 ? 4 : undefined, d: 0.6 }); reg(4.3, 'ce')
+        segs.push({ a: 'C', b: 'E', id: 'ce', c: st >= 4.7 && st < 8 ? C.orange : undefined, w: st >= 4.7 && st < 8 ? 4 : undefined, d: 0.2 }); reg(4.35, 'ce')
     }
     if (beOn) segs.push({ a: 'B', b: 'E', id: 'be', c: C.orange, w: 4, d: 0 })
     if (st >= 8.2) { segs.push({ a: 'D', b: 'L', id: 'dl', c: C.purple, w: 4, d: 0 }); shown.push('L'); dots.push({ p: 'L' }); reg(8.2, 'dl', 'L') }
@@ -88,7 +88,7 @@ const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSp
     // числа на чертеже: сказанное в условии есть и на чертеже
     if (st >= 1.5 && st < 3.9) { const x = (pts.A[0] + pts.D[0]) / 2; texts.push({ x, y: pts.A[1] + 24, t: 'BC + AD = 10', c: C.orange, size: 17 }) }
     if (st >= 2.2 && st < 8) { const [x, y] = lab(pts.A, pts.C, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18 }) }
-    if (st >= 2.6 && !(st >= 4.4 && st < 4.5)) { const [x, y] = lab(pts.B, pts.D, 0.66, -15); texts.push({ x, y, t: '8', c: C.green, size: 18 }) }
+    if (st >= 2.6 && !((st >= 4.2 && st < 4.3) || (st >= 4.4 && st < 4.5))) { const [x, y] = lab(pts.B, pts.D, 0.66, -15); texts.push({ x, y, t: '8', c: C.green, size: 18 }) }
     if (st >= 4.8) { const [x, y] = lab(pts.D, pts.E, 0.3, -15); texts.push({ x, y, t: '6', c: C.blue, size: 18 }) }
     if (st >= 5.2) texts.push({ x: pts.B[0] + (pts.E[0] - pts.B[0]) * 0.83, y: pts.B[1] - 15, t: '10', c: C.orange, size: 18 })
     if (st >= 8.4 && st < 10) texts.push({ x: pts.D[0] - 24, y: (pts.D[1] + pts.L[1]) / 2, t: 'h = ?', c: C.purple, size: 17 })
@@ -100,7 +100,7 @@ const T1 = (st: number, base = 0, ex: { bc?: boolean; ad?: boolean; bounce?: FSp
     // бледное: нужное, но сейчас не в фокусе
     const OQ = ['boc', 'cod', 'O']
     let pale: string[] | undefined
-    if (st >= 4.4 && st < 4.5) pale = ['ab', 'bc', 'cd', 'bd', 'B', ...OQ]
+    if ((st >= 4.2 && st < 4.3) || (st >= 4.4 && st < 4.5)) pale = ['ab', 'bc', 'cd', 'bd', 'B', ...OQ]
     else if (st >= 6 && st < 7) pale = ['ab', 'cd', 'ad', 'ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
     else if (st >= 7 && st < 8) pale = ['ab', 'cd', 'ad', 'ce', 'be', 'A', 'tAD', 'tCE']
     else if (st >= 8 && st < 9) pale = ['ac', 'A', 'tAD', 'tCE', 'tAC', ...OQ]
@@ -158,7 +158,7 @@ const S1: Scene[] = [
                     prompt: <>Потяни <Mk c={C.teal}>AC</Mk> параллельно: пусть <b>A</b> сядет в <b>D</b></>,
                     a: 'A', b: 'C', toA: 'D', c: C.teal, ok: 'Получили DE, параллельную AC',
                 }),
-                upd(T1(4.3, 4.3)),
+                upd(T1(4.3, 4.3)), pause(1300),
                 line(<>Теперь <Mk c={C.teal}>DE</Mk><Par />AC, а E лежит на продолжении BC</>, 4200), pause(1500),
                 upd(T1(4.4, 4.3)), pause(700),
                 lookK('Прямые AC и DE параллельны, AD и CE тоже. Четырёхугольник ACED —', ['параллелограмм', 'трапеция', 'ромб', 'прямоугольник'], 'Две пары параллельных сторон', T1(4.5, 4.4)),
