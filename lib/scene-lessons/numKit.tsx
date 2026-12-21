@@ -381,7 +381,7 @@ export const say = (text: string, keep?: boolean): Part => ({ t: 'say', text, ke
 export const pause = (ms = 700): Part => ({ t: 'pause', ms })
 export const ack = (label: string): Part => ({ t: 'ack', label })
 export const choice = (...rounds: ChoiceRound[]): Part => ({ t: 'choice', rounds })
-export const factor = (n: number): Part => ({ t: 'custom', render: (done) => <FactorGame n={n} onDone={done} /> })
+export const factor = (n: number, primes?: number[]): Part => ({ t: 'custom', render: (done) => <FactorGame n={n} onDone={done} primes={primes} /> })
 export const expTable = (nums: number[], mode: 'gcd' | 'lcm'): Part => ({ t: 'custom', render: (done) => <ExpTable nums={nums} mode={mode} onDone={done} /> })
 export const game = (render: (done: () => void) => React.ReactNode): Part => ({ t: 'custom', render })
 export const remember = (lines: string[], title = 'ЗАПОМНИ'): Part => ({ t: 'remember', title, lines })

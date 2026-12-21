@@ -7,6 +7,7 @@ import { sql } from "drizzle-orm"
 const T_COURSE = 5
 const UNIT_TITLE = '№19: теория'
 const LESSONS: { title: string; hint: string }[] = [
+    { title: 'Виды чисел', hint: 'натуральные 1, 2, 3; целые с нулём и минусами; рациональные — дробь (3 = 3/1, 3,4 = 34/10, 0,333… = 1/3); иррациональные √2 и π — без конца и без повтора; вместе действительные' },
     { title: 'Простые множители', hint: 'простое число делится на 1 и на себя, 1 не простое; уголок: делим на простые до единицы, 882 = 2·3²·7²; основная теорема: разложение одно; 1105 = 5·13·17' },
     { title: 'НОД и НОК', hint: 'НОД берёт меньшие степени простых, НОК — большие: НОД(231; 546) = 21, НОК(90; 150; 420) = 6300; алгоритм Евклида по остаткам: НОД(175; 90) = 5; взаимно простые — НОД равен 1' },
     { title: 'Среднее арифметическое', hint: 'среднее ведёт к сумме: сумма равна среднему на количество; среднее 5 у шести чисел — сумма 30; задача про 11 различных натуральных: шесть наименьших в сумме 30, шесть наибольших 90' },
@@ -38,7 +39,9 @@ async function main() {
     for (const l of LESSONS) {
         i++
         let id = rows(await db.execute(sql`SELECT id FROM t_lessons WHERE t_unit_id = ${unit} AND title = ${l.title}`))[0]?.id
-        if (!id) {
+        if (id) {
+            await db.execute(sql`UPDATE t_lessons SET "order" = ${i}, ai_hint = ${l.hint} WHERE id = ${id}`)
+        } else {
             const next = rows(await db.execute(sql`SELECT max(id) + 1 AS id FROM t_lessons`))[0].id
             id = rows(await db.execute(sql`INSERT INTO t_lessons (id, title, t_unit_id, "order", badge, ai_hint, ege_part)
                 VALUES (${next}, ${l.title}, ${unit}, ${i}, '№19 ЕГЭ', ${l.hint}, 2) RETURNING id`))[0].id
