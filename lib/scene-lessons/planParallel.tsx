@@ -52,10 +52,10 @@ const L8: Scene[] = [
             { t: 'say', text: 'Параллельные прямые никогда не пересекаются', keep: true },
             deck({
                 vb: [320, 120], pts: { a1: [30, 35], a2: [290, 35], b1: [30, 85], b2: [290, 85] },
-                segs: [{ a: 'a1', b: 'a2', arrow: 'ab', ea: 10, eb: 10 }, { a: 'b1', b: 'b2', arrow: 'ab', ea: 10, eb: 10 }],
+                segs: [{ a: 'a1', b: 'a2', ea: 10, eb: 10 }, { a: 'b1', b: 'b2', ea: 10, eb: 10 }],
                 names: { a1: null, a2: null, b1: null, b2: null }, texts: [{ x: 10, y: 35, t: 'a' }, { x: 10, y: 85, t: 'b' }],
             }, [
-                upd({ segs: [{ a: 'a1', b: 'a2', arrow: 'ab', ea: 10, eb: 10, c: C.blue }, { a: 'b1', b: 'b2', arrow: 'ab', ea: 10, eb: 10, c: C.blue }] }),
+                upd({ segs: [{ a: 'a1', b: 'a2', ea: 10, eb: 10, c: C.blue }, { a: 'b1', b: 'b2', ea: 10, eb: 10, c: C.blue }] }),
                 line(<>Сколько ни продолжай, не встретятся</>),
                 ack('Понял, параллельные не пересекаются'),
             ]),
@@ -194,7 +194,7 @@ const triV = (v: number, ext = false, labels = true): FSpec => {
     const A = polar(Bp, AB, v)
     const pts: Record<string, P2> = { A, B: Bp, C: Cp }
     if (ext) pts._E = [300, 220]
-    const segs: FSeg[] = [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'C', b: 'A' }, ...(ext ? [{ a: 'C', b: '_E', arrow: 'b' as const }] : [])]
+    const segs: FSeg[] = [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'C', b: 'A' }, ...(ext ? [{ a: 'C', b: '_E' }] : [])]
     const angs: FAng[] = [
         { at: 'B', a: 'C', b: 'A', c: C.blue, r: 26, label: labels ? `${v}°` : undefined },
         { at: 'C', a: 'A', b: 'B', c: C.teal, r: 26, label: labels ? '50°' : undefined },

@@ -802,7 +802,7 @@ export const TapSeries = ({ rounds, onDone }: { rounds: TapRound[]; onDone: () =
             <TrialDifficulty n={r + 1} total={rounds.length} noLamp figure={
                 <div className="w-full flex flex-col items-center gap-2 pr-5">
                     <Prompt key={`q${r}`}>{round.prompt}</Prompt>
-                    <Fig key={`f${r}`} spec={{ ...round.spec, hit: found, bad, pulse: round.answers }} onTap={click} max={300} />
+                    <Fig key={`f${r}`} spec={{ ...round.spec, hit: found, bad }} onTap={click} max={300} />
                 </div>
             }><TrialCounter n={r + 1} total={rounds.length} /></TrialDifficulty>
             {solved ? <Note ok>{round.ok}</Note> : bad && msg && <Note ok={false}>{msg}</Note>}
