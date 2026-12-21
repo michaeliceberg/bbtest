@@ -6,7 +6,7 @@
 // График не перерисовывается: меняется только spec (новые линии дорисовываются, ненужные бледнеют — `pale`).
 // Цвета: параметр и подвижная линия — фиолетовый, неподвижные графики — белый/голубой, точки пересечения — зелёные, ключевое — золотой.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
 import { AckButton, After, ChoiceGame, Note, type ChoiceRound, type Scene } from '@/components/geometry/scene-engine'
@@ -17,6 +17,7 @@ import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { TrialDifficulty } from '@/components/difficulty-badge'
 import { TrialCounter } from '@/components/trial-counter'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
+import { NumLine, type NLSpec } from './paramNumLine'
 import { CalcNotes, CalcOptions, Line, Prompt, useBringIntoView, type CalcRow } from './planKit'
 import type { SceneTrial } from './types'
 
@@ -42,6 +43,9 @@ export type PSpec = {
     tapOnly?: string[]                       // что можно нажать
     bad?: string | null
     cf?: string[]                            // активные куски условия
+    hl?: (PP | null)[]                       // зелёная толстая подсветка (часть линии, где всё подходит)
+    xlab?: string; ylab?: string             // имена осей (по умолчанию x и y)
+    nl?: NLSpec                              // числовая ось параметра (аналитические разборы): рисуется вместо графика
 }
 
 // ---------- Построители (мировые координаты) ----------
@@ -56,6 +60,17 @@ export const circC = (id: string, cx: number, cy: number, r: number, o: Partial<
 export const fillC = (id: string, top: (x: number) => number, bottom: (x: number) => number, x0: number, x1: number, c: string = PC.param, o = 0.2): PFill => ({
     id, c, o, pts: [...sample(top, x0, x1, 80), ...sample(bottom, x0, x1, 80).reverse()],
 })
+// Многоугольник-заливка по точкам (область неравенства, внутренность окружности)
+export const polyFill = (id: string, pts: PP[], c: string = PC.param, o = 0.2): PFill => ({ id, pts, c, o })
+// Дуга окружности только там, где выполняется условие (части вне условия — разрыв)
+export const arcWhere = (id: string, cx: number, cy: number, r: number, ok: (x: number, y: number) => boolean, o: Partial<PCurve> = {}): PCurve => ({
+    id, ...o, pts: Array.from({ length: 241 }, (_, i) => { const t = (i * Math.PI) / 120; const x = cx + r * Math.cos(t), y = cy + r * Math.sin(t); return ok(x, y) ? ([x, y] as PP) : null }),
+})
+// Зелёные точки пересечения (id h0, h1, …)
+export const hitDots = (pts: PP[], pulse = false): PDot[] => pts.map((p, i) => ({ id: `h${i}`, x: p[0], y: p[1], c: PC.green, pulse }))
+// Окружность как подвижная линия
+export const mvCirc = (cx: number, cy: number, r: number, c: string = PC.param): NonNullable<PSpec['mv']> => ({ pts: circC('m', cx, cy, r).pts, c })
+
 // Прямая y = kx + b, обрезанная по окну (подвижная)
 export const mvLine = (k: number, b: number, win: PSpec['win'], c: string = PC.param): NonNullable<PSpec['mv']> => {
     let xa = win.x[0], xb = win.x[1]
@@ -82,7 +97,8 @@ const defTicks = (a: number, b: number) => {
     return out
 }
 
-export const PFig = ({ spec, onTap, max = 420 }: { spec: PSpec; onTap?: (id: string) => void; max?: number }) => {
+export const PFig = (p: { spec: PSpec; onTap?: (id: string) => void; max?: number }) => (p.spec.nl ? <NumLine nl={p.spec.nl} max={p.max} /> : <PFigPlot {...p} />)
+const PFigPlot = ({ spec, onTap, max = 420 }: { spec: PSpec; onTap?: (id: string) => void; max?: number }) => {
     const { win } = spec
     const [x0, x1] = win.x, [y0, y1] = win.y
     const H = Math.max(200, Math.min(380, Math.round((W * (y1 - y0)) / (x1 - x0))))
@@ -94,7 +110,7 @@ export const PFig = ({ spec, onTap, max = 420 }: { spec: PSpec; onTap?: (id: str
     const op = (id: string) => (pale(id) ? 0.18 : 1)
     const hit = (id: string) => spec.hit?.includes(id)
     const can = (id: string) => !!onTap && !pale(id)
-    const clip = useMemo(() => `pf${Math.random().toString(36).slice(2, 8)}`, [])
+    const clip = `pf${useId().replace(/:/g, '')}`
     return (
         <svg viewBox={`-26 -14 ${W + 44} ${H + 40}`} className="w-full select-none overflow-visible" style={{ maxWidth: max }}>
             <defs><clipPath id={clip}><rect x={-2} y={-2} width={W + 4} height={H + 4} /></clipPath></defs>
@@ -103,8 +119,8 @@ export const PFig = ({ spec, onTap, max = 420 }: { spec: PSpec; onTap?: (id: str
                 <path d={`M${W + 8} ${ax} l-9 -5 M${W + 8} ${ax} l-9 5`} stroke="#8B98A1" strokeWidth={2.5} strokeLinecap="round" fill="none" />
                 <line x1={ay} y1={H} x2={ay} y2={-8} stroke="#8B98A1" strokeWidth={2.5} />
                 <path d={`M${ay} -8 l-5 9 M${ay} -8 l5 9`} stroke="#8B98A1" strokeWidth={2.5} strokeLinecap="round" fill="none" />
-                <text x={W + 4} y={ax - 8} textAnchor="end" {...tick}>x</text>
-                <text x={ay + 9} y={4} {...tick}>y</text>
+                <text x={W + 4} y={ax - 8} textAnchor="end" {...tick}>{spec.xlab ?? 'x'}</text>
+                <text x={ay + 9} y={4} {...tick}>{spec.ylab ?? 'y'}</text>
                 {tx.filter((v) => v > x0 && v < x1).map((v) => <g key={`x${v}`}><line x1={X(v)} y1={ax - 4} x2={X(v)} y2={ax + 4} stroke="#8B98A1" strokeWidth={2} /><text x={X(v)} y={ax + 19} textAnchor="middle" {...tick}>{nrm(v)}</text></g>)}
                 {ty.filter((v) => v > y0 && v < y1).map((v) => <g key={`y${v}`}><line x1={ay - 4} y1={Y(v)} x2={ay + 4} y2={Y(v)} stroke="#8B98A1" strokeWidth={2} /><text x={ay - 8} y={Y(v) + 5} textAnchor="end" {...tick}>{nrm(v)}</text></g>)}
                 <text x={ay - 8} y={ax + 19} textAnchor="end" {...tick}>0</text>
@@ -126,6 +142,7 @@ export const PFig = ({ spec, onTap, max = 420 }: { spec: PSpec; onTap?: (id: str
                         </g>
                     )
                 })}
+                {spec.hl && <path d={pathOf(spec.hl, X, Y, y0, y1)} stroke={PC.green} strokeWidth={9} strokeLinecap="round" fill="none" />}
                 {spec.mv && (
                     <g>
                         <path d={pathOf(spec.mv.pts, X, Y, y0, y1)} stroke={DARK} strokeWidth={11} strokeLinecap="round" fill="none" />
