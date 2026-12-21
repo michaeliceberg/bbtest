@@ -344,8 +344,8 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
 // «Фишка задачи» (вариант A со страницы /test-task-trick): золотая карточка с ярлыком; ход, в котором весь секрет решения.
 // Сбоку стикер (public/trick-stickers): случайный и на случайной стороне; всегда повёрнут лицом к тексту (faces — куда смотрит оригинал).
 const TRICK_STICKERS: { src: string; faces: 'left' | 'right' }[] = [
-    { src: '/trick-stickers/1.webp', faces: 'left' }, { src: '/trick-stickers/2.webp', faces: 'left' }, { src: '/trick-stickers/3.webp', faces: 'left' },
-    { src: '/trick-stickers/4.webp', faces: 'right' }, { src: '/trick-stickers/5.webp', faces: 'right' }, { src: '/trick-stickers/6.webp', faces: 'right' },
+    { src: '/trick-stickers/shadow/1.webp', faces: 'left' }, { src: '/trick-stickers/shadow/2.webp', faces: 'left' }, { src: '/trick-stickers/shadow/3.webp', faces: 'left' },
+    { src: '/trick-stickers/shadow/4.webp', faces: 'right' }, { src: '/trick-stickers/shadow/5.webp', faces: 'right' }, { src: '/trick-stickers/shadow/6.webp', faces: 'right' },
 ]
 export const TrickCard = ({ children, title = 'ФИШКА ЗАДАЧИ' }: { children: React.ReactNode; title?: string }) => {
     const [pick, setPick] = useState<{ i: number; side: 'left' | 'right' } | null>(null)
@@ -362,8 +362,10 @@ export const TrickCard = ({ children, title = 'ФИШКА ЗАДАЧИ' }: { chi
             {pick && st && (
                 <motion.div className={`pointer-events-none absolute -top-[100px] h-[124px] w-[124px] ${pick.side === 'left' ? 'left-1' : 'right-1'}`}
                     initial={{ opacity: 0, y: 30, scale: 0.5 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 11, delay: 0.5 }}>
+                    {/* пятно-тень на «земле» под ногами: статичный градиент, без filter и анимации */}
+                    <div className="absolute bottom-1 left-1/2 h-4 w-24 -translate-x-1/2 rounded-full" style={{ background: 'radial-gradient(ellipse, rgba(0,0,0,0.6), rgba(0,0,0,0) 70%)' }} />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={st.src} alt="" draggable={false} className="h-full w-full select-none" style={{ transform: flip ? 'scaleX(-1)' : undefined }} />
+                    <img src={st.src} alt="" draggable={false} className="relative h-full w-full select-none" style={{ transform: flip ? 'scaleX(-1)' : undefined }} />
                 </motion.div>
             )}
             {children}
