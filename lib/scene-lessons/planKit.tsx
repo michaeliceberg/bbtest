@@ -382,7 +382,7 @@ export const Mk = ({ c, children }: { c: string; children: React.ReactNode }) =>
 )
 
 // Подтянуть экран, если новое оказалось ниже края
-const useBringIntoView = (key: number) => {
+export const useBringIntoView = (key: number) => {
     const ref = useRef<HTMLDivElement>(null)
     useEffect(() => {
         const t = setTimeout(() => {
@@ -463,7 +463,7 @@ export type CalcRow = { label: string; expr: string; value: string; options: str
 export const calc = (rows: CalcRow[]): DStep => ({ k: 'calc', rows })
 
 // Столбик вычислений: BD² = 8·8 = ? → после верного ответа 8·8 исчезает, число влетает на его место: BD² = 64. Строки не стираются.
-const CalcNotes = ({ rows, idx }: { rows: CalcRow[]; idx: number }) => (
+export const CalcNotes = ({ rows, idx }: { rows: CalcRow[]; idx: number }) => (
     <div className="grid w-full grid-cols-[auto_auto] items-center justify-center gap-x-2 gap-y-1.5 text-2xl font-black text-[#F2F7FB]">
         {rows.slice(0, idx + 1).map((r, i) => {
             const done = i < idx
@@ -481,7 +481,7 @@ const CalcNotes = ({ rows, idx }: { rows: CalcRow[]; idx: number }) => (
         })}
     </div>
 )
-const CalcOptions = ({ row, onRight }: { row: CalcRow; onRight: () => void }) => {
+export const CalcOptions = ({ row, onRight }: { row: CalcRow; onRight: () => void }) => {
     const [order, setOrder] = useState<string[]>(row.options)
     const [wrong, setWrong] = useState<string[]>([])
     const [right, setRight] = useState(false)
@@ -634,7 +634,7 @@ const RatioBuilder = ({ spec, onDone }: { spec: RatioSpec; onDone: () => void })
     )
 }
 
-const Line = ({ children, onDone, ms = 1100 }: { children: React.ReactNode; onDone: () => void; ms?: number }) => {
+export const Line = ({ children, onDone, ms = 1100 }: { children: React.ReactNode; onDone: () => void; ms?: number }) => {
     useEffect(() => { const t = setTimeout(onDone, ms); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}

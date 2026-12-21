@@ -5,7 +5,7 @@ import db from "@/db/drizzle"
 import { sql } from "drizzle-orm"
 
 const T_COURSE = 5
-const UNIT_TITLE = 'Параметр: графики'
+const UNIT_TITLE = 'Параметр: теория графики'
 const LESSONS: { title: string; badge: string; hint: string }[] = [
     { title: 'Двигаем прямую', badge: '№18 ЕГЭ', hint: 'параметр как число: y = a — горизонталь, y = 2x + a — параллельный сдвиг, пересечения с графиком = решения' },
     { title: 'Крутим прямую', badge: '№18 ЕГЭ', hint: 'пучок прямых: y = ax через (0;0), y = ax + 2 через (0;2), y = a(x − 2) через (2;0), y = a(x + 2) + 2 через (−2;2)' },
