@@ -58,7 +58,7 @@ export const P18_09 = lesson('ЕГЭ 18: прямая и ветви с моду�
     },
     ...tailScenes({
         cf: ['e1', 'cnt'], base: FULL, at, hits, target: 2, cond: COND,
-        slide: { range: [-8, 4], step: 0.5, init: -8, eq, counts: [4, 3, 2] },
+        slide: { range: [-8, 4], step: 0.25, init: -8, eq, counts: [4, 3, 2] },
         keys: [
             { a: -4.5, prompt: 'Касание верхней ветви.\n$x^2-6x-2a=0$, $D=36+8a$. $D=0$ при $a=$', options: ['−4,5', '4,5', '−36', '−8'], hint: '$36+8a=0$' },
             { a: -4, prompt: 'Через точку $B(2;0)$.\n$0=2\\cdot2+a$, значит $a=$', options: ['−4', '4', '0', '−2'], hint: 'Подставь $x=2$, $y=0$' },
