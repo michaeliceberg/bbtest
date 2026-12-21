@@ -192,7 +192,7 @@ export type DStep =
     | { k: 'slide'; s: SlideStep }
 export const upd = (patch: Partial<PSpec>): DStep => ({ k: 'upd', patch })
 export const pause = (ms: number): DStep => ({ k: 'pause', ms })
-export const line = (node: React.ReactNode, ms?: number): DStep => ({ k: 'line', node, ms })
+export const line = (node: React.ReactNode, ms?: number): DStep => ({ k: 'line', node: typeof node === 'string' ? <MathText>{node}</MathText> : node, ms })
 export const ack = (label: string): DStep => ({ k: 'ack', label })
 export const calc = (rows: CalcRow[]): DStep => ({ k: 'calc', rows })
 export const tapP = (step: TapStep): DStep => ({ k: 'tap', step })
@@ -231,7 +231,7 @@ const SlideGame = ({ s, onLive, onDone }: { s: SlideStep; onLive: (p: Partial<PS
         <div className="w-full flex flex-col items-center gap-2">
             <TrialDifficulty n={r + 1} total={s.goals.length}>
                 <TrialCounter n={r + 1} total={s.goals.length} />
-                <div className="w-full text-center text-xl font-black text-[#F2F7FB] pr-14"><motion.div key={r} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>{goal.text}</motion.div></div>
+                <div className="w-full text-center text-xl font-black text-[#F2F7FB] pr-14"><motion.div key={r} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>{typeof goal.text === 'string' ? <MathText>{goal.text}</MathText> : goal.text}</motion.div></div>
             </TrialDifficulty>
             <div className="text-2xl font-black text-[#F2F7FB]">{s.eq(a)}</div>
             <div className="min-h-[26px] text-lg font-black text-[#F2F7FB] text-center">{s.info?.(a)}</div>
