@@ -31,6 +31,7 @@ export type TailCfg = {
     at: (a: number, mark?: boolean) => Partial<PSpec>   // подвижная линия и точки при данном a
     hits: (a: number) => number                   // число решений
     target: number                                // сколько решений нужно
+    good?: (n: number) => boolean                 // свой критерий «подходит» (например «меньше четырёх»)
     slide: Omit<SlideStep, 'build' | 'info' | 'goals'> & { counts: number[] }   // counts — какие числа точек ловим по очереди
     keys: KeyLine[]
     checks: CheckA[]
@@ -50,7 +51,7 @@ export const tailScenes = (c: TailCfg): Scene[] => {
         line('Решений столько же, сколько общих точек', 1500),
         slide({
             range: c.slide.range, step: c.slide.step, init: c.slide.init, eq: c.slide.eq, build: (a) => c.at(a), info: (a) => `Общих точек: ${c.hits(a)}`,
-            goals: c.slide.counts.map((k) => ({ text: `Сделай ровно ${k} ${k === 1 ? 'общую точку' : k < 5 ? 'общие точки' : 'общих точек'}`, ok: (a: number) => c.hits(a) === k, note: k === c.target ? 'Именно столько нам и нужно' : 'Запомни, где число точек меняется' })),
+            goals: c.slide.counts.map((k) => ({ text: `Сделай ровно ${k} ${k === 1 ? 'общую точку' : k < 5 ? 'общие точки' : 'общих точек'}`, ok: (a: number) => c.hits(a) === k, note: (c.good ? c.good(k) : k === c.target) ? 'Именно столько нам и нужно' : 'Запомни, где число точек меняется' })),
         }),
         ack('Понял, число точек меняется скачками'),
     ]
@@ -67,7 +68,7 @@ export const tailScenes = (c: TailCfg): Scene[] => {
         const n = c.hits(a)
         checkSteps.push(upd(c.at(a)))
         checkSteps.push(look(`При $a=${tex}$ общих точек`, near(n), 'Посчитай точки пересечения линии с графиком'))
-        checkSteps.push(line(n === c.target ? 'Подходит: ровно столько, сколько нужно' : 'Не подходит', 1100))
+        checkSteps.push(line((c.good ? c.good(n) : n === c.target) ? 'Подходит: ровно столько, сколько нужно' : 'Не подходит', 1100))
     })
     checkSteps.push(look('Собираем ответ:', c.answer.options, c.answer.hint), pause(600))
     return [
