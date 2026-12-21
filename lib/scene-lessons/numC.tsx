@@ -208,7 +208,7 @@ export const NUM_EST: SceneLesson = {
 }
 
 // ===== 12. Задача про цифры =====
-const DIG: Scene[] = [
+export const DIG: Scene[] = [
     {
         title: 'Частное цифр', next: 'Условие и черновик готовы', parts: [
             {

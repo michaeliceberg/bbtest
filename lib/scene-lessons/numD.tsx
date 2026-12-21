@@ -224,7 +224,7 @@ export const NUM_REM: SceneLesson = {
 }
 
 // ===== 16. Одинаковые остатки (задача 2025) =====
-const SAME: Scene[] = [
+export const SAME: Scene[] = [
     {
         title: 'Условие', next: 'Все числа дают одинаковые остатки', parts: [
             {
@@ -316,7 +316,7 @@ export const NUM_SAME: SceneLesson = {
 }
 
 // ===== 17. Остатки и сумма цифр =====
-const DSUM: Scene[] = [
+export const DSUM: Scene[] = [
     {
         title: 'Число и сумма цифр', next: 'Число и его сумма цифр — одинаковый остаток', parts: [
             say('Число и его сумма цифр: остатки при 3 и 9 совпадают'),
