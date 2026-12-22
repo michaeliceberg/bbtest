@@ -11,6 +11,7 @@ import { motion } from 'framer-motion'
 import { Pencil } from 'lucide-react'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { MathText } from '@/components/geometry/plain-math'
+import { withStickers } from '@/components/geometry/ege-task-card'
 import { SquintPlate } from '@/components/squint-plate'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
 import type { ChoiceRound, Part } from '@/components/geometry/scene-engine'
@@ -55,7 +56,7 @@ const AutoDone = ({ ms, done }: { ms: number; done: () => void }) => {
     useEffect(() => { const t = setTimeout(done, ms); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return null
 }
-const Tex = ({ children }: { children: string }) => <MathText>{children}</MathText>
+const Tex = ({ children }: { children: string }) => <>{withStickers(children)}</>
 const wrongBeep = () => playSound(WRONG_ANSWER_SOUND)
 
 // ===== Часть-обёртки (plain) =====
@@ -416,7 +417,7 @@ export const ModRing = ({ m, nums, onDone }: { m: number; nums: number[]; onDone
 // ===== Построители вопросов и заданий =====
 // верный вариант — первый (порядок на экране перемешивает движок)
 export const cr = (prompt: string, options: string[], hint: string, ok?: string, extra?: Partial<ChoiceRound>): ChoiceRound =>
-    ({ prompt, options, correct: options[0], hint, ok, ...extra })
+    ({ prompt, options, correct: options[0], hint, ok, view: prompt.includes('[[') ? withStickers(prompt) : undefined, ...extra })
 export const T = (tag: string, text: string, options: string[], hint: string): SceneTrial => ({ tag, text, options, answer: options[0], hint })
 export const calc = (tex: string, keep?: boolean): Part => ({ t: 'calc', tex, keep })
 export const say = (text: string, keep?: boolean): Part => ({ t: 'say', text, keep })

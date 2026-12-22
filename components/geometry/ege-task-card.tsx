@@ -23,7 +23,7 @@ const MARKER = '#F2C35B'
 // Буквы-стикеры величин: [[A|b]] — буква A на синем маркере, o — оранжевый, p — фиолетовый, t — бирюзовый.
 // Величина с первой строки условия выглядит одинаково во всём разборе, чтобы ученик узнавал её в каждой сцене.
 const STK: Record<string, string> = { b: GGEGE_PALETTE.blue.button, o: GGEGE_PALETTE.orange.button, p: GGEGE_PALETTE.purple.button, t: GGEGE_PALETTE.teal.button }
-const STK_RE = /(\[\[[^\]|]+\|[a-z]\]\])/g
+const STK_RE = /(\[\[[^\]|]+\|[a-z]\]\])/
 export const withStickers = (t: string): React.ReactNode => t.split(STK_RE).map((part, i) => {
     const m = part.match(/^\[\[([^\]|]+)\|([a-z])\]\]$/)
     if (m) return <span key={i} className="rounded-[3px] px-[5px] font-black" style={{ background: STK[m[2]] ?? STK.b, color: MARK_INK }}>{m[1]}</span>
@@ -43,7 +43,8 @@ const parseSegs = (text: string): Seg[] => {
         last = m.index + m[0].length
     }
     if (last < text.length) out.push({ key: null, text: text.slice(last) })
-    return out
+    // стикер-буква не лежит на маркере: кусок с ключом режем вокруг [[A|b]], маркер только на словах
+    return out.flatMap((sg) => sg.key === null ? [sg] : sg.text.split(STK_RE).filter(Boolean).map((part) => ({ key: STK_RE.test(part) ? null : sg.key, text: part })))
 }
 
 // Режим «читаем глазами» (проп lit): всё условие сразу на месте, но бледное, и загорается по словам.
@@ -80,7 +81,8 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                 </motion.div>}
                 <div className={`relative text-left font-medium whitespace-pre-line ${compact ? 'text-[14.5px] leading-[1.38]' : 'text-[17px] leading-[1.55]'}`} style={{ color: INK }}>
                     {typing ? (
-                        <Typewriter text={segs.map((x) => x.text).join('').replace(/\[\[([^\]|]+)\|[a-z]\]\]/g, '$1').replace(/\$/g, '')} startDelay={700}
+                        <Typewriter text={segs.map((x) => x.text).join('').replace(/\$/g, '')} startDelay={700}
+                            format={(t) => withStickers(t.replace(/(\[\[[^\]]*\]?|\[)$/, ''))}
                             onDone={() => { setTyping(false); onTyped?.() }} />
                     ) : segs.map((s, i) => {
                         const on = !!focus && s.key !== null && (Array.isArray(focus) ? focus.includes(s.key) : s.key === focus)

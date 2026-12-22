@@ -165,16 +165,16 @@ const Estimate = ({ est, done }: { est: Est; done: () => void }) => {
         return () => clearTimeout(t)
     }, [stage]) // eslint-disable-line react-hooks/exhaustive-deps
     const rounds = [
-        cr('Самое маленькое трёхзначное', [String(est.aLo), '99', '101', '10'], 'Первое после 99'),
-        cr('Самое большое трёхзначное', [String(est.aHi), '1000', '990', '900'], 'Все девятки'),
-        cr(`Сумма цифр числа ${est.aLo}`, [String(est.sLo), '0', String(est.aLo)], '1 + 0 + 0'),
-        cr(`Сумма цифр числа ${est.aHi}`, [String(est.sHi), '9', '18', '81'], '9 + 9 + 9'),
+        cr('Какое трёхзначное число самое маленькое?', [String(est.aLo), '99', '101', '10'], 'Первое после 99'),
+        cr('Какое трёхзначное число самое большое?', [String(est.aHi), '1000', '990', '900'], 'Все девятки'),
+        cr(`Чему равна сумма цифр числа ${est.aLo}?`, [String(est.sLo), '0', String(est.aLo)], '1 + 0 + 0'),
+        cr(`Чему равна сумма цифр числа ${est.aHi}?`, [String(est.sHi), '9', '18', '81'], '9 + 9 + 9'),
     ]
     return (
         <div className="flex w-full flex-col items-center gap-4">
             <div className="w-full text-center text-lg font-black text-[#F2F7FB]">Число <Tag c={C_BLUE}>A</Tag> не знаем.<br />Оценим его</div>
             {phase >= 1 && <MethodBanner />}
-            {phase >= 2 && <Fade><div className="w-full text-center text-lg font-black text-[#F2F7FB]">Зажми число между двумя границами:<br /><span style={{ color: GOLD }}>снизу и сверху</span></div></Fade>}
+            {phase >= 2 && <Fade><div className="w-full text-center text-lg font-black text-[#F2F7FB]">Зажмём число <Tag c={C_BLUE}>A</Tag> между двумя границами:<br /><span style={{ color: GOLD }}>снизу и сверху</span></div></Fade>}
             {phase >= 3 && <Fade><EstFig stage={stage} est={est} /></Fade>}
             {phase >= 3 && stage < 4 && <ChoiceGame key={stage} rounds={[rounds[stage]]} onDone={() => setTimeout(() => setStage(stage + 1), 900)} />}
         </div>
