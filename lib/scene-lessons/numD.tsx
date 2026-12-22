@@ -6,7 +6,7 @@
 import type { Scene } from '@/components/geometry/scene-engine'
 import { dessert } from './logHelpers'
 import type { SceneLesson } from './types'
-import { ModRing, ack, calc, choice, cr, draft, game, remember, say, squint, T, trick } from './numKit'
+import { ModRing, RingHop, ack, calc, choice, cr, draft, game, remember, say, squint, T, trick } from './numKit'
 
 const hot = (s: string) => `\\textcolor{#C385F7}{${s}}`
 
@@ -176,6 +176,9 @@ const REM: Scene[] = [
     {
         title: 'Остаток по кругу', next: 'Остаток — шаг по кругу', parts: [
             say('Делим на 3. Остаток — на какой точке остановились'),
+            game((done) => <RingHop m={3} n={8} onDone={done} />),
+            ack('Полные круги не считаются'),
+            say('Теперь сам: где остановимся?'),
             game((done) => <ModRing m={3} nums={[7, 10, 14]} onDone={done} />),
             ack('Остатки при делении на 3: 0, 1, 2'),
             game((done) => <ModRing m={5} nums={[23, 41, 35]} onDone={done} />),

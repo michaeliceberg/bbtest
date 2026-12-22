@@ -329,6 +329,48 @@ export const MoveLab = ({ init, moves, view, metric, need, onDone, metricName }:
     )
 }
 
+// ===== Остатки: фишка прыгает по кольцу =====
+export const RingHop = ({ m, n, onDone }: { m: number; n: number; onDone: () => void }) => {
+    const [step, setStep] = useState(0)
+    const [run, setRun] = useState(false)
+    const finished = step >= n
+    useEffect(() => {
+        if (!run) return
+        if (step >= n) { const t = setTimeout(onDone, 900); return () => clearTimeout(t) }
+        const t = setTimeout(() => { setStep((v) => v + 1); playJustClick() }, 380)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [run, step])
+    const R = 78, cx = 100, cy = 100
+    const pos = (k: number) => ({ x: cx + R * Math.sin((2 * Math.PI * k) / m), y: cy - R * Math.cos((2 * Math.PI * k) / m) })
+    const at = pos(step % m), z = pos(0)
+    return (
+        <div className="flex w-full flex-col items-center gap-1">
+            <div className="text-3xl font-black text-[#F2F7FB]"><Tex>{`$${fmt(n)} : ${m}$`}</Tex></div>
+            <svg viewBox="0 0 200 200" className="w-[230px]">
+                <circle cx={cx} cy={cy} r={R} fill="none" stroke="#2A353B" strokeWidth={3} strokeDasharray="4 6" />
+                {Array.from({ length: m }, (_, k) => {
+                    const { x, y } = pos(k)
+                    return (
+                        <g key={k}>
+                            <circle cx={x} cy={y} r={19} fill={PANEL} stroke={k === 0 ? C_BLUE : EDGE} strokeWidth={3} />
+                            <text x={x} y={y + 7} textAnchor="middle" fontSize={20} fontWeight={900} fill="#F2F7FB">{k}</text>
+                        </g>
+                    )
+                })}
+                <motion.circle cx={z.x} cy={z.y} r={12} fill={finished ? C_OK : C_ORANGE} stroke="#10181C" strokeWidth={3}
+                    animate={{ x: at.x - z.x, y: at.y - z.y }} transition={{ type: 'spring', stiffness: 420, damping: 22 }} />
+                <text x={cx} y={cy + 8} textAnchor="middle" fontSize={22} fontWeight={900} fill="#8A99A3">{`шагов ${step}`}</text>
+            </svg>
+            <div className="flex h-9 items-center gap-3 text-xl font-black">
+                <span style={{ color: C_BLUE }}>Кругов: {Math.floor(step / m)}</span>
+                {finished && <motion.span style={{ color: C_OK }} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>Остановились на {n % m}</motion.span>}
+            </div>
+            {!run && <Btn onClick={() => setRun(true)} className="text-lg">Прыгаем</Btn>}
+        </div>
+    )
+}
+
 // ===== Остатки по кругу =====
 export const ModRing = ({ m, nums, onDone }: { m: number; nums: number[]; onDone: () => void }) => {
     const [r, setR] = useState(0)
