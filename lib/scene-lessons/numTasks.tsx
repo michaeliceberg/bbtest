@@ -12,9 +12,9 @@ import { DSUM, SAME } from './numD'
 import { MinFill, ack, calc, choice, cr, draft, factor, game, say, squint, trick } from './numKit'
 
 type EgeQuiz = NonNullable<Extract<Part, { t: 'ege' }>['quiz']>
-const q = (focus: string | undefined, prompt: string, options: string[], hint: string): EgeQuiz[number] => ({ focus, prompt, options, correct: options[0], hint })
-const card = (text: string, quiz: EgeQuiz, start?: string): Part => ({ t: 'ege', num: 19, text, quiz, start })
-const recap = (rows: [string, string][]): Scene => ({
+export const q = (focus: string | undefined, prompt: string, options: string[], hint: string): EgeQuiz[number] => ({ focus, prompt, options, correct: options[0], hint })
+export const card = (text: string, quiz: EgeQuiz, start?: string): Part => ({ t: 'ege', num: 19, text, quiz, start })
+export const recap = (rows: [string, string][]): Scene => ({
     title: 'Весь путь', next: 'Путь собран',
     parts: rows.flatMap(([line, label]) => [say(line), ack(label)]),
 })
@@ -109,7 +109,7 @@ export const TASK_2021_AS: SceneLesson = {
 
 // ===== 2. Основная волна 2018: 11 различных чисел =====
 const T18 = 'На доске написано 11 различных натуральных чисел. Среднее арифметическое {{a|шести наименьших}} равно 5, а среднее арифметическое {{b|шести наибольших}} равно 15.\nа) {{p1|Может ли наименьшее из этих одиннадцати чисел равняться 3?}}\nб) {{p2|Может ли среднее арифметическое всех одиннадцати чисел равняться 9?}}\nв) {{p3|Пусть B — шестое по величине число, а S — среднее арифметическое всех одиннадцати чисел. Найдите наибольшее значение выражения S − B.}}'
-const S18: Scene[] = [
+export const S18: Scene[] = [
     {
         title: 'Условие', next: 'Суммы в черновике', parts: [
             card(T18, [
@@ -180,7 +180,7 @@ export const TASK_2018_ELEVEN: SceneLesson = {
 
 // ===== 3. Основная волна 2017: 100 чисел, сумма 5120 =====
 const T17 = 'На доске написано {{a|100 различных натуральных чисел, сумма которых равна 5120}}.\nа) {{p1|Может ли оказаться, что на доске написано число 230?}}\nб) {{p2|Может ли оказаться, что на доске нет числа 14?}}\nв) {{p3|Какое наименьшее количество чисел, кратных 14, может быть на доске?}}'
-const S17: Scene[] = [
+export const S17: Scene[] = [
     {
         title: 'Условие', next: 'Идею минимума вижу', parts: [
             card(T17, [
@@ -448,7 +448,7 @@ export const TASK_2016_MOVES: SceneLesson = {
 
 // ===== 7. Основная волна 2022: три коробки =====
 const T22 = 'Есть три коробки: в первой коробке {{a|97 камней}}, во второй {{b|104}}, а в третьей камней нет. За один ход берут по одному камню из {{c|любых двух коробок}} и кладут в оставшуюся. Сделали некоторое количество таких ходов.\nа) {{p1|Могло ли в первой коробке оказаться 97 камней, во второй 89, а в третьей 15?}}\nб) {{p2|Могло ли в третьей коробке оказаться 201 камень?}}\nв) {{p3|В первой коробке оказался 1 камень. Какое наибольшее число камней могло оказаться в третьей коробке?}}'
-const S22: Scene[] = [
+export const S22: Scene[] = [
     {
         title: 'Условие', next: 'Ход понятен', parts: [
             card(T22, [
