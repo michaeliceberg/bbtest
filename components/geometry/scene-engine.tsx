@@ -141,7 +141,7 @@ export const fillAnswer = (prompt: string, correct: string): string | null => {
     return hit ? out : null
 }
 
-export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, optionsDelay = 0, difficulty = false }: { rounds: ChoiceRound[]; onDone: () => void; onRound?: (r: number) => void; onPick?: (r: number) => void; optionsDelay?: number; difficulty?: boolean }) => {
+export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, optionsDelay = 0, difficulty = false }: { rounds: ChoiceRound[]; onDone: () => void; onRound?: (r: number) => void; onPick?: (r: number, rect?: DOMRect) => void; optionsDelay?: number; difficulty?: boolean }) => {
     const plain = usePlainMath()
     const [r, setR] = useState(0)
     const [showOpts, setShowOpts] = useState(optionsDelay === 0)
@@ -167,10 +167,10 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
         prevPos.current = o.indexOf(rounds[r].correct)
         setOrder(o)
     }, [r]) // eslint-disable-line react-hooks/exhaustive-deps
-    const pick = (o: string) => {
+    const pick = (o: string, el?: HTMLElement) => {
         if (done || wrong.includes(o)) return
         if (o === round.correct || round.allCorrect) {
-            setPicked(o); setDone(true); showAnswerMeme(true); onCorrectPick?.(r)
+            setPicked(o); setDone(true); showAnswerMeme(true); onCorrectPick?.(r, el?.getBoundingClientRect())
             setPraise(CORRECT_FEEDBACK_PHRASES[Math.floor(Math.random() * CORRECT_FEEDBACK_PHRASES.length)])
             setTimeout(() => {
                 if (r + 1 >= rounds.length) { onDone(); return }
@@ -230,7 +230,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
                 {order.map((o) => {
                     const isWrong = wrong.includes(o), isRight = done && o === picked
                     return (
-                        <button key={o} type="button" disabled={isWrong || done} onClick={() => pick(o)}
+                        <button key={o} type="button" disabled={isWrong || done} onClick={(e) => pick(o, e.currentTarget)}
                             className={cn('px-2 rounded-xl border-2 border-b-4 font-black transition-colors flex items-center justify-center', round.pair ? 'text-[17px] !px-1' : round.row ? 'text-2xl !px-1' : round.small ? 'text-base !px-1 leading-tight' : round.compact ? 'text-xl' : nestedExp ? 'text-4xl' : words ? 'text-xl leading-tight' : product ? 'text-2xl' : 'text-3xl', round.pair ? 'min-h-[72px] py-2' : round.row ? 'min-h-[68px] py-2' : round.compact ? 'min-h-[52px] py-1' : tall ? 'min-h-[112px] py-3' : 'min-h-[68px]',
                                 isRight ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]'
                                     : isWrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]'

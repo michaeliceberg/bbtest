@@ -4,7 +4,7 @@
 // в решении пунктов он стоит как рисунок, а не переписывается условием заново.
 // Варианты оформления границ (EstVariant) — на странице /test-estimate; в уроках 'cells' (выбор пользователя 2026-12-22).
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ChoiceGame } from '@/components/geometry/scene-engine'
 import type { Part } from '@/components/geometry/scene-engine'
@@ -19,7 +19,7 @@ const GOLD = '#F2C35B'
 export const Tag = ({ c, children }: { c: string; children: React.ReactNode }) => (
     <span className="rounded-[3px] px-[6px] font-black" style={{ background: c, color: INK }}>{children}</span>
 )
-const Le = () => <span className="text-2xl font-black text-[#F2F7FB]">≤</span>
+const Le = ({ o = 1 }: { o?: number }) => <span className="text-2xl font-black text-[#F2F7FB]" style={{ opacity: o, transition: 'opacity 0.5s' }}>≤</span>
 
 // Пустое место под число из `n` цифр: три черты (как у A), чтобы ученик видел «границы тоже трёхзначные»
 const Blanks = ({ n = 3, c = '#F2F7FB', size = 'md' }: { n?: number; c?: string; size?: 'md' | 'sm' }) => (
@@ -36,27 +36,30 @@ const Val = ({ v, c }: { v: number; c: string }) => (
     <motion.div key={v} initial={{ y: -46, scale: 1.5, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }}
         className="flex h-12 items-center justify-center rounded-xl px-2 text-2xl font-black" style={{ background: c, color: INK }}>{v}</motion.div>
 )
-// Неизвестная граница: пустые места под все цифры + «?» над ними, мягко переливается
-const Unknown = ({ n, variant }: { n: number; variant: EstVariant }) => (
-    <div className="flex flex-col items-center gap-0.5">
-        <span className="animate-slot-label text-lg font-black leading-none" style={{ color: C_PRIME }}>?</span>
+// Неизвестная граница: пустые места под все цифры; ищем именно её — подпрыгивает вверх-вниз
+const Unknown = ({ n, variant, active }: { n: number; variant: EstVariant; active?: boolean }) => (
+    <motion.div className="flex flex-col items-center" animate={active ? { y: [0, -8, 0] } : { y: 0 }} transition={active ? { repeat: Infinity, duration: 1.1, ease: 'easeInOut' } : undefined}>
         {variant === 'cells' ? <Cells n={n} c={C_PRIME} /> : <Blanks n={n} c={C_PRIME} size="sm" />}
-    </div>
+    </motion.div>
 )
 
 // stage: 0 нижняя граница A, 1 верхняя, 2 сумма цифр слева, 3 справа, 4 готово
-export const EstFig = ({ stage, est, compact, variant = EST_VARIANT }: { stage: number; est: Est; compact?: boolean; variant?: EstVariant }) => {
+// stage — какие границы уже на месте; focus — о какой границе сейчас вопрос (по умолчанию как stage): она яркая и подпрыгивает, остальное бледное
+export const EstFig = ({ stage, focus, est, compact, variant = EST_VARIANT }: { stage: number; focus?: number; est: Est; compact?: boolean; variant?: EstVariant }) => {
+    const f = focus ?? stage
     const showS = stage >= 2
-    const hot = (col: 'lo' | 'hi') => (stage === 2 ? col === 'lo' : stage === 3 ? col === 'hi' : true)
-    const mid = stage === 2 || stage === 3 ? 0.3 : 1
-    const o = (col: 'lo' | 'hi') => ({ opacity: hot(col) ? 1 : 0.3, transition: 'opacity 0.5s' })
+    const hot = (col: 'lo' | 'hi') => (f >= 4 ? true : f === 0 || f === 2 ? col === 'lo' : col === 'hi')
+    const mid = f <= 3 ? 0.3 : 1
+    const oc = (col: 'lo' | 'hi') => (hot(col) ? 1 : 0.3)
+    const o = (col: 'lo' | 'hi') => ({ opacity: oc(col), transition: 'opacity 0.5s' })
     const cell = (col: 'lo' | 'hi', row: 'a' | 's') => {
         const v = row === 'a' ? (col === 'lo' ? est.aLo : est.aHi) : (col === 'lo' ? est.sLo : est.sHi)
         const known = row === 'a' ? (col === 'lo' ? stage >= 1 : stage >= 2) : (col === 'lo' ? stage >= 3 : stage >= 4)
         const c = row === 'a' ? C_BLUE : C_ORANGE
         const n = String(v).length
         const digits = row === 'a' ? 3 : Math.max(n, 2)
-        return <div style={o(col)}>{known ? <Val v={v} c={c} /> : <Unknown n={digits} variant={variant} />}</div>
+        const active = !known && f === (row === 'a' ? (col === 'lo' ? 0 : 1) : (col === 'lo' ? 2 : 3))
+        return <div data-est={`${row}-${col}`} style={o(col)}>{known ? <Val v={v} c={c} /> : <Unknown n={digits} variant={variant} active={active} />}</div>
     }
     const rowGrid = 'grid w-full max-w-[340px] grid-cols-[auto_auto_1fr_auto_auto] items-end justify-items-center gap-1.5'
     if (variant === 'clamp') {
@@ -111,21 +114,21 @@ export const EstFig = ({ stage, est, compact, variant = EST_VARIANT }: { stage: 
     return (
         <div className={`flex w-full flex-col items-center ${compact ? 'gap-2' : 'gap-4'}`}>
             <div className={rowGrid}>
-                {cell('lo', 'a')}<Le />
+                {cell('lo', 'a')}<Le o={oc('lo')} />
                 <div className="flex flex-col items-center gap-1" style={{ opacity: mid, transition: 'opacity 0.5s' }}>
                     <Tag c={C_BLUE}>A</Tag>
                     {variant === 'cells' ? <Cells c="#F2F7FB" /> : <Blanks />}
                 </div>
-                <Le />{cell('hi', 'a')}
+                <Le o={oc('hi')} />{cell('hi', 'a')}
             </div>
             {showS && (
                 <div className={rowGrid}>
-                    {cell('lo', 's')}<Le />
+                    {cell('lo', 's')}<Le o={oc('lo')} />
                     <div className="flex flex-col items-center" style={{ opacity: mid, transition: 'opacity 0.5s' }}>
                         <Tag c={C_ORANGE}>S</Tag>
                         <span className="mt-1 text-sm font-black text-[#9AA9B4]">сумма цифр</span>
                     </div>
-                    <Le />{cell('hi', 's')}
+                    <Le o={oc('hi')} />{cell('hi', 's')}
                 </div>
             )}
         </div>
@@ -133,26 +136,42 @@ export const EstFig = ({ stage, est, compact, variant = EST_VARIANT }: { stage: 
 }
 
 // Крупный баннер приёма: не «фишка задачи» с ключиком, а объявление посреди экрана.
-// Две скобки-тиски съезжаются на слова, как зажим числа с двух сторон.
-export const MethodBanner = ({ title = ['МЕТОД', 'ОЦЕНКИ'] }: { title?: [string, string] }) => (
-    <motion.div className="relative w-full overflow-hidden rounded-3xl border-2 px-4 py-5 text-center"
-        style={{ borderColor: GOLD, background: 'linear-gradient(135deg, #2A2540 0%, #171F25 70%)' }}
-        initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 11 }}>
-        <motion.div className="absolute inset-y-3 left-3 w-3 rounded-sm" style={{ background: C_PRIME }} initial={{ x: -50, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 200, damping: 12 }} />
-        <motion.div className="absolute inset-y-3 right-3 w-3 rounded-sm" style={{ background: C_PRIME }} initial={{ x: 50, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 200, damping: 12 }} />
-        <div className="text-[44px] font-black leading-[0.95] tracking-wide text-[#F2F7FB] md:text-5xl">{title[0]}</div>
-        <div className="text-[44px] font-black leading-[0.95] tracking-wide md:text-5xl" style={{ color: GOLD }}>{title[1]}</div>
-    </motion.div>
-)
+// Две стенки-тиски с обеих сторон слов: слова сжимаются и распрямляются (пауза, и снова) — число зажимают между границами.
+const SQUEEZE = 0.78
+export const MethodBanner = ({ title = ['МЕТОД', 'ОЦЕНКИ'] }: { title?: [string, string] }) => {
+    const ref = useRef<HTMLDivElement>(null)
+    const [d, setD] = useState(0)
+    useEffect(() => { if (ref.current) setD(ref.current.offsetWidth * (1 - SQUEEZE) / 2) }, [])
+    const t = { duration: 4.4, times: [0, 0.13, 0.3, 1], ease: 'easeInOut' as const, repeat: Infinity, delay: 1.5 }
+    return (
+        <motion.div className="relative w-full overflow-hidden rounded-3xl border-2 px-4 py-5 text-center"
+            style={{ borderColor: GOLD, background: 'linear-gradient(135deg, #2A2540 0%, #171F25 70%)' }}
+            initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 11 }}>
+            <div className="mx-auto flex w-fit items-stretch gap-2">
+                <motion.div className="w-3 rounded-sm" style={{ background: C_PRIME }} animate={{ x: [0, d, 0, 0] }} transition={t} />
+                <motion.div ref={ref} animate={{ scaleX: [1, SQUEEZE, 1, 1] }} transition={t}>
+                    <div className="text-[44px] font-black leading-[0.95] tracking-wide text-[#F2F7FB] md:text-5xl">{title[0]}</div>
+                    <div className="text-[44px] font-black leading-[0.95] tracking-wide md:text-5xl" style={{ color: GOLD }}>{title[1]}</div>
+                </motion.div>
+                <motion.div className="w-3 rounded-sm" style={{ background: C_PRIME }} animate={{ x: [0, -d, 0, 0] }} transition={t} />
+            </div>
+        </motion.div>
+    )
+}
 
 const Fade = ({ children }: { children: React.ReactNode }) => (
     <motion.div className="w-full" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>{children}</motion.div>
 )
 
 // Всё вступление и игра — одна часть: ничего из только что написанного не бледнеет, пока ученик отвечает.
+type Flight = { v: string; sx: number; sy: number; tx: number; ty: number; c: string }
+const FLY_MS = 0.85
+
 const Estimate = ({ est, done }: { est: Est; done: () => void }) => {
     const [phase, setPhase] = useState(0)   // 0 строка, 1 баннер, 2 подпись, 3 рисунок и вопросы
-    const [stage, setStage] = useState(0)
+    const [q, setQ] = useState(0)           // номер вопроса (о какой границе спрашиваем)
+    const [shown, setShown] = useState(0)   // сколько границ уже «приземлилось» на место
+    const [fly, setFly] = useState<Flight | null>(null)
     useEffect(() => {
         const ms = [1300, 1500, 1500][phase]
         if (ms === undefined) return
@@ -160,23 +179,40 @@ const Estimate = ({ est, done }: { est: Est; done: () => void }) => {
         return () => clearTimeout(t)
     }, [phase])
     useEffect(() => {
-        if (stage !== 4) return
+        if (q !== 4) return
         const t = setTimeout(done, 1500)
         return () => clearTimeout(t)
-    }, [stage]) // eslint-disable-line react-hooks/exhaustive-deps
+    }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
     const rounds = [
         cr('Какое трёхзначное число самое маленькое?', [String(est.aLo), '99', '101', '10'], 'Первое после 99'),
         cr('Какое трёхзначное число самое большое?', [String(est.aHi), '1000', '990', '900'], 'Все девятки'),
         cr(`Чему равна сумма цифр числа ${est.aLo}?`, [String(est.sLo), '0', String(est.aLo)], '1 + 0 + 0'),
         cr(`Чему равна сумма цифр числа ${est.aHi}?`, [String(est.sHi), '9', '18', '81'], '9 + 9 + 9'),
     ]
+    const TARGET = ['a-lo', 'a-hi', 's-lo', 's-hi']
+    const VALUE = [est.aLo, est.aHi, est.sLo, est.sHi]
+    // верный ответ вылетает из кнопки по дуге в свою клетку, и только потом там появляется число
+    const onPick = (_r: number, rect?: DOMRect) => {
+        const el = document.querySelector(`[data-est="${TARGET[q]}"]`)
+        if (!rect || !el) { setShown(q + 1); return }
+        const tr = el.getBoundingClientRect()
+        setFly({ v: String(VALUE[q]), sx: rect.left + rect.width / 2, sy: rect.top + rect.height / 2, tx: tr.left + tr.width / 2, ty: tr.top + tr.height / 2, c: q < 2 ? C_BLUE : C_ORANGE })
+    }
     return (
         <div className="flex w-full flex-col items-center gap-4">
             <div className="w-full text-center text-lg font-black text-[#F2F7FB]">Число <Tag c={C_BLUE}>A</Tag> не знаем.<br />Оценим его</div>
             {phase >= 1 && <MethodBanner />}
             {phase >= 2 && <Fade><div className="w-full text-center text-lg font-black text-[#F2F7FB]">Зажмём число <Tag c={C_BLUE}>A</Tag> между двумя границами:<br /><span style={{ color: GOLD }}>снизу и сверху</span></div></Fade>}
-            {phase >= 3 && <Fade><EstFig stage={stage} est={est} /></Fade>}
-            {phase >= 3 && stage < 4 && <ChoiceGame key={stage} rounds={[rounds[stage]]} onDone={() => setTimeout(() => setStage(stage + 1), 900)} />}
+            {phase >= 3 && <Fade><EstFig stage={shown} focus={q} est={est} /></Fade>}
+            {phase >= 3 && q < 4 && <ChoiceGame key={q} rounds={[rounds[q]]} onPick={onPick} onDone={() => setQ(q + 1)} />}
+            {fly && (
+                <motion.div className="pointer-events-none fixed z-[70] flex h-12 items-center justify-center rounded-xl px-3 text-2xl font-black"
+                    style={{ left: fly.sx, top: fly.sy, background: fly.c, color: INK, translateX: '-50%', translateY: '-50%' }}
+                    initial={{ x: 0, y: 0, scale: 1 }}
+                    animate={{ x: fly.tx - fly.sx, y: [0, Math.min(0, fly.ty - fly.sy) * 0.5 - 70, fly.ty - fly.sy], scale: [1, 1.25, 1] }}
+                    transition={{ duration: FLY_MS, x: { ease: 'easeInOut' }, y: { times: [0, 0.5, 1], ease: ['easeOut', 'easeIn'] }, scale: { times: [0, 0.5, 1] } }}
+                    onAnimationComplete={() => { setFly(null); setShown((s0) => s0 + 1) }}>{fly.v}</motion.div>
+            )}
         </div>
     )
 }
