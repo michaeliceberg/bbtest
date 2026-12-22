@@ -2,7 +2,7 @@
 
 // «Метод оценки» для ЕГЭ 19: число зажимаем между двумя границами. Сверху остаётся черновик (EstFig),
 // в решении пунктов он стоит как рисунок, а не переписывается условием заново.
-// Варианты оформления границ (EstVariant) — на странице /test-estimate; в уроках сейчас 'blanks'.
+// Варианты оформления границ (EstVariant) — на странице /test-estimate; в уроках 'cells' (выбор пользователя 2026-12-22).
 
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
@@ -12,7 +12,7 @@ import { C_BLUE, C_ORANGE, C_PRIME, cr } from './numKit'
 
 export type Est = { aLo: number; aHi: number; sLo: number; sHi: number }
 export type EstVariant = 'blanks' | 'cells' | 'clamp' | 'scale'
-export const EST_VARIANT: EstVariant = 'blanks'
+export const EST_VARIANT: EstVariant = 'cells'
 const INK = '#10181C'
 const GOLD = '#F2C35B'
 
