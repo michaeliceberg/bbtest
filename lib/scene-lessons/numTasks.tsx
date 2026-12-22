@@ -8,9 +8,9 @@ import type { Part, Scene } from '@/components/geometry/scene-engine'
 import { dessert } from './logHelpers'
 import type { SceneLesson } from './types'
 import { DIG } from './numC'
-import { EST_3DIGIT, estFig, estimateGame } from './numEstimate'
+import { EST_3DIGIT, Tag, estFig, estimateGame } from './numEstimate'
 import { DSUM, SAME } from './numD'
-import { MinFill, ack, calc, choice, cr, draft, factor, game, say, squint, trick } from './numKit'
+import { C_BLUE, MinFill, ack, calc, choice, cr, draft, factor, game, say, squint, trick } from './numKit'
 
 type EgeQuiz = NonNullable<Extract<Part, { t: 'ege' }>['quiz']>
 export const q = (focus: string | undefined, prompt: string, options: string[], hint: string): EgeQuiz[number] => ({ focus, prompt, options, correct: options[0], hint })
@@ -21,16 +21,14 @@ export const recap = (rows: [string, string][]): Scene => ({
 })
 
 // ===== 1. Основная волна 2021: A · S = 1105 =====
-const T21 = 'Дано {{a|трёхзначное число A}}, {{s|сумма цифр которого равна S}}.\nа) {{p1|Может ли выполняться равенство A · S = 1105?}}\nб) {{p2|Может ли выполняться равенство A · S = 1106?}}\nв) {{p3|Какое наименьшее значение может принимать выражение A · S, если оно больше 1503?}}'
-const P21A = 'а) {{p1|Может ли выполняться равенство A · S = 1105?}}'
-const P21B = 'б) {{p2|Может ли выполняться равенство A · S = 1106?}}'
-const P21C = 'в) {{p3|Какое наименьшее значение может принимать выражение A · S, если оно больше 1503?}}'
+const T21 = 'Дано {{a|трёхзначное число [[A|b]]}}, {{s|сумма цифр которого равна [[S|o]]}}.\nа) {{p1|Может ли выполняться равенство [[A|b]] · [[S|o]] = 1105?}}\nб) {{p2|Может ли выполняться равенство [[A|b]] · [[S|o]] = 1106?}}\nв) {{p3|Какое наименьшее значение может принимать выражение [[A|b]] · [[S|o]], если оно больше 1503?}}'
+const P21A = 'а) {{p1|Может ли выполняться равенство [[A|b]] · [[S|o]] = 1105?}}'
+const P21B = 'б) {{p2|Может ли выполняться равенство [[A|b]] · [[S|o]] = 1106?}}'
+const P21C = 'в) {{p3|Какое наименьшее значение может принимать выражение [[A|b]] · [[S|o]], если оно больше 1503?}}'
 const S21: Scene[] = [
     {
         title: 'Условие', next: 'Границы есть', parts: [
-            card(T21, [q('a', 'Сколько цифр у числа A?', ['3', '2', '4'], 'Трёхзначное')], 'Условие есть'),
-            say('Число не знаем. Оценим его'),
-            trick('Зажми число между двумя границами: снизу и сверху', 'МЕТОД ОЦЕНКИ'),
+            card(T21, [{ ...q('a', 'Сколько цифр у числа A?', ['3', '2', '4'], 'Трёхзначное'), view: <>Сколько цифр у числа <Tag c={C_BLUE}>A</Tag>?</> }], 'Условие есть'),
             estimateGame(EST_3DIGIT),
         ],
     },

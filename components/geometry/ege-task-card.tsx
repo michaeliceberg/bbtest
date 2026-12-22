@@ -13,11 +13,22 @@ import { motion } from 'framer-motion'
 import { useState } from 'react'
 import { MathText } from '@/components/geometry/plain-math'
 import { Typewriter } from '@/components/geometry/Typewriter'
+import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
 
 const INK = '#F2F7FB'
 const MARK_INK = '#10181C' // тёмные буквы на сплошном маркере (текстовыделение 2.0)
 const BADGE = '#C385F7'
 const MARKER = '#F2C35B'
+
+// Буквы-стикеры величин: [[A|b]] — буква A на синем маркере, o — оранжевый, p — фиолетовый, t — бирюзовый.
+// Величина с первой строки условия выглядит одинаково во всём разборе, чтобы ученик узнавал её в каждой сцене.
+const STK: Record<string, string> = { b: GGEGE_PALETTE.blue.button, o: GGEGE_PALETTE.orange.button, p: GGEGE_PALETTE.purple.button, t: GGEGE_PALETTE.teal.button }
+const STK_RE = /(\[\[[^\]|]+\|[a-z]\]\])/g
+export const withStickers = (t: string): React.ReactNode => t.split(STK_RE).map((part, i) => {
+    const m = part.match(/^\[\[([^\]|]+)\|([a-z])\]\]$/)
+    if (m) return <span key={i} className="rounded-[3px] px-[5px] font-black" style={{ background: STK[m[2]] ?? STK.b, color: MARK_INK }}>{m[1]}</span>
+    return part ? <MathText key={i}>{part}</MathText> : null
+})
 
 export type EgeFocusMode = 'marker' | 'dim'
 
@@ -52,8 +63,8 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
     const segs = parseSegs(text)
     const [typing, setTyping] = useState(!!typed)
     let wordNo = 0 // сквозной номер слова для режима чтения
-    const body = (t: string, key: string | null) => lit === undefined ? <MathText>{t}</MathText> : tokens(t).map((w, k) => !w.trim() ? w : (
-        <span key={k} data-key={key ?? ''} data-word={w} className="transition-opacity duration-300" style={{ opacity: wordNo++ < lit ? 1 : 0.3 }}><MathText>{w}</MathText></span>
+    const body = (t: string, key: string | null) => lit === undefined ? withStickers(t) : tokens(t).map((w, k) => !w.trim() ? w : (
+        <span key={k} data-key={key ?? ''} data-word={w} className="transition-opacity duration-300" style={{ opacity: wordNo++ < lit ? 1 : 0.3 }}>{withStickers(w)}</span>
     ))
     return (
         <motion.div className={`relative w-full ${badge ? 'mt-6' : 'mt-1'}`}
@@ -95,7 +106,7 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                                 {on && focusMode === 'dim' ? (
                                     <motion.span key={String(s.key)} className="relative inline-block"
                                         initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 12 }}>
-                                        <MathText>{s.text}</MathText>
+                                        {withStickers(s.text)}
                                     </motion.span>
                                 ) : <span className="relative">{body(s.text, s.key)}</span>}
                             </span>
