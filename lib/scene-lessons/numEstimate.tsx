@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
+import { withStickers } from '@/components/geometry/ege-task-card'
 import { ChoiceGame } from '@/components/geometry/scene-engine'
 import type { Part } from '@/components/geometry/scene-engine'
 import { C_BLUE, C_ORANGE, C_PRIME, cr } from './numKit'
@@ -16,8 +17,8 @@ export const EST_VARIANT: EstVariant = 'cells'
 const INK = '#10181C'
 const GOLD = '#F2C35B'
 
-export const Tag = ({ c, children }: { c: string; children: React.ReactNode }) => (
-    <span className="rounded-[3px] px-[6px] font-black" style={{ background: c, color: INK }}>{children}</span>
+export const Tag = ({ c, children, big }: { c: string; children: React.ReactNode; big?: boolean }) => (
+    <span className={`rounded-[4px] font-black ${big ? 'px-[10px] py-[1px] text-4xl' : 'px-[6px]'}`} style={{ background: c, color: INK }}>{children}</span>
 )
 const Le = ({ o = 1 }: { o?: number }) => <span className="text-2xl font-black text-[#F2F7FB]" style={{ opacity: o, transition: 'opacity 0.5s' }}>≤</span>
 
@@ -45,9 +46,10 @@ const Unknown = ({ n, variant, active }: { n: number; variant: EstVariant; activ
 
 // stage: 0 нижняя граница A, 1 верхняя, 2 сумма цифр слева, 3 справа, 4 готово
 // stage — какие границы уже на месте; focus — о какой границе сейчас вопрос (по умолчанию как stage): она яркая и подпрыгивает, остальное бледное
-export const EstFig = ({ stage, focus, est, compact, variant = EST_VARIANT }: { stage: number; focus?: number; est: Est; compact?: boolean; variant?: EstVariant }) => {
+export const EstFig = ({ stage, focus, est, compact, variant = EST_VARIANT, rows = 'both' }: { stage: number; focus?: number; est: Est; compact?: boolean; variant?: EstVariant; rows?: 'a' | 's' | 'both' }) => {
     const f = focus ?? stage
-    const showS = stage >= 2
+    const showS = rows !== 'a' && (rows === 's' || stage >= 2)
+    const showA = rows !== 's'
     const hot = (col: 'lo' | 'hi') => (f >= 4 ? true : f === 0 || f === 2 ? col === 'lo' : col === 'hi')
     const mid = f <= 3 ? 0.3 : 1
     const oc = (col: 'lo' | 'hi') => (hot(col) ? 1 : 0.3)
@@ -57,7 +59,7 @@ export const EstFig = ({ stage, focus, est, compact, variant = EST_VARIANT }: { 
         const known = row === 'a' ? (col === 'lo' ? stage >= 1 : stage >= 2) : (col === 'lo' ? stage >= 3 : stage >= 4)
         const c = row === 'a' ? C_BLUE : C_ORANGE
         const n = String(v).length
-        const digits = row === 'a' ? 3 : Math.max(n, 2)
+        const digits = row === 'a' ? 3 : n
         const active = !known && f === (row === 'a' ? (col === 'lo' ? 0 : 1) : (col === 'lo' ? 2 : 3))
         return <div data-est={`${row}-${col}`} style={o(col)}>{known ? <Val v={v} c={c} /> : <Unknown n={digits} variant={variant} active={active} />}</div>
     }
@@ -113,20 +115,19 @@ export const EstFig = ({ stage, focus, est, compact, variant = EST_VARIANT }: { 
     }
     return (
         <div className={`flex w-full flex-col items-center ${compact ? 'gap-2' : 'gap-4'}`}>
-            <div className={rowGrid}>
-                {cell('lo', 'a')}<Le o={oc('lo')} />
-                <div className="flex flex-col items-center gap-1" style={{ opacity: mid, transition: 'opacity 0.5s' }}>
-                    <Tag c={C_BLUE}>A</Tag>
-                    {variant === 'cells' ? <Cells c="#F2F7FB" /> : <Blanks />}
+            {showA && (
+                <div className={rowGrid}>
+                    {cell('lo', 'a')}<Le o={oc('lo')} />
+                    <div className="flex flex-col items-center" style={{ opacity: mid, transition: 'opacity 0.5s' }}><Tag c={C_BLUE} big>A</Tag></div>
+                    <Le o={oc('hi')} />{cell('hi', 'a')}
                 </div>
-                <Le o={oc('hi')} />{cell('hi', 'a')}
-            </div>
+            )}
             {showS && (
                 <div className={rowGrid}>
                     {cell('lo', 's')}<Le o={oc('lo')} />
                     <div className="flex flex-col items-center" style={{ opacity: mid, transition: 'opacity 0.5s' }}>
-                        <Tag c={C_ORANGE}>S</Tag>
-                        <span className="mt-1 text-sm font-black text-[#9AA9B4]">сумма цифр</span>
+                        <Tag c={C_ORANGE} big>S</Tag>
+                        <span className="mt-1 text-base font-black text-[#C7D2DA]">сумма цифр</span>
                     </div>
                     <Le o={oc('hi')} />{cell('hi', 's')}
                 </div>
@@ -167,10 +168,10 @@ const Fade = ({ children }: { children: React.ReactNode }) => (
 type Flight = { v: string; sx: number; sy: number; tx: number; ty: number; c: string }
 const FLY_MS = 0.85
 
-const Estimate = ({ est, done }: { est: Est; done: () => void }) => {
-    const [phase, setPhase] = useState(0)   // 0 строка, 1 баннер, 2 подпись, 3 рисунок и вопросы
-    const [q, setQ] = useState(0)           // номер вопроса (о какой границе спрашиваем)
-    const [shown, setShown] = useState(0)   // сколько границ уже «приземлилось» на место
+const Estimate = ({ est, from, to, done }: { est: Est; from: number; to: number; done: () => void }) => {
+    const [phase, setPhase] = useState(from === 0 ? 0 : 3)   // 0 строка, 1 баннер, 2 подпись, 3 рисунок и вопросы
+    const [q, setQ] = useState(from)        // номер вопроса (о какой границе спрашиваем)
+    const [shown, setShown] = useState(from)   // сколько границ уже «приземлилось» на место
     const [fly, setFly] = useState<Flight | null>(null)
     useEffect(() => {
         const ms = [1300, 1500, 1500][phase]
@@ -179,7 +180,7 @@ const Estimate = ({ est, done }: { est: Est; done: () => void }) => {
         return () => clearTimeout(t)
     }, [phase])
     useEffect(() => {
-        if (q !== 4) return
+        if (q !== to) return
         const t = setTimeout(done, 1500)
         return () => clearTimeout(t)
     }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -200,11 +201,11 @@ const Estimate = ({ est, done }: { est: Est; done: () => void }) => {
     }
     return (
         <div className="flex w-full flex-col items-center gap-4">
-            <div className="w-full text-center text-lg font-black text-[#F2F7FB]">Число <Tag c={C_BLUE}>A</Tag> не знаем.<br />Оценим его</div>
-            {phase >= 1 && <MethodBanner />}
-            {phase >= 2 && <Fade><div className="w-full text-center text-lg font-black text-[#F2F7FB]">Зажмём число <Tag c={C_BLUE}>A</Tag> между двумя границами:<br /><span style={{ color: GOLD }}>снизу и сверху</span></div></Fade>}
-            {phase >= 3 && <Fade><EstFig stage={shown} focus={q} est={est} /></Fade>}
-            {phase >= 3 && q < 4 && <ChoiceGame key={q} rounds={[rounds[q]]} onPick={onPick} onDone={() => setQ(q + 1)} />}
+            {from === 0 && <div className="w-full text-center text-lg font-black text-[#F2F7FB]">Число <Tag c={C_BLUE}>A</Tag> не знаем.<br />Оценим его</div>}
+            {from === 0 && phase >= 1 && <MethodBanner />}
+            {from === 0 && phase >= 2 && <Fade><div className="w-full text-center text-lg font-black text-[#F2F7FB]">Зажмём число <Tag c={C_BLUE}>A</Tag> между двумя границами:<br /><span style={{ color: GOLD }}>снизу и сверху</span></div></Fade>}
+            {phase >= 3 && <Fade><EstFig stage={shown} focus={q >= to ? 4 : q} est={est} rows={from === 0 ? 'a' : 's'} /></Fade>}
+            {phase >= 3 && q < to && <ChoiceGame key={q} rounds={[rounds[q]]} onPick={onPick} onDone={() => setQ(q + 1)} />}
             {fly && (
                 <motion.div className="pointer-events-none fixed z-[70] flex h-12 items-center justify-center rounded-xl px-3 text-2xl font-black"
                     style={{ left: fly.sx, top: fly.sy, background: fly.c, color: INK, translateX: '-50%', translateY: '-50%' }}
@@ -217,6 +218,16 @@ const Estimate = ({ est, done }: { est: Est; done: () => void }) => {
     )
 }
 
-export const estimateGame = (est: Est): Part => ({ t: 'custom', keep: true, render: (done) => <Estimate est={est} done={done} /> })
+// from..to — какие вопросы задаём: 0–2 границы A (сцена «Метод оценки»), 2–4 границы S (сцена «Сумма цифр»)
+export const estimateGame = (est: Est, from = 0, to = 4): Part => ({ t: 'custom', keep: true, render: (done) => <Estimate est={est} from={from} to={to} done={done} /> })
+// Строка-вывод со стикерами-буквами: появляется, держится ~1,2 с и идёт дальше
+const AutoGo = ({ ms, done }: { ms: number; done: () => void }) => {
+    useEffect(() => { const t = setTimeout(done, ms); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return null
+}
+export const line = (text: string): Part => ({
+    t: 'custom', plain: true,
+    render: (done) => <><Fade><div className="w-full text-center text-xl font-black text-[#F2F7FB]">{withStickers(text)}</div></Fade><AutoGo ms={1500} done={done} /></>,
+})
 export const estFig = (est: Est): Part => ({ t: 'fig', node: <EstFig stage={4} est={est} compact /> })
 export const EST_3DIGIT: Est = { aLo: 100, aHi: 999, sLo: 1, sHi: 27 }
