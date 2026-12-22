@@ -80,7 +80,7 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                 </motion.div>}
                 <div className={`relative text-left font-medium whitespace-pre-line ${compact ? 'text-[14.5px] leading-[1.38]' : 'text-[17px] leading-[1.55]'}`} style={{ color: INK }}>
                     {typing ? (
-                        <Typewriter text={segs.map((x) => x.text).join('').replace(/\$/g, '')} startDelay={700}
+                        <Typewriter text={segs.map((x) => x.text).join('').replace(/\[\[([^\]|]+)\|[a-z]\]\]/g, '$1').replace(/\$/g, '')} startDelay={700}
                             onDone={() => { setTyping(false); onTyped?.() }} />
                     ) : segs.map((s, i) => {
                         const on = !!focus && s.key !== null && (Array.isArray(focus) ? focus.includes(s.key) : s.key === focus)
