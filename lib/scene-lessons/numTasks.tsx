@@ -34,8 +34,7 @@ const S21: Scene[] = [
             card(T21, [q('a', 'Сколько цифр у числа [[A|b]]?', ['3', '2', '4'], 'Трёхзначное')], 'Условие есть'),
         ],
     },
-    { title: 'Метод оценки', next: 'Зажал A', parts: [estimateGame(EST_3DIGIT, 0, 2)] },
-    { title: 'Сумма цифр', next: 'Границы есть', parts: [estimateGame(EST_3DIGIT, 2, 4)] },
+    { title: 'Метод оценки', next: 'Границы есть', parts: [estimateGame(EST_3DIGIT)] },
     {
         title: 'Пункт а): идея', next: 'Ищу делители 1105', parts: [
             cardOnly(P21A),

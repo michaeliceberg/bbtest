@@ -133,7 +133,7 @@ const SquareRem = ({ done }: { done: () => void }) => {
     const fin = shown >= 9
     return (
         <div className="flex w-full flex-col items-center gap-2">
-            <div className="text-center text-lg font-black text-[#F2F7FB]">Остаток от деления на 9</div>
+            <div className="text-center text-2xl font-black text-[#F2F7FB]">Остаток от деления на 9</div>
             <div className="grid w-full max-w-[380px] grid-cols-9 gap-1">
                 {rem.map((r, i) => {
                     const on = fin && [0, 1, 4, 7].includes(r)

@@ -20,7 +20,7 @@ const GOLD = '#F2C35B'
 export const Tag = ({ c, children, big }: { c: string; children: React.ReactNode; big?: boolean }) => (
     <span className={`rounded-[4px] font-black ${big ? 'px-[10px] py-[1px] text-4xl' : 'px-[6px]'}`} style={{ background: c, color: INK }}>{children}</span>
 )
-const Le = ({ o = 1 }: { o?: number }) => <span className="text-2xl font-black text-[#F2F7FB]" style={{ opacity: o, transition: 'opacity 0.5s' }}>≤</span>
+const Le = ({ o = 1 }: { o?: number }) => <span className="px-1 text-5xl font-black leading-none text-[#F2F7FB]" style={{ opacity: o, transition: 'opacity 0.5s' }}>≤</span>
 
 // Пустое место под число из `n` цифр: три черты (как у A), чтобы ученик видел «границы тоже трёхзначные»
 const Blanks = ({ n = 3, c = '#F2F7FB', size = 'md' }: { n?: number; c?: string; size?: 'md' | 'sm' }) => (
@@ -33,15 +33,26 @@ const Cells = ({ n = 3, c }: { n?: number; c: string }) => (
         {Array.from({ length: n }, (_, i) => <div key={i} className="h-11 w-8 rounded-lg border-2 border-dashed" style={{ borderColor: c, opacity: 0.8 }} />)}
     </div>
 )
-const Val = ({ v, c }: { v: number; c: string }) => (
-    <motion.div key={v} initial={{ y: -46, scale: 1.5, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }}
-        className="flex h-12 items-center justify-center rounded-xl px-2 text-2xl font-black" style={{ background: c, color: INK }}>{v}</motion.div>
+// pulse — на это число сейчас смотрим (о нём вопрос): оно слегка «дышит»
+const Val = ({ v, c, pulse }: { v: number; c: string; pulse?: boolean }) => (
+    <motion.div key={v} initial={{ y: -46, scale: 1.5, opacity: 0 }} animate={pulse ? { y: 0, scale: [1, 1.14, 1], opacity: 1 } : { y: 0, scale: 1, opacity: 1 }}
+        transition={pulse ? { repeat: Infinity, duration: 1.2, ease: 'easeInOut' } : { type: 'spring', stiffness: 260, damping: 14 }}
+        className="flex h-14 items-center justify-center rounded-xl px-3 text-3xl font-black" style={{ background: c, color: INK }}>{v}</motion.div>
 )
 // Неизвестная граница: пустые места под все цифры; ищем именно её — подпрыгивает вверх-вниз
 const Unknown = ({ n, variant, active }: { n: number; variant: EstVariant; active?: boolean }) => (
     <motion.div className="flex flex-col items-center" animate={active ? { y: [0, -8, 0] } : { y: 0 }} transition={active ? { repeat: Infinity, duration: 1.1, ease: 'easeInOut' } : undefined}>
         {variant === 'cells' ? <Cells n={n} c={C_PRIME} /> : <Blanks n={n} c={C_PRIME} size="sm" />}
     </motion.div>
+)
+
+// три части: левая граница | число | правая граница; знак ≤ стоит по центру промежутка между соседями
+const Row = ({ lo, hi, mid, oLo, oHi, midO }: { lo: React.ReactNode; hi: React.ReactNode; mid: React.ReactNode; oLo: number; oHi: number; midO: number }) => (
+    <div className="grid w-full max-w-[380px] grid-cols-[1fr_auto_1fr] items-center">
+        <div className="flex items-center">{lo}<div className="flex flex-1 justify-center"><Le o={oLo} /></div></div>
+        <div className="flex flex-col items-center" style={{ opacity: midO, transition: 'opacity 0.5s' }}>{mid}</div>
+        <div className="flex items-center"><div className="flex flex-1 justify-center"><Le o={oHi} /></div>{hi}</div>
+    </div>
 )
 
 // stage: 0 нижняя граница A, 1 верхняя, 2 сумма цифр слева, 3 справа, 4 готово
@@ -58,10 +69,10 @@ export const EstFig = ({ stage, focus, est, compact, variant = EST_VARIANT, rows
         const v = row === 'a' ? (col === 'lo' ? est.aLo : est.aHi) : (col === 'lo' ? est.sLo : est.sHi)
         const known = row === 'a' ? (col === 'lo' ? stage >= 1 : stage >= 2) : (col === 'lo' ? stage >= 3 : stage >= 4)
         const c = row === 'a' ? C_BLUE : C_ORANGE
-        const n = String(v).length
-        const digits = row === 'a' ? 3 : n
+        const digits = row === 'a' ? 3 : 1   // у суммы цифр длину не подсказываем: везде одна клетка
         const active = !known && f === (row === 'a' ? (col === 'lo' ? 0 : 1) : (col === 'lo' ? 2 : 3))
-        return <div data-est={`${row}-${col}`} style={o(col)}>{known ? <Val v={v} c={c} /> : <Unknown n={digits} variant={variant} active={active} />}</div>
+        const refd = known && row === 'a' && ((f === 2 && col === 'lo') || (f === 3 && col === 'hi'))   // о сумме цифр этого числа спрашиваем
+        return <div data-est={`${row}-${col}`} style={o(col)}>{known ? <Val v={v} c={c} pulse={refd} /> : <Unknown n={digits} variant={variant} active={active} />}</div>
     }
     const rowGrid = 'grid w-full max-w-[340px] grid-cols-[auto_auto_1fr_auto_auto] items-end justify-items-center gap-1.5'
     if (variant === 'clamp') {
@@ -114,24 +125,9 @@ export const EstFig = ({ stage, focus, est, compact, variant = EST_VARIANT, rows
         )
     }
     return (
-        <div className={`flex w-full flex-col items-center ${compact ? 'gap-2' : 'gap-4'}`}>
-            {showA && (
-                <div className={rowGrid}>
-                    {cell('lo', 'a')}<Le o={oc('lo')} />
-                    <div className="flex flex-col items-center" style={{ opacity: mid, transition: 'opacity 0.5s' }}><Tag c={C_BLUE} big>A</Tag></div>
-                    <Le o={oc('hi')} />{cell('hi', 'a')}
-                </div>
-            )}
-            {showS && (
-                <div className={rowGrid}>
-                    {cell('lo', 's')}<Le o={oc('lo')} />
-                    <div className="flex flex-col items-center" style={{ opacity: mid, transition: 'opacity 0.5s' }}>
-                        <Tag c={C_ORANGE} big>S</Tag>
-                        <span className="mt-1 text-base font-black text-[#C7D2DA]">сумма цифр</span>
-                    </div>
-                    <Le o={oc('hi')} />{cell('hi', 's')}
-                </div>
-            )}
+        <div className={`flex w-full flex-col items-center ${compact ? 'gap-2' : 'gap-5'}`}>
+            {showA && <Row lo={cell('lo', 'a')} hi={cell('hi', 'a')} oLo={oc('lo')} oHi={oc('hi')} midO={mid} mid={<Tag c={C_BLUE} big>A</Tag>} />}
+            {showS && <Row lo={cell('lo', 's')} hi={cell('hi', 's')} oLo={oc('lo')} oHi={oc('hi')} midO={mid} mid={<><Tag c={C_ORANGE} big>S</Tag><span className="mt-1 text-lg font-black text-[#C7D2DA]">сумма цифр</span></>} />}
         </div>
     )
 }
@@ -201,10 +197,10 @@ const Estimate = ({ est, from, to, done }: { est: Est; from: number; to: number;
     }
     return (
         <div className="flex w-full flex-col items-center gap-4">
-            {from === 0 && <div className="w-full text-center text-lg font-black text-[#F2F7FB]">Число <Tag c={C_BLUE}>A</Tag> не знаем.<br />Оценим его</div>}
+            {from === 0 && <div className="w-full text-center text-3xl font-black leading-tight text-[#F2F7FB]">Число <Tag c={C_BLUE}>A</Tag> не знаем.<br />Оценим его</div>}
             {from === 0 && phase >= 1 && <MethodBanner />}
-            {from === 0 && phase >= 2 && <Fade><div className="w-full text-center text-lg font-black text-[#F2F7FB]">Зажмём число <Tag c={C_BLUE}>A</Tag> между двумя границами:<br /><span style={{ color: GOLD }}>снизу и сверху</span></div></Fade>}
-            {phase >= 3 && <Fade><EstFig stage={shown} focus={q >= to ? 4 : q} est={est} rows={from === 0 ? 'a' : 's'} /></Fade>}
+            {from === 0 && phase >= 2 && <Fade><div className="w-full text-center text-2xl font-black leading-tight text-[#F2F7FB]">Зажмём число <Tag c={C_BLUE}>A</Tag> между двумя границами:<br /><span style={{ color: GOLD }}>снизу и сверху</span></div></Fade>}
+            {phase >= 3 && <Fade><EstFig stage={shown} focus={q >= to ? 4 : q} est={est} rows={from === 0 ? (to === 4 ? 'both' : 'a') : 's'} /></Fade>}
             {phase >= 3 && q < to && <ChoiceGame key={q} rounds={[rounds[q]]} onPick={onPick} onDone={() => setQ(q + 1)} />}
             {fly && (
                 <motion.div className="pointer-events-none fixed z-[70] flex h-12 items-center justify-center rounded-xl px-3 text-2xl font-black"
@@ -227,7 +223,7 @@ const AutoGo = ({ ms, done }: { ms: number; done: () => void }) => {
 }
 export const line = (text: string): Part => ({
     t: 'custom', plain: true,
-    render: (done) => <><Fade><div className="w-full whitespace-pre-line text-center text-xl font-black text-[#F2F7FB]">{withStickers(text)}</div></Fade><AutoGo ms={1500} done={done} /></>,
+    render: (done) => <><Fade><div className="w-full whitespace-pre-line text-center text-2xl font-black leading-tight text-[#F2F7FB]">{withStickers(text)}</div></Fade><AutoGo ms={1500} done={done} /></>,
 })
 // баннер приёма без анимации сжатия (для других приёмов: «остатки на 9» и т.п.)
 export const bannerPart = (title: [string, string]): Part => ({ t: 'custom', plain: true, render: (done) => <><MethodBanner title={title} squeeze={false} /><AutoGo ms={1600} done={done} /></> })
