@@ -139,7 +139,7 @@ export const EstFig = ({ stage, focus, est, compact, variant = EST_VARIANT, rows
 // Крупный баннер приёма: не «фишка задачи» с ключиком, а объявление посреди экрана.
 // Две стенки-тиски с обеих сторон слов: слова сжимаются и распрямляются (пауза, и снова) — число зажимают между границами.
 const SQUEEZE = 0.78
-export const MethodBanner = ({ title = ['МЕТОД', 'ОЦЕНКИ'] }: { title?: [string, string] }) => {
+export const MethodBanner = ({ title = ['МЕТОД', 'ОЦЕНКИ'], squeeze = true }: { title?: [string, string]; squeeze?: boolean }) => {
     const ref = useRef<HTMLDivElement>(null)
     const [d, setD] = useState(0)
     useEffect(() => { if (ref.current) setD(ref.current.offsetWidth * (1 - SQUEEZE) / 2) }, [])
@@ -149,12 +149,12 @@ export const MethodBanner = ({ title = ['МЕТОД', 'ОЦЕНКИ'] }: { title
             style={{ borderColor: GOLD, background: 'linear-gradient(135deg, #2A2540 0%, #171F25 70%)' }}
             initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 11 }}>
             <div className="mx-auto flex w-fit items-stretch gap-2">
-                <motion.div className="w-3 rounded-sm" style={{ background: C_PRIME }} animate={{ x: [0, d, 0, 0] }} transition={t} />
-                <motion.div ref={ref} animate={{ scaleX: [1, SQUEEZE, 1, 1] }} transition={t}>
+                <motion.div className="w-3 rounded-sm" style={{ background: C_PRIME }} animate={squeeze ? { x: [0, d, 0, 0] } : undefined} transition={t} />
+                <motion.div ref={ref} animate={squeeze ? { scaleX: [1, SQUEEZE, 1, 1] } : undefined} transition={t}>
                     <div className="text-[44px] font-black leading-[0.95] tracking-wide text-[#F2F7FB] md:text-5xl">{title[0]}</div>
                     <div className="text-[44px] font-black leading-[0.95] tracking-wide md:text-5xl" style={{ color: GOLD }}>{title[1]}</div>
                 </motion.div>
-                <motion.div className="w-3 rounded-sm" style={{ background: C_PRIME }} animate={{ x: [0, -d, 0, 0] }} transition={t} />
+                <motion.div className="w-3 rounded-sm" style={{ background: C_PRIME }} animate={squeeze ? { x: [0, -d, 0, 0] } : undefined} transition={t} />
             </div>
         </motion.div>
     )
@@ -227,7 +227,9 @@ const AutoGo = ({ ms, done }: { ms: number; done: () => void }) => {
 }
 export const line = (text: string): Part => ({
     t: 'custom', plain: true,
-    render: (done) => <><Fade><div className="w-full text-center text-xl font-black text-[#F2F7FB]">{withStickers(text)}</div></Fade><AutoGo ms={1500} done={done} /></>,
+    render: (done) => <><Fade><div className="w-full whitespace-pre-line text-center text-xl font-black text-[#F2F7FB]">{withStickers(text)}</div></Fade><AutoGo ms={1500} done={done} /></>,
 })
+// баннер приёма без анимации сжатия (для других приёмов: «остатки на 9» и т.п.)
+export const bannerPart = (title: [string, string]): Part => ({ t: 'custom', plain: true, render: (done) => <><MethodBanner title={title} squeeze={false} /><AutoGo ms={1600} done={done} /></> })
 export const estFig = (est: Est): Part => ({ t: 'fig', node: <EstFig stage={4} est={est} compact /> })
 export const EST_3DIGIT: Est = { aLo: 100, aHi: 999, sLo: 1, sHi: 27 }
