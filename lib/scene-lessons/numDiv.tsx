@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { Part } from '@/components/geometry/scene-engine'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
+import { withStickers } from '@/components/geometry/ege-task-card'
+import { HandUnderline } from '@/components/geometry/plot-kit'
 import { Tag } from './numEstimate'
 import { C_BAD, C_BLUE, C_OK, C_ORANGE, C_PRIME } from './numKit'
 
@@ -26,25 +28,42 @@ const useDoneOnce = (cond: boolean, ms: number, done: () => void) => {
     }, [cond]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-// ===== Площадь: стороны A и S, площадь N =====
-const AreaRect = ({ n, done }: { n: number; done: () => void }) => {
-    useEffect(() => { const t = setTimeout(done, 1600); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+// ===== Шпаргалка: то, что держим перед глазами; нужная в этот момент фишка подпрыгивает =====
+const GOLD = '#F2C35B'
+const Pad = ({ items, hot = [] }: { items: string[]; hot?: number[] }) => (
+    <div className="flex w-full flex-wrap items-center justify-center gap-1.5">
+        <span className="mr-1 text-[11px] font-black uppercase tracking-wide text-[#6E8591]">Шпаргалка</span>
+        {items.map((x, i) => {
+            const on = hot.includes(i)
+            return (
+                <motion.span key={x} initial={{ opacity: 0, scale: 0.4 }}
+                    animate={on ? { opacity: 1, scale: 1, y: [0, -6, 0] } : { opacity: 1, scale: 1, y: 0 }}
+                    transition={on ? { y: { duration: 0.75, repeat: Infinity, ease: 'easeInOut' }, default: { type: 'spring', stiffness: 380, damping: 13 } } : { type: 'spring', stiffness: 380, damping: 13 }}
+                    className="rounded-lg border-2 px-2.5 py-1 text-base font-black text-[#F2F7FB]" style={{ borderColor: on ? GOLD : '#2C3A41', background: on ? '#3A3216' : '#1B262C' }}>{withStickers(x)}</motion.span>
+            )
+        })}
+    </div>
+)
+// фишки шпаргалки сверху этапа; повторный вызов обновляет набор и подсветку (нужная фишка подпрыгивает)
+export const pad = (items: string[], hot: number[] = []): Part => ({ t: 'fig', node: <Pad items={items} hot={hot} /> })
+
+// Крупное повторение главного равенства: его и держим в голове
+const BigEq = ({ text, done }: { text: string; done: () => void }) => {
+    useEffect(() => { const t = setTimeout(done, 1400); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
-        <div className="flex w-full flex-col items-center gap-2">
-            <div className="flex items-center gap-3">
-                <motion.div initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 320, damping: 12 }}><Tag c={C_ORANGE} big>S</Tag></motion.div>
-                <motion.div className="flex h-[120px] w-[230px] items-center justify-center rounded-xl border-[3px] text-4xl font-black text-[#F2F7FB]"
-                    style={{ borderColor: '#7dd3fc', background: '#1B2A33' }}
-                    initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 13 }}>{n}</motion.div>
-            </div>
-            <motion.div initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6, type: 'spring', stiffness: 320, damping: 12 }}><Tag c={C_BLUE} big>A</Tag></motion.div>
-        </div>
+        <motion.div className="w-full text-center text-5xl font-black leading-tight text-[#F2F7FB]" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 12 }}>{withStickers(text)}</motion.div>
     )
 }
-export const areaRect = (n: number): Part => ({ t: 'custom', plain: true, render: (done) => <AreaRect n={n} done={done} /> })
+export const bigEq = (text: string): Part => ({ t: 'custom', plain: true, keep: true, render: (done) => <BigEq text={text} done={done} /> })
+
+// Вопрос с рукописным подчёркиванием слова-упора (как в уроке 515): view для ChoiceRound
+export const uq = (before: string, under: string, after = ''): React.ReactNode => (
+    <>{withStickers(before)}<HandUnderline c={C_PRIME}>{under}</HandUnderline>{withStickers(after)}</>
+)
 
 // ===== Выбор делителей не больше предела =====
-const PickDivisors = ({ all, limit, done }: { all: number[]; limit: number; done: () => void }) => {
+const PickDivisors = ({ n, all, limit, done }: { n: number; all: number[]; limit: number; done: () => void }) => {
     const [picked, setPicked] = useState<number[]>([])
     const [bad, setBad] = useState<number[]>([])
     const need = all.filter((v) => v <= limit)
@@ -56,7 +75,8 @@ const PickDivisors = ({ all, limit, done }: { all: number[]; limit: number; done
     }
     return (
         <div className="flex w-full flex-col items-center gap-3">
-            <div className="text-center text-2xl font-black text-[#F2F7FB]">Какие <Tag c={C_ORANGE}>S</Tag> подходят?</div>
+            <div className="text-center text-2xl font-black leading-tight text-[#F2F7FB]">Какие <Tag c={C_ORANGE}>S</Tag> возможны?</div>
+            <div className="text-center text-lg font-black leading-tight text-[#C7D2DA]"><Tag c={C_ORANGE}>S</Tag> делит {n}<br />и не больше {limit}</div>
             <div className="flex flex-wrap justify-center gap-2 drop-in-options">
                 {all.map((v) => {
                     const ok = picked.includes(v), no = bad.includes(v)
@@ -70,11 +90,11 @@ const PickDivisors = ({ all, limit, done }: { all: number[]; limit: number; done
                     )
                 })}
             </div>
-            {bad.length > 0 && !fin && <div className="text-center text-base font-black" style={{ color: C_BAD }}>Больше {limit}: так нельзя</div>}
+            {bad.length > 0 && !fin && <div className="text-center text-base font-black" style={{ color: C_BAD }}>Больше {limit}: сумма цифр такой не бывает</div>}
         </div>
     )
 }
-export const pickDivisors = (all: number[], limit = 27): Part => ({ t: 'custom', render: (done) => <PickDivisors all={all} limit={limit} done={done} /> })
+export const pickDivisors = (n: number, all: number[], limit = 27): Part => ({ t: 'custom', keep: true, render: (done) => <PickDivisors n={n} all={all} limit={limit} done={done} /> })
 
 // ===== Таблица проверки: S → A = N : S → сумма цифр A =====
 const DivTable = ({ n, ss, done }: { n: number; ss: number[]; done: () => void }) => {
@@ -119,7 +139,7 @@ const DivTable = ({ n, ss, done }: { n: number; ss: number[]; done: () => void }
         </div>
     )
 }
-export const divTable = (n: number, ss: number[]): Part => ({ t: 'custom', render: (done) => <DivTable n={n} ss={ss} done={done} /> })
+export const divTable = (n: number, ss: number[]): Part => ({ t: 'custom', keep: true, render: (done) => <DivTable n={n} ss={ss} done={done} /> })
 
 // ===== Остатки квадратов на 9: 0, 1, 4, 7 =====
 const SquareRem = ({ done }: { done: () => void }) => {
@@ -150,7 +170,7 @@ const SquareRem = ({ done }: { done: () => void }) => {
         </div>
     )
 }
-export const squareRem = (): Part => ({ t: 'custom', render: (done) => <SquareRem done={done} /> })
+export const squareRem = (): Part => ({ t: 'custom', keep: true, render: (done) => <SquareRem done={done} /> })
 
 // ===== Полоса кандидатов: сумма цифр и остаток на 9; годятся 0, 1, 4, 7 =====
 const RemStrip = ({ nums, done }: { nums: number[]; done: () => void }) => {
@@ -183,4 +203,4 @@ const RemStrip = ({ nums, done }: { nums: number[]; done: () => void }) => {
         </div>
     )
 }
-export const remStrip = (nums: number[]): Part => ({ t: 'custom', render: (done) => <RemStrip nums={nums} done={done} /> })
+export const remStrip = (nums: number[]): Part => ({ t: 'custom', keep: true, render: (done) => <RemStrip nums={nums} done={done} /> })

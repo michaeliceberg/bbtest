@@ -222,10 +222,10 @@ const AutoGo = ({ ms, done }: { ms: number; done: () => void }) => {
     return null
 }
 export const line = (text: string): Part => ({
-    t: 'custom', plain: true,
+    t: 'custom', plain: true, keep: true,
     render: (done) => <><Fade><div className="w-full whitespace-pre-line text-center text-2xl font-black leading-tight text-[#F2F7FB]">{withStickers(text)}</div></Fade><AutoGo ms={1500} done={done} /></>,
 })
 // баннер приёма без анимации сжатия (для других приёмов: «остатки на 9» и т.п.)
-export const bannerPart = (title: [string, string]): Part => ({ t: 'custom', plain: true, render: (done) => <><MethodBanner title={title} squeeze={false} /><AutoGo ms={1600} done={done} /></> })
+export const bannerPart = (title: [string, string]): Part => ({ t: 'custom', plain: true, keep: true, render: (done) => <><MethodBanner title={title} squeeze={false} /><AutoGo ms={1600} done={done} /></> })
 export const estFig = (est: Est): Part => ({ t: 'fig', node: <EstFig stage={4} est={est} compact /> })
 export const EST_3DIGIT: Est = { aLo: 100, aHi: 999, sLo: 1, sHi: 27 }
