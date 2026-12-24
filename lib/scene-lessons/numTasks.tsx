@@ -9,7 +9,7 @@ import { dessert } from './logHelpers'
 import type { SceneLesson } from './types'
 import { withStickers } from '@/components/geometry/ege-task-card'
 import { DIG } from './numC'
-import { bigEq, divTable, pad, pickDivisors, remPairs, remRows, remStrip, sqRem, uq } from './numDiv'
+import { bigEq, divTable, pad, pickDivisors, remDemo, remRows, remStrip, sqRem, uq } from './numDiv'
 import { EST_3DIGIT, bannerPart, estimateGame, line } from './numEstimate'
 import { DSUM, SAME } from './numD'
 import { FactorGame, MinFill, ack, calc, choice, cr, draft, factor, game, say, squint, trick } from './numKit'
@@ -76,25 +76,27 @@ const S21: Scene[] = [
         ],
     },
     {
-        title: 'Пункт в): с чего начать', next: 'Нужен приём', parts: [
+        title: 'Пункт в): с чего начать', next: 'Ищу подсказку', parts: [
             pad(['[[A|b]] · [[S|o]] > 1503', '[[S|o]] — сумма цифр [[A|b]]']),
             cardOnly(P21C),
             line('Так как [[A|b]] · [[S|o]] больше 1503,\nпроверяем числа по очереди:\n1504, 1505, 1506…'),
-            line('Но раскладывать каждое долго.\nНайдём способ отсеять лишние'),
+            line('Но раскладывать каждое долго.\nНужна подсказка, как отсеять лишние'),
+            line('Подсказка спрятана в условии:\n[[S|o]] — сумма цифр числа [[A|b]]'),
         ],
     },
     {
-        title: 'Остаток на 9', next: 'Остатки совпали', parts: [
+        title: 'Свойство девятки', next: 'Свойство понял', parts: [
             pad(['[[A|b]] · [[S|o]] > 1503', '[[S|o]] — сумма цифр [[A|b]]']),
-            line('Делим число на 9\nи смотрим, что осталось'),
-            remPairs([221, 458, 137]),
-            line('У числа и у суммы его цифр\nостаток на 9 одинаковый'),
+            squint('Число и сумма его цифр дают одинаковый остаток при делении на 9'),
+            remDemo([221, 458]),
         ],
     },
     {
         title: 'Остаток у A · S', next: 'Теперь считаем остатки', parts: [
-            pad(['[[A|b]] · [[S|o]] > 1503', '[[S|o]] — сумма цифр [[A|b]]', 'остаток на 9 у [[A|b]] и у [[S|o]] одинаковый']),
-            line('Раз у [[A|b]] и у [[S|o]] остаток одинаковый,\nто у [[A|b]] · [[S|o]] и у [[S|o]] · [[S|o]] он тоже одинаковый.\nПроверим на примере'),
+            pad(['[[A|b]] · [[S|o]] > 1503', '[[S|o]] — сумма цифр [[A|b]]']),
+            line('Здесь [[S|o]] — сумма цифр [[A|b]].\nЗначит, у них одинаковый\nостаток при делении на 9'),
+            pad(['[[A|b]] · [[S|o]] > 1503', '[[S|o]] — сумма цифр [[A|b]]', 'остаток на 9 у [[A|b]] и у [[S|o]] одинаковый'], [2]),
+            line('Тогда и у [[A|b]] · [[S|o]], и у [[S|o]] · [[S|o]]\nостаток одинаковый. Проверим на примере'),
             remRows([{ expr: '221 · 5 = 1105', v: 1105 }, { expr: '5 · 5 = 25', v: 25 }]),
             line('Значит, достаточно посчитать остаток у [[S|o]] · [[S|o]]'),
         ],

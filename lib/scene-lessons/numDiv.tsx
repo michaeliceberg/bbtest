@@ -155,45 +155,79 @@ const DivTable = ({ n, ss, done }: { n: number; ss: number[]; done: () => void }
 }
 export const divTable = (n: number, ss: number[]): Part => ({ t: 'custom', keep: true, render: (done) => <DivTable n={n} ss={ss} done={done} /> })
 
-// ===== Остаток на 9: число и сумма его цифр =====
-const RemPairs = ({ nums, done }: { nums: number[]; done: () => void }) => {
-    const [st, setSt] = useState<Record<number, number>>({})   // 1 — остаток числа, 2 — сумма цифр и её остаток
-    const tap = (v: number) => {
-        if (st[v]) return
-        setSt((p) => ({ ...p, [v]: 1 }))
-        setTimeout(() => setSt((p) => ({ ...p, [v]: 2 })), 900)
-    }
-    useDoneOnce(nums.every((v) => st[v] === 2), 1400, done)
+// ===== Остаток на 9: число и сумма его цифр. Показываем по шагам, куда смотреть =====
+// фазы: 1 — деление, 2 — остаток, 3 — цифры с плюсами, 4 — сумма, 5 — (если сумма больше 8) остаток суммы, 6 — сравнение
+const RemBox = ({ v, pulse }: { v: number; pulse?: boolean }) => (
+    <motion.span className="inline-block rounded-lg px-3 py-0.5" style={{ background: C_BLUE, color: INK }}
+        initial={{ y: -22, scale: 1.5, opacity: 0 }} animate={pulse ? { y: 0, scale: [1, 1.35, 1], opacity: 1 } : { y: 0, scale: 1, opacity: 1 }}
+        transition={pulse ? { duration: 0.7, repeat: 2 } : { type: 'spring', stiffness: 280, damping: 13 }}>{v}</motion.span>
+)
+const RemDemoOne = ({ v, onEnd }: { v: number; onEnd: () => void }) => {
+    const [ph, setPh] = useState(1)
+    const [k, setK] = useState(0)   // сколько цифр уже выложено
+    const digs = String(v).split('')
+    const s = dsum(v)
+    const big = s > 8
+    useEffect(() => {
+        if (ph === 3) {
+            if (k < digs.length) { const t = setTimeout(() => setK(k + 1), 550); return () => clearTimeout(t) }
+            const t = setTimeout(() => setPh(4), 900)
+            return () => clearTimeout(t)
+        }
+        const wait = ph === 1 ? 1100 : ph === 2 ? 1300 : ph === 4 ? (big ? 1100 : 1300) : ph === 5 ? 1300 : 2600
+        if (ph === 6) { const t = setTimeout(onEnd, wait); return () => clearTimeout(t) }
+        const t = setTimeout(() => setPh(ph === 4 && !big ? 6 : ph + 1), wait)
+        return () => clearTimeout(t)
+    }, [ph, k]) // eslint-disable-line react-hooks/exhaustive-deps
+    const dim = (on: boolean) => ({ opacity: on ? 0.4 : 1, transition: 'opacity .5s' })
+    const fin = ph >= 6
     return (
-        <div className="flex w-full max-w-[380px] flex-col gap-2">
-            <div className="grid grid-cols-[84px_1fr_1fr] items-end gap-2 px-1 text-center text-base font-black leading-tight text-[#C7D2DA]">
-                <span>Число</span><span>Остаток при делении на 9</span><span>Сумма цифр и её остаток</span>
+        <div className="flex w-full flex-col items-center gap-3 text-3xl font-black text-[#F2F7FB]">
+            <div className="flex flex-wrap items-center justify-center gap-x-2" style={dim(ph >= 3 && !fin)}>
+                <span>{v} : 9 = {Math.floor(v / 9)}</span>
+                {ph >= 2 ? <><span className="text-2xl text-[#C7D2DA]">остаток</span><RemBox v={v % 9} pulse={fin} /></>
+                    : <span className="inline-block h-10 w-24 rounded-lg border-2 border-dashed" style={{ borderColor: C_PRIME }} />}
             </div>
-            {nums.map((v) => {
-                const s = dsum(v), stage = st[v] ?? 0
-                const col = stage < 2 ? EDGE : C_OK
-                return (
-                    <button key={v} type="button" onClick={() => tap(v)} disabled={stage > 0}
-                        className="grid min-h-[76px] grid-cols-[84px_1fr_1fr] items-center gap-2 rounded-xl border-2 border-b-4 px-1 py-2 font-black text-[#F2F7FB] active:border-b-0 disabled:opacity-100"
-                        style={{ borderColor: col, background: stage < 2 ? PANEL : `${C_OK}1a`, transition: 'background .4s, border-color .4s' }}>
-                        <span className="text-center text-2xl">{v}</span>
-                        {stage >= 1
-                            ? <motion.span initial={{ y: -14, scale: 1.4, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 280, damping: 14 }} className="text-center leading-tight" style={{ color: stage >= 2 ? C_OK : '#F2F7FB' }}>
-                                <span className="text-3xl">{v % 9}</span><br /><span className="text-base">остаток</span>
-                            </motion.span>
-                            : <span className="mx-auto h-9 w-14 rounded-lg border-2 border-dashed" style={{ borderColor: C_PRIME }} />}
-                        {stage >= 2
-                            ? <motion.span initial={{ y: -14, scale: 1.4, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 280, damping: 14 }} className="text-center leading-tight" style={{ color: C_OK }}>
-                                <span className="text-lg">{String(v).split('').join('+')} = {s}</span><br /><span className="text-base">остаток {s % 9}</span>
-                            </motion.span>
-                            : <span className="text-center text-[#5C6B75]">·</span>}
-                    </button>
-                )
-            })}
+            {ph >= 3 && (
+                <div className="flex flex-wrap items-center justify-center gap-x-2" style={dim(ph >= 5 && !fin)}>
+                    {digs.slice(0, k).map((d, i) => (
+                        <motion.span key={i} initial={{ y: -20, scale: 1.5, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 13 }}>
+                            {i > 0 ? ' + ' : ''}{d}
+                        </motion.span>
+                    ))}
+                    {ph >= 4 && <motion.span initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 13 }}>
+                        = {big ? s : <RemBox v={s} pulse={fin} />}
+                    </motion.span>}
+                </div>
+            )}
+            {big && ph >= 5 && (
+                <div className="flex flex-wrap items-center justify-center gap-x-2">
+                    <span>{s} : 9 = {Math.floor(s / 9)}</span>
+                    <span className="text-2xl text-[#C7D2DA]">остаток</span><RemBox v={s % 9} pulse={fin} />
+                </div>
+            )}
+            {fin && <motion.div initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 12 }} className="text-2xl" style={{ color: C_OK }}>Остатки одинаковые</motion.div>}
         </div>
     )
 }
-export const remPairs = (nums: number[]): Part => ({ t: 'custom', keep: true, render: (done) => <RemPairs nums={nums} done={done} /> })
+const RemDemo = ({ nums, done }: { nums: number[]; done: () => void }) => {
+    const [i, setI] = useState(-1)   // -1 — ждём нажатия; i — идёт показ i-го числа; nums.length — всё
+    const [ended, setEnded] = useState(-1)
+    useDoneOnce(ended >= nums.length - 1, 900, done)
+    const idle = i === -1 || ended === i
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-4">
+            {i >= 0 && i < nums.length && <RemDemoOne key={i} v={nums[i]} onEnd={() => setEnded(i)} />}
+            {idle && ended < nums.length - 1 && (
+                <button type="button" onClick={() => setI(i + 1)}
+                    className="rounded-2xl border-2 border-b-4 border-[#6BAE1E] bg-[#9ACD32] px-5 py-3 text-xl font-black text-[#10181C] active:border-b-0">
+                    Делим {nums[i + 1]} на 9
+                </button>
+            )}
+        </div>
+    )
+}
+export const remDemo = (nums: number[]): Part => ({ t: 'custom', keep: true, render: (done) => <RemDemo nums={nums} done={done} /> })
 
 // ===== Строки «выражение → остаток на 9»: нажимаем и сравниваем =====
 const RemRows = ({ rows, done }: { rows: { expr: string; v: number }[]; done: () => void }) => {
