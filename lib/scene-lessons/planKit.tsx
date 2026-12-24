@@ -133,10 +133,10 @@ const FigText = ({ t, size, fill, style }: { t: string; size: number; fill: stri
     return (
         <g>
             {pre && <text x={x0} y={0} {...common} style={style}>{pre}</text>}
-            <text x={xr} y={0} {...common} style={style}>√</text>
-            <path d={`M ${xr + rw * 0.78} ${top} L ${x0 + w + 1} ${top}`} stroke={DARK} strokeWidth={size * 0.2 + 3} strokeLinecap="round" fill="none" />
-            <path d={`M ${xr + rw * 0.78} ${top} L ${x0 + w + 1} ${top}`} stroke={fill} strokeWidth={size * 0.12 + 0.8} strokeLinecap="round" fill="none" />
             <text x={xr + rw} y={0} {...common} style={style}>{rest}</text>
+            <path d={`M ${xr + rw * 0.78} ${top} L ${x0 + w + 1} ${top}`} stroke={DARK} strokeWidth={size * 0.07 + 3.5} strokeLinecap="round" fill="none" />
+            <path d={`M ${xr + rw * 0.78} ${top} L ${x0 + w + 1} ${top}`} stroke={fill} strokeWidth={size * 0.07 + 0.8} strokeLinecap="round" fill="none" />
+            <text x={xr} y={0} {...common} style={style}>√</text>
         </g>
     )
 }
