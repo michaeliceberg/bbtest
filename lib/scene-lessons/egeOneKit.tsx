@@ -45,6 +45,28 @@ export const sideText = (p: P2, q: P2, cen: P2, d: number, t: string, c: string,
     return { x, y, t, c, size, id, from: [m[0] - x, m[1] - y] }
 }
 
+// Поворот чертежа на угол: второй пример тренировки выглядит иначе, и ученик не повторяет первый «по памяти»
+export const rotSpec = (spec: FSpec, deg: number): FSpec => {
+    const r = (deg * Math.PI) / 180, co = Math.cos(r), si = Math.sin(r)
+    const [W, H] = spec.vb
+    const cx = W / 2, cy = H / 2
+    const rot = (p: P2): P2 => [cx + (p[0] - cx) * co - (p[1] - cy) * si, cy + (p[0] - cx) * si + (p[1] - cy) * co]
+    const pts = Object.fromEntries(Object.entries(spec.pts).map(([k, v]) => [k, rot(v)])) as Record<string, P2>
+    const texts = (spec.texts ?? []).map((t) => { const q = rot([t.x, t.y]); const f = t.from ? ([t.from[0] * co - t.from[1] * si, t.from[0] * si + t.from[1] * co] as P2) : undefined; return { ...t, x: q[0], y: q[1], from: f } })
+    // вписываем в рамку с полями: поворот не должен выносить фигуру за край
+    const xs = [...Object.values(pts).map((p) => p[0]), ...texts.map((t) => t.x)], ys = [...Object.values(pts).map((p) => p[1]), ...texts.map((t) => t.y)]
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
+    const m = 34
+    const k = Math.min(1.15, (W - 2 * m) / (maxX - minX || 1), (H - 2 * m) / (maxY - minY || 1))
+    const ox = W / 2 - ((minX + maxX) / 2) * k, oy = H / 2 - ((minY + maxY) / 2) * k
+    const fit = (p: P2): P2 => [p[0] * k + ox, p[1] * k + oy]
+    return {
+        ...spec,
+        pts: Object.fromEntries(Object.entries(pts).map(([kk, v]) => [kk, fit(v)])) as Record<string, P2>,
+        texts: texts.map((t) => { const q = fit([t.x, t.y]); return { ...t, x: q[0], y: q[1], from: t.from ? ([t.from[0] * k, t.from[1] * k] as P2) : undefined } }),
+    }
+}
+
 // Ответы: не больше трёх вариантов (верный первым; движок перемешивает)
 export const rd = (prompt: string, options: string[], hint: string): ChoiceRound => {
     const o = options.slice(0, 3)

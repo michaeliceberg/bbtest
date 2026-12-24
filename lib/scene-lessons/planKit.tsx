@@ -9,7 +9,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { motion, type TargetAndTransition } from 'framer-motion'
 import { KeyRound } from 'lucide-react'
 import { SQUINT_VARIANT, SquintPlate } from '@/components/squint-plate'
-import { AckButton, After, ChoiceGame, Note, type ChoiceRound } from '@/components/geometry/scene-engine'
+import { AckButton, After, BuildGame, ChoiceGame, Note, type ChoiceRound, type Part } from '@/components/geometry/scene-engine'
 import { pickWrongTryPhrase, useWalkthroughCombo } from '@/components/geometry/WalkthroughLog'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
@@ -130,13 +130,14 @@ const FigText = ({ t, size, fill, style }: { t: string; size: number; fill: stri
     const x0 = -w / 2
     const xr = x0 + pre.length * cw
     const top = -size * 0.56
+    const rad = `M ${xr} ${size * 0.08} L ${xr + rw * 0.2} ${size * 0.0} L ${xr + rw * 0.45} ${size * 0.5} L ${xr + rw * 0.78} ${top} L ${x0 + w + 1} ${top}`
     return (
         <g>
             {pre && <text x={x0} y={0} {...common} style={style}>{pre}</text>}
             <text x={xr + rw} y={0} {...common} style={style}>{rest}</text>
-            <path d={`M ${xr + rw * 0.78} ${top} L ${x0 + w + 1} ${top}`} stroke={DARK} strokeWidth={size * 0.07 + 3.5} strokeLinecap="round" fill="none" />
-            <path d={`M ${xr + rw * 0.78} ${top} L ${x0 + w + 1} ${top}`} stroke={fill} strokeWidth={size * 0.07 + 0.8} strokeLinecap="round" fill="none" />
-            <text x={xr} y={0} {...common} style={style}>√</text>
+            {/* знак корня и крыша — одна ломаная: обводка общая, стыка нет */}
+            <path d={rad} stroke={DARK} strokeWidth={size * 0.09 + 4.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d={rad} stroke={fill} strokeWidth={size * 0.09 + 0.9} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </g>
     )
 }
@@ -496,6 +497,8 @@ export type DStep =
     | { k: 'tap'; step: TapStep }
     | { k: 'ratio'; spec: RatioSpec }
     | { k: 'drag'; step: DragStep }
+    | { k: 'build'; build: Omit<Extract<Part, { t: 'build' }>, 't'> }   // ученик сам собирает формулу из кнопок
+export const buildStep = (build: Omit<Extract<Part, { t: 'build' }>, 't'>): DStep => ({ k: 'build', build })
 export const upd = (patch: Partial<FSpec>): DStep => ({ k: 'upd', patch })
 export const pause = (ms: number): DStep => ({ k: 'pause', ms })
 export const line = (node: React.ReactNode, ms?: number): DStep => ({ k: 'line', node, ms })
@@ -750,8 +753,9 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
         setI((cur) => (cur === from ? from + 1 : cur))
     }
     let shown = -1
-    for (let j = 0; j <= i; j++) if (['line', 'choice', 'tap', 'ratio', 'drag'].includes(steps[j].k)) shown = j
-    const visible = shown >= 0 ? steps[shown] : null
+    for (let j = 0; j <= i; j++) if (['line', 'choice', 'tap', 'ratio', 'drag', 'build'].includes(steps[j].k)) shown = j
+    // во время вычисления прежний вопрос с выбранным ответом убираем: на экране только новое
+    const visible = shown >= 0 && !steps.slice(shown + 1, i + 1).some((x) => x.k === 'calc') ? steps[shown] : null
     // реплика, написанная прямо перед вопросом, не стирается: остаётся над ним
     let prevLine: React.ReactNode = null
     if (visible && (visible.k === 'choice' || visible.k === 'tap' || visible.k === 'ratio')) {
@@ -809,6 +813,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
                     </motion.div>
                 </div>
             )}
+            {visible?.k === 'build' && <div key={shown} className="w-full"><BuildGame t="build" {...visible.build} onDone={next(shown)} /></div>}
             {visible?.k === 'ratio' && <div key={shown} className="w-full"><RatioBuilder spec={visible.spec} onDone={next(shown)} /></div>}
             {cur.k === 'calc' && notes && notes.idx < cur.rows.length && <CalcOptions key={`c${i}${notes.idx}`} row={cur.rows[notes.idx]} onRight={() => { const last = notes.idx + 1 >= cur.rows.length; setNotes({ rows: cur.rows, idx: notes.idx + 1 }); if (last) setTimeout(next(i), 700) }} />}
             {cur.k === 'ack' && <AckButton key={`a${i}`} label={cur.label} onDone={next(i)} />}

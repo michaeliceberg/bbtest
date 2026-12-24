@@ -6,9 +6,9 @@
 import { useEffect } from 'react'
 import { BuildGame, type Part, type Scene } from '@/components/geometry/scene-engine'
 import { RememberPlate } from '@/components/geometry/WalkthroughLog'
-import { ack, calc, C, EDGE, Fig, figTrial, HandUnderline, line, Mk, polar, tap, trial, dessert, upd, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
+import { ack, buildStep, calc, C, EDGE, Fig, figTrial, HandUnderline, line, Mk, polar, tap, trial, dessert, upd, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
 import { condDrawScene } from './plan17kit'
-import { CN, condOf, drill, figRound, hide, look, rd, rem, sideText, solveScene, stillOf } from './egeOneKit'
+import { CN, condOf, drill, figRound, hide, look, rd, rem, rotSpec, sideText, solveScene, stillOf } from './egeOneKit'
 import type { SceneLesson } from './types'
 
 type RT = {
@@ -52,17 +52,17 @@ const drillK = (h: number, bc: number): RT => ({ question: '', fn: 'cos', t: 70,
 const thirdSpec = (h: number, bc: number, _ac: number): FSpec => rtSpec(drillK(h, bc), 4)
 
 // Тренировка: треугольник с числами и сборка дроби из кнопок (числитель, знаменатель)
-const BuildWho = ({ fn, h, bc, ac, done }: { fn: 'cos' | 'sin'; h: number; bc: number; ac: number; done: () => void }) => {
+const BuildWho = ({ fn, h, bc, ac, rot, done }: { fn: 'cos' | 'sin'; h: number; bc: number; ac: number; rot: number; done: () => void }) => {
     const num = fn === 'cos' ? ac : bc
     return (
         <div className="w-full flex flex-col items-center gap-2">
-            <div className="w-full flex justify-center"><Fig spec={{ ...rtSpec(drillK(h, bc), 5), cf: undefined }} max={280} /></div>
+            <div className="w-full flex justify-center"><Fig spec={{ ...rotSpec(rtSpec(drillK(h, bc), 5), rot), cf: undefined }} max={280} /></div>
             <BuildGame t="build" prompt={`Собери ${fn === 'cos' ? 'косинус' : 'синус'} угла A`} tpl={[`${fn} A = `, { frac: [[{ s: 0 }], [{ s: 1 }]] }]} chips={[String(bc), String(h), String(ac)]} slots={[String(num), String(h)]}
                 hint={fn === 'cos' ? 'Сверху катет рядом с углом A, снизу гипотенуза' : 'Сверху катет напротив угла A, снизу гипотенуза'} onDone={done} />
         </div>
     )
 }
-const buildDrill = (fn: 'cos' | 'sin', h: number, bc: number, ac: number): Part => ({ t: 'custom', keep: true, render: (d) => <BuildWho fn={fn} h={h} bc={bc} ac={ac} done={d} /> })
+const buildDrill = (fn: 'cos' | 'sin', h: number, bc: number, ac: number, rot = 0): Part => ({ t: 'custom', keep: true, render: (d) => <BuildWho fn={fn} h={h} bc={bc} ac={ac} rot={rot} done={d} /> })
 
 // «Запомни»: чертёж с цветными сторонами и дробь тех же цветов
 const TrigWho = ({ k, done }: { k: RT; done: () => void }) => {
@@ -140,7 +140,8 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
     ], [
         trigCard(k),
         buildDrill(k.fn, ...DR[pi0]),
-        buildDrill(k.fn, ...DR[(pi0 + 1) % 4]),
+        buildDrill(k.fn, ...DR[(pi0 + 1) % 4], 152),
+        buildDrill(k.fn, ...DR[(pi0 + 2) % 4], -38),
     ])
 
     // Не хватает стороны
@@ -153,7 +154,9 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
     const sThird: Scene = solveScene('Третья сторона', `Нужен катет ${need}`, S(3), cond, [
         look(`Для ${fnRu}а A нужен катет ${need}.\nОн нам известен?`, ['Нет, его надо найти', 'Да, он дан'], `В условии даны AB и ${k.leg}, а ${need} нет`),
         upd(S(4)), pause400(),
-        look('Какая теорема связывает стороны прямоугольного треугольника?', ['Теорема Пифагора', 'Теорема синусов', 'Теорема Фалеса', 'Неравенство треугольника'], 'Квадрат гипотенузы равен сумме квадратов катетов'),
+        look('Какая теорема связывает стороны прямоугольного треугольника?', ['Теорема Пифагора', 'Теорема синусов', 'Теорема Фалеса'], 'Квадрат гипотенузы равен сумме квадратов катетов'),
+        buildStep({ prompt: 'Собери теорему Пифагора для этого треугольника', tpl: ['AB² = ', { s: 0 }, ' + ', { s: 1 }], chips: ['AC²', 'BC²', 'AB', 'AC · BC'], slots: ['AC²', 'BC²'], any: [[0, 1]], hint: 'Квадрат гипотенузы AB равен сумме квадратов двух катетов' }),
+        line(<>Нужный катет: <Mk c={C.purple}>{need}</Mk> в квадрате. Остальное известно</>),
         calc([
             { label: `${other(k)}^2`, expr: `${h}^2-${k.legSq === Math.round(k.legSq) && k.legTex.includes('sqrt') ? '(' + k.legTex + ')' : k.legTex}^2`, value: String(c2), options: [String(c2), ...wrongs2], hint: `${h}·${h} минус квадрат катета ${k.leg}`, c: C.purple },
             { label: other(k), expr: `\\sqrt{${c2}}`, value: String(c), options: [String(c), ...wrongs3], hint: `Какое число в квадрате даёт ${c2}`, c: C.purple },
@@ -163,7 +166,7 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
     ], [
         drill([
             figRound(thirdSpec(p1[0], p1[1], p1[2]), `Чему равен катет ${other(kd)}?`, [String(p1[2]), String(p1[2] + 1), String(p1[2] * 2)], `${p1[0]}·${p1[0]} − ${p1[1]}·${p1[1]} = ${p1[2] * p1[2]}`),
-            figRound(thirdSpec(p2[0], p2[1], p2[2]), `Чему равен катет ${other(kd)}?`, [String(p2[2]), String(p2[2] + 1), String(p2[2] * 2)], `${p2[0]}·${p2[0]} − ${p2[1]}·${p2[1]} = ${p2[2] * p2[2]}`),
+            figRound(rotSpec(thirdSpec(p2[0], p2[1], p2[2]), 205), `Чему равен катет ${other(kd)}?`, [String(p2[2]), String(p2[2] + 1), String(p2[2] * 2)], `${p2[0]}·${p2[0]} − ${p2[1]}·${p2[1]} = ${p2[2] * p2[2]}`),
         ]),
         rem([`Гипотенуза ${p1[0]}, катет ${p1[1]}: ${p1[0]}·${p1[0]} − ${p1[1]}·${p1[1]} = ${p1[2] * p1[2]}, катет ${p1[2]}`]),
     ])
@@ -179,7 +182,7 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
         drill([
             rd('Получилось число 1,5. Что делаем?', ['Проверяем: делим на гипотенузу', 'Плачем', 'Закрываем тетрадь'], 'Синус и косинус меньше 1: гипотенуза самая длинная'),
         ]),
-        buildDrill(k.fn, ...DR[(pi0 + 2) % 4]),
+        buildDrill(k.fn, ...DR[(pi0 + 3) % 4], 108),
         rem([`${num} : ${h} = ${ans}`]),
     ])
 
