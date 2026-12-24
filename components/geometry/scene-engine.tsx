@@ -33,7 +33,7 @@ const OK = '#A1D151'
 const BAD = '#DC605B'
 
 // view — вопрос с оформлением (подчёркивание от руки и т.п.) вместо строки prompt
-export type ChoiceRound = { prompt: string; options: string[]; correct: string; hint: string; ok?: string; compact?: boolean; row?: boolean; noHint?: boolean; small?: boolean; pair?: boolean; allCorrect?: boolean; view?: React.ReactNode | ((done: boolean) => React.ReactNode) }
+export type ChoiceRound = { big3?: boolean; prompt: string; options: string[]; correct: string; hint: string; ok?: string; compact?: boolean; row?: boolean; noHint?: boolean; small?: boolean; pair?: boolean; allCorrect?: boolean; view?: React.ReactNode | ((done: boolean) => React.ReactNode) }
 export type Tok = string | { s: number } | { frac: [Tok[], Tok[]] } | { sqrt: Tok[] } | { big: string }   // big — крупный акцент («− 1»)
 export type SysRow = Tok[]
 export type Part =
@@ -226,12 +226,12 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
                 {view ?? <L>{done && filled ? filled : round.prompt}</L>}
             </motion.div>
             </>)}
-            {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.pair ? 'grid-cols-2 !gap-2' : round.row ? 'grid-cols-4 !gap-2' : round.small ? 'grid-cols-3 !gap-2' : round.compact ? 'grid-cols-1' : round.options.length === 2 || round.options.length === 4 || long ? 'grid-cols-2' : 'grid-cols-3')}>
+            {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.pair ? 'grid-cols-2 !gap-2' : round.row ? 'grid-cols-4 !gap-2' : round.small ? 'grid-cols-3 !gap-2' : round.big3 ? 'grid-cols-3 !gap-2' : round.compact ? 'grid-cols-1' : round.options.length === 2 || round.options.length === 4 || long ? 'grid-cols-2' : 'grid-cols-3')}>
                 {order.map((o) => {
                     const isWrong = wrong.includes(o), isRight = done && o === picked
                     return (
                         <button key={o} type="button" disabled={isWrong || done} onClick={(e) => pick(o, e.currentTarget)}
-                            className={cn('px-2 rounded-xl border-2 border-b-4 font-black transition-colors flex items-center justify-center', round.pair ? 'text-[17px] !px-1' : round.row ? 'text-2xl !px-1' : round.small ? 'text-base !px-1 leading-tight' : round.compact ? 'text-xl' : nestedExp ? 'text-4xl' : words ? 'text-xl leading-tight' : product ? 'text-2xl' : 'text-3xl', round.pair ? 'min-h-[72px] py-2' : round.row ? 'min-h-[68px] py-2' : round.compact ? 'min-h-[52px] py-1' : tall ? 'min-h-[112px] py-3' : 'min-h-[68px]',
+                            className={cn('px-2 rounded-xl border-2 border-b-4 font-black transition-colors flex items-center justify-center', round.pair ? 'text-[17px] !px-1' : round.row ? 'text-2xl !px-1' : round.small ? 'text-base !px-1 leading-tight' : round.big3 ? 'text-2xl !px-1 leading-tight' : round.compact ? 'text-xl' : nestedExp ? 'text-4xl' : words ? 'text-xl leading-tight' : product ? 'text-2xl' : 'text-3xl', round.pair ? 'min-h-[72px] py-2' : round.row ? 'min-h-[68px] py-2' : round.compact ? 'min-h-[52px] py-1' : tall ? 'min-h-[112px] py-3' : 'min-h-[68px]',
                                 isRight ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]'
                                     : isWrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]'
                                         : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB] hover:border-[#4A90D9]')}>
@@ -276,8 +276,11 @@ const renderToks = (toks: Tok[], slot: (j: number) => React.ReactNode): React.Re
         </span>
     )
 })
+// видимая длина варианта без команд LaTeX
+const visLen = (x: string) => x.replace(/\$|\\[a-z]+|[{}]/g, '').length
 const ChipGrid = ({ chips, used, onPick }: { chips: string[]; used?: (i: number) => boolean; onPick: (i: number) => void }) => (
-    <div className="drop-in-options grid grid-cols-3 gap-2 w-full">
+    // короткие кнопки — в один ряд (до 4), длинные четыре — по две в ряд, иначе по три
+    <div className="drop-in-options grid gap-2 w-full" style={{ gridTemplateColumns: `repeat(${chips.length <= 4 && Math.max(...chips.map(visLen)) <= 8 ? chips.length : chips.length === 4 ? 2 : 3}, minmax(0, 1fr))` }}>
         {chips.map((c, i) => (
             <button key={i} type="button" disabled={used?.(i)} onClick={() => { playJustClick(); onPick(i) }}
                 className={cn('px-1 rounded-xl border-2 border-b-4 text-lg md:text-xl font-black transition-opacity flex items-center justify-center', /\\d?frac|\\sqrt/.test(c) ? 'min-h-[84px] py-2' : 'min-h-[50px]',

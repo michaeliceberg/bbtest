@@ -18,6 +18,7 @@ type RT = {
 }
 const OPP = C.teal, ADJ = C.green, HYP = C.orange
 const fmt = (x: number) => String(+x.toFixed(2)).replace('.', ',')
+const rootTex = (t: string) => (t.startsWith('√') ? `$\\sqrt{${t.slice(1)}}$` : t)
 const other = (k: RT) => (k.leg === 'BC' ? 'AC' : 'BC')
 const thirdSq = (k: RT) => k.hyp * k.hyp - k.legSq
 const third = (k: RT) => Math.round(Math.sqrt(thirdSq(k)))
@@ -177,7 +178,7 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
     // Ответ
     const compl = (k.fn === 'cos' ? (k.leg === 'BC' ? Math.round(Math.sqrt(k.legSq)) : c) : (k.leg === 'BC' ? c : Math.round(Math.sqrt(k.legSq))))
     const sAns: Scene = solveScene('Ответ', `Ответ ${ans}`, S(5, { ab: HYP, [needId]: needCol }), cond, [
-        buildStep({ prompt: `Собери ${fnRu} угла A`, tpl: [`${k.fn} A = `, { frac: [[{ s: 0 }], [{ s: 1 }]] }], chips: [String(num), String(h), k.legTxt], slots: [String(num), String(h)], hint: k.fn === 'cos' ? 'Сверху катет рядом с углом A, снизу гипотенуза' : 'Сверху катет напротив угла A, снизу гипотенуза' }),
+        buildStep({ prompt: `Собери ${fnRu} угла A`, tpl: [`${k.fn} A = `, { frac: [[{ s: 0 }], [{ s: 1 }]] }], chips: [String(num), String(h), rootTex(k.legTxt)], slots: [String(num), String(h)], hint: k.fn === 'cos' ? 'Сверху катет рядом с углом A, снизу гипотенуза' : 'Сверху катет напротив угла A, снизу гипотенуза' }),
         line(<>Ответ: <Mk c={C.purple}>{ans}</Mk></>, 1400),
         ack(`Записал ответ ${ans}`),
     ])

@@ -872,7 +872,7 @@ export const TapSeries = ({ rounds, onDone }: { rounds: TapRound[]; onDone: () =
 }
 
 // Шаг урока: чертёж + колода
-export const deck = (spec: FSpec, steps: DStep[], max?: number, cond?: DeckCond) => ({ t: 'custom' as const, render: (d: () => void) => <PlanDeck spec={spec} steps={steps} onDone={d} max={max} cond={cond} /> })
+export const deck = (spec: FSpec, steps: DStep[], max?: number, cond?: DeckCond) => ({ t: 'custom' as const, __deck: { spec, steps, max, cond }, render: (d: () => void) => <PlanDeck spec={spec} steps={steps} onDone={d} max={max} cond={cond} /> })
 export const slider = (p: Omit<Parameters<typeof AngleSlider>[0], 'onDone'>) => ({ t: 'custom' as const, label: 'Ползунок', render: (d: () => void) => <AngleSlider {...p} onDone={d} /> })
 export const taps = (label: string, rounds: TapRound[]) => ({ t: 'custom' as const, label, render: (d: () => void) => <TapSeries rounds={rounds} onDone={d} /> })
 

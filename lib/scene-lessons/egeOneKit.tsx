@@ -6,6 +6,7 @@
 
 import { useEffect } from 'react'
 import { type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
+import { withPad } from './egeOnePad'
 import { miniFor } from './egeOneDrills'
 import type { SceneLesson } from './types'
 import type { SceneTrial } from './types'
@@ -98,8 +99,9 @@ export const tightView = (spec: FSpec, pad = 30): FSpec => {
 // Ответы: не больше трёх вариантов (верный первым; движок перемешивает)
 export const rd = (prompt: string, options: string[], hint: string): ChoiceRound => {
     const o = options.slice(0, 3)
-    const n = Math.max(...o.map((x) => x.length))
-    const layout = o.length === 3 ? (n <= 10 ? { small: true } : { compact: true }) : n <= 26 ? { pair: true } : { compact: true }
+    // видимая длина без команд LaTeX: $\frac{\sqrt{2}}{2}$ — это три знака, а не двадцать
+    const vis = Math.max(...o.map((x) => x.replace(/\$|\\[a-z]+|[{}]/g, '').length))
+    const layout = o.length === 3 ? (vis <= 8 ? { big3: true } : vis <= 14 ? { small: true } : { compact: true }) : vis <= 26 ? { pair: true } : { compact: true }
     return { prompt, options: o, correct: o[0], hint, ...layout }
 }
 export const look = (prompt: string, options: string[], hint: string, onCorrect?: Partial<FSpec>) => choice(rd(prompt, options, hint), onCorrect)
@@ -169,7 +171,7 @@ export const withPractice = (l: SceneLesson): SceneLesson => {
     return { ...l, scenes: [...scenes, practice] }
 }
 
-export const finishLesson = (l: SceneLesson): SceneLesson => withFigTrials(withPractice(l))
+export const finishLesson = (l: SceneLesson): SceneLesson => withFigTrials(withPad(withPractice(l)))
 
 // Итоговые задания: у каждого свой рисунок (если его можно нарисовать), задание, повторяющее пример урока («Рисунок»), убираем
 export const withFigTrials = (l: SceneLesson): SceneLesson => {
