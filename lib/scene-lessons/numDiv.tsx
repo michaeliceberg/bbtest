@@ -30,7 +30,7 @@ const useDoneOnce = (cond: boolean, ms: number, done: () => void) => {
 
 // ===== Шпаргалка: то, что держим перед глазами; нужная в этот момент фишка подпрыгивает =====
 const GOLD = '#F2C35B'
-const Pad = ({ items, hot = [] }: { items: string[]; hot?: number[] }) => (
+const Pad = ({ items, hot = [], bad }: { items: string[]; hot?: number[]; bad?: { i: number; n: number } | null }) => (
     <div className="flex w-full flex-wrap items-center justify-center gap-1.5">
         <span className="mr-1 text-[11px] font-black uppercase tracking-wide text-[#6E8591]">Шпаргалка</span>
         {items.map((x, i) => {
@@ -39,7 +39,11 @@ const Pad = ({ items, hot = [] }: { items: string[]; hot?: number[] }) => (
                 <motion.span key={x} initial={{ opacity: 0, scale: 0.4 }}
                     animate={on ? { opacity: 1, scale: 1, y: [0, -6, 0] } : { opacity: 1, scale: 1, y: 0 }}
                     transition={on ? { y: { duration: 0.75, repeat: Infinity, ease: 'easeInOut' }, default: { type: 'spring', stiffness: 380, damping: 13 } } : { type: 'spring', stiffness: 380, damping: 13 }}
-                    className="rounded-lg border-2 px-2.5 py-1 text-base font-black text-[#F2F7FB]" style={{ borderColor: on ? GOLD : '#2C3A41', background: on ? '#3A3216' : '#1B262C' }}>{withStickers(x)}</motion.span>
+                    className="relative rounded-lg border-2 px-2.5 py-1 text-base font-black text-[#F2F7FB]" style={{ borderColor: on ? GOLD : '#2C3A41', background: on ? '#3A3216' : '#1B262C' }}>
+                    {withStickers(x)}
+                    {bad?.i === i && <motion.span key={bad.n} aria-hidden className="pointer-events-none absolute -inset-0.5 rounded-lg border-2" style={{ borderColor: C_BAD, background: `${C_BAD}40` }}
+                        initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0, 1, 0, 1, 0] }} transition={{ duration: 1.8, ease: 'linear' }} />}
+                </motion.span>
             )
         })}
     </div>
@@ -76,7 +80,8 @@ const PickDivisors = ({ n, all, limit, done }: { n: number; all: number[]; limit
     return (
         <div className="flex w-full flex-col items-center gap-3">
             <div className="text-center text-2xl font-black leading-tight text-[#F2F7FB]">Какие <Tag c={C_ORANGE}>S</Tag> возможны?</div>
-            <div className="text-center text-lg font-black leading-tight text-[#C7D2DA]"><Tag c={C_ORANGE}>S</Tag> делит {n}<br />и не больше {limit}</div>
+            <div className="text-center text-2xl font-black leading-tight text-[#C7D2DA]">{n} делится на <Tag c={C_ORANGE}>S</Tag></div>
+            <div className="text-center text-2xl font-black leading-tight text-[#C7D2DA]">1 ≤ <Tag c={C_ORANGE}>S</Tag> ≤ {limit}</div>
             <div className="flex flex-wrap justify-center gap-2 drop-in-options">
                 {all.map((v) => {
                     const ok = picked.includes(v), no = bad.includes(v)
@@ -99,15 +104,22 @@ export const pickDivisors = (n: number, all: number[], limit = 27): Part => ({ t
 // ===== Таблица проверки: S → A = N : S → сумма цифр A =====
 const DivTable = ({ n, ss, done }: { n: number; ss: number[]; done: () => void }) => {
     const [st, setSt] = useState<Record<number, number>>({})   // 1 — A показано, 2 — вывод
+    const [bad, setBad] = useState<{ i: number; n: number } | null>(null)   // какая фишка шпаргалки нарушена: красный блинк
     const tap = (s: number) => {
         if (st[s]) return
         setSt((p) => ({ ...p, [s]: 1 }))
-        setTimeout(() => setSt((p) => ({ ...p, [s]: 2 })), 800)
+        setTimeout(() => {
+            setSt((p) => ({ ...p, [s]: 2 }))
+            const a = n / s
+            if (String(a).length !== 3) setBad((b) => ({ i: 1, n: (b?.n ?? 0) + 1 }))
+            else if (dsum(a) !== s) setBad((b) => ({ i: 2, n: (b?.n ?? 0) + 1 }))
+        }, 800)
     }
     useDoneOnce(ss.every((s) => st[s] === 2), 1300, done)
     return (
         <div className="flex w-full max-w-[380px] flex-col gap-2">
-            <div className="grid grid-cols-[72px_1fr_1fr] items-center gap-2 px-1 text-center text-sm font-black text-[#C7D2DA]">
+            <Pad bad={bad} items={[`[[A|b]]\u00a0·\u00a0[[S|o]] = ${n}`, '100 ≤ [[A|b]] ≤ 999', '[[S|o]] — сумма цифр [[A|b]]', `[[S|o]] из набора ${ss.join(', ')}`]} />
+            <div className="grid grid-cols-[72px_1fr_1fr] items-center gap-2 px-1 pt-1 text-center text-sm font-black text-[#C7D2DA]">
                 <span><Tag c={C_ORANGE}>S</Tag></span>
                 <span><Tag c={C_BLUE}>A</Tag> = {n} : <Tag c={C_ORANGE}>S</Tag></span>
                 <span>сумма цифр</span>
@@ -129,8 +141,10 @@ const DivTable = ({ n, ss, done }: { n: number; ss: number[]; done: () => void }
                             : <span className="mx-auto h-9 w-16 rounded-lg border-2 border-dashed" style={{ borderColor: C_PRIME }} />}
                         {stage >= 2
                             ? <motion.span key="r" initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 13 }}
-                                className="mx-auto text-lg leading-tight" style={{ color: col }}>
-                                {k === 3 ? <>{dsum(a)}{good ? ' ✓' : ` ≠ ${s}`}</> : <>{k} {ruDigits(k)}</>}
+                                className="mx-auto text-center text-lg leading-tight" style={{ color: col }}>
+                                {k === 3
+                                    ? <>{String(a).split('').join('+')} = {dsum(a)}{good ? ' ✓' : <><br /><span className="text-sm">а нужно {s}</span></>}</>
+                                    : <>{k} {ruDigits(k)}<br /><span className="text-sm">а нужно 3</span></>}
                             </motion.span>
                             : <span className="mx-auto text-[#5C6B75]">·</span>}
                     </button>
