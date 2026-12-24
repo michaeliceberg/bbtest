@@ -38,7 +38,7 @@ const diSpec = (k: DI, st: number): FSpec => {
     const cf = st < 2 ? ['t'] : st < 3 ? ['t'] : st < 4 ? ['g'] : ['f']
     const names: NonNullable<FSpec['names']> = { O: [12, 17], A: outv(ang.A), B: outv(ang.B), C: outv(ang.C), D: outv(ang.D) }
     if (st < 1) names.O = [12, 17]
-    return { vb: [320, 245], pts, circs: [{ c: 'O', r: RD, id: 'circ' }], segs, angs, ticks, names: st < 2 ? { ...hide(pts, ['O']), O: names.O } : names, cf, dots: [{ p: 'O' }], lbl: st < 2 ? 2.2 : 0.1 }
+    return { vb: [320, 245], pts, circs: [{ c: 'O', r: RD, id: 'circ' }], segs, angs, ticks, names: st < 1 ? { ...hide(pts, ['O']), O: names.O } : names, cf, dots: [{ p: 'O' }], lbl: st < 2 ? 2.2 : 0.1 }
 }
 
 const diLesson = (k: DI, mascot: string, trials: SceneLesson['trials']): SceneLesson => {
@@ -53,7 +53,7 @@ const diLesson = (k: DI, mascot: string, trials: SceneLesson['trials']): SceneLe
         beats: {
             t: [
                 { patch: S(0), wait: 1800 },
-                { patch: S(1), wait: 2800 },
+                { patch: S(1), wait: 4800 },
                 { ask: { round: rd('Чему равны OA, OB, OC и OD?', ['Радиусу', 'Диаметру', 'Половине радиуса', 'Они разные'], 'Отрезки от центра до окружности: радиусы'), onCorrect: S(2) } },
             ],
             g: [{ patch: S(3), wait: 1500 }],

@@ -56,7 +56,6 @@ const BuildWho = ({ fn, h, bc, ac, rot, n, total, done }: { fn: 'cos' | 'sin'; h
     const num = fn === 'cos' ? ac : bc
     return (
         <div className="w-full flex flex-col items-center gap-2">
-            {n === 1 && <div className="w-full text-center text-2xl font-black text-[#F2F7FB]">Давай потренируемся</div>}
             <div className="w-full text-left text-sm font-bold text-[#8497A1]">{n} из {total}</div>
             <div className="w-full flex justify-center"><Fig spec={{ ...tightView(rotSpec(rtSpec(drillK(h, bc), 5), rot)), cf: undefined }} max={280} /></div>
             <BuildGame t="build" prompt={`Собери ${fn === 'cos' ? 'косинус' : 'синус'} угла A`} tpl={[`${fn} A = `, { frac: [[{ s: 0 }], [{ s: 1 }]] }]} chips={[String(bc), String(h), String(ac)]} slots={[String(num), String(h)]}

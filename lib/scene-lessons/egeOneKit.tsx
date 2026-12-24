@@ -111,19 +111,19 @@ export const figRound = (spec: FSpec, prompt: string, options: string[], hint: s
 })
 
 // «Запомни» с картинкой: чертёж и одна короткая строка с числами
-const RemWho = ({ spec, caption, rule, done }: { spec: FSpec; caption: string; rule?: string; done: () => void }) => {
+const RemWho = ({ spec, caption, rule, done }: { spec: FSpec | null; caption: string; rule?: string; done: () => void }) => {
     useEffect(() => { const t = setTimeout(done, 700); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <RememberPlate>
             <div className="w-full flex flex-col items-center gap-2 py-1">
-                <Fig spec={{ ...tightView(spec), still: stillOf(spec), cf: undefined }} max={300} />
+                {spec && <Fig spec={{ ...tightView(spec), still: stillOf(spec), cf: undefined }} max={300} />}
                 {rule && <div className="w-full text-center text-lg font-extrabold text-[#C9D6DE] leading-snug">{rule}</div>}
                 <div className="w-full text-center text-2xl font-black text-[#F2F7FB] leading-snug">{caption}</div>
             </div>
         </RememberPlate>
     )
 }
-export const remFig = (spec: FSpec, caption: string, rule?: string): Part => ({ t: 'custom', plain: true, hold: true, render: (d) => <RemWho spec={spec} caption={caption} rule={rule} done={d} /> })
+export const remFig = (spec: FSpec | null, caption: string, rule?: string): Part => ({ t: 'custom', plain: true, hold: true, render: (d) => <RemWho spec={spec} caption={caption} rule={rule} done={d} /> })
 export const rem = (lines: string[]): Part => ({ t: 'remember', title: 'ЗАПОМНИ', lines })
 export const drill = (rounds: ChoiceRound[]): Part => ({ t: 'choice', label: 'Закрепим', rounds })
 
@@ -138,12 +138,14 @@ export const solveScene = (title: string, next: string, spec: FSpec, cond: DeckC
     while (steps.length > 1 && steps[steps.length - 1].k === 'ack') steps = steps.slice(0, -1)
     const fin = finalSpec(spec, steps)
     // Сначала подсказка (правило с чертежом), потом тренировка, потом возвращаемся к задаче
-    const hints = tail.filter((p) => p.t === 'remember').map((p) => (p.t === 'remember' ? remFig(fin, p.lines[0]) : p))
+    const hints = tail.filter((p) => p.t === 'remember').map((p) => (p.t === 'remember' ? remFig(null, p.lines[0]) : p))
     const withFig = (p: Part): Part => (p.t === 'choice' && p.label === 'Закрепим' ? { ...p, rounds: p.rounds.map(drillView) } : p)
     // Последняя сцена («Ответ …»): сразу к ответу, без повторных «Запомни» и тренировок
     const final = /^Ответ/.test(next)
     const tail2 = final ? [] : [...hints, ...tail.filter((p) => p.t !== 'remember').map(withFig)]
-    return { title, next, parts: [deck({ ...spec, still: stillOf(spec) }, steps, max, cond), ...tail2] }
+    // Тренировки откладываем в конец урока (`withPractice`): сначала решаем саму задачу, потом тренируем кусочки отдельно
+    return { title, next, parts: [deck({ ...spec, still: stillOf(spec) }, steps, max, cond)], __tail: tail2 } as Scene
+
 }
 
 export { GOLD }
@@ -151,6 +153,23 @@ export { GOLD }
 // Задание тренировки только текстом: допустимо лишь для чистой арифметики, где нечего рисовать. Для геометрии — `figTrial` с чертежом.
 // Прямой `trial` из planKit в уроках раздела не используем: он выводит только текст.
 export const textTrial = (tag: string, text: string, options: string[], answer: string, hint: string): SceneTrial => ({ tag, text, options, answer, hint, textOnly: true } as SceneTrial)
+
+// Блок «Давай ещё потренируемся»: собираем тренировки всех сцен после решения задачи
+export const withPractice = (l: SceneLesson): SceneLesson => {
+    const tails: Part[] = []
+    const scenes = l.scenes.map((sc) => {
+        const t = (sc as unknown as { __tail?: Part[] }).__tail
+        if (t?.length) tails.push(...t)
+        const { __tail, ...rest } = sc as unknown as { __tail?: Part[] } & Scene
+        void __tail
+        return rest as Scene
+    })
+    if (!tails.length) return { ...l, scenes }
+    const practice: Scene = { title: 'Тренируемся', next: 'Всё понятно, к заданиям', parts: [{ t: 'say', text: 'Давай ещё потренируемся', big: true, keep: true }, ...tails] }
+    return { ...l, scenes: [...scenes, practice] }
+}
+
+export const finishLesson = (l: SceneLesson): SceneLesson => withFigTrials(withPractice(l))
 
 // Итоговые задания: у каждого свой рисунок (если его можно нарисовать), задание, повторяющее пример урока («Рисунок»), убираем
 export const withFigTrials = (l: SceneLesson): SceneLesson => {
