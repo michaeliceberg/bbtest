@@ -4,7 +4,7 @@
 // 15 (центральный и вписанный), 16 и 18 (высоты и площадь), 21 (четырёхугольник с вписанной окружностью).
 
 import type { Scene } from '@/components/geometry/scene-engine'
-import { ack, calc, C, EDGE, figTrial, HandUnderline, line, Mk, mid, polar, tap, trial, dessert, upd, foot, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
+import { ack, buildStep, calc, C, EDGE, figTrial, HandUnderline, line, Mk, mid, polar, tap, trial, dessert, upd, foot, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
 import { condDrawScene } from './plan17kit'
 import { CN, condOf, drill, hide, look, rd, rem, solveScene } from './egeOneKit'
 import type { SceneLesson } from './types'
@@ -45,8 +45,8 @@ export const E1_T8: SceneLesson = (() => {
     })
     const sSin: Scene = solveScene('Теорема синусов', 'Знаю формулу', sp8(4), cond, [
         look('Какая теорема связывает сторону, угол и радиус описанной окружности?', ['Теорема синусов', 'Теорема Пифагора', 'Теорема Фалеса', 'Свойство медианы'], 'Синусы и радиус описанной окружности — это теорема синусов'),
-        look('Сторону делим на синус противолежащего угла. Что получим?', ['Два радиуса', 'Радиус', 'Площадь', 'Периметр'], 'Отношение стороны к синусу равно диаметру: двум радиусам'),
         look('Какая сторона лежит напротив угла C?', ['AB', 'BC', 'CA', 'Нет такой'], 'Напротив угла C — сторона AB', sp8(4)),
+        buildStep({ prompt: 'Собери теорему синусов', tpl: ['AB : sin C = ', { s: 0 }], chips: ['2R', 'R', 'AB', 'S'], slots: ['2R'], hint: 'Сторону делим на синус противолежащего угла: получаем два радиуса' }),
         ack('Понял, сторона на синус — это два радиуса'),
     ], [
         drill([
