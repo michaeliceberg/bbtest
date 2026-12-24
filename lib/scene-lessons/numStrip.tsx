@@ -63,3 +63,54 @@ const OverlapStrip = ({ done }: { done: () => void }) => {
     )
 }
 export const overlapStrip = (): Part => ({ t: 'custom', keep: true, render: (done) => <OverlapStrip done={done} /> })
+
+// ===== Восемь карточек: у каждой нечётной суммы нужно по одному чётному числу, а их всего шесть (урок 716) =====
+const OddCards = ({ done }: { done: () => void }) => {
+    const [odd, setOdd] = useState<number[]>([])
+    const [bad, setBad] = useState<{ i: number; n: number } | null>(null)
+    const left = 6 - odd.length
+    const fin = odd.length === 6 && bad !== null
+    const fired = useRef(false)
+    useEffect(() => {
+        if (!fin || fired.current) return
+        fired.current = true
+        const t = setTimeout(done, 2200)
+        return () => clearTimeout(t)
+    }, [fin]) // eslint-disable-line react-hooks/exhaustive-deps
+    const tap = (i: number) => {
+        if (odd.includes(i) || fin) return
+        if (left > 0) { playJustClick(); setOdd((o) => [...o, i]) } else { playSound(WRONG_ANSWER_SOUND); setBad((b) => ({ i, n: (b?.n ?? 0) + 1 })) }
+    }
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-3">
+            <div className="flex items-center gap-2 text-xl font-black text-[#F2F7FB]">
+                Чётные числа:
+                <div className="flex gap-1.5">
+                    {Array.from({ length: 6 }, (_, k) => (
+                        <motion.span key={k} animate={k >= left ? { scale: 0.5, opacity: 0.25 } : { scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}
+                            className="h-5 w-5 rounded-full" style={{ background: C_BLUE }} />
+                    ))}
+                </div>
+            </div>
+            <div className="grid w-full grid-cols-4 gap-2">
+                {Array.from({ length: 8 }, (_, i) => {
+                    const on = odd.includes(i)
+                    const lost = fin && !on
+                    return (
+                        <motion.button key={i} type="button" onClick={() => tap(i)} disabled={on || fin}
+                            animate={bad?.i === i && !fin ? { x: [0, -5, 5, -4, 4, 0] } : { x: 0 }} transition={{ duration: 0.35 }}
+                            className="flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-xl border-2 border-b-4 px-1 text-sm font-black text-[#F2F7FB] active:border-b-0 disabled:opacity-100"
+                            style={{ borderColor: on ? C_OK : lost ? C_ORANGE : bad?.i === i ? C_BAD : '#3A464E', background: on ? `${C_OK}22` : lost ? `${C_ORANGE}22` : PANEL, transition: 'border-color .4s, background .4s' }}>
+                            <span className="text-base">{on ? 'нечёт' : lost ? 'чёт' : '?'}</span>
+                            <span className="text-xs" style={{ color: on ? C_OK : lost ? C_ORANGE : '#8A99A3' }}>{on ? '1 чётное' : lost ? 'нет чётного' : 'сумма'}</span>
+                        </motion.button>
+                    )
+                })}
+            </div>
+            <div className="min-h-[2.5rem] text-center text-xl font-black" style={{ color: fin ? C_ORANGE : '#C7D2DA' }}>
+                {fin ? 'Чётные кончились: две суммы чётные' : bad ? 'Чётных не осталось' : 'Дай карточке чётное число: сумма станет нечётной'}
+            </div>
+        </div>
+    )
+}
+export const oddCards = (): Part => ({ t: 'custom', keep: true, render: (done) => <OddCards done={done} /> })
