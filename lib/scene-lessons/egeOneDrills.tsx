@@ -261,11 +261,19 @@ const abdFig = (p: string, n: string[]): FSpec => {
     return splitFig(findPart ? 'Весь угол, одна часть. Чему равна вторая часть' : 'Чему равен весь угол', findPart ? n : n)
 }
 
+// Треугольник из двух радиусов и хорды
+const radTriFig = (): FSpec => {
+    const O: P2 = [150, 98], R = 72
+    const pts: Record<string, P2> = { O, A: polar(O, R, 150), C: polar(O, R, 60), B: polar(O, R, 300), D: polar(O, R, 240) }
+    return mk(pts, { circs: [{ c: 'O', r: R, id: 'circ' }], segs: [sg('A', 'C', 'ac', { c: EDGE }), sg('B', 'D', 'bd', { c: EDGE }), sg('O', 'C', 'oc', { c: C.orange, w: 5 }), sg('O', 'B', 'ob', { c: C.orange, w: 5 }), sg('C', 'B', 'cb', { c: C.purple, w: 5 })], dots: [{ p: 'O' }], names: { A: [-14, -4], B: [12, 12], C: [12, -10], D: [-8, 16], O: [-14, 6] } })
+}
+
 // Подбор чертежа по тексту вопроса (null — вопрос чисто арифметический, рисунок не нужен)
 export const miniFor = (prompt: string): FSpec | null => {
     const p = prompt.replace(/\$([A-Z]{1,4})\$/g, '$1')   // имена точек без долларов: так проще искать по тексту
     const n = nums(prompt)
     try {
+        if (/Почему треугольник COB равнобедренный/.test(p)) return radTriFig()
         if (/диаметры/.test(p) && n[0]) return diaFig(p, n)
         if (/радиус описанной/.test(p) && n.length >= 2) return circumFig(n)
         if (/середина \$?AD/.test(p) && n[0]) return parEFig(n)

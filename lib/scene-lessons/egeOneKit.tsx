@@ -174,17 +174,22 @@ export const finishLesson = (l: SceneLesson): SceneLesson => withFigTrials(withP
 // Итоговые задания: у каждого свой рисунок (если его можно нарисовать), задание, повторяющее пример урока («Рисунок»), убираем
 export const withFigTrials = (l: SceneLesson): SceneLesson => {
     const i = l.trials.findIndex((t) => t.tag === 'Рисунок')
-    const rest = i >= 0 ? l.trials.filter((_, j) => j !== i) : l.trials
+    // Задания-копии примера урока (те же углы, другие числа) бессмысленны: убираем все, чей текст без цифр повторяется
+    const norm = (t: string) => t.replace(/\d+/g, '#')
+    const count = new Map<string, number>()
+    l.trials.forEach((t) => count.set(norm(t.text), (count.get(norm(t.text)) ?? 0) + 1))
+    const rest = l.trials.filter((t, j) => j !== i && !(t.tag === 'Задача' && (count.get(norm(t.text)) ?? 0) > 1))
     return {
         ...l,
-        trials: rest.map((t) => {
-            if (t.figure) return t
+        // Геометрическое задание, которое нечем нарисовать, не оставляем: вопрос без чертежа запрещён правилами
+        trials: rest.flatMap((t) => {
+            if (t.figure) return [t]
             const spec = miniFor(t.text)
             if (!spec) {
-                if (!(t as { textOnly?: boolean }).textOnly && !t.allCorrect && /\d/.test(t.text)) console.error(`[lesson-rules] ${l.question}: задание «${t.text.slice(0, 50)}» без рисунка`)
-                return t
+                if (!t.allCorrect && /треугольник|угол|угл|отрез|дуг|окружн|сторон|диагонал|высот|площад|медиан|биссектр|параллелограмм|четырёхугольник/i.test(t.text)) return []
+                return [t]
             }
-            return { ...t, hideTag: true, figure: <div className="w-full flex justify-center"><Fig spec={{ ...tightView(spec, 12), still: stillOf(spec) }} max={280} /></div> }
+            return [{ ...t, hideTag: true, figure: <div className="w-full flex justify-center"><Fig spec={{ ...tightView(spec, 12), still: stillOf(spec) }} max={280} /></div> }]
         }),
     }
 }
