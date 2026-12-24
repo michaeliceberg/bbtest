@@ -197,3 +197,59 @@ const Ladder = ({ start, target, done }: { start: number; target: number; done: 
     )
 }
 export const ladder = (start: number, target: number): Part => ({ t: 'custom', keep: true, render: (done) => <Ladder start={start} target={target} done={done} /> })
+
+// ===== Три коробки: остатки на 3 меняются у всех одинаково (урок 719) =====
+const BoxesLab = ({ done }: { done: () => void }) => {
+    const [s, setS] = useState([97, 104, 0])
+    const [hist, setHist] = useState<number[][]>([[1, 2, 0]])
+    const [bad, setBad] = useState(0)
+    const need = 5
+    const fin = hist.length > need
+    const fired = useRef(false)
+    useEffect(() => {
+        if (!fin || fired.current) return
+        fired.current = true
+        const t = setTimeout(done, 2400)
+        return () => clearTimeout(t)
+    }, [fin]) // eslint-disable-line react-hooks/exhaustive-deps
+    const go = (to: number) => {
+        if (fin) return
+        const from = [0, 1, 2].filter((i) => i !== to)
+        if (from.some((i) => s[i] === 0)) { playSound(WRONG_ANSWER_SOUND); setBad((b) => b + 1); return }
+        playJustClick()
+        const ns = s.map((v, i) => (i === to ? v + 2 : v - 1))
+        setS(ns); setHist((h) => [...h, ns.map((v) => v % 3)])
+    }
+    const col = (r: number) => (r === 0 ? C_BLUE : r === 1 ? C_ORANGE : C_PRIME)
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-3">
+            <div className="grid w-full grid-cols-3 gap-2">
+                {s.map((v, i) => (
+                    <div key={i} className="flex flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2" style={{ borderColor: '#3A464E', background: PANEL }}>
+                        <span className="text-sm font-black text-[#8A99A3]">{i + 1}-я коробка</span>
+                        <motion.span key={v} initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 12 }} className="text-4xl font-black text-[#F2F7FB]">{v}</motion.span>
+                        <span className="rounded-lg px-2 py-0.5 text-base font-black text-[#10181C]" style={{ background: col(v % 3) }}>остаток {v % 3}</span>
+                    </div>
+                ))}
+            </div>
+            <div className="flex w-full flex-col items-center gap-1 text-xl font-black text-[#F2F7FB]">
+                {hist.slice(-4).map((h, i, arr) => (
+                    <motion.div key={hist.length - arr.length + i} initial={{ opacity: 0, y: -6 }} animate={{ opacity: i === arr.length - 1 ? 1 : 0.45, y: 0 }}>
+                        {h.map((r, k) => <span key={k}>{k > 0 && ', '}<span style={{ color: col(r) }}>{r}</span></span>)}
+                    </motion.div>
+                ))}
+            </div>
+            {!fin && <div className="flex w-full flex-col gap-2">
+                {[2, 1, 0].map((to) => (
+                    <button key={to} type="button" onClick={() => go(to)} className="rounded-xl border-2 border-b-4 px-3 py-2 text-lg font-black text-[#F2F7FB] active:border-b-0" style={{ borderColor: '#3A464E', background: PANEL }}>
+                        {[0, 1, 2].filter((i) => i !== to).map((i) => `${i + 1}-я`).join(' и ')} → {to + 1}-я
+                    </button>
+                ))}
+            </div>}
+            {!fin && <div className="text-base font-bold text-[#8A99A3]">Ходов: {hist.length - 1} из {need}{bad > 0 ? ' · камней не хватает' : ''}</div>}
+            {fin && <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}
+                className="text-center text-2xl font-black" style={{ color: C_OK }}>Остатки сдвигаются все вместе</motion.div>}
+        </div>
+    )
+}
+export const boxesLab = (): Part => ({ t: 'custom', keep: true, render: (done) => <BoxesLab done={done} /> })
