@@ -19,7 +19,7 @@ const drillView = (r: ChoiceRound): ChoiceRound => {
     const spec = miniFor(r.prompt)
     if (!spec) return r
     const plain = r.prompt.replace(/\$([^$]*)\$/g, '$1').replace(/\{,\}/g, ',')
-    return { ...r, view: <div className="w-full flex flex-col items-center gap-2"><div className="w-full flex justify-center"><Fig spec={{ ...spec, still: stillOf(spec) }} max={260} /></div><div className="w-full text-center text-2xl font-black text-[#F2F7FB]">{plain}</div></div> }
+    return { ...r, view: <div className="w-full flex flex-col items-center gap-2"><div className="w-full flex justify-center"><Fig spec={{ ...tightView(spec), still: stillOf(spec) }} max={260} /></div><div className="w-full text-center text-2xl font-black text-[#F2F7FB]">{plain}</div></div> }
 }
 
 // Всё, что уже есть на чертеже, рисуем сразу, без анимации
@@ -35,14 +35,17 @@ export const hide = (pts: Record<string, P2>, keep: string[] = []) =>
     Object.fromEntries(Object.keys(pts).filter((k) => !keep.includes(k)).map((k) => [k, null]))
 
 // Подпись длины стороны: стоит снаружи фигуры, перпендикулярно стороне, и выпрыгивает баунсом от самой стороны
-export const sideText = (p: P2, q: P2, cen: P2, d: number, t: string, c: string, id: string, size = 22): NonNullable<FSpec['texts']>[number] => {
+export const sideText = (p: P2, q: P2, cen: P2, d: number, t: string, c: string, id: string, size = 22, along = false): NonNullable<FSpec['texts']>[number] => {
     const m = mid(p, q)
     let nx = -(q[1] - p[1]), ny = q[0] - p[0]
     const L = Math.hypot(nx, ny) || 1
     nx /= L; ny /= L
     if ((m[0] - cen[0]) * nx + (m[1] - cen[1]) * ny < 0) { nx = -nx; ny = -ny }
     const x = m[0] + nx * d, y = m[1] + ny * d + 2
-    return { x, y, t, c, size, id, from: [m[0] - x, m[1] - y] }
+    let rot = (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI
+    if (rot > 90) rot -= 180
+    if (rot < -90) rot += 180
+    return { x, y, t, c, size, id, from: [m[0] - x, m[1] - y], rot: along ? rot : undefined }
 }
 
 // Поворот чертежа на угол: второй пример тренировки выглядит иначе, и ученик не повторяет первый «по памяти»
@@ -60,11 +63,34 @@ export const rotSpec = (spec: FSpec, deg: number): FSpec => {
     const k = Math.min(1.15, (W - 2 * m) / (maxX - minX || 1), (H - 2 * m) / (maxY - minY || 1))
     const ox = W / 2 - ((minX + maxX) / 2) * k, oy = H / 2 - ((minY + maxY) / 2) * k
     const fit = (p: P2): P2 => [p[0] * k + ox, p[1] * k + oy]
+    const fp = Object.fromEntries(Object.entries(pts).map(([kk, v]) => [kk, fit(v)])) as Record<string, P2>
+    const vs = Object.entries(fp).filter(([kk]) => !kk.startsWith('_')).map(([, v]) => v)
+    const cen: P2 = [vs.reduce((a, v) => a + v[0], 0) / vs.length, vs.reduce((a, v) => a + v[1], 0) / vs.length]
+    // подписи вершин уходят от центра фигуры наружу, чтобы не налезать на стороны
+    const nm = Object.fromEntries(Object.entries(fp).filter(([kk]) => !kk.startsWith('_') && spec.names?.[kk] !== null).map(([kk, v]) => {
+        const dx = v[0] - cen[0], dy = v[1] - cen[1], L = Math.hypot(dx, dy) || 1
+        return [kk, [(dx / L) * 24, (dy / L) * 24 + 2] as P2]
+    }))
     return {
         ...spec,
-        pts: Object.fromEntries(Object.entries(pts).map(([kk, v]) => [kk, fit(v)])) as Record<string, P2>,
+        names: nm,
+        pts: fp,
         texts: texts.map((t) => { const q = fit([t.x, t.y]); return { ...t, x: q[0], y: q[1], from: t.from ? ([t.from[0] * k, t.from[1] * k] as P2) : undefined } }),
     }
+}
+
+// «Камера» вплотную к чертежу: без пустых полей сверху и снизу (экономим высоту экрана телефона)
+export const tightView = (spec: FSpec, pad = 30): FSpec => {
+    if (spec.view) return spec
+    const xs: number[] = [], ys: number[] = []
+    for (const [k, v] of Object.entries(spec.pts)) if (!k.startsWith('_')) { xs.push(v[0]); ys.push(v[1]) }
+    for (const c of spec.circs ?? []) { const o = spec.pts[c.c]; if (o) { xs.push(o[0] - c.r, o[0] + c.r); ys.push(o[1] - c.r, o[1] + c.r) } }
+    for (const t of spec.texts ?? []) { xs.push(t.x - 18, t.x + 18); ys.push(t.y - 14, t.y + 14) }
+    if (!xs.length) return spec
+    const [W, H] = spec.vb
+    const x0 = Math.max(0, Math.min(...xs) - pad), x1 = Math.min(W, Math.max(...xs) + pad)
+    const y0 = Math.max(0, Math.min(...ys) - pad), y1 = Math.min(H, Math.max(...ys) + pad)
+    return { ...spec, view: [x0, y0, x1 - x0, y1 - y0] }
 }
 
 // Ответы: не больше трёх вариантов (верный первым; движок перемешивает)
@@ -79,7 +105,7 @@ export const look = (prompt: string, options: string[], hint: string, onCorrect?
 // Вопрос с рисунком над ним (для закрепления на других числах)
 export const figRound = (spec: FSpec, prompt: string, options: string[], hint: string, max = 280): ChoiceRound => ({
     ...rd(prompt, options, hint),
-    view: <div className="w-full flex flex-col items-center gap-2"><div className="w-full flex justify-center"><Fig spec={{ ...spec, still: stillOf(spec) }} max={max} /></div><div className="w-full text-center text-2xl font-black text-[#F2F7FB]">{prompt}</div></div>,
+    view: <div className="w-full flex flex-col items-center gap-2"><div className="w-full flex justify-center"><Fig spec={{ ...tightView(spec), still: stillOf(spec) }} max={max} /></div><div className="w-full text-center text-2xl font-black text-[#F2F7FB]">{prompt}</div></div>,
 })
 
 // «Запомни» с картинкой: чертёж и одна короткая строка с числами
@@ -88,14 +114,14 @@ const RemWho = ({ spec, caption, rule, done }: { spec: FSpec; caption: string; r
     return (
         <RememberPlate>
             <div className="w-full flex flex-col items-center gap-2 py-1">
-                <Fig spec={{ ...spec, still: stillOf(spec), cf: undefined }} max={300} />
+                <Fig spec={{ ...tightView(spec), still: stillOf(spec), cf: undefined }} max={300} />
                 {rule && <div className="w-full text-center text-lg font-extrabold text-[#C9D6DE] leading-snug">{rule}</div>}
                 <div className="w-full text-center text-2xl font-black text-[#F2F7FB] leading-snug">{caption}</div>
             </div>
         </RememberPlate>
     )
 }
-export const remFig = (spec: FSpec, caption: string, rule?: string): Part => ({ t: 'custom', plain: true, keep: true, render: (d) => <RemWho spec={spec} caption={caption} rule={rule} done={d} /> })
+export const remFig = (spec: FSpec, caption: string, rule?: string): Part => ({ t: 'custom', plain: true, render: (d) => <RemWho spec={spec} caption={caption} rule={rule} done={d} /> })
 export const rem = (lines: string[]): Part => ({ t: 'remember', title: 'ЗАПОМНИ', lines })
 export const drill = (rounds: ChoiceRound[]): Part => ({ t: 'choice', label: 'Закрепим', rounds })
 

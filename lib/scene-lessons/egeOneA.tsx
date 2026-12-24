@@ -8,7 +8,7 @@ import { BuildGame, type Part, type Scene } from '@/components/geometry/scene-en
 import { RememberPlate } from '@/components/geometry/WalkthroughLog'
 import { ack, buildStep, calc, C, EDGE, Fig, figTrial, HandUnderline, line, Mk, polar, tap, trial, dessert, upd, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
 import { condDrawScene } from './plan17kit'
-import { CN, condOf, drill, figRound, hide, look, rd, rem, rotSpec, sideText, solveScene, stillOf } from './egeOneKit'
+import { CN, condOf, drill, figRound, hide, look, rd, rem, rotSpec, sideText, solveScene, stillOf, tightView } from './egeOneKit'
 import type { SceneLesson } from './types'
 
 type RT = {
@@ -56,27 +56,37 @@ const BuildWho = ({ fn, h, bc, ac, rot, done }: { fn: 'cos' | 'sin'; h: number; 
     const num = fn === 'cos' ? ac : bc
     return (
         <div className="w-full flex flex-col items-center gap-2">
-            <div className="w-full flex justify-center"><Fig spec={{ ...rotSpec(rtSpec(drillK(h, bc), 5), rot), cf: undefined }} max={280} /></div>
+            <div className="w-full flex justify-center"><Fig spec={{ ...tightView(rotSpec(rtSpec(drillK(h, bc), 5), rot)), cf: undefined }} max={280} /></div>
             <BuildGame t="build" prompt={`Собери ${fn === 'cos' ? 'косинус' : 'синус'} угла A`} tpl={[`${fn} A = `, { frac: [[{ s: 0 }], [{ s: 1 }]] }]} chips={[String(bc), String(h), String(ac)]} slots={[String(num), String(h)]}
                 hint={fn === 'cos' ? 'Сверху катет рядом с углом A, снизу гипотенуза' : 'Сверху катет напротив угла A, снизу гипотенуза'} onDone={done} />
         </div>
     )
 }
-const buildDrill = (fn: 'cos' | 'sin', h: number, bc: number, ac: number, rot = 0): Part => ({ t: 'custom', keep: true, render: (d) => <BuildWho fn={fn} h={h} bc={bc} ac={ac} rot={rot} done={d} /> })
+const buildDrill = (fn: 'cos' | 'sin', h: number, bc: number, ac: number, rot = 0): Part => ({ t: 'custom', render: (d) => <BuildWho fn={fn} h={h} bc={bc} ac={ac} rot={rot} done={d} /> })
 
 // «Запомни»: чертёж с цветными сторонами и дробь тех же цветов
 const TrigWho = ({ k, done }: { k: RT; done: () => void }) => {
     useEffect(() => { const t = setTimeout(done, 700); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     const cos = k.fn === 'cos'
-    const spec: FSpec = { ...rtSpec(k, 3, { col: { ab: HYP, ca: ADJ, bc: OPP } }), texts: [], cf: undefined }
+    const base = rtSpec(k, 3, { col: { ab: HYP, ca: ADJ, bc: OPP } })
+    const A = base.pts.A, B = base.pts.B, Cc = base.pts.C
+    const cen: P2 = [(A[0] + B[0] + Cc[0]) / 3, (A[1] + B[1] + Cc[1]) / 3]
+    // названия сторон пишем вдоль самих сторон
+    const spec: FSpec = {
+        ...base, cf: undefined,
+        texts: [
+            sideText(A, B, cen, 17, 'гипотенуза', HYP, 'tH', 17, true),
+            cos ? sideText(Cc, A, cen, 17, 'прилеж. катет', ADJ, 'tA', 17, true) : sideText(B, Cc, cen, 17, 'противолеж. катет', OPP, 'tO', 17, true),
+        ],
+    }
     return (
         <RememberPlate>
-            <div className="w-full flex flex-col items-center gap-3 py-1">
-                <Fig spec={{ ...spec, still: stillOf(spec) }} max={270} />
-                <div className="flex items-center justify-center gap-3 text-2xl font-black text-[#F2F7FB]">
+            <div className="w-full flex flex-col items-center gap-2 pb-1">
+                <Fig spec={{ ...tightView(spec, 26), still: stillOf(spec) }} max={300} />
+                <div className="flex items-center justify-center gap-2 text-xl font-black text-[#F2F7FB] whitespace-nowrap">
                     <span>{cos ? 'cos' : 'sin'} A =</span>
                     <div className="flex flex-col items-center">
-                        <span style={{ color: cos ? ADJ : OPP }}>{cos ? 'рядом' : 'напротив'}</span>
+                        <span style={{ color: cos ? ADJ : OPP }}>{cos ? 'прилеж. катет' : 'противолеж. катет'}</span>
                         <span className="my-0.5 h-[3px] w-full rounded bg-[#F2F7FB]" />
                         <span style={{ color: HYP }}>гипотенуза</span>
                     </div>
@@ -85,7 +95,7 @@ const TrigWho = ({ k, done }: { k: RT; done: () => void }) => {
         </RememberPlate>
     )
 }
-const trigCard = (k: RT): Part => ({ t: 'custom', plain: true, keep: true, render: (d) => <TrigWho k={k} done={d} /> })
+const trigCard = (k: RT): Part => ({ t: 'custom', plain: true, render: (d) => <TrigWho k={k} done={d} /> })
 
 const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLesson => {
     const fnRu = k.fn === 'cos' ? 'косинус' : 'синус'
@@ -141,7 +151,6 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
         trigCard(k),
         buildDrill(k.fn, ...DR[pi0]),
         buildDrill(k.fn, ...DR[(pi0 + 1) % 4], 152),
-        buildDrill(k.fn, ...DR[(pi0 + 2) % 4], -38),
     ])
 
     // Не хватает стороны
@@ -182,7 +191,6 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
         drill([
             rd('Получилось число 1,5. Что делаем?', ['Проверяем: делим на гипотенузу', 'Плачем', 'Закрываем тетрадь'], 'Синус и косинус меньше 1: гипотенуза самая длинная'),
         ]),
-        buildDrill(k.fn, ...DR[(pi0 + 3) % 4], 108),
         rem([`${num} : ${h} = ${ans}`]),
     ])
 

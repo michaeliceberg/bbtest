@@ -64,7 +64,7 @@ export type FSpec = {
     circs?: FCirc[]                            // окружности: центр — точка, радиус в пикселях
     dots?: FDot[]
     names?: Record<string, P2 | null>          // смещение подписи точки (null — без подписи)
-    texts?: { x: number; y: number; t: string; c?: string; size?: number; id?: string; pale?: boolean; from?: P2 }[]   // from — смещение, откуда число выпрыгивает баунсом (от своей стороны)
+    texts?: { x: number; y: number; t: string; c?: string; size?: number; id?: string; pale?: boolean; from?: P2; rot?: number }[]   // from — смещение, откуда число выпрыгивает баунсом (от своей стороны)
     //   // id — число плавно переезжает на новое место (середина стороны), а не прыгает
     hit?: string[]                             // найденные (зелёные)
     bad?: string | null                        // ошибочный (красный)
@@ -276,7 +276,8 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
             })}
             {(spec.texts ?? []).map((t, i) => {
                 const tstyle: React.CSSProperties = { ...FONT, ...outline, ...(t.pale ? PALE : spec.focus && !spec.focus.includes('texts') ? { opacity: 0.2 } : {}) }
-                const node = <FigText t={t.t} size={t.size ?? 20} fill={t.c ?? '#F2F7FB'} style={tstyle} />
+                const base = <FigText t={t.t} size={t.size ?? 20} fill={t.c ?? '#F2F7FB'} style={tstyle} />
+                const node = t.rot ? <g transform={`rotate(${t.rot})`}>{base}</g> : base
                 if (!t.id) return <g key={`x${i}`} transform={`translate(${t.x} ${t.y})`}>{node}</g>
                 let from = t.from
                 if (!from && /\d|\?|√/.test(t.t)) {
