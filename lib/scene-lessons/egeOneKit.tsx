@@ -132,7 +132,10 @@ const finalSpec = (spec: FSpec, steps: DStep[]): FSpec => steps.reduce<FSpec>((s
 
 // Сцена решения: чертёж стоит, условие сжато до активного куска, в конце закрепление на других числах.
 // Плашка «Запомни» из rem(...) автоматически становится картинкой: чертёж сцены и одна короткая строка с числами.
-export const solveScene = (title: string, next: string, spec: FSpec, cond: DeckCond, steps: DStep[], tail: Part[] = [], max = 420): Scene => {
+export const solveScene = (title: string, next: string, spec: FSpec, cond: DeckCond, steps0: DStep[], tail: Part[] = [], max = 420): Scene => {
+    // Кнопку сцены (`next`) показывает движок; свою последнюю кнопку-подтверждение в колоде убираем: две кнопки подряд не нужны
+    let steps = steps0
+    while (steps.length > 1 && steps[steps.length - 1].k === 'ack') steps = steps.slice(0, -1)
     const fin = finalSpec(spec, steps)
     // Сначала подсказка (правило с чертежом), потом тренировка, потом возвращаемся к задаче
     const hints = tail.filter((p) => p.t === 'remember').map((p) => (p.t === 'remember' ? remFig(fin, p.lines[0]) : p))
@@ -162,7 +165,7 @@ export const withFigTrials = (l: SceneLesson): SceneLesson => {
                 if (!(t as { textOnly?: boolean }).textOnly && !t.allCorrect && /\d/.test(t.text)) console.error(`[lesson-rules] ${l.question}: задание «${t.text.slice(0, 50)}» без рисунка`)
                 return t
             }
-            return { ...t, hideTag: true, figure: <div className="w-full pr-5 flex justify-center"><Fig spec={{ ...tightView(spec), still: stillOf(spec) }} max={280} /></div> }
+            return { ...t, hideTag: true, figure: <div className="w-full flex justify-center"><Fig spec={{ ...tightView(spec, 12), still: stillOf(spec) }} max={280} /></div> }
         }),
     }
 }

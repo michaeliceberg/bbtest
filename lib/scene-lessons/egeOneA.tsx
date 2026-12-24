@@ -162,12 +162,11 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
     const pi = (k.hyp + k.t) % 4
     const p1 = pools[pi], p2 = pools[(pi + 1) % 4]
     const kd: RT = { ...k, t: 70, leg: 'BC' }
-    const sThird: Scene = solveScene('Третья сторона', `Нужен катет ${need}`, S(3), cond, [
+    const sThird: Scene = solveScene('Третья сторона', `Теперь найдём ${k.fn === 'cos' ? 'косинус' : 'синус'} A`, S(3), cond, [
         look(`Для ${fnRu}а A нужен катет ${need}.\nОн нам известен?`, ['Нет, его надо найти', 'Да, он дан'], `В условии даны AB и ${k.leg}, а ${need} нет`),
         upd(S(4)), pause400(),
         look('Какая теорема связывает стороны прямоугольного треугольника?', ['Теорема Пифагора', 'Теорема синусов', 'Теорема Фалеса'], 'Квадрат гипотенузы равен сумме квадратов катетов'),
         buildStep({ prompt: 'Собери теорему Пифагора для этого треугольника', tpl: ['AB² = ', { s: 0 }, ' + ', { s: 1 }], chips: ['AC²', 'BC²', 'AB', 'AC · BC'], slots: ['AC²', 'BC²'], any: [[0, 1]], hint: 'Квадрат гипотенузы AB равен сумме квадратов двух катетов' }),
-        line(<>Нужный катет: <Mk c={C.purple}>{need}</Mk> в квадрате. Остальное известно</>),
         calc([
             { label: `${other(k)}^2`, expr: `${h}^2-${k.legSq === Math.round(k.legSq) && k.legTex.includes('sqrt') ? '(' + k.legTex + ')' : k.legTex}^2`, value: String(c2), options: [String(c2), ...wrongs2], hint: `${h}·${h} минус квадрат катета ${k.leg}`, c: C.purple },
             { label: other(k), expr: `\\sqrt{${c2}}`, value: String(c), options: [String(c), ...wrongs3], hint: `Какое число в квадрате даёт ${c2}`, c: C.purple },
@@ -192,11 +191,11 @@ const pause400 = () => ({ k: 'pause' as const, ms: 400 })
 const sqOf = (t: string) => (t.startsWith('√') ? parseInt(t.slice(1), 10) : parseInt(t, 10) ** 2)
 const mkRT = (fn: 'cos' | 'sin', h: number, leg: 'BC' | 'AC', legTxt: string): RT => ({ question: '', fn, t: 70, hyp: h, leg, legSq: sqOf(legTxt), legTxt, legTex: legTxt })
 const rtTrial = (fn: 'cos' | 'sin', h: number, leg: 'AB' | 'AC' | 'BC', legTxt: string, _legTex: string, num: number, comp: number, rot = 0): SceneLesson['trials'][number] =>
-    figTrial('Задача', `Найдите $\\${fn} A$`, [fmt(num / h), fmt(comp / h), fmt(h / num), fmt((num + 1) / h)], fmt(num / h), `Найди второй катет, потом ${num} : ${h}`, tightView(rotSpec(rtSpec(mkRT(fn, h, leg === 'AB' ? 'BC' : leg, legTxt), 4), rot)))
+    figTrial('Задача', `Найдите $\\${fn} A$`, [fmt(num / h), fmt(comp / h), fmt(h / num), fmt((num + 1) / h)], fmt(num / h), `Найди второй катет, потом ${num} : ${h}`, tightView(rotSpec(rtSpec(mkRT(fn, h, leg === 'AB' ? 'BC' : leg, legTxt), 4), rot), 12))
 const defTrial = (fn: 'cos' | 'sin', h: number, bc: number, ans: string, wrong: string[], rot: number): SceneLesson['trials'][number] =>
-    figTrial('Определение', `Чему равен $\\${fn} A$?`, [ans, ...wrong], ans, fn === 'cos' ? 'Катет рядом с углом A делим на гипотенузу' : 'Катет напротив угла A делим на гипотенузу', tightView(rotSpec(rtSpec(mkRT(fn, h, 'BC', String(bc)), 5), rot)))
+    figTrial('Определение', `Чему равен $\\${fn} A$?`, [ans, ...wrong], ans, fn === 'cos' ? 'Катет рядом с углом A делим на гипотенузу' : 'Катет напротив угла A делим на гипотенузу', tightView(rotSpec(rtSpec(mkRT(fn, h, 'BC', String(bc)), 5), rot), 12))
 const pythTrial = (h: number, bc: number, ac: number, rot: number): SceneLesson['trials'][number] =>
-    figTrial('Пифагор', 'Чему равен катет $AC$?', [String(ac), String(ac + 1), String(ac * 2)], String(ac), `${h}·${h} − ${bc}·${bc} = ${ac * ac}`, tightView(rotSpec(rtSpec(mkRT('cos', h, 'BC', String(bc)), 4), rot)))
+    figTrial('Пифагор', 'Чему равен катет $AC$?', [String(ac), String(ac + 1), String(ac * 2)], String(ac), `${h}·${h} − ${bc}·${bc} = ${ac * ac}`, tightView(rotSpec(rtSpec(mkRT('cos', h, 'BC', String(bc)), 4), rot), 12))
 const pythTrials = (): SceneLesson['trials'] => [
     pythTrial(13, 5, 12, 205),
     defTrial('cos', 5, 3, '0,8', ['0,6', '1,25', '0,75'], 30),

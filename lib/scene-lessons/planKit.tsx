@@ -758,7 +758,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     let shown = -1
     for (let j = 0; j <= i; j++) if (['line', 'choice', 'tap', 'ratio', 'drag', 'build'].includes(steps[j].k)) shown = j
     // во время вычисления прежний вопрос с выбранным ответом убираем: на экране только новое
-    const visible = shown >= 0 && !steps.slice(shown + 1, i + 1).some((x) => x.k === 'calc') ? steps[shown] : null
+    const visible = shown >= 0 && (steps[shown].k === 'line' || !steps.slice(shown + 1, i + 1).some((x) => x.k === 'calc')) ? steps[shown] : null
     // реплика, написанная прямо перед вопросом, не стирается: остаётся над ним
     let prevLine: React.ReactNode = null
     if (visible && (visible.k === 'choice' || visible.k === 'tap' || visible.k === 'ratio')) {
@@ -879,7 +879,7 @@ export const taps = (label: string, rounds: TapRound[]) => ({ t: 'custom' as con
 // Задание тренировки с чертежом (сложность — крупно справа от рисунка)
 export const figTrial = (tag: string, text: string, options: string[], answer: string, hint: string, spec: FSpec, max = 280): SceneTrial => ({
     tag, hideTag: true, text, options, answer, hint,
-    figure: <div className="w-full pr-5 flex justify-center"><Fig spec={spec} max={max} /></div>,
+    figure: <div className="w-full flex justify-center"><Fig spec={spec} max={max} /></div>,
 })
 export const trial = (tag: string, text: string, options: string[], answer: string, hint: string): SceneTrial => ({ tag, text, options, answer, hint })
 export const dessert = (text: string, options: string[]): SceneTrial => ({ tag: 'Десерт', text, options, answer: options[0], hint: '', allCorrect: true })
