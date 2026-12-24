@@ -253,3 +253,31 @@ const BoxesLab = ({ done }: { done: () => void }) => {
     )
 }
 export const boxesLab = (): Part => ({ t: 'custom', keep: true, render: (done) => <BoxesLab done={done} /> })
+
+// ===== Перебор значений: кнопка запускает проверку строк одну за другой (урок 722) =====
+export interface ScanRow { left: string; verdict: string; ok: boolean }
+const ScanRows = ({ rows, button, done }: { rows: ScanRow[]; button: string; done: () => void }) => {
+    const [shown, setShown] = useState(-1)
+    const fired = useRef(false)
+    useEffect(() => {
+        if (shown < 0) return
+        if (shown < rows.length) { const t = setTimeout(() => { setShown((s) => s + 1); if (!rows[shown]?.ok) playSound(WRONG_ANSWER_SOUND) }, 450); return () => clearTimeout(t) }
+        if (fired.current) return
+        fired.current = true
+        const t = setTimeout(done, 1500)
+        return () => clearTimeout(t)
+    }, [shown]) // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <div className="flex w-full max-w-[380px] flex-col gap-1.5">
+            {rows.map((r, i) => (
+                <div key={i} className="flex flex-col rounded-xl border-2 px-3 py-1.5" style={{ borderColor: i < shown ? (r.ok ? C_OK : C_BAD) : '#3A464E', background: i < shown ? `${r.ok ? C_OK : C_BAD}1f` : PANEL, transition: 'background .3s, border-color .3s' }}>
+                    <span className="text-xl font-black text-[#F2F7FB]">{r.left}</span>
+                    {i < shown && <motion.span initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="text-base font-black" style={{ color: r.ok ? C_OK : C_BAD }}>{r.verdict}</motion.span>}
+                </div>
+            ))}
+            {shown < 0 && <button type="button" onClick={() => { playJustClick(); setShown(0) }}
+                className="mt-1 rounded-2xl border-2 border-b-4 px-6 py-3 text-2xl font-black text-[#F2F7FB] active:border-b-0" style={{ borderColor: C_BLUE, background: PANEL }}>{button}</button>}
+        </div>
+    )
+}
+export const scanRows = (rows: ScanRow[], button = 'Проверить все'): Part => ({ t: 'custom', keep: true, render: (done) => <ScanRows rows={rows} button={button} done={done} /> })
