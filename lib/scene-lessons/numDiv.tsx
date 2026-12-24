@@ -30,7 +30,7 @@ const useDoneOnce = (cond: boolean, ms: number, done: () => void) => {
 
 // ===== Шпаргалка: то, что держим перед глазами; нужная в этот момент фишка подпрыгивает =====
 const GOLD = '#F2C35B'
-const Pad = ({ items, hot = [], bad }: { items: string[]; hot?: number[]; bad?: { i: number; n: number } | null }) => (
+export const Pad = ({ items, hot = [], bad }: { items: string[]; hot?: number[]; bad?: { i: number; n: number } | null }) => (
     <div className="flex w-full flex-wrap items-center justify-center gap-1.5">
         <span className="mr-1 text-[11px] font-black uppercase tracking-wide text-[#6E8591]">Шпаргалка</span>
         {items.map((x, i) => {

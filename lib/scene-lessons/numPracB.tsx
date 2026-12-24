@@ -5,6 +5,7 @@
 import type { Scene } from '@/components/geometry/scene-engine'
 import { dessert } from './logHelpers'
 import type { SceneLesson } from './types'
+import { minSumRedGreen, minSumTable } from './numCheck'
 import { modernize } from './numModern'
 import { card, q, recap } from './numTasks'
 import { ack, calc, choice, cr, draft, say, squint, trick } from './numKit'
@@ -86,10 +87,9 @@ const S10: Scene[] = [
     ] },
     { title: 'Пункт в)', next: 'Ответ в): 6', parts: [
         card(T10, [q('p3', 'Сумма зелёных 3G, красных 7R. Чем больше красных чисел, тем сумма минимума', ['меньше', 'больше'], 'Красные числа с шагом 7 дороже, но зелёных меньше')]),
-        draft(['5 \\text{ красных: } 975 + 105 = 1080 > 1067', '6 \\text{ красных: } 900 + 147 = 1047 \\le 1067'], { title: 'Минимальные суммы' }),
+        minSumTable(1067, [4, 5, 6].map((r) => ({ label: `${r} красных`, min: minSumRedGreen(30, r, 3, 7) }))),
         choice(
-            cr('5 красных: минимум 1080. Подходит под 1067?', ['нет, больше', 'да'], '1080 > 1067'),
-            cr('6 красных: минимум 1047. До 1067 не хватает', ['20', '47', '14'], '1067 − 1047'),
+            cr('6 красных: до 1067 не хватает', ['20', '47', '14'], '1067 − 1047'),
             cr('20 = 14 + 6. Красное самое большое растёт на 14, зелёное самое большое на', ['6', '14', '20'], 'Шаг зелёного 3, шаги 2'),
         ),
         draft(['7,\\ 14,\\ 21,\\ 28,\\ 35,\\ 56', '3,\\ 6 \\dots 69,\\ 78'], { title: 'Пример' }),

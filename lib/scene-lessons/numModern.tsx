@@ -9,6 +9,7 @@
 
 import type { ChoiceRound, Part, Scene } from '@/components/geometry/scene-engine'
 import { DRAFT_LINES, ack } from './numKit'
+import { withStickers } from '@/components/geometry/ege-task-card'
 import { pad, uq } from './numDiv'
 import { line } from './numEstimate'
 
@@ -76,7 +77,7 @@ const viewOf = (prompt: string): React.ReactNode | undefined => {
             }
         }
     }
-    return hasStk ? uq(prompt, '', '') : undefined
+    return hasStk ? <>{withStickers(prompt)}</> : undefined
 }
 
 const mapRound = <R extends ChoiceRound>(r: R, map: Record<string, string>): R => {
