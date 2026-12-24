@@ -121,7 +121,7 @@ const RemWho = ({ spec, caption, rule, done }: { spec: FSpec; caption: string; r
         </RememberPlate>
     )
 }
-export const remFig = (spec: FSpec, caption: string, rule?: string): Part => ({ t: 'custom', plain: true, render: (d) => <RemWho spec={spec} caption={caption} rule={rule} done={d} /> })
+export const remFig = (spec: FSpec, caption: string, rule?: string): Part => ({ t: 'custom', plain: true, hold: true, render: (d) => <RemWho spec={spec} caption={caption} rule={rule} done={d} /> })
 export const rem = (lines: string[]): Part => ({ t: 'remember', title: 'ЗАПОМНИ', lines })
 export const drill = (rounds: ChoiceRound[]): Part => ({ t: 'choice', label: 'Закрепим', rounds })
 

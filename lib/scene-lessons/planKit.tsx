@@ -64,7 +64,7 @@ export type FSpec = {
     circs?: FCirc[]                            // окружности: центр — точка, радиус в пикселях
     dots?: FDot[]
     names?: Record<string, P2 | null>          // смещение подписи точки (null — без подписи)
-    texts?: { x: number; y: number; t: string; c?: string; size?: number; id?: string; pale?: boolean; from?: P2; rot?: number }[]   // from — смещение, откуда число выпрыгивает баунсом (от своей стороны)
+    texts?: { x: number; y: number; t: string; c?: string; size?: number; id?: string; pale?: boolean; from?: P2; rot?: number; delay?: number }[]   // from — смещение, откуда число выпрыгивает баунсом (от своей стороны)
     //   // id — число плавно переезжает на новое место (середина стороны), а не прыгает
     hit?: string[]                             // найденные (зелёные)
     bad?: string | null                        // ошибочный (красный)
@@ -296,7 +296,7 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
                 return (
                     <motion.g key={`x${t.id}`} initial={fresh ? { x: t.x + from![0], y: t.y + from![1], scale: 0.3, opacity: 0 } : { x: t.x, y: t.y }}
                         animate={fresh ? { x: t.x, y: t.y, scale: 1, opacity: 1 } : { x: t.x, y: t.y }}
-                        transition={fresh ? { type: 'spring', stiffness: 220, damping: 11, delay: 0.15 } : { duration: 0.9, ease: 'easeInOut' }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
+                        transition={fresh ? { type: 'spring', stiffness: 220, damping: 11, delay: t.delay ?? 0.15 } : { duration: 0.9, ease: 'easeInOut' }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
                         {node}
                     </motion.g>
                 )

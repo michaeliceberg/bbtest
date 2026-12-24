@@ -37,7 +37,7 @@ const rtSpec = (k: RT, st: number, ex: { col?: Record<string, string> } = {}): F
     if (st >= 2) {
         texts.push(sideText(A, B, cen, 22, String(k.hyp), HYP, 'hypT'))
         const [lp, lq] = k.leg === 'BC' ? [B, Cc] : [Cc, A]
-        texts.push(sideText(lp, lq, cen, 24, k.legTxt, roleCol(k.leg), 'legT'))
+        texts.push({ ...sideText(lp, lq, cen, 24, k.legTxt, roleCol(k.leg), 'legT'), delay: 1.2 })
     }
     if (st >= 3) angs.push({ at: 'A', a: 'B', b: 'C', c: C.blue, r: 36, id: 'angA' })
     const o = other(k)
@@ -52,17 +52,19 @@ const drillK = (h: number, bc: number): RT => ({ question: '', fn: 'cos', t: 70,
 const thirdSpec = (h: number, bc: number, _ac: number): FSpec => rtSpec(drillK(h, bc), 4)
 
 // Тренировка: треугольник с числами и сборка дроби из кнопок (числитель, знаменатель)
-const BuildWho = ({ fn, h, bc, ac, rot, done }: { fn: 'cos' | 'sin'; h: number; bc: number; ac: number; rot: number; done: () => void }) => {
+const BuildWho = ({ fn, h, bc, ac, rot, n, total, done }: { fn: 'cos' | 'sin'; h: number; bc: number; ac: number; rot: number; n: number; total: number; done: () => void }) => {
     const num = fn === 'cos' ? ac : bc
     return (
         <div className="w-full flex flex-col items-center gap-2">
+            {n === 1 && <div className="w-full text-center text-2xl font-black text-[#F2F7FB]">Давай потренируемся</div>}
+            <div className="w-full text-left text-sm font-bold text-[#8497A1]">{n} из {total}</div>
             <div className="w-full flex justify-center"><Fig spec={{ ...tightView(rotSpec(rtSpec(drillK(h, bc), 5), rot)), cf: undefined }} max={280} /></div>
             <BuildGame t="build" prompt={`Собери ${fn === 'cos' ? 'косинус' : 'синус'} угла A`} tpl={[`${fn} A = `, { frac: [[{ s: 0 }], [{ s: 1 }]] }]} chips={[String(bc), String(h), String(ac)]} slots={[String(num), String(h)]}
                 hint={fn === 'cos' ? 'Сверху катет рядом с углом A, снизу гипотенуза' : 'Сверху катет напротив угла A, снизу гипотенуза'} onDone={done} />
         </div>
     )
 }
-const buildDrill = (fn: 'cos' | 'sin', h: number, bc: number, ac: number, rot = 0): Part => ({ t: 'custom', render: (d) => <BuildWho fn={fn} h={h} bc={bc} ac={ac} rot={rot} done={d} /> })
+const buildDrill = (fn: 'cos' | 'sin', h: number, bc: number, ac: number, rot = 0, n = 1, total = 2): Part => ({ t: 'custom', render: (d) => <BuildWho fn={fn} h={h} bc={bc} ac={ac} rot={rot} n={n} total={total} done={d} /> })
 
 // «Запомни»: чертёж с цветными сторонами и дробь тех же цветов
 const TrigWho = ({ k, done }: { k: RT; done: () => void }) => {
@@ -95,7 +97,7 @@ const TrigWho = ({ k, done }: { k: RT; done: () => void }) => {
         </RememberPlate>
     )
 }
-const trigCard = (k: RT): Part => ({ t: 'custom', plain: true, render: (d) => <TrigWho k={k} done={d} /> })
+const trigCard = (k: RT): Part => ({ t: 'custom', plain: true, hold: true, render: (d) => <TrigWho k={k} done={d} /> })
 
 const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLesson => {
     const fnRu = k.fn === 'cos' ? 'косинус' : 'синус'
@@ -150,7 +152,7 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
     ], [
         trigCard(k),
         buildDrill(k.fn, ...DR[pi0]),
-        buildDrill(k.fn, ...DR[(pi0 + 1) % 4], 152),
+        buildDrill(k.fn, ...DR[(pi0 + 1) % 4], 152, 2),
     ])
 
     // Не хватает стороны
