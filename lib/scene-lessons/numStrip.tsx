@@ -114,3 +114,55 @@ const OddCards = ({ done }: { done: () => void }) => {
     )
 }
 export const oddCards = (): Part => ({ t: 'custom', keep: true, render: (done) => <OddCards done={done} /> })
+
+// ===== Прогрессия: пары, равноудалённые от краёв, дают одну сумму (урок 717) =====
+const PairSums = ({ seqs, done }: { seqs: number[][]; done: () => void }) => {
+    const [si, setSi] = useState(0)
+    const [got, setGot] = useState<number[]>([])
+    const seq = seqs[si]
+    const n = seq.length
+    const pairs = Math.ceil(n / 2)
+    const fin = got.length === pairs
+    const fired = useRef(false)
+    useEffect(() => {
+        if (!fin) return
+        if (si < seqs.length - 1) { const t = setTimeout(() => { setSi(si + 1); setGot([]) }, 2200); return () => clearTimeout(t) }
+        if (fired.current) return
+        fired.current = true
+        const t = setTimeout(done, 2200)
+        return () => clearTimeout(t)
+    }, [fin, si]) // eslint-disable-line react-hooks/exhaustive-deps
+    const tap = (i: number) => {
+        const p = Math.min(i, n - 1 - i)
+        if (got.includes(p)) return
+        playJustClick(); setGot((g) => [...g, p])
+    }
+    const total = seq[0] + seq[n - 1]
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-3">
+            <div className="text-center text-xl font-black text-[#C7D2DA]">Нажимай на числа: найдём их пару</div>
+            <div className="flex w-full justify-center gap-1.5">
+                {seq.map((v, i) => {
+                    const p = Math.min(i, n - 1 - i)
+                    const on = got.includes(p)
+                    return (
+                        <motion.button key={`${si}-${i}`} type="button" onClick={() => tap(i)} disabled={on}
+                            animate={on ? { scale: [1, 1.15, 1] } : { scale: 1 }} transition={{ duration: 0.35 }}
+                            className="flex h-14 min-w-[3.1rem] flex-1 items-center justify-center rounded-xl border-2 border-b-4 text-xl font-black text-[#F2F7FB] active:border-b-0 disabled:opacity-100"
+                            style={{ borderColor: on ? C_OK : '#3A464E', background: on ? `${C_OK}22` : PANEL }}>{v}</motion.button>
+                    )
+                })}
+            </div>
+            <div className="flex min-h-[7.5rem] w-full flex-col items-center gap-1">
+                {Array.from({ length: pairs }, (_, p) => got.includes(p) && (
+                    <motion.div key={`${si}-${p}`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="text-2xl font-black text-[#F2F7FB]">
+                        {seq[p]} + {seq[n - 1 - p]} = <span style={{ color: C_OK }}>{seq[p] + seq[n - 1 - p]}</span>
+                    </motion.div>
+                ))}
+            </div>
+            {fin && <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}
+                className="text-center text-2xl font-black" style={{ color: C_OK }}>Суммы пар одинаковые: {total}</motion.div>}
+        </div>
+    )
+}
+export const pairSums = (seqs: number[][]): Part => ({ t: 'custom', keep: true, render: (done) => <PairSums seqs={seqs} done={done} /> })
