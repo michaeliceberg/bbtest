@@ -5,11 +5,12 @@
 import type { Scene } from '@/components/geometry/scene-engine'
 import { dessert } from './logHelpers'
 import type { SceneLesson } from './types'
+import { modernize } from './numModern'
 import { card, q, recap, S18 } from './numTasks'
 import { ack, calc, choice, cr, draft, say, squint, trick } from './numKit'
 
 const lesson = (question: string, mascot: string, scenes: Scene[], dess: [string, string[]]): SceneLesson => ({
-    question, mascot, last: 'Задача разобрана', scenes, trials: [dessert(dess[0], dess[1])],
+    question, mascot, last: 'Задача разобрана', scenes: modernize(scenes), trials: [dessert(dess[0], dess[1])],
 })
 
 // ===== Практика 1: произведение любых двух от 41 до 99 =====

@@ -6,6 +6,7 @@
 import type { Scene } from '@/components/geometry/scene-engine'
 import { dessert } from './logHelpers'
 import type { SceneLesson } from './types'
+import { modernize } from './numModern'
 import { card, q, recap } from './numTasks'
 import { ack, choice, cr, draft, squint } from './numKit'
 
@@ -40,7 +41,7 @@ export const hw = (s: Spec): SceneLesson => {
         })),
         recap(s.recap),
     ]
-    return { question: s.title, mascot: s.mascot, last: 'Задача разобрана', scenes, trials: [dessert(s.dess[0], s.dess[1])] }
+    return { question: s.title, mascot: s.mascot, last: 'Задача разобрана', scenes: modernize(scenes), trials: [dessert(s.dess[0], s.dess[1])] }
 }
 
 // ===== 1: произведение любых двух от 26 до 84 =====

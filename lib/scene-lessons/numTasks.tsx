@@ -7,6 +7,7 @@
 import type { Part, Scene } from '@/components/geometry/scene-engine'
 import { dessert } from './logHelpers'
 import type { SceneLesson } from './types'
+import { modernize } from './numModern'
 import { withStickers } from '@/components/geometry/ege-task-card'
 import { DIG } from './numC'
 import { bigEq, divTable, pad, pickDivisors, remDemo, remRows, remStrip, sqRem, uq } from './numDiv'
@@ -218,7 +219,7 @@ export const TASK_2018_ELEVEN: SceneLesson = {
     question: 'ЕГЭ 19, задача: 11 чисел и среднее',
     mascot: 'Шестое число',
     last: 'Задача разобрана',
-    scenes: S18,
+    scenes: modernize(S18),
     trials: [dessert('Шестое число посчитали дважды. Как себя чувствуешь?', ['Дважды умный, один раз сонный', 'В обеих шестёрках сразу', 'Среднее настроение растёт', 'B наименьшее, баллы наибольшие'])],
 }
 
@@ -286,7 +287,7 @@ export const TASK_2017_HUNDRED: SceneLesson = {
     question: 'ЕГЭ 19, задача: 100 чисел и сумма 5120',
     mascot: 'Сто чисел',
     last: 'Задача разобрана',
-    scenes: S17,
+    scenes: modernize(S17),
     trials: [dessert('Сто чисел, а у тебя какое настроение?', ['Минимальная сумма, максимальный кайф', 'Кратно четырнадцати, значит отлично', 'Пять тысяч сто двадцать причин улыбаться', 'Добавил 16 и выдохнул'])],
 }
 
@@ -359,7 +360,7 @@ export const TASK_2012_CARDS: SceneLesson = {
     question: 'ЕГЭ 19, задача: карточки и произведение сумм',
     mascot: 'Карточки',
     last: 'Задача разобрана',
-    scenes: S12,
+    scenes: modernize(S12),
     trials: [dessert('Карточки перевернули. А ты как?', ['Чёт и нечёт, всё как надо', 'Сумма ноль, нервы ноль', 'Произведение четыре, счастье бесконечно', 'Нечётных пять, довольных один'])],
 }
 
@@ -421,7 +422,7 @@ export const TASK_2014_PROGRESSION: SceneLesson = {
     question: 'ЕГЭ 19, задача: арифметическая прогрессия',
     mascot: 'Прогрессия',
     last: 'Задача разобрана',
-    scenes: S14,
+    scenes: modernize(S14),
     trials: [dessert('Ровные члены, ровное настроение. Что дальше?', ['Шаг один, радость безгранична', 'Среднее 6,5, нервы нулевые', 'Двенадцать членов, ноль грусти', 'Крайние сложил и выдохнул'])],
 }
 
@@ -486,7 +487,7 @@ export const TASK_2016_MOVES: SceneLesson = {
     question: 'ЕГЭ 19, задача: ходы из чисел 2 и 3',
     mascot: 'Ходы на доске',
     last: 'Задача разобрана',
-    scenes: S16,
+    scenes: modernize(S16),
     trials: [dessert('Пятьсот тринадцать ходов позади. Что внутри?', ['Разность чётная, душа спокойная', 'Меньшее число растёт, я тоже', 'Три хода до тринадцати и вперёд', 'Два хода назад, и снова два'])],
 }
 
@@ -567,7 +568,7 @@ export const TASK_2022_BOXES: SceneLesson = {
     question: 'ЕГЭ 19, задача: три коробки с камнями',
     mascot: 'Коробки',
     last: 'Задача разобрана',
-    scenes: S22,
+    scenes: modernize(S22),
     trials: [dessert('Камни переложили. Что с тобой?', ['Остатки разные, настроение одно', 'Сто девяносто восемь причин улыбаться', 'Три хода и ни одного ворчания', 'Всего 201, мне хватает'])],
 }
 
@@ -621,7 +622,7 @@ export const TASK_2024_DIGITS: SceneLesson = {
     question: 'ЕГЭ 19, задача: цифры и кратность 45',
     mascot: 'Цифры и 45',
     last: 'Задача разобрана',
-    scenes: S24,
+    scenes: modernize(S24),
     trials: [dessert('Набор цифр раздал. Что с настроением?', ['Кратно девяти, кратно радости', 'Ноль в конце, улыбка в начале', '2205 собрал, остальное мелочи', 'Сумма цифр 15: всё равно доволен'])],
 }
 
@@ -630,20 +631,20 @@ export const TASK_2025_TEN: SceneLesson = {
     question: 'ЕГЭ 19, задача: десять чисел и целые средние',
     mascot: 'Остатки',
     last: 'Задача разобрана',
-    scenes: SAME,
+    scenes: modernize(SAME),
     trials: [dessert('Десять чисел собрал. Что чувствуешь?', ['Все остатки одинаковые, мне спокойно', 'Тридцать тысяч тридцать три счастья', 'Девять — моё любимое n', 'Разность кратна, и я тоже'])],
 }
 export const TASK_2013_QUOTIENT: SceneLesson = {
     question: 'ЕГЭ 19, задача: частное числа и суммы цифр',
     mascot: 'Число и сумма цифр',
     last: 'Задача разобрана',
-    scenes: DIG,
+    scenes: modernize(DIG),
     trials: [dessert('Частное нашёл. Как дела?', ['Девяносто один, и ни одной грусти', 'Сотни, десятки, единицы счастья', 'Целая часть выделена, нервы в порядке', 'Восемьсот десять делить на девять'])],
 }
 export const TASK_2021_THREE: SceneLesson = {
     question: 'ЕГЭ 19, задача: три числа и суммы цифр',
     mascot: 'Три числа',
     last: 'Задача разобрана',
-    scenes: DSUM,
+    scenes: modernize(DSUM),
     trials: [dessert('Три числа посчитал. А ты?', ['Сумма цифр сложилась, я тоже', 'Четыреста двадцать причин радоваться', 'Остаток при 9: идеальный', 'Число и сумма цифр, мы одно целое'])],
 }

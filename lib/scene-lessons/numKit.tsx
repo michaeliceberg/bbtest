@@ -60,8 +60,13 @@ const Tex = ({ children }: { children: string }) => <>{withStickers(children)}</
 const wrongBeep = () => playSound(WRONG_ANSWER_SOUND)
 
 // ===== Часть-обёртки (plain) =====
-export const draft = (lines: string[], opts?: { title?: string; keep?: boolean; hot?: number }): Part =>
-    ({ t: 'custom', plain: true, keep: opts?.keep ?? true, render: (done) => <Draft lines={lines} title={opts?.title} hot={opts?.hot} done={done} /> })
+// строки черновика помним по самой части: numModern превращает их в фишки шпаргалки
+export const DRAFT_LINES = new WeakMap<object, { lines: string[]; title?: string }>()
+export const draft = (lines: string[], opts?: { title?: string; keep?: boolean; hot?: number }): Part => {
+    const part: Part = { t: 'custom', plain: true, keep: opts?.keep ?? true, render: (done) => <Draft lines={lines} title={opts?.title} hot={opts?.hot} done={done} /> }
+    DRAFT_LINES.set(part, { lines, title: opts?.title })
+    return part
+}
 export const squint = (text: string): Part =>
     ({ t: 'custom', plain: true, render: (done) => <><SquintPlate><Tex>{text}</Tex></SquintPlate><AutoDone ms={1700} done={done} /></> })
 export const trick = (text: string, title?: string): Part =>
