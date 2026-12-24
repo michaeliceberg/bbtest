@@ -6,9 +6,9 @@
 import { useEffect } from 'react'
 import { BuildGame, type Part, type Scene } from '@/components/geometry/scene-engine'
 import { RememberPlate } from '@/components/geometry/WalkthroughLog'
-import { ack, buildStep, calc, C, EDGE, Fig, figTrial, HandUnderline, line, Mk, polar, tap, trial, dessert, upd, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
+import { ack, buildStep, calc, C, EDGE, Fig, figTrial, HandUnderline, line, Mk, polar, tap, dessert, upd, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
 import { condDrawScene } from './plan17kit'
-import { CN, condOf, drill, figRound, hide, look, rd, rem, rotSpec, sideText, solveScene, stillOf, tightView } from './egeOneKit'
+import { CN, condOf, drill, figRound, hide, look, rd, rem, rotSpec, sideText, solveScene, stillOf, tightView, textTrial } from './egeOneKit'
 import type { SceneLesson } from './types'
 
 type RT = {
@@ -174,43 +174,33 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
         ]),
         upd(S(5)),
         ack(`Вижу, ${other(k)} = ${c}`),
-    ], [
-        drill([
-            figRound(thirdSpec(p1[0], p1[1], p1[2]), `Чему равен катет ${other(kd)}?`, [String(p1[2]), String(p1[2] + 1), String(p1[2] * 2)], `${p1[0]}·${p1[0]} − ${p1[1]}·${p1[1]} = ${p1[2] * p1[2]}`),
-            figRound(rotSpec(thirdSpec(p2[0], p2[1], p2[2]), 205), `Чему равен катет ${other(kd)}?`, [String(p2[2]), String(p2[2] + 1), String(p2[2] * 2)], `${p2[0]}·${p2[0]} − ${p2[1]}·${p2[1]} = ${p2[2] * p2[2]}`),
-        ]),
-        rem([`Гипотенуза ${p1[0]}, катет ${p1[1]}: ${p1[0]}·${p1[0]} − ${p1[1]}·${p1[1]} = ${p1[2] * p1[2]}, катет ${p1[2]}`]),
     ])
 
     // Ответ
     const compl = (k.fn === 'cos' ? (k.leg === 'BC' ? Math.round(Math.sqrt(k.legSq)) : c) : (k.leg === 'BC' ? c : Math.round(Math.sqrt(k.legSq))))
     const sAns: Scene = solveScene('Ответ', `Ответ ${ans}`, S(5, { ab: HYP, [needId]: needCol }), cond, [
-        line(<>Теперь известны и <Mk c={needCol}>{need}</Mk>, и <Mk c={HYP}>AB</Mk></>),
-        calc([{ label: fnTex, expr: `\\frac{${need}}{AB}=\\frac{${num}}{${h}}`, value: fmt(num / h).replace('.', '{,}'), options: [fmt(num / h), fmt(compl / h), fmt(h / num), fmt((num + 1) / h)].map((x) => x.replace(',', '{,}')), hint: `${num} делим на ${h}`, c: C.blue }]),
+        buildStep({ prompt: `Собери ${fnRu} угла A`, tpl: [`${k.fn} A = `, { frac: [[{ s: 0 }], [{ s: 1 }]] }], chips: [String(num), String(h), k.legTxt], slots: [String(num), String(h)], hint: k.fn === 'cos' ? 'Сверху катет рядом с углом A, снизу гипотенуза' : 'Сверху катет напротив угла A, снизу гипотенуза' }),
         line(<>Ответ: <Mk c={C.purple}>{ans}</Mk></>, 1400),
         ack(`Записал ответ ${ans}`),
-    ], [
-        drill([
-            rd('Получилось число 1,5. Что делаем?', ['Проверяем: делим на гипотенузу', 'Плачем', 'Закрываем тетрадь'], 'Синус и косинус меньше 1: гипотенуза самая длинная'),
-        ]),
-        rem([`${num} : ${h} = ${ans}`]),
     ])
 
     return { question: k.question, mascot, last: 'Тип разобран', scenes: [sCond, sDef, sThird, sAns], trials }
 }
 const pause400 = () => ({ k: 'pause' as const, ms: 400 })
 
-// Типовые задания для тренировки
-const rtTrial = (fn: 'cos' | 'sin', h: number, leg: 'AB' | 'AC' | 'BC', legTxt: string, legTex: string, num: number, comp: number): SceneLesson['trials'][number] => {
-    const t = `В треугольнике $ABC$ угол $C$ равен $90°$, $AB = ${h}$, $${leg} = ${legTex}$. Найдите $\\${fn} A$.`
-    void legTxt
-    return trial('Задача', t, [fmt(num / h), fmt(comp / h), fmt(h / num), fmt((num + 1) / h)], fmt(num / h), `Найди второй катет, потом ${num} : ${h}`)
-}
-const fig = (k: RT) => rtSpec({ ...k, t: 70 }, 2)
+// Типовые задания для тренировки: у каждого нарисованный треугольник (повёрнутый по-разному), число выпрыгивает, искомое «?»
+const sqOf = (t: string) => (t.startsWith('√') ? parseInt(t.slice(1), 10) : parseInt(t, 10) ** 2)
+const mkRT = (fn: 'cos' | 'sin', h: number, leg: 'BC' | 'AC', legTxt: string): RT => ({ question: '', fn, t: 70, hyp: h, leg, legSq: sqOf(legTxt), legTxt, legTex: legTxt })
+const rtTrial = (fn: 'cos' | 'sin', h: number, leg: 'AB' | 'AC' | 'BC', legTxt: string, _legTex: string, num: number, comp: number, rot = 0): SceneLesson['trials'][number] =>
+    figTrial('Задача', `Найдите $\\${fn} A$`, [fmt(num / h), fmt(comp / h), fmt(h / num), fmt((num + 1) / h)], fmt(num / h), `Найди второй катет, потом ${num} : ${h}`, tightView(rotSpec(rtSpec(mkRT(fn, h, leg === 'AB' ? 'BC' : leg, legTxt), 4), rot)))
+const defTrial = (fn: 'cos' | 'sin', h: number, bc: number, ans: string, wrong: string[], rot: number): SceneLesson['trials'][number] =>
+    figTrial('Определение', `Чему равен $\\${fn} A$?`, [ans, ...wrong], ans, fn === 'cos' ? 'Катет рядом с углом A делим на гипотенузу' : 'Катет напротив угла A делим на гипотенузу', tightView(rotSpec(rtSpec(mkRT(fn, h, 'BC', String(bc)), 5), rot)))
+const pythTrial = (h: number, bc: number, ac: number, rot: number): SceneLesson['trials'][number] =>
+    figTrial('Пифагор', 'Чему равен катет $AC$?', [String(ac), String(ac + 1), String(ac * 2)], String(ac), `${h}·${h} − ${bc}·${bc} = ${ac * ac}`, tightView(rotSpec(rtSpec(mkRT('cos', h, 'BC', String(bc)), 4), rot)))
 const pythTrials = (): SceneLesson['trials'] => [
-    trial('Пифагор', 'Гипотенуза равна $13$, катет $5$. Чему равен второй катет?', ['12', '8', '18', '144'], '12', '13·13 − 5·5 = 144'),
-    trial('Определение', 'Катет рядом с углом $6$, гипотенуза $10$. Чему равен косинус угла?', ['0,6', '0,8', '1,67', '0,4'], '0,6', 'Катет рядом делим на гипотенузу'),
-    trial('Определение', 'Катет напротив угла $8$, гипотенуза $10$. Чему равен синус угла?', ['0,8', '0,6', '1,25', '0,4'], '0,8', 'Катет напротив делим на гипотенузу'),
+    pythTrial(13, 5, 12, 205),
+    defTrial('cos', 5, 3, '0,8', ['0,6', '1,25', '0,75'], 30),
+    defTrial('sin', 10, 6, '0,6', ['0,8', '1,67', '0,4'], 130),
 ]
 
 const K1: RT = { question: 'ЕГЭ 1, тип 1: косинус по гипотенузе и катету с корнем', fn: 'cos', t: 70, hyp: 10, leg: 'BC', legSq: 19, legTxt: '√19', legTex: '\\sqrt{19}' }
@@ -219,34 +209,30 @@ const K5: RT = { question: 'ЕГЭ 1, тип 5: синус, катет с кор
 const K7: RT = { question: 'ЕГЭ 1, тип 7: косинус, пифагорова тройка 3, 4, 5', fn: 'cos', t: 112, hyp: 5, leg: 'BC', legSq: 16, legTxt: '4', legTex: '4' }
 
 export const E1_T1 = rtLesson(K1, [
-    figTrial('Рисунок', 'Найдите $\\cos A$, если $AB = 10$, $BC = \\sqrt{19}$', ['0,9', '0,1', '1,11', '0,19'], '0,9', 'AC = 9, делим на 10', fig(K1)),
     ...pythTrials(),
-    rtTrial('cos', 5, 'BC', '3', '3', 4, 3),
-    rtTrial('cos', 10, 'BC', '√51', '\\sqrt{51}', 7, Math.round(Math.sqrt(51))),
+    rtTrial('cos', 5, 'BC', '3', '3', 4, 3, 20),
+    rtTrial('cos', 10, 'BC', '√51', '\\sqrt{51}', 7, Math.round(Math.sqrt(51)), 160),
     dessert('Что ты запомнил про гипотенузу?', ['Делю на неё и не ошибаюсь', 'Она самая длинная, ей можно', 'Она всегда на последнем месте дроби', 'Гипотенуза — моя любимая сторона']),
 ], 'Косинус угла A')
 
 export const E1_T3 = rtLesson(K3, [
-    figTrial('Рисунок', 'Найдите $\\sin A$, если $AB = 10$, $AC = \\sqrt{51}$', ['0,7', '0,3', '1,43', '0,51'], '0,7', 'BC = 7, делим на 10', fig(K3)),
     ...pythTrials(),
-    rtTrial('sin', 10, 'AC', '6', '6', 8, 6),
-    rtTrial('sin', 5, 'AC', '4', '4', 3, 4),
+    rtTrial('sin', 10, 'AC', '6', '6', 8, 6, -30),
+    rtTrial('sin', 5, 'AC', '4', '4', 3, 4, 100),
     dessert('Что делает синус дружелюбным?', ['Он всегда меньше единицы', 'Он делит на гипотенузу', 'Он любит противолежащие катеты', 'Он ловит меня на ЕГЭ в первом задании']),
 ], 'Синус угла A')
 
 export const E1_T5 = rtLesson(K5, [
-    figTrial('Рисунок', 'Найдите $\\sin A$, если $AB = 10$, $AC = \\sqrt{91}$', ['0,3', '0,7', '3,33', '0,91'], '0,3', 'BC = 3, делим на 10', fig(K5)),
     ...pythTrials(),
-    rtTrial('sin', 10, 'AC', '√84', '\\sqrt{84}', 4, Math.round(Math.sqrt(84))),
-    rtTrial('sin', 5, 'AC', '3', '3', 4, 3),
+    rtTrial('sin', 10, 'AC', '√84', '\\sqrt{84}', 4, Math.round(Math.sqrt(84)), 60),
+    rtTrial('sin', 5, 'AC', '3', '3', 4, 3, -120),
     dessert('Как ощущается корень из 91?', ['Страшно, но дробь получилась простая', 'Корень исчез, я победил', 'Девяносто один — это 100 минус 9', 'Корень был лишним, как и сомнения']),
 ], 'Синус угла A')
 
 export const E1_T7 = rtLesson(K7, [
-    figTrial('Рисунок', 'Найдите $\\cos A$, если $AB = 5$, $BC = 4$', ['0,6', '0,8', '1,25', '0,75'], '0,6', 'AC = 3, делим на 5', fig(K7)),
     ...pythTrials(),
-    rtTrial('cos', 5, 'AC', '3', '3', 3, 4),
-    rtTrial('cos', 10, 'BC', '8', '8', 6, 8),
+    rtTrial('cos', 5, 'AC', '3', '3', 3, 4, 200),
+    rtTrial('cos', 10, 'BC', '8', '8', 6, 8, -70),
     dessert('Что ты увидел в числах 3, 4 и 5?', ['Пифагорову тройку, сразу ответ', 'Корни не нужны', 'Старого друга из школы', 'Самую красивую тройку']),
 ], 'Тройка 3, 4, 5')
 

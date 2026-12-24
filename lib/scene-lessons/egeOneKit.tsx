@@ -7,6 +7,8 @@
 import { useEffect } from 'react'
 import { type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
 import { miniFor } from './egeOneDrills'
+import type { SceneLesson } from './types'
+import type { SceneTrial } from './types'
 import { RememberPlate } from '@/components/geometry/WalkthroughLog'
 import { C, choice, deck, Fig, GOLD, mid, type DeckCond, type DStep, type FSpec, type P2 } from './planKit'
 
@@ -127,21 +129,38 @@ export const drill = (rounds: ChoiceRound[]): Part => ({ t: 'choice', label: 'З
 
 // Итоговый чертёж сцены: стартовый spec + все upd по порядку
 const finalSpec = (spec: FSpec, steps: DStep[]): FSpec => steps.reduce<FSpec>((s, st) => (st.k === 'upd' ? { ...s, ...st.patch } : s), spec)
-const captionOf = (lines: string[]) => {
-    const last = lines[lines.length - 1] ?? ''
-    const k = last.indexOf(': ')
-    return k >= 0 ? last.slice(k + 2) : last
-}
 
 // Сцена решения: чертёж стоит, условие сжато до активного куска, в конце закрепление на других числах.
 // Плашка «Запомни» из rem(...) автоматически становится картинкой: чертёж сцены и одна короткая строка с числами.
 export const solveScene = (title: string, next: string, spec: FSpec, cond: DeckCond, steps: DStep[], tail: Part[] = [], max = 420): Scene => {
     const fin = finalSpec(spec, steps)
     // Сначала подсказка (правило с чертежом), потом тренировка, потом возвращаемся к задаче
-    const hints = tail.filter((p) => p.t === 'remember').map((p) => (p.t === 'remember' ? remFig(fin, captionOf(p.lines), p.lines.length > 1 ? p.lines[0] : undefined) : p))
+    const hints = tail.filter((p) => p.t === 'remember').map((p) => (p.t === 'remember' ? remFig(fin, p.lines[0]) : p))
     const withFig = (p: Part): Part => (p.t === 'choice' && p.label === 'Закрепим' ? { ...p, rounds: p.rounds.map(drillView) } : p)
     const tail2 = [...hints, ...tail.filter((p) => p.t !== 'remember').map(withFig)]
     return { title, next, parts: [deck({ ...spec, still: stillOf(spec) }, steps, max, cond), ...tail2] }
 }
 
 export { GOLD }
+
+// Задание тренировки только текстом: допустимо лишь для чистой арифметики, где нечего рисовать. Для геометрии — `figTrial` с чертежом.
+// Прямой `trial` из planKit в уроках раздела не используем: он выводит только текст.
+export const textTrial = (tag: string, text: string, options: string[], answer: string, hint: string): SceneTrial => ({ tag, text, options, answer, hint, textOnly: true } as SceneTrial)
+
+// Итоговые задания: у каждого свой рисунок (если его можно нарисовать), задание, повторяющее пример урока («Рисунок»), убираем
+export const withFigTrials = (l: SceneLesson): SceneLesson => {
+    const i = l.trials.findIndex((t) => t.tag === 'Рисунок')
+    const rest = i >= 0 ? l.trials.filter((_, j) => j !== i) : l.trials
+    return {
+        ...l,
+        trials: rest.map((t) => {
+            if (t.figure) return t
+            const spec = miniFor(t.text)
+            if (!spec) {
+                if (!(t as { textOnly?: boolean }).textOnly && !t.allCorrect) console.error(`[lesson-rules] ${l.question}: задание «${t.text.slice(0, 50)}» без рисунка`)
+                return t
+            }
+            return { ...t, hideTag: true, figure: <div className="w-full pr-5 flex justify-center"><Fig spec={{ ...tightView(spec), still: stillOf(spec) }} max={280} /></div> }
+        }),
+    }
+}
