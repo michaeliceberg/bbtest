@@ -83,7 +83,7 @@ export const Draft = ({ lines, title = 'Черновик', hot, done }: { lines:
 )
 
 // ===== Уголок простых множителей =====
-export const FactorGame = ({ n, onDone, primes = [2, 3, 5, 7, 11, 13, 17] }: { n: number; onDone: () => void; primes?: number[] }) => {
+export const FactorGame = ({ n, onDone, primes = [2, 3, 5, 7, 11, 13, 17], hideResult = false }: { n: number; onDone: () => void; primes?: number[]; hideResult?: boolean }) => {
     const [steps, setSteps] = useState<{ v: number; p: number }[]>([])
     const [wrong, setWrong] = useState<number[]>([])
     const [fin, setFin] = useState(false)
@@ -94,7 +94,7 @@ export const FactorGame = ({ n, onDone, primes = [2, 3, 5, 7, 11, 13, 17] }: { n
         playJustClick()
         const next = [...steps, { v: cur, p }]
         setSteps(next); setWrong([])
-        if (cur / p === 1) { setFin(true); setTimeout(onDone, 1900) }
+        if (cur / p === 1) { setFin(true); setTimeout(onDone, hideResult ? 1200 : 1900) }
     }
     const f = factorize(n)
     return (
@@ -116,7 +116,7 @@ export const FactorGame = ({ n, onDone, primes = [2, 3, 5, 7, 11, 13, 17] }: { n
                     {primes.map((p) => <Btn key={p} tone={wrong.includes(p) ? 'bad' : 'idle'} disabled={wrong.includes(p)} onClick={() => press(p)}>{p}</Btn>)}
                 </div>
             )}
-            {fin && <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}
+            {fin && !hideResult && <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}
                 className="text-3xl font-black text-[#F2F7FB]"><Tex>{`$${n} = ${factorTex(f)}$`}</Tex></motion.div>}
         </div>
     )

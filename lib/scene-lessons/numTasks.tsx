@@ -9,7 +9,7 @@ import { dessert } from './logHelpers'
 import type { SceneLesson } from './types'
 import { withStickers } from '@/components/geometry/ege-task-card'
 import { DIG } from './numC'
-import { bigEq, divTable, pad, pickDivisors, remStrip, squareRem, uq } from './numDiv'
+import { bigEq, divTable, pad, pickDivisors, remPairs, remRows, remStrip, sqRem, uq } from './numDiv'
 import { EST_3DIGIT, bannerPart, estimateGame, line } from './numEstimate'
 import { DSUM, SAME } from './numD'
 import { FactorGame, MinFill, ack, calc, choice, cr, draft, factor, game, say, squint, trick } from './numKit'
@@ -17,7 +17,7 @@ import { FactorGame, MinFill, ack, calc, choice, cr, draft, factor, game, say, s
 type EgeQuiz = NonNullable<Extract<Part, { t: 'ege' }>['quiz']>
 export const q = (focus: string | undefined, prompt: string, options: string[], hint: string): EgeQuiz[number] => ({ focus, prompt, options, correct: options[0], hint, view: prompt.includes('[[') ? withStickers(prompt) : undefined })
 export const card = (text: string, quiz: EgeQuiz, start?: string): Part => ({ t: 'ege', num: 19, text, quiz, start })
-export const factorKeep = (n: number, primes?: number[]): Part => ({ t: 'custom', keep: true, render: (done) => <FactorGame n={n} onDone={done} primes={primes} /> })
+export const factorKeep = (n: number, primes?: number[]): Part => ({ t: 'custom', keep: true, render: (done) => <FactorGame n={n} onDone={done} primes={primes} hideResult /> })
 export const cardOnly = (text: string): Part => ({ t: 'ege', num: 19, text })
 export const recap = (rows: [string, string][]): Scene => ({
     title: 'Весь путь', next: 'Путь собран',
@@ -38,7 +38,7 @@ const S21: Scene[] = [
     { title: 'Метод оценки', next: 'Границы есть', parts: [estimateGame(EST_3DIGIT)] },
     {
         title: 'Пункт а): идея', next: 'Ищу делители 1105', parts: [
-            pad(['[[A|b]] · [[S|o]] = 1105'], [0]),
+            pad(['[[A|b]] · [[S|o]] = 1105', '[[S|o]] — сумма цифр [[A|b]]'], [0]),
             cardOnly(P21A),
             bigEq('[[S|o]] · [[A|b]] = 1105'),
             choice({ ...cr('Значит, 1105 без остатка делится на…', ['На A и на S', 'Только на A', 'Ни на что', 'На 2 и на 3'], 'Множители делят своё произведение'), view: uq('Значит, 1105 ', 'без остатка', ' делится на…') }),
@@ -47,10 +47,10 @@ const S21: Scene[] = [
         ],
     },
     {
-        title: 'Пункт а): делители', next: 'Пункт а): проверим', parts: [
-            pad(['[[A|b]] · [[S|o]] = 1105', '1 ≤ [[S|o]] ≤ 27']),
+        title: 'Пункт а): делители', next: 'Проверим пункт а)', parts: [
+            pad(['[[A|b]] · [[S|o]] = 1105', '[[S|o]] — сумма цифр [[A|b]]', '1 ≤ [[S|o]] ≤ 27']),
             factorKeep(1105, [2, 3, 5, 13, 17]),
-            pad(['[[A|b]] · [[S|o]] = 1105', '1 ≤ [[S|o]] ≤ 27', '1105 = 5 · 13 · 17'], [2]),
+            pad(['[[A|b]] · [[S|o]] = 1105', '[[S|o]] — сумма цифр [[A|b]]', '1 ≤ [[S|o]] ≤ 27', '1105 = 5 · 13 · 17'], [3]),
             pickDivisors(1105, [1, 5, 13, 17, 65, 85, 221, 1105]),
         ],
     },
@@ -61,11 +61,11 @@ const S21: Scene[] = [
         ],
     },
     {
-        title: 'Пункт б): делители', next: 'Пункт б): проверим', parts: [
-            pad(['[[A|b]] · [[S|o]] = 1106', '1 ≤ [[S|o]] ≤ 27']),
+        title: 'Пункт б): делители', next: 'Проверим пункт б)', parts: [
+            pad(['[[A|b]] · [[S|o]] = 1106', '[[S|o]] — сумма цифр [[A|b]]', '1 ≤ [[S|o]] ≤ 27']),
             cardOnly(P21B),
             factorKeep(1106, [2, 3, 5, 7, 11, 79]),
-            pad(['[[A|b]] · [[S|o]] = 1106', '1 ≤ [[S|o]] ≤ 27', '1106 = 2 · 7 · 79'], [2]),
+            pad(['[[A|b]] · [[S|o]] = 1106', '[[S|o]] — сумма цифр [[A|b]]', '1 ≤ [[S|o]] ≤ 27', '1106 = 2 · 7 · 79'], [3]),
             pickDivisors(1106, [1, 2, 7, 14, 79, 158, 553, 1106]),
         ],
     },
@@ -76,34 +76,60 @@ const S21: Scene[] = [
         ],
     },
     {
-        title: 'Пункт в): остатки', next: 'Остатки: 0, 1, 4, 7', parts: [
-            pad(['[[A|b]] · [[S|o]] > 1503']),
+        title: 'Пункт в): с чего начать', next: 'Нужен приём', parts: [
+            pad(['[[A|b]] · [[S|o]] > 1503', '[[S|o]] — сумма цифр [[A|b]]']),
             cardOnly(P21C),
-            line('Проверяем числа по очереди:\n1504, 1505, 1506…'),
-            bannerPart(['ОСТАТОК', 'НА 9']),
-            line('Число и сумма его цифр\nдают одинаковый остаток на 9'),
-            squareRem(),
-            pad(['[[A|b]] · [[S|o]] > 1503', 'остаток у [[A|b]] · [[S|o]]: 0, 1, 4, 7'], [1]),
-            line('Значит, у [[A|b]] · [[S|o]] остаток\nтолько 0, 1, 4 или 7'),
+            line('Так как [[A|b]] · [[S|o]] больше 1503,\nпроверяем числа по очереди:\n1504, 1505, 1506…'),
+            line('Но раскладывать каждое долго.\nНайдём способ отсеять лишние'),
+        ],
+    },
+    {
+        title: 'Остаток на 9', next: 'Остатки совпали', parts: [
+            pad(['[[A|b]] · [[S|o]] > 1503', '[[S|o]] — сумма цифр [[A|b]]']),
+            line('Делим число на 9\nи смотрим, что осталось'),
+            remPairs([221, 458, 137]),
+            line('У числа и у суммы его цифр\nостаток на 9 одинаковый'),
+        ],
+    },
+    {
+        title: 'Остаток у A · S', next: 'Теперь считаем остатки', parts: [
+            pad(['[[A|b]] · [[S|o]] > 1503', '[[S|o]] — сумма цифр [[A|b]]', 'остаток на 9 у [[A|b]] и у [[S|o]] одинаковый']),
+            line('Раз у [[A|b]] и у [[S|o]] остаток одинаковый,\nто у [[A|b]] · [[S|o]] и у [[S|o]] · [[S|o]] он тоже одинаковый.\nПроверим на примере'),
+            remRows([{ expr: '221 · 5 = 1105', v: 1105 }, { expr: '5 · 5 = 25', v: 25 }]),
+            line('Значит, достаточно посчитать остаток у [[S|o]] · [[S|o]]'),
+        ],
+    },
+    {
+        title: 'Остаток у S · S', next: 'Остатки: 0, 1, 4, 7', parts: [
+            pad(['[[A|b]] · [[S|o]] > 1503', '[[S|o]] — сумма цифр [[A|b]]', 'остаток на 9 у [[A|b]] и у [[S|o]] одинаковый']),
+            line('Остаток у [[S|o]] может быть любым от 0 до 8.\nУмножаем его на себя'),
+            sqRem(),
+            pad(['[[A|b]] · [[S|o]] > 1503', '[[S|o]] — сумма цифр [[A|b]]', 'остаток на 9 у [[A|b]] · [[S|o]]: 0, 1, 4 или 7'], [2]),
+            line('Значит, остаток у [[A|b]] · [[S|o]] на 9\nбывает только 0, 1, 4 или 7'),
         ],
     },
     {
         title: 'Пункт в): кандидаты', next: 'Остались 1504 и 1507', parts: [
-            pad(['[[A|b]] · [[S|o]] > 1503', 'остаток у [[A|b]] · [[S|o]]: 0, 1, 4, 7'], [1]),
+            pad(['[[A|b]] · [[S|o]] > 1503', '[[S|o]] — сумма цифр [[A|b]]', 'остаток на 9 у [[A|b]] · [[S|o]]: 0, 1, 4 или 7'], [2]),
+            line('Проверим числа по очереди:\nкакой у них остаток на 9'),
             remStrip([1504, 1505, 1506, 1507]),
         ],
     },
     {
         title: 'Пункт в): 1504', next: '1504 не подходит', parts: [
-            pad(['[[A|b]] · [[S|o]] = 1504', '1 ≤ [[S|o]] ≤ 27']),
+            line('Проверим число 1504:\n[[A|b]] · [[S|o]] = 1504'),
             factorKeep(1504, [2, 3, 5, 47]),
+            pad(['[[A|b]] · [[S|o]] = 1504', '[[S|o]] — сумма цифр [[A|b]]', '1 ≤ [[S|o]] ≤ 27', '1504 = 2⁵ · 47'], [3]),
+            pickDivisors(1504, [1, 2, 4, 8, 16, 32, 47, 94]),
             divTable(1504, [1, 2, 4, 8, 16]),
         ],
     },
     {
         title: 'Пункт в): 1507', next: 'Ответ в): 1507', parts: [
-            pad(['[[A|b]] · [[S|o]] = 1507', '1 ≤ [[S|o]] ≤ 27']),
+            line('Проверим число 1507:\n[[A|b]] · [[S|o]] = 1507'),
             factorKeep(1507, [2, 3, 7, 11, 137]),
+            pad(['[[A|b]] · [[S|o]] = 1507', '[[S|o]] — сумма цифр [[A|b]]', '1 ≤ [[S|o]] ≤ 27', '1507 = 11 · 137'], [3]),
+            pickDivisors(1507, [1, 11, 137, 1507]),
             divTable(1507, [1, 11]),
             ack('137 · 11 = 1507'),
         ],
