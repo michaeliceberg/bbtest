@@ -1,0 +1,65 @@
+'use client'
+
+// Игры для разбора «11 чисел и среднее» (ЕГЭ 19, урок 714): полоса из 11 клеток, две шестёрки пересекаются в одной клетке.
+
+import { useEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
+import type { Part } from '@/components/geometry/scene-engine'
+import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
+import { C_BAD, C_BLUE, C_OK, C_ORANGE, C_PRIME } from './numKit'
+
+const PANEL = '#161F23'
+
+// ячейки по порядку величины; нижняя шестёрка (слева) и верхняя (справа) делят одну клетку
+const OverlapStrip = ({ done }: { done: () => void }) => {
+    const [stage, setStage] = useState(0)   // 1 — шесть меньших, 2 — шесть больших, 3 — можно нажимать
+    const [hit, setHit] = useState(false)
+    const [bad, setBad] = useState<{ i: number; n: number } | null>(null)
+    const fired = useRef(false)
+    useEffect(() => {
+        const ts = [setTimeout(() => setStage(1), 500), setTimeout(() => setStage(2), 1700), setTimeout(() => setStage(3), 2900)]
+        return () => ts.forEach(clearTimeout)
+    }, [])
+    useEffect(() => {
+        if (!hit || fired.current) return
+        fired.current = true
+        const t = setTimeout(done, 1700)
+        return () => clearTimeout(t)
+    }, [hit]) // eslint-disable-line react-hooks/exhaustive-deps
+    const tap = (i: number) => {
+        if (stage < 3 || hit) return
+        if (i === 5) { playJustClick(); setHit(true) } else { playSound(WRONG_ANSWER_SOUND); setBad((b) => ({ i, n: (b?.n ?? 0) + 1 })) }
+    }
+    const colorOf = (i: number) => (hit && i === 5 ? C_PRIME : i <= 5 && stage >= 1 ? C_BLUE : i >= 5 && stage >= 2 ? C_ORANGE : '#3A464E')
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-2">
+            <div className="grid w-full grid-cols-11 gap-1">
+                {Array.from({ length: 11 }, (_, i) => {
+                    const c = colorOf(i)
+                    return (
+                        <motion.button key={i} type="button" onClick={() => tap(i)} disabled={stage < 3 || hit}
+                            animate={bad?.i === i ? { x: [0, -4, 4, -3, 3, 0] } : stage === 3 && !hit && i === 5 ? { y: 0 } : { x: 0 }} transition={{ duration: 0.35 }}
+                            className="relative flex aspect-square items-center justify-center rounded-lg border-2 border-b-4 text-sm font-black text-[#F2F7FB] active:border-b-0 disabled:opacity-100"
+                            style={{ borderColor: bad?.i === i && !hit ? C_BAD : c, background: hit && i === 5 ? `${C_PRIME}44` : PANEL, transition: 'border-color .4s, background .4s' }}>
+                            {hit && i === 5 ? '6' : ''}
+                        </motion.button>
+                    )
+                })}
+            </div>
+            <div className="grid w-full grid-cols-11 gap-1">
+                <motion.div className="col-span-6 origin-left rounded-full" style={{ gridColumn: '1 / 7', height: 6, background: C_BLUE }} initial={{ scaleX: 0 }} animate={{ scaleX: stage >= 1 ? 1 : 0 }} transition={{ duration: 0.6 }} />
+            </div>
+            <div className="grid w-full grid-cols-11 gap-1">
+                <motion.div className="origin-left rounded-full" style={{ gridColumn: '6 / 12', height: 6, background: C_ORANGE }} initial={{ scaleX: 0 }} animate={{ scaleX: stage >= 2 ? 1 : 0 }} transition={{ duration: 0.6 }} />
+            </div>
+            <div className="flex w-full justify-between text-xl font-black">
+                <motion.span initial={{ opacity: 0 }} animate={{ opacity: stage >= 1 ? 1 : 0 }} style={{ color: C_BLUE }}>6 меньших</motion.span>
+                <motion.span initial={{ opacity: 0 }} animate={{ opacity: stage >= 2 ? 1 : 0 }} style={{ color: C_ORANGE }}>6 больших</motion.span>
+            </div>
+            {stage >= 3 && !hit && <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="text-center text-2xl font-black text-[#F2F7FB]">Какая клетка попала в обе шестёрки?</motion.div>}
+            {hit && <motion.div initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 12 }}
+                className="text-center text-2xl font-black" style={{ color: C_OK }}>Шестое число считаем дважды</motion.div>}
+        </div>
+    )
+}
+export const overlapStrip = (): Part => ({ t: 'custom', keep: true, render: (done) => <OverlapStrip done={done} /> })
