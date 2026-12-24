@@ -166,3 +166,34 @@ const PairSums = ({ seqs, done }: { seqs: number[][]; done: () => void }) => {
     )
 }
 export const pairSums = (seqs: number[][]): Part => ({ t: 'custom', keep: true, render: (done) => <PairSums seqs={seqs} done={done} /> })
+
+// ===== Лестница: меньшее число после каждого хода не меньше 2 · старое − 1 (урок 718) =====
+const Ladder = ({ start, target, done }: { start: number; target: number; done: () => void }) => {
+    const [vals, setVals] = useState<number[]>([start])
+    const cur = vals[vals.length - 1]
+    const fin = cur > target
+    const fired = useRef(false)
+    useEffect(() => {
+        if (!fin || fired.current) return
+        fired.current = true
+        const t = setTimeout(done, 2200)
+        return () => clearTimeout(t)
+    }, [fin]) // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-3">
+            <div className="text-center text-xl font-black text-[#C7D2DA]">Оба числа на доске не меньше</div>
+            <motion.div key={cur} initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 12 }}
+                className="rounded-2xl border-2 px-8 py-2 text-6xl font-black text-[#F2F7FB]" style={{ borderColor: fin ? C_OK : C_BLUE, background: fin ? `${C_OK}22` : `${C_BLUE}22` }}>{cur}</motion.div>
+            <div className="flex flex-wrap items-center justify-center gap-1.5 text-lg font-black">
+                {vals.map((v, i) => <span key={i} className="rounded-lg px-2 py-0.5 text-[#F2F7FB]" style={{ background: i === vals.length - 1 ? `${C_BLUE}55` : '#1B262C' }}>{v}</span>)}
+            </div>
+            <div className="text-xl font-black text-[#C7D2DA]">Ходов: {vals.length - 1}</div>
+            {!fin
+                ? <button type="button" onClick={() => { playJustClick(); setVals((v) => [...v, 2 * v[v.length - 1] - 1]) }}
+                    className="rounded-2xl border-2 border-b-4 px-6 py-3 text-2xl font-black text-[#F2F7FB] active:border-b-0" style={{ borderColor: C_BLUE, background: PANEL }}>Сделать ход</button>
+                : <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}
+                    className="text-center text-2xl font-black" style={{ color: C_OK }}>{cur} больше {target}</motion.div>}
+        </div>
+    )
+}
+export const ladder = (start: number, target: number): Part => ({ t: 'custom', keep: true, render: (done) => <Ladder start={start} target={target} done={done} /> })
