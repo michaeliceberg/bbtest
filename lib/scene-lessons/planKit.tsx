@@ -159,6 +159,7 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
     const hit = spec.hit ?? [], bad = spec.bad ?? null, pulse = spec.pulse ?? []
     const over = (id: string | undefined, c: string | undefined) => (id && id === bad ? BAD : id && hit.includes(id) ? OK : c)
     const st_ = (id?: string) => !!id && !!spec.still?.includes(id)
+    let freshIdx = 0   // подписи сторон появляются по очереди: у каждой следующей задержка больше
     const PALE: React.CSSProperties = { opacity: 0.12, transition: 'opacity 0.5s' }
     const op = (id?: string): React.CSSProperties => (id && spec.pale?.includes(id) ? PALE : spec.focus ? { opacity: id && spec.focus.includes(id) ? 1 : 0.2, transition: 'opacity 0.5s' } : {})
     const labeled = Object.keys(pts).filter((k) => !k.startsWith('_') && spec.names?.[k] !== null)
@@ -293,10 +294,11 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
                     if (best > 70) from = undefined
                 }
                 const fresh = !!from && !st_(t.id)
+                const order = fresh ? freshIdx++ : 0
                 return (
                     <motion.g key={`x${t.id}`} initial={fresh ? { x: t.x + from![0], y: t.y + from![1], scale: 0.3, opacity: 0 } : { x: t.x, y: t.y }}
                         animate={fresh ? { x: t.x, y: t.y, scale: 1, opacity: 1 } : { x: t.x, y: t.y }}
-                        transition={fresh ? { type: 'spring', stiffness: 220, damping: 11, delay: t.delay ?? 0.15 } : { duration: 0.9, ease: 'easeInOut' }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
+                        transition={fresh ? { type: 'spring', stiffness: 220, damping: 11, delay: t.delay ?? 0.15 + order * 0.9 } : { duration: 0.9, ease: 'easeInOut' }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
                         {node}
                     </motion.g>
                 )

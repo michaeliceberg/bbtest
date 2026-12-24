@@ -3,10 +3,10 @@
 // Мини-чертежи для тренировок раздела «ЕГЭ №1». По тексту вопроса подбираем маленький чертёж:
 // известное число стоит на своём месте, искомое — «?» фиолетовым. Так ученик решает по картинке, а не читает условие.
 
-import { C, EDGE, polar, mid, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
+import { C, EDGE, foot, polar, mid, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
 
 const clean = (s: string) => s.replace(/\{,\}/g, ',')
-const nums = (p: string) => [...p.matchAll(/\$([\d{},.]+)(°)?\$/g)].map((m) => clean(m[1]) + (m[2] ?? ''))
+const nums = (p: string) => [...p.matchAll(/\$([^$]+)\$/g)].map((m) => clean(m[1]).replace(/\\sqrt\{(\d+)\}/g, '√$1')).filter((x) => /^[\d√]/.test(x))
 const deg = (s: string) => (s.endsWith('°') ? s : s + '°')
 const val = (s: string) => parseFloat(s.replace(',', '.'))
 const Q = '?'
@@ -50,6 +50,7 @@ const medianFig = (n: string[]): FSpec => {
 const OC: P2 = [150, 98], RC = 72
 const circleFig = (p: string, n: string[]): FSpec => {
     const askCentral = /Чему равен центральный/.test(p)
+    const insGivenArc = /Дуга вписанный/.test(p)
     const askInscribed = /вписанный угол на неё/.test(p)
     const askArc = /Чему равна дуга/.test(p)
     const given = n[0]
@@ -58,8 +59,8 @@ const circleFig = (p: string, n: string[]): FSpec => {
     const pts: Record<string, P2> = { O: OC, A, B, C: Cc }
     const arcTxt = polar(OC, RC + 20, 90)
     const arcT = (t: string) => [T(arcTxt[0], arcTxt[1], t, 'arc', t === Q ? C.purple : C.orange, 22)]
-    if (askInscribed) {
-        return mk(pts, { circs: [{ c: 'O', r: RC, id: 'circ' }], segs: [sg('C', 'A', 'ca'), sg('C', 'B', 'cb')], angs: [ang('C', 'A', 'B', Q, 'c', { r: 22, lr: 34 })], texts: arcT(deg(given)) })
+    if (askInscribed || insGivenArc) {
+        return mk(pts, { circs: [{ c: 'O', r: RC, id: 'circ' }], segs: [sg('C', 'A', 'ca'), sg('C', 'B', 'cb')], angs: [ang('C', 'A', 'B', insGivenArc ? deg(given) : Q, 'c', { r: 22, lr: 34 })], texts: arcT(insGivenArc ? Q : deg(given)) })
     }
     return mk(pts, {
         circs: [{ c: 'O', r: RC, id: 'circ' }], segs: [sg('O', 'A', 'oa'), sg('O', 'B', 'ob')],
@@ -129,15 +130,17 @@ const midlineFig = (p: string, n: string[]): FSpec => {
 
 // Касательная и радиус
 const tangentFig = (p: string, n: string[]): FSpec => {
-    const O: P2 = [85, 100], R = 70
     const th = !n[0] ? 60 : /Дуга/.test(p) ? val(n[0]) : 90 - val(n[0])
+    // радиус подбираем так, чтобы касательная целиком вошла в рамку
+    const R = Math.min(70, Math.max(30, 96 / Math.tan((th * Math.PI) / 180)))
+    const O: P2 = [85, 122]
     const A = polar(O, R, 0)
     const Bp = polar(O, R, th)
     const Cc: P2 = [A[0] + (R * Math.tan((th * Math.PI) / 180)) * (th < 90 ? 1 : 1), A[1]]
     const cc: P2 = [A[0], A[1] - R * Math.tan((th * Math.PI) / 180)]
     void Cc
     const pts: Record<string, P2> = { O, A, B: Bp, C: cc }
-    const arcQ = /Чему равна дуга/.test(p)
+    const arcQ = /Чему равна дуга|Найдите дугу/.test(p)
     const radiusQ = /Какой угол он образует/.test(p)
     const angs: FAng[] = radiusQ
         ? [ang('A', 'O', 'C', Q, 'r', { r: 20, lr: 34 })]
@@ -176,11 +179,109 @@ const incircleFig = (p: string): FSpec => {
     })
 }
 
+
+// Два диаметра и углы между ними
+const diaFig = (p: string, n: string[]): FSpec => {
+    const O: P2 = [150, 98], R = 72
+    const pts: Record<string, P2> = { O, A: polar(O, R, 150), C: polar(O, R, 330), B: polar(O, R, 70), D: polar(O, R, 250) }
+    const givenIns = /Угол ACB равен/.test(p)
+    return mk(pts, {
+        circs: [{ c: 'O', r: R, id: 'circ' }], segs: [sg('A', 'C', 'ac'), sg('B', 'D', 'bd'), sg('C', 'B', 'cb')], dots: [{ p: 'O' }],
+        angs: [ang('C', 'A', 'B', givenIns ? deg(n[0]) : Q, 'i', { r: 24, lr: 40 }), ang('O', 'A', 'D', givenIns ? Q : deg(n[0]), 'c', { r: 22, lr: 36 })],
+        names: { A: [-14, -6], B: [10, -12], C: [14, 10], D: [-6, 16], O: [12, 14] },
+    })
+}
+
+// Треугольник в окружности: сторона, противолежащий угол, радиус
+const circumFig = (n: string[]): FSpec => {
+    const O: P2 = [150, 98], R = 70
+    const pts: Record<string, P2> = { O, A: polar(O, R, 215), B: polar(O, R, 325), C: polar(O, R, 80) }
+    return mk(pts, {
+        circs: [{ c: 'O', r: R, id: 'circ' }], segs: [sg('A', 'B', 'ab', { c: C.orange, w: 5 }), sg('B', 'C', 'bc'), sg('C', 'A', 'ca'), sg('O', 'A', 'oa', { c: C.purple, dash: true, w: 4 })], dots: [{ p: 'O' }],
+        angs: [ang('C', 'A', 'B', deg(n[1] ?? ''), 'c', { r: 24, lr: 40 })], texts: [T(150, 178, n[0], 'ab', C.orange), T(100, 82, Q, 'r', C.purple, 22)], names: { C: [0, -14] },
+    })
+}
+
+// Параллелограмм с серединой стороны
+const parEFig = (n: string[]): FSpec => {
+    const pts: Record<string, P2> = { A: [40, 150], B: [210, 150], C: [270, 40], D: [100, 40], E: [70, 95] }
+    return mk(pts, { segs: [sg('A', 'B', 'ab'), sg('B', 'C', 'bc'), sg('C', 'D', 'cd'), sg('D', 'A', 'da'), sg('B', 'E', 'be', { c: C.teal, dash: true, w: 4 })], ticks: [{ a: 'A', b: 'E', n: 1 }, { a: 'E', b: 'D', n: 1 }], texts: [T(150, 14, n[0], 's'), T(185, 90, Q, 'q')], names: { A: [-12, 8], B: [10, 12], C: [12, -8], D: [-4, -14], E: [-16, 0] } })
+}
+
+// Треугольник со средней линией и площадью
+const midAreaFig = (p: string, n: string[]): FSpec => {
+    const pts: Record<string, P2> = { A: [40, 150], B: [250, 150], C: [145, 30] }
+    pts.D = mid(pts.A, pts.C); pts.E = mid(pts.B, pts.C)
+    const trap = /трапеци/.test(p)
+    return mk(pts, { segs: [sg('A', 'B', 'ab'), sg('B', 'C', 'bc'), sg('C', 'A', 'ca'), sg('D', 'E', 'de', { c: C.teal, w: 4 })], texts: [T(145, 14, n[0], 's'), trap ? T(145, 122, Q, 'q') : T(145, 74, Q, 'q')], names: { A: [-12, 8], B: [12, 8], C: [0, -14], D: [-14, 0], E: [14, 0] } })
+}
+
+// Прямоугольный треугольник: биссектриса и медиана из вершины прямого угла
+const bisMedFig = (n: string[]): FSpec => {
+    const pts: Record<string, P2> = { C: [60, 150], A: [60, 40], B: [250, 150] }
+    pts.M = mid(pts.A, pts.B)
+    const t = Math.abs(pts.A[1] - pts.B[1]) / Math.abs(pts.B[0] - pts.A[0])
+    void t
+    pts.D = [60 + (190 * 110) / (110 + 190), 150 - (110 * 110 * 1) / (110 + 190) * (190 / 110)]
+    return mk(pts, { segs: [sg('C', 'A', 'ca'), sg('C', 'B', 'cb'), sg('A', 'B', 'ab'), sg('C', 'D', 'cd', { c: C.teal, dash: true, w: 4 }), sg('C', 'M', 'cm', { c: C.orange, dash: true, w: 4 })], angs: [{ at: 'C', a: 'B', b: 'A', c: EDGE, right: true, r: 11, id: 'rc' }, ang('B', 'C', 'A', deg(n[0]), 'b', { r: 30, lr: 52 }), ang('C', 'D', 'M', Q, 'q', { r: 52, lr: 80 })], names: { A: [-10, -10], B: [12, 8], C: [-12, 10], M: [14, -10], D: [14, 6] } })
+}
+
+// Две высоты треугольника
+const twoHeightsFig = (n: string[]): FSpec => {
+    const A: P2 = [40, 150], B: [number, number] = [260, 150], Cc: P2 = [110, 35]
+    const Ha = foot(A, B, Cc), Hb = foot(B, A, Cc)
+    const pts: Record<string, P2> = { A, B, C: Cc, H: Ha, K: Hb }
+    return mk(pts, {
+        segs: [sg('A', 'B', 'ab'), sg('B', 'C', 'bc'), sg('C', 'A', 'ca'), sg('A', 'H', 'ah', { c: C.teal, dash: true, w: 4 }), sg('B', 'K', 'bk', { c: C.purple, dash: true, w: 4 })],
+        texts: [T(72, 80, n[0], 'a', C.orange, 22), T(205, 78, n[1], 'b', C.orange, 22), T(150, 118, n[2], 'h', C.teal, 22), T(100, 138, Q, 'q', C.purple, 22)],
+        names: { A: [-12, 8], B: [12, 8], C: [0, -14], H: [14, -4], K: [-14, -2] },
+    })
+}
+const twoHeightsParFig = (n: string[]): FSpec => {
+    const A: P2 = [60, 150], B: P2 = [240, 150], Cc: P2 = [290, 50], D: P2 = [110, 50]
+    const Hd: P2 = [110, 150], Hb = foot(B, A, D)
+    const pts: Record<string, P2> = { A, B, C: Cc, D, H: Hd, K: Hb }
+    return mk(pts, {
+        segs: [sg('A', 'B', 'ab'), sg('B', 'C', 'bc'), sg('C', 'D', 'cd'), sg('D', 'A', 'da'), sg('D', 'H', 'dh', { c: C.purple, dash: true, w: 4 }), sg('B', 'K', 'bk', { c: C.teal, dash: true, w: 4 })],
+        texts: [T(150, 174, n[1], 'a', C.orange, 22), T(70, 92, n[0], 'b', C.orange, 22), T(95, 108, Q, 'q', C.purple, 22), T(175, 120, n[2], 'h', C.teal, 22)],
+        names: { A: [-12, 8], B: [12, 8], C: [12, -8], D: [-8, -12] },
+    })
+}
+
+// Вписанный четырёхугольник: два угла известны, два нужно найти
+const quad2Fig = (n: string[]): FSpec => {
+    const O: P2 = [150, 95], R = 78
+    const pts: Record<string, P2> = { O, A: polar(O, R, 215), B: polar(O, R, 105), C: polar(O, R, 20), D: polar(O, R, 290) }
+    return mk(pts, { circs: [{ c: 'O', r: R, id: 'circ' }], segs: [sg('A', 'B', 'ab'), sg('B', 'C', 'bc'), sg('C', 'D', 'cd'), sg('D', 'A', 'da')], angs: [ang('A', 'D', 'B', deg(n[0]), 'a', { r: 22, lr: 40 }), ang('B', 'A', 'C', deg(n[1]), 'b', { r: 22, lr: 40 }), ang('C', 'B', 'D', Q, 'c', { r: 22, lr: 40 }), ang('D', 'C', 'A', Q, 'd', { r: 22, lr: 40 })], names: { A: [-12, 0], B: [0, -14], C: [12, 0], D: [0, 14] } })
+}
+
+// Угол составлен из двух частей (разбор по вписанным углам)
+const abdFig = (p: string, n: string[]): FSpec => {
+    const findPart = /Найдите угол ABD/.test(p)
+    return splitFig(findPart ? 'Весь угол, одна часть. Чему равна вторая часть' : 'Чему равен весь угол', findPart ? n : n)
+}
+
 // Подбор чертежа по тексту вопроса (null — вопрос чисто арифметический, рисунок не нужен)
 export const miniFor = (prompt: string): FSpec | null => {
-    const p = prompt
-    const n = nums(p)
+    const p = prompt.replace(/\$([A-Z]{1,4})\$/g, '$1')   // имена точек без долларов: так проще искать по тексту
+    const n = nums(prompt)
     try {
+        if (/диаметры/.test(p) && n[0]) return diaFig(p, n)
+        if (/радиус описанной/.test(p) && n.length >= 2) return circumFig(n)
+        if (/середина \$?AD/.test(p) && n[0]) return parEFig(n)
+        if (/средняя линия/.test(p) && /Площадь треугольника/.test(p) && n[0]) return midAreaFig(p, n)
+        if (/биссектрисой и медианой/.test(p) && n[0]) return bisMedFig(n)
+        if (/Две стороны треугольника/.test(p) && n.length >= 3) return twoHeightsFig(n)
+        if (/Стороны параллелограмма/.test(p) && n.length >= 3) return twoHeightsParFig(n)
+        if (/Два угла вписанного четырёхугольника/.test(p) && n.length >= 2) return quad2Fig(n)
+        if (/вписана окружность, \$AB/.test(p)) return incircleFig(p)
+        if (/Два вписанных угла опираются|опираются на дугу/.test(p) && n[0]) return sameArcFig(n)
+        if (/Вписанный угол \$[\d]+°\$\. Чему равна дуга/.test(p) && n[0]) return circleFig('Дуга вписанный', n)
+        if ((/вертикальный/.test(p) || /Угол AOD равен/.test(p)) && n[0]) return crossFig(n)
+        if (/медиана к гипотенузе, если/.test(p) && n[0]) return hypMedianFig(n)
+        if (/(основанием|стороной) \$.+высот/.test(p) && n.length >= 2) return heightFig(p, n)
+        if (/в вписанном четырёхугольнике/.test(p) && n[0]) return quadFig(n)
+        if (/Угол ABD равен|Угол ABC равен \$/.test(p) && n.length >= 2) return abdFig(p, n)
         if (/отсечённого диагональю/.test(p) && n[0]) return diagFig(n)
         if (/Медиана делит/.test(p) && n[0]) return medianFig(n)
         if (/(Основание|Сторона) \$.+высот/.test(p) && n.length >= 2) return heightFig(p, n)

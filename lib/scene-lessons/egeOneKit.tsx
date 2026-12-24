@@ -137,7 +137,9 @@ export const solveScene = (title: string, next: string, spec: FSpec, cond: DeckC
     // Сначала подсказка (правило с чертежом), потом тренировка, потом возвращаемся к задаче
     const hints = tail.filter((p) => p.t === 'remember').map((p) => (p.t === 'remember' ? remFig(fin, p.lines[0]) : p))
     const withFig = (p: Part): Part => (p.t === 'choice' && p.label === 'Закрепим' ? { ...p, rounds: p.rounds.map(drillView) } : p)
-    const tail2 = [...hints, ...tail.filter((p) => p.t !== 'remember').map(withFig)]
+    // Последняя сцена («Ответ …»): сразу к ответу, без повторных «Запомни» и тренировок
+    const final = /^Ответ/.test(next)
+    const tail2 = final ? [] : [...hints, ...tail.filter((p) => p.t !== 'remember').map(withFig)]
     return { title, next, parts: [deck({ ...spec, still: stillOf(spec) }, steps, max, cond), ...tail2] }
 }
 
@@ -157,7 +159,7 @@ export const withFigTrials = (l: SceneLesson): SceneLesson => {
             if (t.figure) return t
             const spec = miniFor(t.text)
             if (!spec) {
-                if (!(t as { textOnly?: boolean }).textOnly && !t.allCorrect) console.error(`[lesson-rules] ${l.question}: задание «${t.text.slice(0, 50)}» без рисунка`)
+                if (!(t as { textOnly?: boolean }).textOnly && !t.allCorrect && /\d/.test(t.text)) console.error(`[lesson-rules] ${l.question}: задание «${t.text.slice(0, 50)}» без рисунка`)
                 return t
             }
             return { ...t, hideTag: true, figure: <div className="w-full pr-5 flex justify-center"><Fig spec={{ ...tightView(spec), still: stillOf(spec) }} max={280} /></div> }
