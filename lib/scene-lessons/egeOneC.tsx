@@ -27,12 +27,12 @@ const sp8 = (st: number): FSpec => {
     const angs: FAng[] = []
     const texts: NonNullable<FSpec['texts']> = []
     if (st >= 1) segs.push({ a: 'A', b: 'B', id: 'ab', d: 0 }, { a: 'B', b: 'C', id: 'bc', d: 0.4 }, { a: 'C', b: 'A', id: 'ca', d: 0.8 })
-    if (st >= 2) angs.push({ at: 'C', a: 'B', b: 'A', c: C.blue, r: 26, label: '135°', id: 'angC', lr: -34 })
+    if (st >= 2) angs.push({ at: 'C', a: 'B', b: 'A', c: C.blue, r: 26, id: 'angC' })   // значение угла только в шпаргалке: в тесной вершине оно не помещается
     // сторона 3√2 на чертеже не подписывается (тесно): она живёт в шпаргалке
     if (st >= 3) segs[0] = { a: 'A', b: 'B', id: 'ab', d: 0, c: C.orange, w: 5 }
     if (st >= 4) { segs.push({ a: 'O', b: 'A', id: 'oa', d: 0, c: C.purple, dash: true, w: 4 }); texts.push({ x: 100, y: 120, t: st >= 7 ? 'R = 3' : 'R = ?', c: C.purple, size: 22, id: 'rT' }) }
     const cf = st < 2 ? ['t'] : st < 3 ? ['t'] : st < 4 ? ['g'] : ['f']
-    return { vb: [330, 300], pts, circs: [{ c: 'O', r: R8, id: 'circ' }], segs, angs, texts, dots: [{ p: 'O' }], names: { A: outv(ang.A), B: outv(ang.B), C: [-24, 4], O: [10, 18] }, cf, lbl: st < 1 ? 2 : 0.1, pad: st >= 3 ? (st >= 6 ? [...PAD8, PAD8_SIN] : PAD8) : undefined }
+    return { vb: [330, 300], pts, circs: [{ c: 'O', r: R8, id: 'circ' }], segs, angs, texts, dots: [{ p: 'O' }], names: { A: outv(ang.A), B: outv(ang.B), C: [0, -16], O: [10, 18] }, cf, lbl: st < 1 ? 2 : 0.1, pad: st >= 3 ? (st >= 6 ? [...PAD8, PAD8_SIN] : PAD8) : undefined }
 }
 const T8 = '{{t|В треугольнике $ABC$ сторона $AB$ равна $3\\sqrt{2}$, угол $C$ равен $135°$.}} {{f|Найдите радиус описанной около этого треугольника окружности.}}'
 export const E1_T8: SceneLesson = (() => {
