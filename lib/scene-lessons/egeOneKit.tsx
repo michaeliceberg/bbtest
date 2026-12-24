@@ -6,11 +6,21 @@
 
 import { useEffect } from 'react'
 import { type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
+import { miniFor } from './egeOneDrills'
 import { RememberPlate } from '@/components/geometry/WalkthroughLog'
 import { C, choice, deck, Fig, GOLD, mid, type DeckCond, type DStep, type FSpec, type P2 } from './planKit'
 
 export const CN = { t: C.teal, g: C.blue, f: C.purple } as Record<string, string>
 export const condOf = (text: string): DeckCond => ({ text, colors: CN, only: true })
+
+// Вопрос закрепления получает мини-чертёж по тексту (если он есть и рисунка у вопроса ещё нет)
+const drillView = (r: ChoiceRound): ChoiceRound => {
+    if (r.view) return r
+    const spec = miniFor(r.prompt)
+    if (!spec) return r
+    const plain = r.prompt.replace(/\$([^$]*)\$/g, '$1').replace(/\{,\}/g, ',')
+    return { ...r, view: <div className="w-full flex flex-col items-center gap-2"><div className="w-full flex justify-center"><Fig spec={{ ...spec, still: stillOf(spec) }} max={260} /></div><div className="w-full text-center text-2xl font-black text-[#F2F7FB]">{plain}</div></div> }
+}
 
 // Всё, что уже есть на чертеже, рисуем сразу, без анимации
 export const stillOf = (s: FSpec): string[] => [
@@ -81,7 +91,8 @@ export const solveScene = (title: string, next: string, spec: FSpec, cond: DeckC
     const fin = finalSpec(spec, steps)
     // Сначала подсказка (правило с чертежом), потом тренировка, потом возвращаемся к задаче
     const hints = tail.filter((p) => p.t === 'remember').map((p) => (p.t === 'remember' ? remFig(fin, captionOf(p.lines), p.lines.length > 1 ? p.lines[0] : undefined) : p))
-    const tail2 = [...hints, ...tail.filter((p) => p.t !== 'remember')]
+    const withFig = (p: Part): Part => (p.t === 'choice' && p.label === 'Закрепим' ? { ...p, rounds: p.rounds.map(drillView) } : p)
+    const tail2 = [...hints, ...tail.filter((p) => p.t !== 'remember').map(withFig)]
     return { title, next, parts: [deck({ ...spec, still: stillOf(spec) }, steps, max, cond), ...tail2] }
 }
 
