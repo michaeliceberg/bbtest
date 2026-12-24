@@ -16,7 +16,7 @@ const lesson = (question: string, mascot: string, scenes: Scene[], trials: Scene
 const cond0 = (text: string, init: FSpec, beats: Parameters<typeof condDrawScene>[0]['beats']) => condDrawScene({ text, colors: CN, init, next: 'Погнали решать', beats })
 
 // ================= Тип 8: радиус описанной окружности =================
-const O8: P2 = [165, 125], R8 = 100
+const O8: P2 = [165, 135], R8 = 112
 const sp8 = (st: number): FSpec => {
     const ang: Record<string, number> = { A: 135, B: 45, C: 90 }
     const pts: Record<string, P2> = { O: O8 }
@@ -29,7 +29,7 @@ const sp8 = (st: number): FSpec => {
     if (st >= 3) texts.push({ x: 165, y: 22 + 5, t: '3√2', c: C.orange, size: 22, id: 'abT' })
     if (st >= 4) { segs.push({ a: 'O', b: 'A', id: 'oa', d: 0, c: C.purple, dash: true, w: 4 }); texts.push({ x: 100, y: 120, t: st >= 7 ? 'R = 3' : 'R = ?', c: C.purple, size: 22, id: 'rT' }) }
     const cf = st < 2 ? ['t'] : st < 3 ? ['t'] : st < 4 ? ['g'] : ['f']
-    return { vb: [330, 250], pts, circs: [{ c: 'O', r: R8, id: 'circ' }], segs, angs, texts, dots: [{ p: 'O' }], names: { A: outv(ang.A), B: outv(ang.B), C: [0, -16], O: [10, 18] }, cf, lbl: st < 1 ? 2 : 0.1 }
+    return { vb: [330, 275], pts, circs: [{ c: 'O', r: R8, id: 'circ' }], segs, angs, texts, dots: [{ p: 'O' }], names: { A: outv(ang.A), B: outv(ang.B), C: [0, -16], O: [10, 18] }, cf, lbl: st < 1 ? 2 : 0.1 }
 }
 const T8 = '{{t|В треугольнике $ABC$ сторона $AB$ равна $3\\sqrt{2}$, угол $C$ равен $135°$.}} {{f|Найдите радиус описанной около этого треугольника окружности.}}'
 export const E1_T8: SceneLesson = (() => {
@@ -39,7 +39,7 @@ export const E1_T8: SceneLesson = (() => {
             { patch: { ...sp8(0), names: hide(sp8(0).pts) }, wait: 1500 },
             { patch: sp8(1), wait: 3000 },
             { patch: sp8(2), wait: 1400 },
-            { ask: { round: rd('Чему равна сторона AB по условию?', ['3√2', '135', '3', '90'], 'Сторона AB дана в условии'), onCorrect: sp8(3) } },
+            { ask: { round: rd('Чему равна сторона AB по условию?', ['$3\\sqrt{2}$', '135', '3', '90'], 'Сторона AB дана в условии'), onCorrect: sp8(3) } },
         ],
         f: [{ patch: sp8(4), wait: 1500 }],
     })
@@ -78,7 +78,7 @@ export const E1_T8: SceneLesson = (() => {
             rd('Два радиуса равны $8$. Чему равен радиус?', ['4', '16', '8', '2'], '8 : 2'),
             rd('Получилось $2R = 10$. Что делаем?', ['Делим на 2: R = 5', 'Плачем', 'Берём 10', 'Закрываем тетрадь'], 'Два радиуса делим пополам'),
         ]),
-        rem(['Сторона делится на синус угла и даёт два радиуса', '3√2 : √2/2 = 6, радиус 3']),
+        rem(['Сторона делится на синус угла и даёт два радиуса', 'Диаметр 6, радиус 3']),
     ])
     return lesson('ЕГЭ 1, тип 8: радиус описанной окружности по теореме синусов', 'Радиус и синус', [sCond, sSin, sSine, sCalc], [
         figTrial('Рисунок', 'Сторона $AB = 3\\sqrt{2}$, угол $C = 135°$. Чему равен радиус описанной окружности?', ['3', '6', '$3\\sqrt{2}$', '$\\frac{3}{2}$'], '3', '3√2 : (√2/2) = 6, радиус 3', sp8(7)),
