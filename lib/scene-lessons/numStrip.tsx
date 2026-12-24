@@ -281,3 +281,25 @@ const ScanRows = ({ rows, button, done }: { rows: ScanRow[]; button: string; don
     )
 }
 export const scanRows = (rows: ScanRow[], button = 'Проверить все'): Part => ({ t: 'custom', keep: true, render: (done) => <ScanRows rows={rows} button={button} done={done} /> })
+
+// ===== Плашка «Решаем пункт а)»: бледная полоса на всю ширину, отмечает начало пункта =====
+const PointBanner = ({ letter, done }: { letter: string; done: () => void }) => {
+    useEffect(() => { const t = setTimeout(done, 1100); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+            className="w-full rounded-xl px-4 py-2 text-center text-xl font-black tracking-wide text-[#8A99A3]" style={{ background: '#1B262C', border: '1px solid #2C3A41' }}>
+            Решаем пункт {letter})
+        </motion.div>
+    )
+}
+export const pointBanner = (letter: string): Part => ({ t: 'custom', plain: true, keep: true, render: (done) => <PointBanner letter={letter} done={done} /> })
+// ставит плашку перед первой сценой каждого пункта: сцены с названием «Пункт а): …»
+export const withPointBanners = (scenes: import('@/components/geometry/scene-engine').Scene[]) => {
+    let last = ''
+    return scenes.map((sc) => {
+        const m = /^Пункт ([а-в])\)/.exec(sc.title)
+        if (!m || m[1] === last) return sc
+        last = m[1]
+        return { ...sc, parts: [pointBanner(m[1]), ...sc.parts] }
+    })
+}
