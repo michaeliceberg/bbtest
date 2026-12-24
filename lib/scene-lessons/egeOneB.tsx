@@ -30,7 +30,7 @@ const diSpec = (k: DI, st: number): FSpec => {
     if (st >= 4) angs.push(fAng(st >= 8))
     if (st >= 5) ticks.push({ a: 'O', b: 'C', n: 1, c: C.green }, { a: 'O', b: 'B', n: 1, c: C.green })
     if (k.given === 'acb') {
-        if (st >= 6) angs.push({ at: 'B', a: 'O', b: 'C', c: C.blue, r: 30, label: deg2(k.g), id: 'obc', lr: 50 })
+        if (st >= 5.5) angs.push({ at: 'B', a: 'O', b: 'C', c: C.blue, r: 30, label: st >= 6 ? deg2(k.g) : undefined, id: 'obc', lr: 50 })
         if (st >= 7) angs.push({ at: 'O', a: 'C', b: 'B', c: C.orange, r: 20, label: st >= 7.5 ? deg2(180 - 2 * k.g) : '?', id: 'cob', lr: 36 })
     } else {
         if (st >= 6) angs.push({ at: 'O', a: 'C', b: 'B', c: C.blue, r: 20, label: deg2(k.g), id: 'cob', lr: 36 })
@@ -60,12 +60,10 @@ const diLesson = (k: DI, mascot: string, trials: SceneLesson['trials']): SceneLe
             f: [{ patch: S(4), wait: 1400 }],
         },
     })
-    const sRad: Scene = solveScene('Равные радиусы', 'Вижу равнобедренный', S(4), cond, [
+    const sRad: Scene = solveScene('Равные радиусы', 'Проверим углы при основании', S(4), cond, [
         tap({ prompt: <>Нажми на два <HandUnderline c={C.purple}>радиуса</HandUnderline> в треугольнике COB</>, answers: ['oc', 'ob'], ok: 'OC и OB равны: оба радиусы', why: (id) => (id === 'cb' ? 'Это хорда, она не радиус' : 'Этот радиус не в треугольнике COB'), patch: (f) => (f.length === 2 ? { ticks: S(5).ticks } : {}) }),
         upd(S(5)),
         look('Две стороны треугольника COB равны.\nКакой он?', ['Равнобедренный', 'Прямоугольный', 'Равносторонний', 'Тупоугольный'], 'Две равные стороны: равнобедренный'),
-        look('В равнобедренном треугольнике равны', ['Углы при основании', 'Все углы', 'Углы при вершине и основании', 'Ничего'], 'Против равных сторон равные углы'),
-        ack('Понял, углы при основании равны'),
     ], [
         drill([
             rd('Треугольник равнобедренный, угол при основании $40°$. Чему равен второй угол при основании?', ['40°', '50°', '100°', '80°'], 'Углы при основании равны'),
@@ -75,7 +73,9 @@ const diLesson = (k: DI, mascot: string, trials: SceneLesson['trials']): SceneLe
     ])
     const sAng: Scene = acbGiven
         ? solveScene('Угол COB', 'Угол COB найден', S(5), cond, [
-            look('Угол ACB — это угол OCB.\nЧему равен угол OBC?', [deg2(k.g), deg2(90 - k.g), deg2(2 * k.g), '90°'], 'Углы при основании равны'),
+            upd(S(5.5)),
+            tap({ prompt: <>Нажми на два <HandUnderline c={C.purple}>равных угла</HandUnderline> при основании CB</>, answers: ['acb', 'obc'], ok: 'Углы при основании равнобедренного треугольника равны', why: (id) => (id === 'cob' ? 'Это угол при вершине' : 'Этот угол не при основании CB') }),
+            look('Чему равен угол OBC?', [deg2(k.g), deg2(90 - k.g), deg2(2 * k.g), '90°'], 'Углы при основании равны'),
             upd(S(6)),
             look('Сумма углов треугольника COB равна', ['180°', '90°', '360°', '100°'], 'Сумма углов любого треугольника'),
             calc([{ label: '\\angle COB', expr: `180°-${k.g}°-${k.g}°`, value: deg2(180 - 2 * k.g), options: [deg2(180 - 2 * k.g), deg2(180 - k.g), deg2(2 * k.g), deg2(90 - k.g)], hint: `От 180° отнимаем два угла по ${k.g}°`, c: C.orange }]),
@@ -102,7 +102,7 @@ const diLesson = (k: DI, mascot: string, trials: SceneLesson['trials']): SceneLe
         ])
     const sAns: Scene = acbGiven
         ? solveScene('Вертикальные углы', `Ответ ${k.ans}`, S(7.5), cond, [
-            look('Углы COB и AOD лежат напротив друг друга.\nЧто с ними?', ['Равны, они вертикальные', 'Дают 180°', 'Один вдвое больше', 'Не связаны'], 'Вертикальные углы равны'),
+            tap({ prompt: <>Нажми на два <HandUnderline c={C.purple}>вертикальных угла</HandUnderline></>, answers: ['aod', 'cob'], ok: 'Вертикальные углы лежат напротив друг друга и равны', why: () => 'Вертикальные лежат напротив друг друга: ищи углы при точке O' }),
             upd(S(8)),
             line(<>Угол AOD = <Mk c={C.purple}>{k.ans}°</Mk></>, 1400),
             ack(`Записал ответ ${k.ans}`),
@@ -261,7 +261,7 @@ const tgLesson = (k: TG, mascot: string, trials: SceneLesson['trials']): SceneLe
         ])
         : solveScene('Дуга AB', `Ответ ${k.ans}`, S(6), cond, [
             look('Чему равна дуга AB?', ['Центральному углу AOB', 'Половине угла', 'Углу C', '90°'], 'Центральный угол равен дуге'),
-            line(<>Угол AOB — это угол AOC, он равен <Mk c={C.purple}>{k.ans}°</Mk></>, 1600),
+            line(<>Угол AOB равен <Mk c={C.purple}>{k.ans}°</Mk></>, 1600),
             upd(S(9)),
             ack(`Записал ответ ${k.ans}`),
         ], [

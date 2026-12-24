@@ -292,7 +292,7 @@ const sp14 = (st: number): FSpec => {
     if (st >= 4) angs.push({ at: 'C', a: 'D', b: 'M', c: C.purple, r: 34, label: st >= 9 ? '24°' : '?', id: 'dcm', lr: 56 })
     if (st >= 5) angs.push({ at: 'C', a: 'A', b: 'D', c: C.green, r: 22, label: '45°', id: 'acd', lr: 34 }, { at: 'C', a: 'D', b: 'B', c: C.green, r: 22, label: st >= 5.5 ? '45°' : undefined, id: 'dcb', lr: 34 })
     if (st >= 6) ticks.push({ a: 'C', b: 'M', n: 1, c: C.orange }, { a: 'M', b: 'B', n: 1, c: C.orange })
-    if (st >= 7) angs.push({ at: 'C', a: 'M', b: 'B', c: C.blue, r: 46, label: '21°', id: 'mcb', lr: 72 })
+    if (st >= 6.5) angs.push({ at: 'C', a: 'M', b: 'B', c: C.blue, r: 46, label: st >= 7 ? '21°' : undefined, id: 'mcb', lr: 72 })
     const cf = st < 1 ? ['t'] : st < 3 ? ['t'] : st < 4 ? ['t'] : ['f']
     return { vb: [330, 245], pts, segs, angs, ticks, names: { A: [-14, 14], B: [14, 14], C: [-14, -10], D: [0, 20], M: [8, 20] }, cf, lbl: st < 1 ? 2 : 0.1 }
 }
@@ -329,7 +329,9 @@ export const E1_T14: SceneLesson = (() => {
         tap({ prompt: <>Нажми на два <HandUnderline c={C.purple}>равных</HandUnderline> отрезка: CM и MB</>, answers: ['cm', 'mb'], ok: 'CM = MB: оба равны половине гипотенузы', why: (id) => (id === 'cd' ? 'CD не равен им' : 'Нужны CM и MB'), patch: () => ({}) }),
         upd(sp14(6)),
         look('Треугольник CMB имеет две равные стороны.\nКакой он?', ['Равнобедренный', 'Равносторонний', 'Прямоугольный', 'Тупоугольный'], 'Две равные стороны'),
-        look('Равные углы при основании CB. Чему равен угол MCB?', ['21°', '45°', '69°', '90°'], 'Он равен углу B'),
+        upd(sp14(6.5)),
+        tap({ prompt: <>Нажми на два <HandUnderline c={C.purple}>равных угла</HandUnderline> при основании CB</>, answers: ['angB', 'mcb'], ok: 'Углы при основании равнобедренного треугольника равны', why: () => 'Нужны углы при основании CB' }),
+        look('Чему равен угол MCB?', ['21°', '45°', '69°', '90°'], 'Он равен углу B'),
         upd(sp14(7)),
         ack('Понял, угол MCB равен 21°'),
     ], [
