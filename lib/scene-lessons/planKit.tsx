@@ -64,7 +64,8 @@ export type FSpec = {
     circs?: FCirc[]                            // окружности: центр — точка, радиус в пикселях
     dots?: FDot[]
     names?: Record<string, P2 | null>          // смещение подписи точки (null — без подписи)
-    texts?: { x: number; y: number; t: string; c?: string; size?: number; id?: string; pale?: boolean }[]   // id — число плавно переезжает на новое место (середина стороны), а не прыгает
+    texts?: { x: number; y: number; t: string; c?: string; size?: number; id?: string; pale?: boolean; from?: P2 }[]   // from — смещение, откуда число выпрыгивает баунсом (от своей стороны)
+    //   // id — число плавно переезжает на новое место (середина стороны), а не прыгает
     hit?: string[]                             // найденные (зелёные)
     bad?: string | null                        // ошибочный (красный)
     pulse?: string[]                           // зовут нажать
@@ -117,6 +118,28 @@ const sectorPath = (g: ReturnType<typeof angGeom>, r: number) => {
 }
 
 const outline = { paintOrder: 'stroke' as const, stroke: DARK, strokeWidth: 5, strokeLinejoin: 'round' as const }
+
+// Подпись на чертеже. Корень рисуем целиком: знак √ и «крыша» над подкоренным числом
+const FigText = ({ t, size, fill, style }: { t: string; size: number; fill: string; style: React.CSSProperties }) => {
+    const k = t.indexOf('√')
+    const common = { textAnchor: 'start' as const, dominantBaseline: 'central' as const, fontSize: size, fontWeight: 800, fill }
+    if (k < 0) return <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={size} fontWeight={800} fill={fill} style={style}>{t}</text>
+    const pre = t.slice(0, k), rest = t.slice(k + 1)
+    const cw = size * 0.6, rw = size * 0.62
+    const w = pre.length * cw + rw + rest.length * cw
+    const x0 = -w / 2
+    const xr = x0 + pre.length * cw
+    const top = -size * 0.56
+    return (
+        <g>
+            {pre && <text x={x0} y={0} {...common} style={style}>{pre}</text>}
+            <text x={xr} y={0} {...common} style={style}>√</text>
+            <path d={`M ${xr + rw * 0.78} ${top} L ${x0 + w + 1} ${top}`} stroke={DARK} strokeWidth={size * 0.2 + 3} strokeLinecap="round" fill="none" />
+            <path d={`M ${xr + rw * 0.78} ${top} L ${x0 + w + 1} ${top}`} stroke={fill} strokeWidth={size * 0.12 + 0.8} strokeLinecap="round" fill="none" />
+            <text x={xr + rw} y={0} {...common} style={style}>{rest}</text>
+        </g>
+    )
+}
 
 export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id: string) => void; max?: number; drag?: DragSpec }) => {
     const { pts, vb } = spec
@@ -250,13 +273,32 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
                 return <g key={`l${i}${an.label}`} style={op(an.id)}><motion.text x={p[0]} y={p[1]} textAnchor="middle" dominantBaseline="central" fontSize={20} fontWeight={900} fill={over(an.id, an.lc ?? an.c)}
                     style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }} initial={st_(an.id) ? { scale: 1, opacity: 1 } : { scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>{an.label}</motion.text></g>
             })}
-            {(spec.texts ?? []).map((t, i) => t.id ? (
-                <motion.g key={`x${t.id}`} initial={{ x: t.x, y: t.y }} animate={{ x: t.x, y: t.y }} transition={{ duration: 0.9, ease: 'easeInOut' }}>
-                    <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={t.size ?? 20} fontWeight={800} fill={t.c ?? '#F2F7FB'} style={{ ...FONT, ...outline, ...(t.pale ? PALE : spec.focus && !spec.focus.includes('texts') ? { opacity: 0.2 } : {}) }}>{t.t}</text>
-                </motion.g>
-            ) : (
-                <text key={`x${i}`} x={t.x} y={t.y} textAnchor="middle" dominantBaseline="central" fontSize={t.size ?? 20} fontWeight={800} fill={t.c ?? '#F2F7FB'} style={{ ...FONT, ...outline, ...(spec.focus && !spec.focus.includes('texts') ? { opacity: 0.2 } : {}) }}>{t.t}</text>
-            ))}
+            {(spec.texts ?? []).map((t, i) => {
+                const tstyle: React.CSSProperties = { ...FONT, ...outline, ...(t.pale ? PALE : spec.focus && !spec.focus.includes('texts') ? { opacity: 0.2 } : {}) }
+                const node = <FigText t={t.t} size={t.size ?? 20} fill={t.c ?? '#F2F7FB'} style={tstyle} />
+                if (!t.id) return <g key={`x${i}`} transform={`translate(${t.x} ${t.y})`}>{node}</g>
+                let from = t.from
+                if (!from && /\d|\?|√/.test(t.t)) {
+                    let best = 1e9
+                    for (const sg of spec.segs ?? []) {
+                        const a = pts[sg.a], b = pts[sg.b]
+                        if (!a || !b) continue
+                        const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1
+                        const u = Math.max(0, Math.min(1, ((t.x - a[0]) * dx + (t.y - a[1]) * dy) / L2))
+                        const fx = a[0] + dx * u, fy = a[1] + dy * u, d = Math.hypot(fx - t.x, fy - t.y)
+                        if (d < best) { best = d; from = [fx - t.x, fy - t.y] }
+                    }
+                    if (best > 70) from = undefined
+                }
+                const fresh = !!from && !st_(t.id)
+                return (
+                    <motion.g key={`x${t.id}`} initial={fresh ? { x: t.x + from![0], y: t.y + from![1], scale: 0.3, opacity: 0 } : { x: t.x, y: t.y }}
+                        animate={fresh ? { x: t.x, y: t.y, scale: 1, opacity: 1 } : { x: t.x, y: t.y }}
+                        transition={fresh ? { type: 'spring', stiffness: 220, damping: 11, delay: 0.15 } : { duration: 0.9, ease: 'easeInOut' }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
+                        {node}
+                    </motion.g>
+                )
+            })}
             {(spec.beat ?? []).map((id) => {
                 const style = spec.beatStyle ?? BEAT_STYLE
                 const an = (spec.angs ?? []).find((x) => x.id === id), sg = (spec.segs ?? []).find((x) => x.id === id)
@@ -710,6 +752,16 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
     let shown = -1
     for (let j = 0; j <= i; j++) if (['line', 'choice', 'tap', 'ratio', 'drag'].includes(steps[j].k)) shown = j
     const visible = shown >= 0 ? steps[shown] : null
+    // реплика, написанная прямо перед вопросом, не стирается: остаётся над ним
+    let prevLine: React.ReactNode = null
+    if (visible && (visible.k === 'choice' || visible.k === 'tap' || visible.k === 'ratio')) {
+        for (let j = shown - 1; j >= 0; j--) {
+            const st = steps[j]
+            if (st.k === 'upd' || st.k === 'pause') continue
+            if (st.k === 'line') prevLine = st.node
+            break
+        }
+    }
     const cur = steps[i]
     const ref = useBringIntoView(i)
     useEffect(() => {
@@ -745,6 +797,7 @@ export const PlanDeck = ({ spec: initial, steps, onDone, max, cond }: { spec: FS
                 drag={cur.k === 'drag' && visible?.k === 'drag' ? { a: visible.step.a, b: visible.step.b, toA: visible.step.toA, c: visible.step.c, onDone: () => { setDragDone(true); next(shown)() } } : undefined} /></div>
             {notes && <CalcNotes rows={notes.rows} idx={notes.idx} />}
             {plate && <div className="w-full"><SquintPlate variant={SQUINT_VARIANT} stopped={deckDone}>{plate.node}</SquintPlate></div>}
+            {prevLine && <div key={`pl${shown}`} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB] leading-relaxed">{prevLine}</div>}
             {visible?.k === 'line' && <div key={shown} className="w-full"><Line onDone={next(shown)} ms={visible.ms}>{visible.node}</Line></div>}
             {visible?.k === 'choice' && <div key={shown} className="w-full flex flex-col items-center"><ChoiceGame rounds={[visible.round]} onDone={() => { setHeld((h) => (h && h.left > 1 ? { ...h, left: h.left - 1 } : null)); next(shown)() }} onPick={() => { if (visible.onCorrect) setSpec((s) => ({ ...s, ...visible.onCorrect })) }} /></div>}
             {visible?.k === 'tap' && <div key={shown} className="w-full"><TapAsk step={visible.step} found={found} setFound={setFound} setBad={setBad} onTapRef={onTapRef} onDone={() => { setHeld({ ids: [...visible.step.answers, ...(visible.step.same ?? [])], left: 2 }); next(shown)() }} getSpec={() => spec} /></div>}

@@ -1,11 +1,13 @@
 'use client'
 
-// Общий конструктор разборов задания №1 ЕГЭ (планиметрия, видеоразбор всех типов).
+// Общий конструктор разборов задания №1 ЕГЭ (планиметрия, видеоразбор всех типов первого задания).
 // Урок = сцена «условие читается и рисуется» (condDrawScene) + сцены решения (колода под чертежом) + закрепление после каждой сцены + тренировка.
+// Правила: не больше трёх вариантов ответа на очевидном шаге, закрепление и «Запомни» — с рисунком, числа на сторонах выпрыгивают от стороны.
 
-import type { ChoiceRound, Part, Scene } from '@/components/geometry/scene-engine'
-import { C, deck, GOLD, type DeckCond, type DStep, type FSpec, type P2 } from './planKit'
-import { askRound } from './plan17kit'
+import { useEffect } from 'react'
+import { type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
+import { RememberPlate } from '@/components/geometry/WalkthroughLog'
+import { C, choice, deck, Fig, GOLD, mid, type DeckCond, type DStep, type FSpec, type P2 } from './planKit'
 
 export const CN = { t: C.teal, g: C.blue, f: C.purple } as Record<string, string>
 export const condOf = (text: string): DeckCond => ({ text, colors: CN, only: true })
@@ -15,19 +17,69 @@ export const stillOf = (s: FSpec): string[] => [
     ...(s.segs ?? []).map((x) => x.id ?? x.a + x.b),
     ...(s.angs ?? []).map((a) => a.id ?? ''),
     ...(s.circs ?? []).map((c) => c.id ?? ''),
+    ...(s.texts ?? []).map((t) => t.id ?? ''),
     ...Object.keys(s.pts).filter((k) => !k.startsWith('_') && s.names?.[k] !== null),
 ].filter(Boolean)
 
 export const hide = (pts: Record<string, P2>, keep: string[] = []) =>
     Object.fromEntries(Object.keys(pts).filter((k) => !keep.includes(k)).map((k) => [k, null]))
 
-// Сцена решения: чертёж стоит, условие сжато до активного куска, в конце закрепление на других числах
-export const solveScene = (title: string, next: string, spec: FSpec, cond: DeckCond, steps: DStep[], tail: Part[] = [], max = 420): Scene => ({
-    title, next, parts: [deck({ ...spec, still: stillOf(spec) }, steps, max, cond), ...tail],
+// Подпись длины стороны: стоит снаружи фигуры, перпендикулярно стороне, и выпрыгивает баунсом от самой стороны
+export const sideText = (p: P2, q: P2, cen: P2, d: number, t: string, c: string, id: string, size = 22): NonNullable<FSpec['texts']>[number] => {
+    const m = mid(p, q)
+    let nx = -(q[1] - p[1]), ny = q[0] - p[0]
+    const L = Math.hypot(nx, ny) || 1
+    nx /= L; ny /= L
+    if ((m[0] - cen[0]) * nx + (m[1] - cen[1]) * ny < 0) { nx = -nx; ny = -ny }
+    const x = m[0] + nx * d, y = m[1] + ny * d + 2
+    return { x, y, t, c, size, id, from: [m[0] - x, m[1] - y] }
+}
+
+// Ответы: не больше трёх вариантов (верный первым; движок перемешивает)
+export const rd = (prompt: string, options: string[], hint: string): ChoiceRound => {
+    const o = options.slice(0, 3)
+    const n = Math.max(...o.map((x) => x.length))
+    const layout = o.length === 3 ? (n <= 10 ? { small: true } : { compact: true }) : n <= 26 ? { pair: true } : { compact: true }
+    return { prompt, options: o, correct: o[0], hint, ...layout }
+}
+export const look = (prompt: string, options: string[], hint: string, onCorrect?: Partial<FSpec>) => choice(rd(prompt, options, hint), onCorrect)
+
+// Вопрос с рисунком над ним (для закрепления на других числах)
+export const figRound = (spec: FSpec, prompt: string, options: string[], hint: string, max = 280): ChoiceRound => ({
+    ...rd(prompt, options, hint),
+    view: <div className="w-full flex flex-col items-center gap-2"><div className="w-full flex justify-center"><Fig spec={{ ...spec, still: stillOf(spec) }} max={max} /></div><div className="w-full text-center text-2xl font-black text-[#F2F7FB]">{prompt}</div></div>,
 })
 
-export const rd = (prompt: string, options: string[], hint: string): ChoiceRound => askRound(prompt, options, hint)
-export const drill = (rounds: ChoiceRound[]): Part => ({ t: 'choice', label: 'Закрепим', rounds })
+// «Запомни» с картинкой: чертёж и одна короткая строка с числами
+const RemWho = ({ spec, caption, done }: { spec: FSpec; caption: string; done: () => void }) => {
+    useEffect(() => { const t = setTimeout(done, 700); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <RememberPlate>
+            <div className="w-full flex flex-col items-center gap-2 py-1">
+                <Fig spec={{ ...spec, still: stillOf(spec), cf: undefined }} max={300} />
+                <div className="w-full text-center text-2xl font-black text-[#F2F7FB] leading-snug">{caption}</div>
+            </div>
+        </RememberPlate>
+    )
+}
+export const remFig = (spec: FSpec, caption: string): Part => ({ t: 'custom', plain: true, keep: true, render: (d) => <RemWho spec={spec} caption={caption} done={d} /> })
 export const rem = (lines: string[]): Part => ({ t: 'remember', title: 'ЗАПОМНИ', lines })
+export const drill = (rounds: ChoiceRound[]): Part => ({ t: 'choice', label: 'Закрепим', rounds })
+
+// Итоговый чертёж сцены: стартовый spec + все upd по порядку
+const finalSpec = (spec: FSpec, steps: DStep[]): FSpec => steps.reduce<FSpec>((s, st) => (st.k === 'upd' ? { ...s, ...st.patch } : s), spec)
+const captionOf = (lines: string[]) => {
+    const last = lines[lines.length - 1] ?? ''
+    const k = last.indexOf(': ')
+    return k >= 0 ? last.slice(k + 2) : last
+}
+
+// Сцена решения: чертёж стоит, условие сжато до активного куска, в конце закрепление на других числах.
+// Плашка «Запомни» из rem(...) автоматически становится картинкой: чертёж сцены и одна короткая строка с числами.
+export const solveScene = (title: string, next: string, spec: FSpec, cond: DeckCond, steps: DStep[], tail: Part[] = [], max = 420): Scene => {
+    const fin = finalSpec(spec, steps)
+    const tail2 = tail.map((p) => (p.t === 'remember' ? remFig(fin, captionOf(p.lines)) : p))
+    return { title, next, parts: [deck({ ...spec, still: stillOf(spec) }, steps, max, cond), ...tail2] }
+}
 
 export { GOLD }

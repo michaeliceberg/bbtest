@@ -5,8 +5,8 @@
 
 import type { Scene } from '@/components/geometry/scene-engine'
 import { ack, calc, C, EDGE, figTrial, HandUnderline, line, Mk, mid, polar, tap, trial, dessert, upd, foot, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
-import { condDrawScene, look } from './plan17kit'
-import { CN, condOf, drill, hide, rd, rem, solveScene } from './egeOneKit'
+import { condDrawScene } from './plan17kit'
+import { CN, condOf, drill, hide, look, rd, rem, solveScene } from './egeOneKit'
 import type { SceneLesson } from './types'
 
 const outv = (deg: number, d = 17): P2 => [Math.cos(deg * Math.PI / 180) * d, -Math.sin(deg * Math.PI / 180) * d]
@@ -384,8 +384,8 @@ export const E1_T15: SceneLesson = (() => {
         f: [],
     })
     const sArc: Scene = solveScene('Одна дуга, два угла', 'Дуга одна', sp15(2), cond, [
-        look('Центральный угол стоит в центре окружности.\nЧему он равен?', ['Дуге, на которую опирается', 'Половине дуги', 'Двум дугам', '90°'], 'Центральный угол равен дуге'),
-        look('Вписанный угол стоит на окружности.\nЧему он равен?', ['Половине дуги', 'Дуге', 'Двум дугам', '180°'], 'Вписанный угол вдвое меньше дуги'),
+        look('Чему равен центральный угол?', ['Дуге, на которую опирается', 'Половине дуги', 'Двум дугам', '90°'], 'Центральный угол равен дуге'),
+        look('Чему равен вписанный угол?', ['Половине дуги', 'Дуге', 'Двум дугам', '180°'], 'Вписанный угол вдвое меньше дуги'),
         ack('Понял, центральный равен дуге, вписанный вдвое меньше'),
     ], [
         drill([

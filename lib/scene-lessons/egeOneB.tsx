@@ -4,8 +4,8 @@
 
 import type { Scene } from '@/components/geometry/scene-engine'
 import { ack, calc, C, EDGE, figTrial, HandUnderline, line, Mk, polar, tap, trial, dessert, upd, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
-import { condDrawScene, look } from './plan17kit'
-import { CN, condOf, drill, hide, rd, rem, solveScene } from './egeOneKit'
+import { condDrawScene } from './plan17kit'
+import { CN, condOf, drill, hide, look, rd, rem, solveScene } from './egeOneKit'
 import type { SceneLesson } from './types'
 
 const outv = (deg: number, d = 17): P2 => [Math.cos(deg * Math.PI / 180) * d, -Math.sin(deg * Math.PI / 180) * d]
@@ -224,7 +224,7 @@ const tgLesson = (k: TG, mascot: string, trials: SceneLesson['trials']): SceneLe
     ])
     const sCentral: Scene = arcGiven
         ? solveScene('Центральный угол', 'Угол AOB найден', S(6), cond, [
-            look('Угол AOB стоит в центре и смотрит на дугу AB.\nЧему он равен?', [`Дуге AB: ${k.g}°`, `Половине дуги: ${k.g / 2}°`, `Двум дугам: ${2 * k.g}°`, '90°'], 'Центральный угол равен дуге, на которую опирается'),
+            look('Чему равен центральный угол AOB?', [`Дуге AB: ${k.g}°`, `Половине дуги: ${k.g / 2}°`, `Двум дугам: ${2 * k.g}°`, '90°'], 'Центральный угол равен дуге, на которую опирается'),
             upd(S(4)),
             ack(`Вижу, угол AOB равен ${k.g}°`),
         ], [
@@ -260,7 +260,7 @@ const tgLesson = (k: TG, mascot: string, trials: SceneLesson['trials']): SceneLe
             rem(['Дуга AB равна центральному углу AOB', `Угол ACO = 90° − ${k.g}° = ${k.ans}°`]),
         ])
         : solveScene('Дуга AB', `Ответ ${k.ans}`, S(6), cond, [
-            look('Угол AOB стоит в центре окружности.\nЧему равна дуга AB?', ['Центральному углу AOB', 'Половине угла', 'Углу C', '90°'], 'Центральный угол равен дуге'),
+            look('Чему равна дуга AB?', ['Центральному углу AOB', 'Половине угла', 'Углу C', '90°'], 'Центральный угол равен дуге'),
             line(<>Угол AOB — это угол AOC, он равен <Mk c={C.purple}>{k.ans}°</Mk></>, 1600),
             upd(S(9)),
             ack(`Записал ответ ${k.ans}`),
@@ -351,7 +351,7 @@ const qdLesson = (k: QD, mascot: string, trials: SceneLesson['trials']): SceneLe
     ])
     const sAns: Scene = sum
         ? solveScene('Складываем углы', `Ответ ${k.ans}`, S(7), cond, [
-            look('Угол ABC состоит из двух частей.\nИз каких?', ['ABD и DBC', 'ABD и CAD', 'DBC и ACB', 'Из трёх частей'], 'Диагональ BD делит угол ABC на две части'),
+            look('Из каких частей состоит угол ABC?', ['ABD и DBC', 'ABD и CAD', 'DBC и ACB', 'Из трёх частей'], 'Диагональ BD делит угол ABC на две части'),
             calc([{ label: '\\angle ABC', expr: `${k.abd}°+${k.cad}°`, value: deg2(k.ans), options: [deg2(k.ans), deg2(k.abd! - k.cad), deg2(180 - k.ans), deg2(2 * k.ans)], hint: `Складываем ${k.abd}° и ${k.cad}°`, c: C.purple }]),
             upd(S(8)),
             ack(`Записал ответ ${k.ans}`),

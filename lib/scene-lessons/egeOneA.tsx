@@ -3,11 +3,12 @@
 // ЕГЭ №1, типы 1, 3, 5, 7: синус и косинус в прямоугольном треугольнике (по видеоразбору всех типов первого задания).
 // Один конструктор `rightTrig`, у каждого типа свои числа и положение чертежа.
 
-import type { Part, Scene } from '@/components/geometry/scene-engine'
-import { ack, calc, C, EDGE, figTrial, HandUnderline, line, Mk, mid, polar, tap, trial, dessert, upd, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
+import { useEffect } from 'react'
+import { BuildGame, type Part, type Scene } from '@/components/geometry/scene-engine'
+import { RememberPlate } from '@/components/geometry/WalkthroughLog'
+import { ack, calc, C, EDGE, Fig, figTrial, HandUnderline, line, Mk, polar, tap, trial, dessert, upd, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
 import { condDrawScene } from './plan17kit'
-import { CN, condOf, drill, hide, rd, rem, solveScene } from './egeOneKit'
-import { look } from './plan17kit'
+import { CN, condOf, drill, figRound, hide, look, rd, rem, sideText, solveScene, stillOf } from './egeOneKit'
 import type { SceneLesson } from './types'
 
 type RT = {
@@ -27,7 +28,6 @@ const rtSpec = (k: RT, st: number, ex: { col?: Record<string, string> } = {}): F
     const A: P2 = [40, 205], B: P2 = [280, 205], Cc = polar([160, 205], 120, k.t)
     const pts: Record<string, P2> = { A, B, C: Cc }
     const cen: P2 = [(A[0] + B[0] + Cc[0]) / 3, (A[1] + B[1] + Cc[1]) / 3]
-    const out = (p: P2, q: P2, d: number): P2 => { const m = mid(p, q), dx = m[0] - cen[0], dy = m[1] - cen[1], L = Math.hypot(dx, dy) || 1; return [m[0] + dx / L * d, m[1] + dy / L * d + 2] }
     const col = ex.col ?? {}
     const segs: FSeg[] = [{ a: 'A', b: 'B', id: 'ab', d: 0, c: col.ab }, { a: 'B', b: 'C', id: 'bc', d: 0.5, c: col.bc }, { a: 'C', b: 'A', id: 'ca', d: 1, c: col.ca }]
     const angs: FAng[] = []
@@ -35,16 +35,57 @@ const rtSpec = (k: RT, st: number, ex: { col?: Record<string, string> } = {}): F
     const roleCol = (id: 'BC' | 'AC') => (id === 'BC' ? OPP : ADJ)
     if (st >= 1) angs.push({ at: 'C', a: 'A', b: 'B', c: EDGE, right: true, r: 12, id: 'rc' })
     if (st >= 2) {
-        texts.push({ x: out(A, B, 20)[0], y: out(A, B, 20)[1], t: String(k.hyp), c: HYP, size: 22, id: 'hypT' })
-        const lp = k.leg === 'BC' ? out(B, Cc, 22) : out(Cc, A, 22)
-        texts.push({ x: lp[0], y: lp[1], t: k.legTxt, c: roleCol(k.leg), size: 22, id: 'legT' })
+        texts.push(sideText(A, B, cen, 22, String(k.hyp), HYP, 'hypT'))
+        const [lp, lq] = k.leg === 'BC' ? [B, Cc] : [Cc, A]
+        texts.push(sideText(lp, lq, cen, 24, k.legTxt, roleCol(k.leg), 'legT'))
     }
     if (st >= 3) angs.push({ at: 'A', a: 'B', b: 'C', c: C.blue, r: 36, id: 'angA' })
     const o = other(k)
-    if (st >= 4) { const p = o === 'BC' ? out(B, Cc, 22) : out(Cc, A, 22); texts.push({ x: p[0], y: p[1], t: st >= 5 ? String(third(k)) : '?', c: C.purple, size: 24, id: 'thirdT' }) }
+    if (st >= 4) { const [tp, tq] = o === 'BC' ? [B, Cc] : [Cc, A]; texts.push(sideText(tp, tq, cen, 24, st >= 5 ? String(third(k)) : '?', C.purple, 'thirdT', 24)) }
     const cf = st < 2 ? ['t'] : st < 3 ? ['g'] : ['f']
     return { vb: [320, 240], pts, segs, angs, texts, names: { A: [-12, 14], B: [12, 14], C: [k.t < 90 ? 6 : -6, -16] }, cf, lbl: st < 1 ? 2.2 : 0.1 }
 }
+
+// Тройки для тренировок: [гипотенуза, BC, AC]
+const DR: [number, number, number][] = [[5, 3, 4], [13, 5, 12], [10, 6, 8], [17, 8, 15]]
+const drillK = (h: number, bc: number): RT => ({ question: '', fn: 'cos', t: 70, hyp: h, leg: 'BC', legSq: bc * bc, legTxt: String(bc), legTex: String(bc) })
+const thirdSpec = (h: number, bc: number, _ac: number): FSpec => rtSpec(drillK(h, bc), 4)
+
+// Тренировка: треугольник с числами и сборка дроби из кнопок (числитель, знаменатель)
+const BuildWho = ({ fn, h, bc, ac, done }: { fn: 'cos' | 'sin'; h: number; bc: number; ac: number; done: () => void }) => {
+    const num = fn === 'cos' ? ac : bc
+    return (
+        <div className="w-full flex flex-col items-center gap-2">
+            <div className="w-full flex justify-center"><Fig spec={{ ...rtSpec(drillK(h, bc), 5), cf: undefined }} max={280} /></div>
+            <BuildGame t="build" prompt={`Собери ${fn === 'cos' ? 'косинус' : 'синус'} угла A`} tpl={[`${fn} A = `, { frac: [[{ s: 0 }], [{ s: 1 }]] }]} chips={[String(bc), String(h), String(ac)]} slots={[String(num), String(h)]}
+                hint={fn === 'cos' ? 'Сверху катет рядом с углом A, снизу гипотенуза' : 'Сверху катет напротив угла A, снизу гипотенуза'} onDone={done} />
+        </div>
+    )
+}
+const buildDrill = (fn: 'cos' | 'sin', h: number, bc: number, ac: number): Part => ({ t: 'custom', keep: true, render: (d) => <BuildWho fn={fn} h={h} bc={bc} ac={ac} done={d} /> })
+
+// «Запомни»: чертёж с цветными сторонами и дробь тех же цветов
+const TrigWho = ({ k, done }: { k: RT; done: () => void }) => {
+    useEffect(() => { const t = setTimeout(done, 700); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    const cos = k.fn === 'cos'
+    const spec: FSpec = { ...rtSpec(k, 3, { col: { ab: HYP, ca: ADJ, bc: OPP } }), texts: [], cf: undefined }
+    return (
+        <RememberPlate>
+            <div className="w-full flex flex-col items-center gap-3 py-1">
+                <Fig spec={{ ...spec, still: stillOf(spec) }} max={270} />
+                <div className="flex items-center justify-center gap-3 text-2xl font-black text-[#F2F7FB]">
+                    <span>{cos ? 'cos' : 'sin'} A =</span>
+                    <div className="flex flex-col items-center">
+                        <span style={{ color: cos ? ADJ : OPP }}>{cos ? 'рядом' : 'напротив'}</span>
+                        <span className="my-0.5 h-[3px] w-full rounded bg-[#F2F7FB]" />
+                        <span style={{ color: HYP }}>гипотенуза</span>
+                    </div>
+                </div>
+            </div>
+        </RememberPlate>
+    )
+}
+const trigCard = (k: RT): Part => ({ t: 'custom', plain: true, keep: true, render: (d) => <TrigWho k={k} done={d} /> })
 
 const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLesson => {
     const fnRu = k.fn === 'cos' ? 'косинус' : 'синус'
@@ -79,9 +120,9 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
         },
     })
 
+    const pi0 = (k.hyp + k.t) % 4
     // Что такое косинус / синус
     const sDef: Scene = solveScene(`Что такое ${fnRu}`, `Знаю, что делить`, S(3), cond, [
-        line(<>Угол <Mk c={C.blue}>A</Mk> стоит в вершине A</>),
         tap({
             prompt: <>Нажми на <HandUnderline c={C.purple}>гипотенузу</HandUnderline></>, answers: ['ab'], ok: 'Гипотенуза: напротив прямого угла',
             why: (id) => (id === 'ab' ? '' : 'Это катет, он лежит у прямого угла'), patch: (f) => (f.length ? { segs: S(3, { ab: HYP }).segs } : {}),
@@ -94,17 +135,12 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
             patch: (f) => (f.length ? { segs: S(3, { ab: HYP, [needId]: needCol }).segs } : {}),
         }),
         upd(S(3, { ab: HYP, [needId]: needCol })),
-        look(`Что делим, чтобы получить ${fnRu} A?`, [k.fn === 'cos' ? 'Прилежащий катет на гипотенузу' : 'Противолежащий катет на гипотенузу', k.fn === 'cos' ? 'Противолежащий катет на гипотенузу' : 'Прилежащий катет на гипотенузу', 'Гипотенузу на катет', 'Катет на катет'], 'Катет делим на гипотенузу'),
+        look(`Что делим, чтобы получить ${fnRu} A?`, [k.fn === 'cos' ? 'Прилежащий катет на гипотенузу' : 'Противолежащий катет на гипотенузу', k.fn === 'cos' ? 'Противолежащий катет на гипотенузу' : 'Прилежащий катет на гипотенузу', 'Гипотенузу на катет'], 'Катет делим на гипотенузу'),
         ack(k.fn === 'cos' ? 'Понял, косинус: прилежащий на гипотенузу' : 'Понял, синус: противолежащий на гипотенузу'),
     ], [
-        drill(k.fn === 'cos' ? [
-            rd('Катет рядом с углом равен 4, гипотенуза 5. Чему равен косинус?', ['0,8', '0,6', '1,25', '0,75'], '4 делим на 5'),
-            rd('Катет рядом с углом равен 6, гипотенуза 10. Чему равен косинус?', ['0,6', '0,8', '1,67', '0,4'], '6 делим на 10'),
-        ] : [
-            rd('Катет напротив угла равен 3, гипотенуза 5. Чему равен синус?', ['0,6', '0,8', '0,75', '1,67'], '3 делим на 5'),
-            rd('Катет напротив угла равен 8, гипотенуза 10. Чему равен синус?', ['0,8', '0,6', '1,25', '0,4'], '8 делим на 10'),
-        ]),
-        rem([k.fn === 'cos' ? 'Косинус: катет рядом с углом делим на гипотенузу' : 'Синус: катет напротив угла делим на гипотенузу', k.fn === 'cos' ? 'Катет 4, гипотенуза 5: косинус 4 : 5 = 0,8' : 'Катет 3, гипотенуза 5: синус 3 : 5 = 0,6']),
+        trigCard(k),
+        buildDrill(k.fn, ...DR[pi0]),
+        buildDrill(k.fn, ...DR[(pi0 + 1) % 4]),
     ])
 
     // Не хватает стороны
@@ -113,8 +149,9 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
     const pools: [number, number, number][] = [[5, 3, 4], [13, 5, 12], [10, 6, 8], [17, 8, 15]]
     const pi = (k.hyp + k.t) % 4
     const p1 = pools[pi], p2 = pools[(pi + 1) % 4]
+    const kd: RT = { ...k, t: 70, leg: 'BC' }
     const sThird: Scene = solveScene('Третья сторона', `Нужен катет ${need}`, S(3), cond, [
-        look(`Для ${fnRu}а A нужны катет ${need} и гипотенуза.\nЧего не хватает?`, [`Катета ${need}: в условии он не дан`, 'Гипотенузы', 'Угла A', 'Ничего, всё есть'], `В условии даны AB и ${k.leg}`),
+        look(`Для ${fnRu}а A нужен катет ${need}.\nОн нам известен?`, ['Нет, его надо найти', 'Да, он дан'], `В условии даны AB и ${k.leg}, а ${need} нет`),
         upd(S(4)), pause400(),
         look('Какая теорема связывает стороны прямоугольного треугольника?', ['Теорема Пифагора', 'Теорема синусов', 'Теорема Фалеса', 'Неравенство треугольника'], 'Квадрат гипотенузы равен сумме квадратов катетов'),
         calc([
@@ -125,10 +162,10 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
         ack(`Вижу, ${other(k)} = ${c}`),
     ], [
         drill([
-            rd(`Гипотенуза ${p1[0]}, катет ${p1[1]}. Чему равен второй катет?`, [String(p1[2]), String(p1[2] + 1), String(p1[0] - p1[1]), String(p1[2] * 2)], `${p1[0]}·${p1[0]} − ${p1[1]}·${p1[1]} = ${p1[2] * p1[2]}`),
-            rd(`Гипотенуза ${p2[0]}, катет ${p2[2]}. Чему равен второй катет?`, [String(p2[1]), String(p2[1] + 1), String(p2[0] - p2[2]), String(p2[1] * 2)], `${p2[0]}·${p2[0]} − ${p2[2]}·${p2[2]} = ${p2[1] * p2[1]}`),
+            figRound(thirdSpec(p1[0], p1[1], p1[2]), `Чему равен катет ${other(kd)}?`, [String(p1[2]), String(p1[2] + 1), String(p1[2] * 2)], `${p1[0]}·${p1[0]} − ${p1[1]}·${p1[1]} = ${p1[2] * p1[2]}`),
+            figRound(thirdSpec(p2[0], p2[1], p2[2]), `Чему равен катет ${other(kd)}?`, [String(p2[2]), String(p2[2] + 1), String(p2[2] * 2)], `${p2[0]}·${p2[0]} − ${p2[1]}·${p2[1]} = ${p2[2] * p2[2]}`),
         ]),
-        rem(['Нужен второй катет: считаем по теореме Пифагора', `Гипотенуза ${p1[0]}, катет ${p1[1]}: ${p1[0]}·${p1[0]} − ${p1[1]}·${p1[1]} = ${p1[2] * p1[2]}, катет ${p1[2]}`]),
+        rem([`Гипотенуза ${p1[0]}, катет ${p1[1]}: ${p1[0]}·${p1[0]} − ${p1[1]}·${p1[1]} = ${p1[2] * p1[2]}, катет ${p1[2]}`]),
     ])
 
     // Ответ
@@ -140,10 +177,10 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
         ack(`Записал ответ ${ans}`),
     ], [
         drill([
-            rd('Получилось число 1,5. Что делаем?', ['Проверяем: делим на гипотенузу', 'Плачем', 'Закрываем тетрадь', 'Пишем 1,5 уверенно'], 'Синус и косинус меньше 1: гипотенуза самая длинная'),
-            rd(`Катет ${num}, гипотенуза ${h}. Что получится при делении?`, [ans, fmt(h / num), fmt(compl / h), fmt((num + 1) / h)], `${num} делим на ${h}`),
+            rd('Получилось число 1,5. Что делаем?', ['Проверяем: делим на гипотенузу', 'Плачем', 'Закрываем тетрадь'], 'Синус и косинус меньше 1: гипотенуза самая длинная'),
         ]),
-        rem(['Ответ всегда меньше 1: гипотенуза самая длинная', `${num} : ${h} = ${ans}`]),
+        buildDrill(k.fn, ...DR[(pi0 + 2) % 4]),
+        rem([`${num} : ${h} = ${ans}`]),
     ])
 
     return { question: k.question, mascot, last: 'Тип разобран', scenes: [sCond, sDef, sThird, sAns], trials }
