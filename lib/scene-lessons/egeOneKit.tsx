@@ -51,18 +51,19 @@ export const figRound = (spec: FSpec, prompt: string, options: string[], hint: s
 })
 
 // «Запомни» с картинкой: чертёж и одна короткая строка с числами
-const RemWho = ({ spec, caption, done }: { spec: FSpec; caption: string; done: () => void }) => {
+const RemWho = ({ spec, caption, rule, done }: { spec: FSpec; caption: string; rule?: string; done: () => void }) => {
     useEffect(() => { const t = setTimeout(done, 700); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <RememberPlate>
             <div className="w-full flex flex-col items-center gap-2 py-1">
                 <Fig spec={{ ...spec, still: stillOf(spec), cf: undefined }} max={300} />
+                {rule && <div className="w-full text-center text-lg font-extrabold text-[#C9D6DE] leading-snug">{rule}</div>}
                 <div className="w-full text-center text-2xl font-black text-[#F2F7FB] leading-snug">{caption}</div>
             </div>
         </RememberPlate>
     )
 }
-export const remFig = (spec: FSpec, caption: string): Part => ({ t: 'custom', plain: true, keep: true, render: (d) => <RemWho spec={spec} caption={caption} done={d} /> })
+export const remFig = (spec: FSpec, caption: string, rule?: string): Part => ({ t: 'custom', plain: true, keep: true, render: (d) => <RemWho spec={spec} caption={caption} rule={rule} done={d} /> })
 export const rem = (lines: string[]): Part => ({ t: 'remember', title: 'ЗАПОМНИ', lines })
 export const drill = (rounds: ChoiceRound[]): Part => ({ t: 'choice', label: 'Закрепим', rounds })
 
@@ -78,7 +79,9 @@ const captionOf = (lines: string[]) => {
 // Плашка «Запомни» из rem(...) автоматически становится картинкой: чертёж сцены и одна короткая строка с числами.
 export const solveScene = (title: string, next: string, spec: FSpec, cond: DeckCond, steps: DStep[], tail: Part[] = [], max = 420): Scene => {
     const fin = finalSpec(spec, steps)
-    const tail2 = tail.map((p) => (p.t === 'remember' ? remFig(fin, captionOf(p.lines)) : p))
+    // Сначала подсказка (правило с чертежом), потом тренировка, потом возвращаемся к задаче
+    const hints = tail.filter((p) => p.t === 'remember').map((p) => (p.t === 'remember' ? remFig(fin, captionOf(p.lines), p.lines.length > 1 ? p.lines[0] : undefined) : p))
+    const tail2 = [...hints, ...tail.filter((p) => p.t !== 'remember')]
     return { title, next, parts: [deck({ ...spec, still: stillOf(spec) }, steps, max, cond), ...tail2] }
 }
 
