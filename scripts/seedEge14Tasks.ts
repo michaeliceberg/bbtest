@@ -1,0 +1,40 @@
+// scripts/seedEge14Tasks.ts
+// Идемпотентно: тема «ЕГЭ 14: задачи» (стереометрия для задания 14, пошаговые разборы на SCENEWALK, lib/scene-lessons/ege14*.tsx).
+// Новые уроки дописывать в конец LESSONS — порядок по индексу. Привязка к заданию 14 (task_id 15).
+import 'dotenv/config'
+import db from '@/db/drizzle'
+import { sql } from 'drizzle-orm'
+
+const T_COURSE = 5
+const UNIT_TITLE = 'ЕГЭ 14: задачи'
+const BLOCK = 'ЕГЭ 14 Задачи'
+const LESSONS: { title: string; hint: string }[] = [
+    { title: 'ЕГЭ 14: задача, куб B₁N ⊥ CM', hint: 'куб, M и N — середины AB и AD; доказать B₁N ⊥ CM; BB₁ ⊥ полу, значит BB₁ ⊥ CM; на полу △NAB = △MBC по двум катетам, углы α и 90° − α, угол H = 90°, CM ⊥ BN; тогда CM ⊥ плоскости NBB₁ и CM ⊥ B₁N; быстрее по теореме о трёх перпендикулярах: BN — тень B₁N' },
+]
+
+async function main() {
+    const rows = (r: unknown) => r as { id: number; order?: number }[]
+    let unit = rows(await db.execute(sql`SELECT id FROM t_units WHERE t_course_id = ${T_COURSE} AND title = ${UNIT_TITLE}`))[0]?.id
+    if (!unit) {
+        const mx = rows(await db.execute(sql`SELECT max("order") AS "order" FROM t_units WHERE t_course_id = ${T_COURSE}`))[0].order ?? 0
+        unit = rows(await db.execute(sql`INSERT INTO t_units (title, description, image_src, t_course_id, "order", block_title)
+            VALUES (${UNIT_TITLE}, ${UNIT_TITLE}, '', ${T_COURSE}, ${mx + 1}, ${BLOCK}) RETURNING id`))[0].id
+    }
+    let i = 0
+    for (const l of LESSONS) {
+        i++
+        let id = rows(await db.execute(sql`SELECT id FROM t_lessons WHERE t_unit_id = ${unit} AND title = ${l.title}`))[0]?.id
+        if (!id) {
+            const next = rows(await db.execute(sql`SELECT max(id) + 1 AS id FROM t_lessons`))[0].id
+            id = rows(await db.execute(sql`INSERT INTO t_lessons (id, title, t_unit_id, "order", badge, ai_hint, ege_part)
+                VALUES (${next}, ${l.title}, ${unit}, ${i}, 'Часть 2', ${l.hint}, 2) RETURNING id`))[0].id
+            await db.execute(sql`INSERT INTO t_challenges (lesson_id, type, question, "order", points, author, num_r_ans, difficulty, image_src)
+                VALUES (${id}, 'SCENEWALK', ${l.title}, 1, 10, 'ЕГЭ Математика', '1', '', '')`)
+        }
+        console.log(`урок ${id}: ${l.title}`)
+    }
+    // Привязка к заданию 14 (task_id 15), иначе блок не виден в разделе «Стереометрия» на карте ЕГЭ
+    await db.execute(sql`INSERT INTO ege_task_links (task_id, kind, ref_id) SELECT 15, 't_unit', ${unit} WHERE NOT EXISTS (SELECT 1 FROM ege_task_links WHERE task_id = 15 AND kind = 't_unit' AND ref_id = ${unit})`)
+    console.log('Тема', unit)
+}
+main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1) })
