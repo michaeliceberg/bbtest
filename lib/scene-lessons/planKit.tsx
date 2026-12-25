@@ -171,13 +171,17 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
         <motion.svg ref={svgRef} initial={false} animate={{ viewBox: (spec.view ?? [0, 0, vb[0], vb[1]]).join(' ') }} transition={{ duration: 0.9, ease: 'easeInOut' }} className="w-full select-none overflow-visible" style={{ maxWidth: max, touchAction: 'manipulation' }}>
             {(spec.polys ?? []).map((pl) => {
                 const on = !!pl.on || hit.includes(pl.id)
+                if (hit.includes(pl.id)) { const xs = pl.pts.map((k) => pts[k]); return <EchoSector key={`pl${pl.id}hit`} d={`M ${xs.map((q) => q.join(' ')).join(' L ')} Z`} ox={xs.reduce((t, q) => t + q[0], 0) / xs.length} oy={xs.reduce((t, q) => t + q[1], 0) / xs.length} color={pl.c} fillOpacity={0.33} strokeWidth={2.5} /> }
                 return <path key={`pl${pl.id}`} d={`M ${pl.pts.map((k) => pts[k].join(' ')).join(' L ')} Z`} fill={pl.c} fillOpacity={on ? 0.33 : 0.07} stroke={pl.c} strokeOpacity={on ? 0.95 : 0.4} strokeWidth={2.5} strokeDasharray={on ? undefined : '6 6'} strokeLinejoin="round" style={op(pl.id)} />
             })}
             {/* Углы — на самом заднем слое, под сторонами */}
             {(spec.angs ?? []).map((an, i) => {
                 const g = angGeom(pts, an), col = over(an.id, an.c)
                 if (an.fill === false || an.right || an.noArc) return null
-                return <path key={`f${i}`} d={sectorPath(g, (an.r ?? 28) + 2)} fill={col} fillOpacity={0.28} stroke="none" style={op(an.id)} />
+                const d = sectorPath(g, (an.r ?? 28) + 2)
+                // Нажатие на угол (верное или нет) отзывается эхом: сразу видно, какой именно угол выбран
+                if (an.id && (hit.includes(an.id) || bad === an.id)) return <g key={`f${i}${col}`} style={op(an.id)}><EchoSector d={d} ox={g.v[0]} oy={g.v[1]} color={col ?? GOLD} fillOpacity={0.28} strokeWidth={0} /></g>
+                return <path key={`f${i}`} d={d} fill={col} fillOpacity={0.28} stroke="none" style={op(an.id)} />
             })}
             {(spec.angs ?? []).map((an, i) => {
                 const g = angGeom(pts, an), col = over(an.id, an.c)
