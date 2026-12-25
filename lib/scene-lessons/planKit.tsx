@@ -54,6 +54,7 @@ export type FSeg = { a: string; b: string; c?: string; w?: number; dash?: boolea
 export type FAng = { at: string; a: string; b: string; c: string; r?: number; arcs?: number; right?: boolean; label?: string; lc?: string; id?: string; fill?: boolean; other?: boolean; lr?: number; lo?: P2; noArc?: boolean }
 export type FTick = { a: string; b: string; n: number; c?: string }
 export type FCirc = { c: string; r: number; col?: string; w?: number; id?: string; dash?: boolean }
+export type FArc = { c: string; r: number; a: string; b: string; col: string; label?: string; id?: string; w?: number }   // дуга окружности от точки a до b (по короткому пути), подпись снаружи
 export type FDot = { p: string; c?: string; open?: boolean }
 export type FSpec = {
     vb: [number, number]
@@ -61,6 +62,7 @@ export type FSpec = {
     segs?: FSeg[]
     angs?: FAng[]
     ticks?: FTick[]
+    arcs?: FArc[]                              // дуги окружности: цветная часть самой окружности с подписью («66°»)
     circs?: FCirc[]                            // окружности: центр — точка, радиус в пикселях
     dots?: FDot[]
     names?: Record<string, P2 | null>          // смещение подписи точки (null — без подписи)
@@ -204,6 +206,24 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
                         <circle cx={o[0]} cy={o[1]} r={ci.r} fill="none" stroke={EDGE} strokeWidth={ci.w ?? 3} strokeDasharray={ci.dash ? '2 9' : undefined} style={op(ci.id)} />
                         {col && <motion.circle key={`${ci.c}${col}`} cx={o[0]} cy={o[1]} r={ci.r} fill="none" stroke={col} strokeWidth={(ci.w ?? 3) + 2} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8 }} />}
                     </Fragment>
+                )
+            })}
+            {(spec.arcs ?? []).map((ar, i) => {
+                const o = pts[ar.c], pa = pts[ar.a], pb = pts[ar.b]
+                const ta = Math.atan2(pa[1] - o[1], pa[0] - o[0]); let tb = Math.atan2(pb[1] - o[1], pb[0] - o[0])
+                let dt = tb - ta; while (dt > Math.PI) dt -= 2 * Math.PI; while (dt < -Math.PI) dt += 2 * Math.PI
+                tb = ta + dt
+                const pt = (t: number, rr: number): P2 => [o[0] + Math.cos(t) * rr, o[1] + Math.sin(t) * rr]
+                const A = pt(ta, ar.r), B = pt(tb, ar.r), tm = (ta + tb) / 2, L = pt(tm, ar.r - 24)
+                return (
+                    <g key={`ar${i}`} style={op(ar.id)}>
+                        <motion.path key={ar.col} d={`M ${A[0]} ${A[1]} A ${ar.r} ${ar.r} 0 ${Math.abs(dt) > Math.PI ? 1 : 0} ${dt > 0 ? 1 : 0} ${B[0]} ${B[1]}`} fill="none" stroke={ar.col} strokeWidth={ar.w ?? 7} strokeLinecap="round"
+                            initial={{ pathLength: st_(ar.id) ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8 }} />
+                        {ar.label && (
+                            <motion.text key={ar.label} x={L[0]} y={L[1]} textAnchor="middle" dominantBaseline="central" fill={ar.col} fontSize={22} fontWeight={900} stroke="#10181C" strokeWidth={4} paintOrder="stroke"
+                                initial={{ scale: st_(ar.id) ? 1 : 0.2, opacity: st_(ar.id) ? 1 : 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: st_(ar.id) ? 0 : 0.8 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>{ar.label}</motion.text>
+                        )}
+                    </g>
                 )
             })}
             {(spec.segs ?? []).map((s, i) => {

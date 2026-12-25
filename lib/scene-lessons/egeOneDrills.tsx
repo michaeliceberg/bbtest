@@ -3,7 +3,7 @@
 // Мини-чертежи для тренировок раздела «ЕГЭ №1». По тексту вопроса подбираем маленький чертёж:
 // известное число стоит на своём месте, искомое — «?» фиолетовым. Так ученик решает по картинке, а не читает условие.
 
-import { C, EDGE, foot, polar, mid, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
+import { C, EDGE, foot, polar, mid, type FAng, type FArc, type FSeg, type FSpec, type P2 } from './planKit'
 
 const clean = (s: string) => s.replace(/\{,\}/g, ',')
 const nums = (p: string) => [...p.matchAll(/\$([^$]+)\$/g)].map((m) => clean(m[1]).replace(/\\sqrt\{(\d+)\}/g, '√$1')).filter((x) => /^[\d√]/.test(x))
@@ -57,14 +57,13 @@ const circleFig = (p: string, n: string[]): FSpec => {
     const th = Math.min(Math.max(val(given), 40), 140)
     const A = polar(OC, RC, 90 + th / 2), B = polar(OC, RC, 90 - th / 2), Cc = polar(OC, RC, 270)
     const pts: Record<string, P2> = { O: OC, A, B, C: Cc }
-    const arcTxt = polar(OC, RC + 20, 90)
-    const arcT = (t: string) => [T(arcTxt[0], arcTxt[1], t, 'arc', t === Q ? C.purple : C.orange, 22)]
+    const arcT = (t: string): FArc[] => [{ c: 'O', r: RC, a: 'A', b: 'B', col: t === Q ? C.purple : C.orange, label: t, id: 'arcAB' }]
     if (askInscribed || insGivenArc) {
-        return mk(pts, { circs: [{ c: 'O', r: RC, id: 'circ' }], segs: [sg('C', 'A', 'ca'), sg('C', 'B', 'cb')], angs: [ang('C', 'A', 'B', insGivenArc ? deg(given) : Q, 'c', { r: 22, lr: 34 })], texts: arcT(insGivenArc ? Q : deg(given)) })
+        return mk(pts, { circs: [{ c: 'O', r: RC, id: 'circ' }], segs: [sg('C', 'A', 'ca'), sg('C', 'B', 'cb')], angs: [ang('C', 'A', 'B', insGivenArc ? deg(given) : Q, 'c', { r: 22, lr: 34 })], arcs: arcT(insGivenArc ? Q : deg(given)) })
     }
     return mk(pts, {
         circs: [{ c: 'O', r: RC, id: 'circ' }], segs: [sg('O', 'A', 'oa'), sg('O', 'B', 'ob')],
-        angs: [ang('O', 'A', 'B', askCentral ? Q : deg(given), 'o', { r: 26, lr: 40 })], texts: arcT(askCentral ? deg(given) : Q), dots: [{ p: 'O' }], names: { O: [-4, 16] },
+        angs: [ang('O', 'A', 'B', askCentral ? Q : deg(given), 'o', { r: 26, lr: 40 })], arcs: arcT(askCentral ? deg(given) : Q), dots: [{ p: 'O' }], names: { O: [-4, 16] },
     })
 }
 

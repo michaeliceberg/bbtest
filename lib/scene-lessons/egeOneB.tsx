@@ -3,7 +3,7 @@
 // ЕГЭ №1, типы 2, 9 (диаметры), 4, 20 (касательная и дуга), 6, 10 (вписанный четырёхугольник с диагоналями), 13, 17 (противоположные углы).
 
 import type { Scene } from '@/components/geometry/scene-engine'
-import { ack, calc, C, EDGE, figTrial, HandUnderline, line, Mk, polar, tap, dessert, upd, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
+import { ack, calc, C, EDGE, figTrial, HandUnderline, line, Mk, polar, tap, dessert, upd, type FAng, type FArc, type FSeg, type FSpec, type P2 } from './planKit'
 import { condDrawScene } from './plan17kit'
 import { CN, condOf, drill, hide, look, rd, rem, solveScene, textTrial } from './egeOneKit'
 import type { SceneLesson } from './types'
@@ -162,22 +162,24 @@ const tgSpec = (k: TG, st: number): FSpec => {
     const pts: Record<string, P2> = { O: OT, A, B: Bp, C: Cc, _t1: polar(A, 40, aDeg + 90) }
     const segs: FSeg[] = []
     const angs: FAng[] = []
+    const arcs: FArc[] = []
     const dots: FSpec['dots'] = [{ p: 'O' }]
     if (st >= 1) segs.push({ a: 'A', b: 'C', id: 'ac', d: 0, ea: 30 })
     if (st >= 2) { segs.push({ a: 'O', b: 'C', id: 'oc', d: 0 }); dots.push({ p: 'B' }) }
-    const arcAng = (label?: string): FAng => ({ at: 'O', a: 'A', b: 'B', c: C.blue, r: 30, label, id: 'aob', lr: 46 })
+    const arcOf = (label?: string): FArc[] => [{ c: 'O', r: RT, a: 'A', b: 'B', col: C.blue, label, id: 'arcAB' }]
     const accAng = (label?: string): FAng => ({ at: 'C', a: 'A', b: 'O', c: C.purple, r: 34, label, id: 'aco', lr: 56 })
     if (k.given === 'arc') {
-        if (st >= 3) angs.push({ ...arcAng(deg2(k.g)), noArc: false })
+        if (st >= 3) arcs.push(...arcOf(deg2(k.g)))
         if (st >= 4) angs.push(accAng(st >= 9 ? deg2(k.ans) : '?'))
     } else {
         if (st >= 3) angs.push(accAng(deg2(k.g)))
-        if (st >= 4) angs.push(arcAng(st >= 9 ? deg2(k.ans) : '?'))
+        if (st >= 4) arcs.push(...arcOf(st >= 9 ? deg2(k.ans) : '?'))
     }
     if (st >= 5) { segs.push({ a: 'O', b: 'A', id: 'oa', d: 0 }) }
+    if (st >= 6.2) angs.push({ at: 'O', a: 'A', b: 'B', c: C.blue, r: 30, label: k.given === 'arc' ? (st >= 6.5 ? deg2(k.g) : '?') : (st >= 9 ? deg2(k.ans) : '?'), id: 'aob', lr: 46 })
     if (st >= 6) angs.push({ at: 'A', a: 'O', b: 'C', c: EDGE, right: true, r: 12, id: 'rA' })
     const cf = st < 3 ? ['t'] : st < 4 ? ['g'] : ['f']
-    return { vb: [330, 250], pts, circs: [{ c: 'O', r: RT, id: 'circ' }], segs, angs, dots, names: { O: [-4, 18], A: [-6, -14], B: [14, 4], C: [14, -4], _t1: null }, cf, lbl: st < 2 ? 2 : 0.1 }
+    return { vb: [330, 250], pts, circs: [{ c: 'O', r: RT, id: 'circ' }], arcs, segs, angs, dots, names: { O: [-4, 18], A: [-6, -14], B: [14, 4], C: [14, -4], _t1: null }, cf, lbl: st < 2 ? 2 : 0.1 }
 }
 const tgLesson = (k: TG, mascot: string, trials: SceneLesson['trials']): SceneLesson => {
     const arcGiven = k.given === 'arc'
@@ -223,9 +225,8 @@ const tgLesson = (k: TG, mascot: string, trials: SceneLesson['trials']): SceneLe
         rem(['Радиус в точку касания перпендикулярен касательной', 'Угол между ними 90°']),
     ])
     const sCentral: Scene = arcGiven
-        ? solveScene('Центральный угол', 'Угол AOB найден', S(6), cond, [
-            look('Чему равен центральный угол AOB?', [`Дуге AB: ${k.g}°`, `Половине дуги: ${k.g / 2}°`, `Двум дугам: ${2 * k.g}°`, '90°'], 'Центральный угол равен дуге, на которую опирается'),
-            upd(S(4)),
+        ? solveScene('Центральный угол', 'Угол AOB найден', S(6.2), cond, [
+            look('Чему равен центральный угол AOB?', [`Дуге AB: ${k.g}°`, `Половине дуги: ${k.g / 2}°`, `Двум дугам: ${2 * k.g}°`, '90°'], 'Центральный угол равен дуге, на которую опирается', S(6.5)),
             ack(`Вижу, угол AOB равен ${k.g}°`),
         ], [
             drill([
@@ -234,7 +235,7 @@ const tgLesson = (k: TG, mascot: string, trials: SceneLesson['trials']): SceneLe
             ]),
             rem(['Центральный угол равен дуге, на которую опирается', `Дуга ${k.g}°: угол AOB тоже ${k.g}°`]),
         ])
-        : solveScene('Угол AOC', 'Угол AOC найден', S(6), cond, [
+        : solveScene('Угол AOC', 'Угол AOC найден', S(6.2), cond, [
             line(<>В прямоугольном треугольнике AOC известен <Mk c={C.purple}>угол C = {k.g}°</Mk></>),
             look('Сумма острых углов прямоугольного треугольника равна', ['90°', '180°', '360°', '45°'], 'Прямой угол уже 90°, остаётся 90°'),
             calc([{ label: '\\angle AOC', expr: `90°-${k.g}°`, value: deg2(90 - k.g), options: [deg2(90 - k.g), deg2(180 - k.g), deg2(k.g), deg2(90 + k.g)], hint: `От 90° отнимаем ${k.g}°`, c: C.blue }]),
@@ -247,7 +248,7 @@ const tgLesson = (k: TG, mascot: string, trials: SceneLesson['trials']): SceneLe
             rem(['Острые углы прямоугольного треугольника дают 90°', `90° − ${k.g}° = ${90 - k.g}°`]),
         ])
     const sAns: Scene = arcGiven
-        ? solveScene('Угол ACO', `Ответ ${k.ans}`, S(6), cond, [
+        ? solveScene('Угол ACO', `Ответ ${k.ans}`, S(6.2), cond, [
             line(<>В треугольнике AOC известен угол <Mk c={C.blue}>O = {k.g}°</Mk> и угол A = 90°</>),
             calc([{ label: '\\angle ACO', expr: `90°-${k.g}°`, value: deg2(k.ans), options: [deg2(k.ans), deg2(180 - k.g), deg2(k.g), deg2(90 + k.g)], hint: `От 90° отнимаем ${k.g}°`, c: C.purple }]),
             upd(S(9)),
@@ -259,7 +260,7 @@ const tgLesson = (k: TG, mascot: string, trials: SceneLesson['trials']): SceneLe
             ]),
             rem(['Дуга AB равна центральному углу AOB', `Угол ACO = 90° − ${k.g}° = ${k.ans}°`]),
         ])
-        : solveScene('Дуга AB', `Ответ ${k.ans}`, S(6), cond, [
+        : solveScene('Дуга AB', `Ответ ${k.ans}`, S(6.2), cond, [
             look('Чему равна дуга AB?', ['Центральному углу AOB', 'Половине угла', 'Углу C', '90°'], 'Центральный угол равен дуге'),
             line(<>Угол AOB равен <Mk c={C.purple}>{k.ans}°</Mk></>, 1600),
             upd(S(9)),
