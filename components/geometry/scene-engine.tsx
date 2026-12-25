@@ -276,6 +276,11 @@ const renderToks = (toks: Tok[], slot: (j: number) => React.ReactNode): React.Re
         </span>
     )
 })
+// заголовок с формулой: печатать посимвольно нельзя (сломается LaTeX), показываем сразу
+const MathPrompt = ({ text, onDone }: { text: string; onDone: () => void }) => {
+    useEffect(() => { onDone() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return <L>{text}</L>
+}
 // видимая длина варианта без команд LaTeX
 const visLen = (x: string) => x.replace(/\$|\\[a-z]+|[{}]/g, '').length
 const ChipGrid = ({ chips, used, onPick }: { chips: string[]; used?: (i: number) => boolean; onPick: (i: number) => void }) => (
@@ -311,7 +316,7 @@ export const BuildGame = ({ prompt, tpl, chips, slots, any = [], hint, onDone }:
     const color = state === 'ok' ? OK : state === 'bad' ? BAD : null
     return (
         <div className="w-full flex flex-col gap-3">
-            <div className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]"><Typewriter text={prompt} onDone={() => setTyped(true)} /></div>
+            <div className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]">{prompt.includes('$') ? <MathPrompt text={prompt} onDone={() => setTyped(true)} /> : <Typewriter text={prompt} onDone={() => setTyped(true)} />}</div>
             <motion.div animate={state === 'bad' ? { x: [0, -8, 8, -5, 5, 0] } : { x: 0 }} transition={{ duration: 0.4 }}
                 className="w-full flex flex-wrap items-center justify-center text-2xl font-black text-[#F2F7FB]">
                 {renderToks(tpl, (j) => (
@@ -380,7 +385,7 @@ export const SystemGame = ({ prompt, rows, chips, slots, sameRows = [], any = []
     const busy = badRows.length > 0 || okAll
     return (
         <div className="w-full flex flex-col gap-3">
-            <div className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]"><Typewriter text={prompt} onDone={() => setTyped(true)} /></div>
+            <div className="w-full text-center text-lg md:text-xl font-black text-[#F2F7FB]">{prompt.includes('$') ? <MathPrompt text={prompt} onDone={() => setTyped(true)} /> : <Typewriter text={prompt} onDone={() => setTyped(true)} />}</div>
             <div className="w-full flex justify-center">
                 <div className="flex items-stretch">
                     <Brace color={okAll ? OK : undefined} />

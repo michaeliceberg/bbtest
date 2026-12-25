@@ -71,7 +71,7 @@ export const E1_T8: SceneLesson = (() => {
     ])
     const sCalc: Scene = solveScene('Считаем радиус', 'Ответ 3', sp8(6), cond, [
         upd({ padHot: [PAD8[0], PAD8_SIN] }),
-        buildStep({ prompt: 'Подставь значения из шпаргалки в $\\frac{AB}{\\sin C} = 2R$', tpl: [{ frac: [[{ s: 0 }], [{ s: 1 }]] }, ' = 2R'], chips: ['$3\\sqrt{2}$', '$\\frac{\\sqrt{2}}{2}$', '135°', '$\\frac{1}{2}$'], slots: ['$3\\sqrt{2}$', '$\\frac{\\sqrt{2}}{2}$'], hint: 'Сверху сторона AB, снизу синус угла C' }),
+        buildStep({ prompt: 'Подставь значения из шпаргалки', tpl: [{ frac: [['AB'], ['$\\sin C$']] }, ' = ', { frac: [[{ s: 0 }], [{ s: 1 }]] }, ' = 2R'], chips: ['$3\\sqrt{2}$', '$\\frac{\\sqrt{2}}{2}$', '135°', '$\\frac{1}{2}$'], slots: ['$3\\sqrt{2}$', '$\\frac{\\sqrt{2}}{2}$'], hint: 'Сверху сторона AB, снизу синус угла C' }),
         upd({ padHot: [] }),
         calc([
             { label: '2R', expr: '\\frac{3\\sqrt{2}}{\\frac{\\sqrt{2}}{2}}', value: '6', options: ['6', '3', '12', '$3\\sqrt{2}$'], hint: 'Корень из 2 сокращается: 3 · 2', c: C.purple },

@@ -168,7 +168,7 @@ const rtLesson = (k: RT, trials: SceneLesson['trials'], mascot: string): SceneLe
         look('Какая теорема связывает стороны прямоугольного треугольника?', ['Теорема Пифагора', 'Теорема синусов', 'Теорема Фалеса'], 'Квадрат гипотенузы равен сумме квадратов катетов'),
         buildStep({ prompt: 'Собери теорему Пифагора для этого треугольника', tpl: ['AB² = ', { s: 0 }, ' + ', { s: 1 }], chips: ['AC²', 'BC²', 'AB', 'AC · BC'], slots: ['AC²', 'BC²'], any: [[0, 1]], hint: 'Квадрат гипотенузы AB равен сумме квадратов двух катетов' }),
         calc([
-            { label: `${other(k)}^2`, expr: `${h}^2-${k.legSq === Math.round(k.legSq) && k.legTex.includes('sqrt') ? '(' + k.legTex + ')' : k.legTex}^2`, value: String(c2), options: [String(c2), ...wrongs2], hint: `${h}·${h} минус квадрат катета ${k.leg}`, c: C.purple },
+            { label: `${other(k)}^2=AB^2-${k.leg}^2`, expr: `${h}^2-${k.legSq === Math.round(k.legSq) && k.legTex.includes('sqrt') ? '(' + k.legTex + ')' : k.legTex}^2`, value: String(c2), options: [String(c2), ...wrongs2], hint: `${h}·${h} минус квадрат катета ${k.leg}`, c: C.purple },
             { label: other(k), expr: `\\sqrt{${c2}}`, value: String(c), options: [String(c), ...wrongs3], hint: `Какое число в квадрате даёт ${c2}`, c: C.purple },
         ]),
         upd(S(5)),
