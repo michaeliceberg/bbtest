@@ -83,8 +83,8 @@ export const E14_ANGLE_SKEW: SceneLesson = {
     scenes: skewScenes,
     trials: [
         trial('Угол между AA₁ и BC₁?', ['45°', '90°', '60°'], '45°', 'Сдвинем BC₁ в точку B: получится угол CBC₁ в квадрате', wrap(<SolidFig solid={CUBE} letters={VERTS} segs={[{ a: 'A', b: 'A1', color: C_FIRST }, BC1]} />)),
-        trial('Угол между AB и CC₁?', ['90°', '45°', '0°'], '90°', 'CC₁ ∥ BB₁, а BB₁ под 90° к AB', wrap(<SolidFig solid={CUBE} letters={VERTS} segs={[{ a: 'A', b: 'B', color: C_FIRST }, { a: 'C', b: 'C1', color: C_SECOND }]} />)),
-        trial('Угол между AC и A₁D₁?', ['45°', '90°', '60°'], '45°', 'A₁D₁ ∥ AD, а угол CAD — угол квадрата', wrap(<SolidFig solid={CUBE} letters={VERTS} segs={[{ a: 'A', b: 'C', color: C_FIRST }, { a: 'A1', b: 'D1', color: C_SECOND }]} />)),
+        trial('Угол между AB и CC₁?', ['90°', '45°', '0°'], '90°', 'CC₁ параллельна BB₁, а BB₁ под 90° к AB', wrap(<SolidFig solid={CUBE} letters={VERTS} segs={[{ a: 'A', b: 'B', color: C_FIRST }, { a: 'C', b: 'C1', color: C_SECOND }]} />)),
+        trial('Угол между AC и A₁D₁?', ['45°', '90°', '60°'], '45°', 'A₁D₁ параллельна AD, а угол CAD — угол квадрата', wrap(<SolidFig solid={CUBE} letters={VERTS} segs={[{ a: 'A', b: 'C', color: C_FIRST }, { a: 'A1', b: 'D1', color: C_SECOND }]} />)),
         { tag: 'Десерт', hideTag: true, text: 'Скрещивающиеся прямые встретились. И что?', options: ['Сдвинул одну и всё понял', 'Угол есть, а пересечения нет', 'Я бы тоже сдвинулся', 'Расходимся на 60°'], answer: 'Сдвинул одну и всё понял', hint: '', allCorrect: true, noHint: true },
     ],
 }

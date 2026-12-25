@@ -10,7 +10,7 @@ import type { ChoiceRound } from '@/components/geometry/scene-engine'
 import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
 import { bounce, DARK, FONT, HandUnderline, Mk } from '@/components/geometry/plot-kit'
 import type { SceneLesson, SceneTrial } from './types'
-import { Pad } from './numDiv'
+import Latex from 'react-latex-next'
 import {
     askTap, choice, cube, deck, fig, figOf, line, makeStory, mid, pause, SolidFig, T, upd,
     C_FIRST, C_FIND, C_GREEN, C_PLANE, C_SECOND,
@@ -84,10 +84,13 @@ export type FloorProps = {
     texts?: { at: string; text: string; color: string; dx?: number; dy?: number }[]
     rights?: string[]                 // точки, в которых прямой угол между линиями CM и BN
     ticks?: { a: string; b: string }[]
+    world?: Record<string, [number, number]>
 }
 const FS = 190, FX = 40, FY = 30
-const fp = (k: string) => ({ x: FX + FS * FW[k][0], y: FY + FS * (1 - FW[k][1]) })
-export const FloorFig = ({ names = ['A', 'B', 'C', 'D'], lines = [], tris = [], texts = [], rights = [], ticks = [] }: FloorProps) => (
+const fpw = (w: Record<string, [number, number]>, k: string) => ({ x: FX + FS * w[k][0], y: FY + FS * (1 - w[k][1]) })
+export const FloorFig = ({ names = ['A', 'B', 'C', 'D'], lines = [], tris = [], texts = [], rights = [], ticks = [], world = FW }: FloorProps) => {
+    const fp = (k: string) => fpw(world, k)
+    return (
     <svg viewBox={`0 0 ${FS + 2 * FX} ${FS + 2 * FY}`} className="w-full max-w-[300px] select-none overflow-visible">
         {tris.map((t, i) => <motion.polygon key={`${t.pts.join('')}${i}`} points={t.pts.map((k) => `${fp(k).x},${fp(k).y}`).join(' ')} fill={t.color} stroke={t.color} strokeWidth={2} strokeLinejoin="round"
             initial={{ opacity: 0 }} animate={{ opacity: 1, fillOpacity: 0.3 }} transition={{ duration: 0.6 }} />)}
@@ -100,7 +103,7 @@ export const FloorFig = ({ names = ['A', 'B', 'C', 'D'], lines = [], tris = [], 
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} />
         })}
         {rights.map((k) => { const p = fp(k); return <motion.path key={k} d={`M ${p.x + 10} ${p.y - 8} L ${p.x + 18} ${p.y - 2} L ${p.x + 9} ${p.y + 7}`} fill="none" stroke="#F2F7FB" strokeWidth={3} strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.3 }} /> })}
-        {['M', 'N', 'H'].filter((k) => names.includes(k)).map((k) => { const p = fp(k); return <circle key={`d${k}`} cx={p.x} cy={p.y} r={5} fill="#F2F7FB" stroke={DARK} strokeWidth={2} /> })}
+        {['M', 'N', 'H', 'O'].filter((k) => names.includes(k)).map((k) => { const p = fp(k); return <circle key={`d${k}`} cx={p.x} cy={p.y} r={5} fill="#F2F7FB" stroke={DARK} strokeWidth={2} /> })}
         {names.map((k, i) => {
             const p = fp(k), out = k === 'A' ? [-14, 14] : k === 'B' ? [-14, -12] : k === 'C' ? [14, -12] : k === 'D' ? [14, 14] : k === 'M' ? [-16, 0] : k === 'N' ? [0, 18] : [12, -12]
             return <motion.text key={k} x={p.x + out[0]} y={p.y + out[1]} textAnchor="middle" dominantBaseline="central" fontSize={19} fontWeight={900} fill="#F2F7FB" stroke={DARK} strokeWidth={4} paintOrder="stroke"
@@ -109,17 +112,18 @@ export const FloorFig = ({ names = ['A', 'B', 'C', 'D'], lines = [], tris = [], 
         {texts.map((t, i) => { const p = fp(t.at); return <motion.text key={`${t.text}${i}`} x={p.x + (t.dx ?? 0)} y={p.y + (t.dy ?? 0)} textAnchor="middle" dominantBaseline="central" fontSize={17} fontWeight={900} fill={t.color} stroke={DARK} strokeWidth={4} paintOrder="stroke"
             style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties} initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: 0.3 }}>{t.text}</motion.text> })}
     </svg>
-)
+    )
+}
 
 // ===================== Задача 1 =====================
 const CUBE = cube(150)
 const VERTS = ['A', 'B', 'C', 'D', 'A1', 'B1', 'C1', 'D1']
 const EX: Record<string, V3> = { M: mid(CUBE.V.A, CUBE.V.B), N: mid(CUBE.V.A, CUBE.V.D) }
-const rd = (prompt: string, options: string[], hint: string, ok?: string): ChoiceRound => {
+export const rd = (prompt: string, options: string[], hint: string, ok?: string): ChoiceRound => {
     const n = Math.max(...options.map((o) => o.length))
     return { prompt, options, correct: options[0], hint, ok, ...(options.length === 4 && n <= 5 ? { row: true } : n <= 26 ? { pair: true } : { compact: true }) }
 }
-const ch = (r: ChoiceRound): Step => choice(r)
+export const ch = (r: ChoiceRound): Step => choice(r)
 const SEG_B1N = { a: 'B1', b: 'N', color: C_FIRST }
 const SEG_CM = { a: 'C', b: 'M', color: C_SECOND }
 const SEG_BN = { a: 'B', b: 'N', color: C_GREEN }
@@ -135,16 +139,33 @@ const tapAll = [T('A', 'A1'), T('B', 'B1'), T('C', 'C1'), T('D', 'D1'), T('A', '
 const FLOOR_POLY = { pts: ['A', 'B', 'C', 'D'], color: C_PLANE, op: 0.3 }
 
 // Шпаргалка: факты задачи над чертежом, нужная в этот момент фишка подпрыгивает золотой рамкой (CLAUDE.md, «Шпаргалка в каждой сцене решения»)
-type PadState = { items: string[]; hot: number[] }
+export type PadState = { items: string[]; hot: number[] }
 const p2 = makeStory<PadState>(), p3 = makeStory<PadState>(), p4 = makeStory<PadState>()
+const GOLD = '#F2C35B'
+export const TaskPad = ({ items, hot = [] }: { items: string[]; hot?: number[] }) => (
+    <div className="flex w-full flex-wrap items-center justify-center gap-1.5">
+        <span className="mr-1 text-[11px] font-black uppercase tracking-wide text-[#6E8591]">Шпаргалка</span>
+        {items.map((x, i) => {
+            const on = hot.includes(i)
+            return (
+                <motion.span key={x} initial={{ opacity: 0, scale: 0.4 }}
+                    animate={on ? { opacity: 1, scale: 1, y: [0, -6, 0] } : { opacity: 1, scale: 1, y: 0 }}
+                    transition={on ? { y: { duration: 0.75, repeat: Infinity, ease: 'easeInOut' }, default: { type: 'spring', stiffness: 380, damping: 13 } } : { type: 'spring', stiffness: 380, damping: 13 }}
+                    className="rounded-lg border-2 px-2.5 py-1 text-base font-black text-[#F2F7FB]" style={{ borderColor: on ? GOLD : '#2C3A41', background: on ? '#3A3216' : '#1B262C' }}>
+                    <Latex>{x}</Latex>
+                </motion.span>
+            )
+        })}
+    </div>
+)
 const PadView = ({ st, init, onDone }: { st: Story<PadState>; init: PadState; onDone: () => void }) => {
     const [ready, setReady] = useState(false)
     const state = useSyncExternalStore(st.subscribe, st.get, st.get)
     useEffect(() => { st.reset(init); setReady(true); const t = setTimeout(onDone, 500); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-    return ready ? <Pad items={state.items} hot={state.hot} /> : null
+    return ready ? <TaskPad items={state.items} hot={state.hot} /> : null
 }
-const padPart = (st: Story<PadState>, items: string[], hot: number[] = []): Part => ({ t: 'custom', plain: true, keep: true, render: (d) => <PadView st={st} init={{ items, hot }} onDone={d} /> })
-const pf = (st: Story<PadState>, items: string[], hot: number[] = []): Step => upd(st, { items, hot })
+export const padPart = (st: Story<PadState>, items: string[], hot: number[] = []): Part => ({ t: 'custom', plain: true, keep: true, render: (d) => <PadView st={st} init={{ items, hot }} onDone={d} /> })
+export const pf = (st: Story<PadState>, items: string[], hot: number[] = []): Step => upd(st, { items, hot })
 
 const P2 = ['Куб: рёбра равны', 'Нужно: B₁N ⊥ CM']
 const P3 = ['Нужно: CM ⊥ BN', 'ABCD — квадрат']
@@ -253,9 +274,9 @@ const task1Scenes: Scene[] = [
     },
 ]
 
-const t1 = (text: string, options: string[], answer: string, hint: string, figure: React.ReactNode): SceneTrial =>
+export const t1 = (text: string, options: string[], answer: string, hint: string, figure: React.ReactNode): SceneTrial =>
     ({ tag: 'Задача', hideTag: true, text, options, answer, hint, figure, noHint: true })
-const wrap = (n: React.ReactNode) => <div className="w-full pr-5 flex justify-center">{n}</div>
+export const wrap = (n: React.ReactNode) => <div className="w-full pr-5 flex justify-center">{n}</div>
 
 export const E14_TASK1: SceneLesson = {
     question: 'ЕГЭ 14: задача, куб B₁N ⊥ CM',

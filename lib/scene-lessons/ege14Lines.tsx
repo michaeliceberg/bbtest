@@ -98,9 +98,9 @@ export const E14_PERP: SceneLesson = {
     last: 'Перпендикуляры покорены',
     scenes: perpScenes,
     trials: [
-        trial('AA₁ под 90° к AB и AD. Что с полом?', ['AA₁ ⊥ пол', 'AA₁ ∥ пол', 'Нельзя сказать'], 'AA₁ ⊥ пол', 'Две пересекающиеся прямые пола', wrap(<SolidFig solid={CUBE} letters={VERTS} polys={[FLOOR]} segs={[{ a: 'A', b: 'A1', color: C_FIRST }, { a: 'A', b: 'B', color: C_SECOND }, { a: 'A', b: 'D', color: C_GREEN }]} rights={[{ at: 'A', u: 'A1', v: 'B' }, { at: 'A', u: 'A1', v: 'D' }]} />)),
+        trial('AA₁ под 90° к AB и AD. Что с полом?', ['AA₁ ⊥ пол', 'AA₁ параллельна полу', 'Нельзя сказать'], 'AA₁ ⊥ пол', 'Две пересекающиеся прямые пола', wrap(<SolidFig solid={CUBE} letters={VERTS} polys={[FLOOR]} segs={[{ a: 'A', b: 'A1', color: C_FIRST }, { a: 'A', b: 'B', color: C_SECOND }, { a: 'A', b: 'D', color: C_GREEN }]} rights={[{ at: 'A', u: 'A1', v: 'B' }, { at: 'A', u: 'A1', v: 'D' }]} />)),
         trial('Угол между CC₁ и BD?', ['90°', '45°', '60°'], '90°', 'CC₁ перпендикулярна полу, а BD лежит в нём', wrap(<SolidFig solid={CUBE} letters={VERTS} polys={[FLOOR]} segs={[{ a: 'C', b: 'C1', color: C_FIRST }, { a: 'B', b: 'D', color: C_SECOND }]} />)),
-        trial('SO ⊥ основанию. BC ⊥ OM. Что с BC и SM?', ['BC ⊥ SM', 'BC ∥ SM', 'Угол 45°'], 'BC ⊥ SM', 'Теорема о трёх перпендикулярах', wrap(<SolidFig solid={PYR} extra={PYR_EXTRA} letters={[...PYR_L, 'O', 'M']} segs={[{ a: 'S', b: 'O', color: C_FIND, dash: true }, { a: 'S', b: 'M', color: C_FIRST }, { a: 'O', b: 'M', color: C_GREEN, dash: true }, { a: 'B', b: 'C', color: C_SECOND }]} />)),
+        trial('SO ⊥ основанию. BC ⊥ OM. Что с BC и SM?', ['BC ⊥ SM', 'BC параллельна SM', 'Угол 45°'], 'BC ⊥ SM', 'Теорема о трёх перпендикулярах', wrap(<SolidFig solid={PYR} extra={PYR_EXTRA} letters={[...PYR_L, 'O', 'M']} segs={[{ a: 'S', b: 'O', color: C_FIND, dash: true }, { a: 'S', b: 'M', color: C_FIRST }, { a: 'O', b: 'M', color: C_GREEN, dash: true }, { a: 'B', b: 'C', color: C_SECOND }]} />)),
         { tag: 'Десерт', hideTag: true, text: 'Как теперь стоишь по жизни?', options: ['Строго под 90° к успеху', 'Перпендикулярно проблемам', 'Наклонно, но проекция верная', 'Лежу, но по правилам'], answer: 'Строго под 90° к успеху', hint: '', allCorrect: true, noHint: true },
     ],
 }
@@ -224,9 +224,9 @@ export const E14_PAR_PLANES: SceneLesson = {
     last: 'Параллельные плоскости покорены',
     scenes: parPlanes,
     trials: [
-        trial('A₁B₁ ∥ AB и A₁D₁ ∥ AD. Что с потолком и полом?', ['Параллельны', 'Пересекаются', 'Перпендикулярны'], 'Параллельны', 'Две пары параллельных пересекающихся прямых', wrap(<SolidFig solid={CUBE} letters={VERTS} polys={[FLOOR, CEIL]} segs={[{ a: 'A1', b: 'B1', color: C_FIRST }, { a: 'A', b: 'B', color: C_FIRST }, { a: 'A1', b: 'D1', color: C_GREEN }, { a: 'A', b: 'D', color: C_GREEN }]} />)),
+        trial('A₁B₁ параллельна AB и A₁D₁ параллельна AD. Что с потолком и полом?', ['Параллельны', 'Пересекаются', 'Перпендикулярны'], 'Параллельны', 'Две пары параллельных пересекающихся прямых', wrap(<SolidFig solid={CUBE} letters={VERTS} polys={[FLOOR, CEIL]} segs={[{ a: 'A1', b: 'B1', color: C_FIRST }, { a: 'A', b: 'B', color: C_FIRST }, { a: 'A1', b: 'D1', color: C_GREEN }, { a: 'A', b: 'D', color: C_GREEN }]} />)),
         trial('Грань ABB₁A₁ параллельна…', ['Грани DCC₁D₁', 'Грани ABCD', 'Грани ADD₁A₁'], 'Грани DCC₁D₁', 'Левая и правая стенки — противоположные', wrap(<SolidFig solid={CUBE} letters={VERTS} polys={[LEFT, { pts: ['D', 'C', 'C1', 'D1'], color: C_FIRST, op: 0.3 }]} />)),
-        trial('Плоскость режет пол и потолок. Разрезы?', ['Параллельны', 'Перпендикулярны', 'Скрещиваются'], 'Параллельны', 'Пол ∥ потолок', wrap(<SolidFig solid={CUBE} letters={VERTS} polys={[FLOOR, CEIL, { pts: ['A', 'B', 'C1', 'D1'], color: C_PLANE, op: 0.25 }]} segs={[{ a: 'A', b: 'B', color: C_FIND }, { a: 'D1', b: 'C1', color: C_FIND }]} />)),
+        trial('Плоскость режет пол и потолок. Разрезы?', ['Параллельны', 'Перпендикулярны', 'Скрещиваются'], 'Параллельны', 'Пол параллелен потолку', wrap(<SolidFig solid={CUBE} letters={VERTS} polys={[FLOOR, CEIL, { pts: ['A', 'B', 'C1', 'D1'], color: C_PLANE, op: 0.25 }]} segs={[{ a: 'A', b: 'B', color: C_FIND }, { a: 'D1', b: 'C1', color: C_FIND }]} />)),
         { tag: 'Десерт', hideTag: true, text: 'Где ты и твои проблемы?', options: ['В параллельных плоскостях и не пересекаемся', 'Я скрещиваюсь с ними, но лишь иногда', 'Они в потолке, я на полу', 'Мы теперь в одной плоскости: решаем'], answer: 'В параллельных плоскостях и не пересекаемся', hint: '', allCorrect: true, noHint: true },
     ],
 }

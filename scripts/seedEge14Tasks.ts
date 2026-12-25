@@ -10,6 +10,7 @@ const UNIT_TITLE = 'ЕГЭ 14: задачи'
 const BLOCK = 'ЕГЭ 14 Задачи'
 const LESSONS: { title: string; hint: string }[] = [
     { title: 'ЕГЭ 14: задача, куб B₁N ⊥ CM', hint: 'куб, M и N — середины AB и AD; доказать B₁N ⊥ CM; BB₁ ⊥ полу, значит BB₁ ⊥ CM; на полу △NAB = △MBC по двум катетам, углы α и 90° − α, угол H = 90°, CM ⊥ BN; тогда CM ⊥ плоскости NBB₁ и CM ⊥ B₁N; быстрее по теореме о трёх перпендикулярах: BN — тень B₁N' },
+    { title: 'ЕГЭ 14: задача, пирамида CKM ⊥ ABC', hint: 'правильная пирамида SABCD, AB=8, SA=7, AM=2, SK=1; плоскость CKM ⊥ ABC по признаку: KH ⊥ полу, где H — пересечение CM и BD; SO ⊥ полу, значит надо KH ∥ SO; △MHB ∼ △DHC: DH:HB = 4:3, BH = 24√2/7, OH = 4√2/7; SK:KB = OH:HB = 1:6, обратная теорема о пропорциональных отрезках' },
 ]
 
 async function main() {

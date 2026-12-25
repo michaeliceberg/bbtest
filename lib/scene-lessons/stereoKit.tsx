@@ -108,7 +108,7 @@ export type FigProps = {
     polys?: { pts: string[]; color: string; op?: number }[]   // залитые многоугольники
     rights?: { at: string; u: string; v: string }[]           // значок прямого угла между направлениями at→u и at→v
     arcs?: { at: string; u: string; v: string; color: string; text?: string }[]
-    texts?: { at: string | V3; text: string; color?: string; dx?: number; dy?: number }[]
+    texts?: { at: string | V3; text: string; color?: string; dx?: number; dy?: number; small?: boolean }[]
     dots?: { at: string; color?: string }[]
     pale?: string[]                            // рёбра «a-b», которые бледнеем
     palePoints?: string[]
@@ -251,11 +251,11 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
             })}
             {texts.map((t, i) => {
                 const p = typeof t.at === 'string' ? proj.at(t.at) : proj.pt(t.at)
-                const x = p.x + (t.dx ?? 0), y = p.y + (t.dy ?? 0)
+                const x = p.x + (t.dx ?? 0), y = p.y + (t.dy ?? 0), fs = t.small ? 14 : 19, ch = t.small ? 9 : 12, hh = t.small ? 11 : 14
                 return (
                     <motion.g key={`${t.text}${i}`} initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: 0.3 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
-                        <rect x={x - 6 - t.text.length * 6} y={y - 14} width={12 + t.text.length * 12} height={28} rx={6} fill={t.color ?? C_FIND} />
-                        <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={19} fontWeight={900} fill={DARK} style={FONT}>{t.text}</text>
+                        <rect x={x - 5 - t.text.length * ch / 2} y={y - hh} width={10 + t.text.length * ch} height={hh * 2} rx={5} fill={t.color ?? C_FIND} />
+                        <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={fs} fontWeight={900} fill={DARK} style={FONT}>{t.text}</text>
                     </motion.g>
                 )
             })}
