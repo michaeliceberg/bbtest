@@ -148,7 +148,9 @@ export const solveScene = (title: string, next: string, spec: FSpec, cond: DeckC
     const geo = /треугольник|угол|угл|отрез|дуг|окружн|сторон|диагонал|высот|площад|медиан|биссектр|параллелограмм|четырёхугольник/i
     const withFig = (p: Part): Part => {
         if (!(p.t === 'choice' && p.label === 'Закрепим')) return p
-        const rounds = p.rounds.map(drillView).filter((r) => r.view || !geo.test(r.prompt))
+        // копию (те же слова, другие числа) не оставляем: второе задание должно отличаться, иначе его незачем решать
+        const seen = new Set<string>()
+        const rounds = p.rounds.map(drillView).filter((r) => r.view || !geo.test(r.prompt)).filter((r) => { const k = r.prompt.replace(/\d+/g, '#'); if (seen.has(k)) return false; seen.add(k); return true })
         return { ...p, rounds }
     }
     // Последняя сцена («Ответ …»): сразу к ответу, без повторных «Запомни» и тренировок
