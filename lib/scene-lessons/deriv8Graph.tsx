@@ -30,7 +30,7 @@ export type GraphDef = {
     maxH?: number
 }
 export type Mark = { id: string; x: number; name?: string; c?: string; off?: boolean }
-export type Pt = { id: string; x: number; y?: number; c?: string; label?: string; pulse?: boolean }
+export type Pt = { id: string; x: number; y?: number; c?: string; label?: string; pulse?: boolean; dx?: number }
 export type GState = {
     curve?: boolean
     marks?: Mark[]
@@ -166,7 +166,7 @@ export const Graph8 = ({ g, st, targets, onHit, still }: { g: GraphDef; st: GSta
                 const dash = { strokeWidth: 4.5 * u, strokeLinecap: 'round' as const, strokeDasharray: `${6 * u} ${7 * u}` }
                 return <g>
                     <motion.line x1={X(a[0])} y1={Y(a[1])} x2={X(b[0])} y2={Y(a[1])} stroke={GOLD} {...dash} initial={{ opacity: 0 }} animate={{ opacity: 1 }} />
-                    {run && text(X((a[0] + b[0]) / 2), Y(a[1]) + (b[1] >= a[1] ? 14 : -14) * u, run, 20, GOLD)}
+                    {run && text(X(Math.abs((a[0] + b[0]) / 2) < 1 ? a[0] + (b[0] - a[0]) * 0.3 : (a[0] + b[0]) / 2), Y(a[1]) + (b[1] >= a[1] ? 14 : -14) * u, run, 20, GOLD)}
                     {stage >= 2 && <motion.line x1={X(b[0])} y1={Y(a[1])} x2={X(b[0])} y2={Y(b[1])} stroke={rc} {...dash} initial={{ opacity: 0 }} animate={{ opacity: 1 }} />}
                     {stage >= 2 && rise && text(X(b[0]) + 8 * u, Y((a[1] + b[1]) / 2), rise, 20, rc, 'start')}
                 </g>
@@ -202,7 +202,7 @@ export const Graph8 = ({ g, st, targets, onHit, still }: { g: GraphDef; st: GSta
                         initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: [0.8, 2], opacity: [0.9, 0] }} transition={{ duration: 1.1, repeat: Infinity, repeatDelay: 0.3 }} />}
                     <motion.circle cx={px} cy={py} r={6 * u} fill={col} stroke="#131D22" strokeWidth={2 * u} style={box}
                         initial={{ scale: 0 }} animate={{ scale: 1 }} transition={bounce} />
-                    {p.label && text(px, py - 16 * u, p.label, 15, col)}
+                    {p.label && text(px + (p.dx ?? 0) * u, py - 16 * u, p.label, 15, col)}
                 </g>
             })}
 

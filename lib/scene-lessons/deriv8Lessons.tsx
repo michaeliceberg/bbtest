@@ -25,12 +25,12 @@ const viewFor = (k: Knots): View => {
     return [Math.min(...xs) - 0.7, Math.max(...xs) + 0.9, Math.min(...ys, 0) - 1, Math.max(...ys, 0) + 1]
 }
 const Fig8 = ({ g, st }: { g: GraphDef; st: GState }) => (
-    <div className="w-full flex justify-center"><Graph8 g={{ ...g, maxW: 300, maxH: 190 }} st={st} /></div>
+    <div className="w-full flex justify-center"><Graph8 g={{ ...g, maxW: 343, maxH: 220 }} st={st} /></div>
 )
 
 // --- задания тренировки ---
 const T = (text: string, options: string[], answer: string, hint: string, figure?: React.ReactNode): SceneTrial =>
-    ({ tag: '№8', hideTag: true, text, options, answer, hint, figure, noHint: false })
+    ({ tag: '№8', hideTag: true, text, options, answer, hint, figure, wide: !!figure, noHint: false })
 const joke = (text: string, options: string[], answer: string): SceneTrial => ({ tag: 'Шутка', hideTag: true, text, options, answer, hint: 'Выбирай то, что решает задачу', noHint: true })
 const dessert = (text: string, options: string[]): SceneTrial => ({ tag: 'Десерт', hideTag: true, text, options, answer: options[0], hint: '', allCorrect: true, noHint: true })
 const countOpts = (n: number) => [String(n), String(n + 1), String(Math.max(0, n - 1) === n ? n + 2 : Math.max(0, n - 1)), String(n + 2)].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4)
@@ -374,7 +374,7 @@ const extr = (o: { n: number; view: View; xl: number[]; yl: number[]; seg: [numb
             tapStep({
                 q: o.kind === 'min' ? <>Нажми переход с <M c={MINUS}>минуса</M> на <M c={PLUS}>плюс</M></> : <>Нажми переход с <M c={PLUS}>плюса</M> на <M c={MINUS}>минус</M></>,
                 answers: demoZ.flatMap((z, i) => (want(z) ? [`z${i}`] : [])), targets: demoZ.map((z, i) => ({ id: `z${i}`, x: z.x, y: 0 })),
-                mark: (s, f) => ({ ...s, pts: f.map((id) => ({ id, x: demoZ[Number(id.slice(1))].x, y: 0, c: o.kind === 'min' ? PLUS : MINUS, label: o.kind === 'min' ? 'min' : 'max' })) }),
+                mark: (s, f) => ({ ...s, pts: f.map((id) => ({ id, x: demoZ[Number(id.slice(1))].x, y: 0, c: o.kind === 'min' ? PLUS : MINUS, label: o.kind === 'min' ? 'min' : 'max', dx: o.kind === 'min' ? -22 : 22 })) }),
                 why: () => (o.kind === 'min' ? 'Тут наоборот: плюс, потом минус' : 'Тут наоборот: минус, потом плюс'),
             }),
         ]
@@ -563,7 +563,7 @@ const best = (o: { n: number; view: View; xl: number[]; yl: number[]; seg: [numb
     const end2 = answer === a ? 'b' : 'a'
     const miniK = (up: boolean): Knots => ({ k: [[-4, up ? 1 : -1], [-2, up ? 2.6 : -2.6], [1, up ? 1.2 : -1.2], [3, up ? 2 : -2]] })
     const miniSeg: [number, number] = [-3, 2]
-    const mg = (up: boolean) => graph(miniK(up), 'df', [-5, 4, -3.6, 3.6], { xl: [-3, 2] })
+    const mg = (up: boolean) => graph(miniK(up), 'df', [-5, 4, -3.6, 3.6])
     const rule = 'плюс: f растёт, минус: f падает'
     return lesson(o.title, [
         scene('Условие', 'График производной, не путаю', {

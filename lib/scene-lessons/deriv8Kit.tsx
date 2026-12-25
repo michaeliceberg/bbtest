@@ -175,7 +175,8 @@ const Rem = ({ g, st, lines, done }: { g: GraphDef; st: GState; lines: React.Rea
     return (
         <RememberPlate>
             <div className="w-full flex flex-col items-center gap-2 py-1">
-                <Graph8 g={{ ...g, maxW: 270, maxH: 150 }} st={st} still />
+                {/* в маленькой плашке числа у осей налезают друг на друга: при выделенном отрезке их не пишем */}
+                <Graph8 g={{ ...g, maxW: 270, maxH: 150, xl: st.seg ? undefined : g.xl, yl: st.seg ? undefined : g.yl }} st={st} still />
                 {lines.map((l, j) => <div key={j} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB] leading-snug">{l}</div>)}
             </div>
         </RememberPlate>

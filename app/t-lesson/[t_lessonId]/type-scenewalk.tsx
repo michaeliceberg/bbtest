@@ -151,7 +151,7 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
     // три варианта — в один ряд (длинные — столбиком, но не «два сверху, один снизу»), два и четыре — по два
     const cols = t.options.length === 3 ? (optLen > 11 ? 'grid-cols-1' : 'grid-cols-3') : optLen > (t.options.length === 4 ? 12 : 9) ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2'
     // сложность столбиком справа от задания (у задания с рисунком она и так справа — от рисунка)
-    const side = !t.figure
+    const side = !t.figure || !!t.wide
     // формула без слов — это само задание, пишем крупно; короткую — ещё крупнее
     const formula = /^\$[^$]*\$$/.test(t.text) ? t.text.replace(/\$|\\[a-z]+|[{}^\s]/g, '').length : null
     const qSize = !side || formula === null ? 'text-lg md:text-xl' : formula <= 9 ? 'text-4xl md:text-5xl' : 'text-2xl md:text-4xl'
@@ -191,6 +191,7 @@ export const TypeSceneWalk = ({ question, onAnswer, onComplete, isAdmin = false 
                                     style={{ borderColor: 'rgba(232,182,54,0.7)', color: '#F2C35B' }}>{t.tag}</span>}
                             </div>
                         </TrialDifficulty>
+                        {t.wide && t.figure && <div key={`wide-${trialIndex}`} className="w-full">{t.figure}</div>}
                         {!side && questionNode}
                         {!checked && qTyped && trialOpts.length > 0 && (
                             <div key={`opts-${trialIndex}`} className={cn('drop-in-options grid gap-3 w-full', cols)}>
