@@ -82,13 +82,14 @@ export type FloorProps = {
     lines?: { a: string; b: string; color: string; w?: number }[]
     tris?: { pts: string[]; color: string }[]
     texts?: { at: string; text: string; color: string; dx?: number; dy?: number }[]
-    rights?: string[]                 // точки, в которых прямой угол между линиями CM и BN
-    ticks?: { a: string; b: string }[]
+    rights?: (string | { at: string; a: string; b: string })[]   // прямой угол: строка — старый значок у точки, объект — угол между лучами at→a и at→b
+    ticks?: { a: string; b: string; n?: number; at?: number }[]  // n чёрточек на отрезке, at — доля пути от a до b (по умолчанию середина)
+    angles?: { at: string; a: string; b: string; color: string; text: string; r?: number; label?: [number, number]; leader?: boolean }[]  // сектор угла с подписью
     world?: Record<string, [number, number]>
 }
-const FS = 190, FX = 40, FY = 30
+const FS = 190, FX = 58, FY = 34
 const fpw = (w: Record<string, [number, number]>, k: string) => ({ x: FX + FS * w[k][0], y: FY + FS * (1 - w[k][1]) })
-export const FloorFig = ({ names = ['A', 'B', 'C', 'D'], lines = [], tris = [], texts = [], rights = [], ticks = [], world = FW }: FloorProps) => {
+export const FloorFig = ({ names = ['A', 'B', 'C', 'D'], lines = [], tris = [], texts = [], rights = [], ticks = [], angles = [], world = FW }: FloorProps) => {
     const fp = (k: string) => fpw(world, k)
     return (
     <svg viewBox={`0 0 ${FS + 2 * FX} ${FS + 2 * FY}`} className="w-full max-w-[300px] select-none overflow-visible">
@@ -97,12 +98,45 @@ export const FloorFig = ({ names = ['A', 'B', 'C', 'D'], lines = [], tris = [], 
         <path d={['A', 'D', 'C', 'B'].map((k, i) => `${i ? 'L' : 'M'} ${fp(k).x} ${fp(k).y}`).join(' ') + ' Z'} fill="none" stroke="#C9D3D9" strokeWidth={2.5} strokeLinejoin="round" />
         {lines.map((l, i) => <motion.path key={`${l.a}${l.b}${l.color}${i}`} d={`M ${fp(l.a).x} ${fp(l.a).y} L ${fp(l.b).x} ${fp(l.b).y}`} stroke={l.color} strokeWidth={l.w ?? 5} strokeLinecap="round" fill="none"
             initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7 }} />)}
-        {ticks.map((t, i) => {
-            const p = fp(t.a), q = fp(t.b), mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, dx = q.x - p.x, dy = q.y - p.y, n = Math.hypot(dx, dy) || 1
-            return <motion.line key={`${t.a}${t.b}${i}`} x1={mx - (dy / n) * 7} y1={my + (dx / n) * 7} x2={mx + (dy / n) * 7} y2={my - (dx / n) * 7} stroke="#F2F7FB" strokeWidth={3} strokeLinecap="round"
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} />
+        {angles.map((g, i) => {
+            const o = fp(g.at), pa = fp(g.a), pb = fp(g.b), r = g.r ?? 30
+            const ua = { x: pa.x - o.x, y: pa.y - o.y }, ub = { x: pb.x - o.x, y: pb.y - o.y }
+            const na = Math.hypot(ua.x, ua.y) || 1, nb = Math.hypot(ub.x, ub.y) || 1
+            ua.x /= na; ua.y /= na; ub.x /= nb; ub.y /= nb
+            const cr = ua.x * ub.y - ua.y * ub.x
+            const A = { x: o.x + ua.x * r, y: o.y + ua.y * r }, B = { x: o.x + ub.x * r, y: o.y + ub.y * r }
+            const arc = `A ${r} ${r} 0 0 ${cr > 0 ? 1 : 0} ${B.x} ${B.y}`
+            const bx = ua.x + ub.x, by = ua.y + ub.y, bn = Math.hypot(bx, by) || 1
+            const arcMid = { x: o.x + (bx / bn) * r, y: o.y + (by / bn) * r }
+            const lp = g.label ? { x: o.x + g.label[0], y: o.y + g.label[1] } : { x: o.x + (bx / bn) * (r + 17), y: o.y + (by / bn) * (r + 17) }
+            return (
+                <g key={`${g.at}${g.a}${g.b}${i}`}>
+                    <motion.path d={`M ${o.x} ${o.y} L ${A.x} ${A.y} ${arc} Z`} fill={g.color} stroke="none" initial={{ opacity: 0 }} animate={{ opacity: 0.35 }} transition={{ duration: 0.5 }} />
+                    <motion.path d={`M ${A.x} ${A.y} ${arc}`} fill="none" stroke={g.color} strokeWidth={3} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />
+                    {g.leader && <motion.line x1={arcMid.x} y1={arcMid.y} x2={lp.x} y2={lp.y} stroke={g.color} strokeWidth={2} strokeLinecap="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} />}
+                    <motion.text x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="central" fontSize={17} fontWeight={900} fill={g.color} stroke={DARK} strokeWidth={4} paintOrder="stroke"
+                        style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties} initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: 0.3 }}>{g.text}</motion.text>
+                </g>
+            )
         })}
-        {rights.map((k) => { const p = fp(k); return <motion.path key={k} d={`M ${p.x + 10} ${p.y - 8} L ${p.x + 18} ${p.y - 2} L ${p.x + 9} ${p.y + 7}`} fill="none" stroke="#F2F7FB" strokeWidth={3} strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.3 }} /> })}
+        {ticks.map((t, i) => {
+            const p = fp(t.a), q = fp(t.b), f = t.at ?? 0.5, n = t.n ?? 1
+            const mx = p.x + (q.x - p.x) * f, my = p.y + (q.y - p.y) * f, dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1
+            const ux = dx / d, uy = dy / d
+            return Array.from({ length: n }, (_, j) => {
+                const sh = (j - (n - 1) / 2) * 7
+                const cx = mx + ux * sh, cy = my + uy * sh
+                return <motion.line key={`${t.a}${t.b}${i}${j}`} x1={cx - uy * 7} y1={cy + ux * 7} x2={cx + uy * 7} y2={cy - ux * 7} stroke="#F2F7FB" strokeWidth={3} strokeLinecap="round"
+                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} />
+            })
+        })}
+        {rights.map((k) => {
+            if (typeof k === 'string') { const p = fp(k); return <motion.path key={k} d={`M ${p.x + 10} ${p.y - 8} L ${p.x + 18} ${p.y - 2} L ${p.x + 9} ${p.y + 7}`} fill="none" stroke="#F2F7FB" strokeWidth={3} strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.3 }} /> }
+            const o = fp(k.at), pa = fp(k.a), pb = fp(k.b), sz = 13
+            const na = Math.hypot(pa.x - o.x, pa.y - o.y) || 1, nb = Math.hypot(pb.x - o.x, pb.y - o.y) || 1
+            const u = { x: (pa.x - o.x) / na, y: (pa.y - o.y) / na }, v = { x: (pb.x - o.x) / nb, y: (pb.y - o.y) / nb }
+            return <motion.path key={`${k.at}${k.a}${k.b}`} d={`M ${o.x + u.x * sz} ${o.y + u.y * sz} L ${o.x + (u.x + v.x) * sz} ${o.y + (u.y + v.y) * sz} L ${o.x + v.x * sz} ${o.y + v.y * sz}`} fill="none" stroke="#F2F7FB" strokeWidth={3} strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.3 }} />
+        })}
         {['M', 'N', 'H', 'O'].filter((k) => names.includes(k)).map((k) => { const p = fp(k); return <circle key={`d${k}`} cx={p.x} cy={p.y} r={5} fill="#F2F7FB" stroke={DARK} strokeWidth={2} /> })}
         {names.map((k, i) => {
             const p = fp(k), out = k === 'A' ? [-14, 14] : k === 'B' ? [-14, -12] : k === 'C' ? [14, -12] : k === 'D' ? [14, 14] : k === 'M' ? [-16, 0] : k === 'N' ? [0, 18] : [12, -12]
@@ -230,23 +264,23 @@ const task1Scenes: Scene[] = [
                 pf(p3, P3, [1]),
                 ch(rd('Чему равны AB и BC?', ['Равны', 'AB вдвое больше', 'AB на 1 больше'], 'Пол — квадрат, у него все стороны равны', 'AB = BC')),
                 pf(p3, [...P3, 'AB = BC']),
-                upd(f1, { ticks: [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }] }),
+                upd(f1, { ticks: [{ a: 'B', b: 'A', at: 0.78 }, { a: 'B', b: 'C' }] }),
                 ch(rd('AN и MB — половины сторон. Они…', ['Равны', 'AN больше', 'MB больше'], 'Половина от равных сторон — равные отрезки', 'AN = MB')),
                 pf(p3, [...P3, 'AB = BC', 'AN = MB']),
-                upd(f1, { ticks: [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'A', b: 'N' }, { a: 'M', b: 'B' }] }),
+                upd(f1, { ticks: [{ a: 'B', b: 'A', at: 0.78 }, { a: 'B', b: 'C' }, { a: 'A', b: 'N', n: 2 }, { a: 'M', b: 'B', n: 2 }] }),
                 pf(p3, [...P3, 'AB = BC', 'AN = MB'], [2, 3]),
                 ch(rd('Два прямоугольных треугольника равны по…', ['Двум катетам', 'Гипотенузе', 'Трём углам'], 'Катеты AB = BC и AN = MB', '△NAB = △MBC')),
                 pf(p3, [...P3, 'AB = BC', 'AN = MB', '△NAB = △MBC']),
                 line(<>Равны треугольники, значит, равны и углы. Пусть угол ABN = <Mk c={C_FIRST}>α</Mk></>, 2200),
-                upd(f1, { texts: [{ at: 'B', text: 'α', color: C_FIRST, dx: 14, dy: 22 }, { at: 'C', text: 'α', color: C_FIRST, dx: -22, dy: 10 }] }),
+                upd(f1, { angles: [{ at: 'B', a: 'A', b: 'N', color: C_FIRST, text: 'α', r: 34, label: [-32, 16], leader: true }, { at: 'C', a: 'B', b: 'M', color: C_FIRST, text: 'α', r: 34 }] }),
                 pf(p3, [...P3, 'AB = BC', 'AN = MB', '△NAB = △MBC', '∠ABN = ∠BCM = α'], [5]),
                 ch(rd('В △MBC угол C равен α, угол B — 90°. Угол M равен…', ['90° − α', 'α', '180° − α'], 'Сумма углов треугольника 180°', 'Угол M = 90° − α')),
                 pf(p3, [...P3, 'AB = BC', 'AN = MB', '△NAB = △MBC', '∠ABN = ∠BCM = α', '∠BMC = 90° − α']),
-                upd(f1, { texts: [{ at: 'B', text: 'α', color: C_FIRST, dx: 14, dy: 22 }, { at: 'C', text: 'α', color: C_FIRST, dx: -22, dy: 10 }, { at: 'M', text: '90°−α', color: C_FIND, dx: -34, dy: 18 }], names: ['A', 'B', 'C', 'D', 'M', 'N', 'H'] }),
+                upd(f1, { angles: [{ at: 'B', a: 'A', b: 'N', color: C_FIRST, text: 'α', r: 34, label: [-32, 16], leader: true }, { at: 'C', a: 'B', b: 'M', color: C_FIRST, text: 'α', r: 34 }, { at: 'M', a: 'B', b: 'C', color: C_FIND, text: '90°−α', r: 24, label: [-54, -26], leader: true }], names: ['A', 'B', 'C', 'D', 'M', 'N', 'H'] }),
                 pf(p3, [...P3, 'AB = BC', 'AN = MB', '△NAB = △MBC', '∠ABN = ∠BCM = α', '∠BMC = 90° − α'], [5, 6]),
                 ch(rd('В △MHB углы α и 90° − α. Угол H равен…', ['90°', 'α', '180°'], 'Сумма углов 180°: 180° − α − (90° − α) = 90°', 'Угол H = 90°')),
                 pf(p3, [...P3, 'AB = BC', 'AN = MB', '△NAB = △MBC', '∠ABN = ∠BCM = α', '∠BMC = 90° − α', '∠H = 90°'], [7]),
-                upd(f1, { rights: ['H'] }),
+                upd(f1, { rights: [{ at: 'H', a: 'M', b: 'B' }] }),
                 line(<>Значит, <Mk c={C_SECOND}>CM</Mk> ⊥ <Mk c={C_GREEN}>BN</Mk></>, 1600),
             ),
         ],
