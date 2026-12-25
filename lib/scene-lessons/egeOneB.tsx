@@ -212,7 +212,7 @@ const tgLesson = (k: TG, mascot: string, trials: SceneLesson['trials']): SceneLe
         },
     })
     const sRadius: Scene = solveScene('Радиус к касательной', 'Вижу прямой угол', S(4), cond, [
-        tap({ prompt: <>Нажми на <HandUnderline c={C.purple}>радиус</HandUnderline>, проведённый в точку касания</>, answers: ['oa'], ok: 'Радиус OA идёт в точку касания A', why: (id) => (id === 'oc' ? 'OC идёт не в точку касания' : 'Нужен радиус в точку касания'), patch: (f) => (f.length ? { segs: S(5).segs } : {}) }),
+        line(<>Проведём <Mk c={C.purple}>радиус OA</Mk> в точку касания</>),
         upd(S(5)),
         look('Какой угол радиус образует с касательной?', ['90°', '45°', '60°', '180°'], 'Радиус в точку касания перпендикулярен касательной', S(6)),
         line(<>Треугольник AOC <Mk c={C.green}>прямоугольный</Mk></>),
@@ -339,6 +339,7 @@ const qdLesson = (k: QD, mascot: string, trials: SceneLesson['trials']): SceneLe
     })
     const sSame: Scene = solveScene('Одна дуга', 'Углы равны', S(5), cond, [
         line(<>Угол <Mk c={C.orange}>CAD</Mk> опирается на дугу CD</>),
+        upd(S(6)),
         tap({ prompt: <>Нажми на ещё один угол, который смотрит на дугу <HandUnderline c={C.purple}>CD</HandUnderline></>, answers: ['dbc'], ok: 'Угол DBC тоже опирается на дугу CD', why: () => 'Этот угол смотрит на другую дугу', patch: () => ({}) }),
         upd(S(6)),
         look('Два вписанных угла опираются на одну дугу.\nЧто с ними?', ['Они равны', 'Дают 180°', 'Один вдвое больше', 'Дают 90°'], 'Вписанные углы на одну дугу равны', S(7)),

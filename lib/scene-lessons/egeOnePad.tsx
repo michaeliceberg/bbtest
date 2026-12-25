@@ -9,7 +9,7 @@ export const padFromText = (text: string): string[] => {
     for (const m of t.matchAll(/\$([A-Z]{2} = [^$]+)\$/g)) add(`$${m[1]}$`)
     for (const m of t.matchAll(/[Сс]торона \$([A-Z]{2})\$ равна \$([^$]+)\$/g)) add(`$${m[1]} = ${m[2]}$`)
     for (const m of t.matchAll(/[Уу]гол \$([A-Z]{1,3})\$[^.]*?равен \$([^$]+)\$/g)) add(`$\\angle ${m[1]} = ${m[2]}$`)
-    for (const m of t.matchAll(/дуга \$([A-Z]{2})\$[^.]*?равна \$([^$]+)\$/g)) add(`$\\smile ${m[1]} = ${m[2]}$`)
+    for (const m of t.matchAll(/дуга \$([A-Z]{2})\$[^.]*?равна \$([^$]+)\$/g)) add(`$\\cup ${m[1]} = ${m[2]}$`)
     for (const m of t.matchAll(/Площадь [^$]*?(?:\$[A-Z]+\$ )?равна \$([^$]+)\$/g)) add(`$S = ${m[1]}$`)
     for (const m of t.matchAll(/Точка \$([A-Z])\$ — середина стороны \$([A-Z])([A-Z])\$/g)) add(`$${m[2]}${m[1]} = ${m[1]}${m[3]}$`)
     const two = /равны\}?\}? ?(?:\{\{[^|}]+\|)?\$(\d+°)\$ и \$(\d+°)\$/.exec(text.replace(/\{\{[^|}]+\|/g, '').replace(/\}\}/g, ''))
