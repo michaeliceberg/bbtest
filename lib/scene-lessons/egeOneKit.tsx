@@ -7,6 +7,7 @@
 import { useEffect } from 'react'
 import { type ChoiceRound, type Part, type Scene } from '@/components/geometry/scene-engine'
 import { withPad } from './egeOnePad'
+import { MathText } from '@/components/geometry/plain-math'
 import { miniFor } from './egeOneDrills'
 import type { SceneLesson } from './types'
 import type { SceneTrial } from './types'
@@ -119,7 +120,7 @@ const RemWho = ({ spec, caption, rule, done }: { spec: FSpec | null; caption: st
         <RememberPlate>
             <div className="w-full flex flex-col items-center gap-2 py-1">
                 {spec && <Fig spec={{ ...tightView(spec), still: stillOf(spec), cf: undefined }} max={300} />}
-                {rule && <div className="w-full text-center text-lg font-extrabold text-[#C9D6DE] leading-snug">{rule}</div>}
+                {rule && <div className="w-full text-center text-2xl font-extrabold text-[#F2F7FB] leading-snug">{rule.includes('$') ? <MathText>{rule}</MathText> : rule}</div>}
                 <div className="w-full text-center text-2xl font-black text-[#F2F7FB] leading-snug">{caption}</div>
             </div>
         </RememberPlate>
