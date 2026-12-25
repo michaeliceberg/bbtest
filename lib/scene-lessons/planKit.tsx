@@ -263,7 +263,7 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
                 }
                 if (spec.lbl !== undefined && !st_(k)) return (
                     <motion.text key={`n${k}`} x={p[0] + dx} y={p[1] + dy} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill="#F2F7FB" style={{ ...FONT, ...outline, transformBox: 'fill-box', transformOrigin: 'center' }}
-                        initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay: spec.lbl! + (spec.lbl! > 1 ? Math.max(0, labeled.indexOf(k)) * 0.45 : 0) }}>{nm(k)}</motion.text>
+                        initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...bounce, delay: spec.lbl! + (spec.lbl! > 1 ? Math.max(0, labeled.indexOf(k)) * 0.7 : 0) }}>{nm(k)}</motion.text>
                 )
                 return <text key={`n${k}`} x={p[0] + dx} y={p[1] + dy} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill="#F2F7FB" style={{ ...FONT, ...outline, ...(spec.pale?.includes(k) ? PALE : {}) }}>{nm(k)}</text>
             })}
@@ -548,7 +548,7 @@ export const CalcOptions = ({ row, onRight }: { row: CalcRow; onRight: () => voi
             <div className="drop-in-options grid w-full grid-cols-4 gap-2">
                 {order.map((o) => (
                     <button key={o} type="button" onClick={() => pick(o)} disabled={right || wrong.includes(o)}
-                        className={`min-h-[60px] rounded-xl border-2 border-b-4 px-1 text-2xl font-black transition-colors ${right && o === row.options[0] ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]' : wrong.includes(o) ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]' : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB]'}`}>{o}</button>
+                        className={`min-h-[60px] rounded-xl border-2 border-b-4 px-1 text-2xl font-black transition-colors ${right && o === row.options[0] ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]' : wrong.includes(o) ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]' : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB]'}`}><MathText>{/\\/.test(o) && !o.includes('$') ? `$${o}$` : o}</MathText></button>
                 ))}
             </div>
             {wrong.length > 0 && !right && <Note ok={false}>{row.hint}</Note>}

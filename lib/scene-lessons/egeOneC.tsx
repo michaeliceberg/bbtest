@@ -6,7 +6,7 @@
 import type { Scene } from '@/components/geometry/scene-engine'
 import { ack, buildStep, calc, C, EDGE, figTrial, HandUnderline, line, Mk, mid, polar, tap, dessert, upd, foot, type FAng, type FSeg, type FSpec, type P2 } from './planKit'
 import { condDrawScene } from './plan17kit'
-import { CN, condOf, drill, hide, look, rd, rem, solveScene, textTrial } from './egeOneKit'
+import { CN, condOf, drill, hide, look, rd, rem, remFig, solveScene, textTrial } from './egeOneKit'
 import type { SceneLesson } from './types'
 
 const outv = (deg: number, d = 17): P2 => [Math.cos(deg * Math.PI / 180) * d, -Math.sin(deg * Math.PI / 180) * d]
@@ -19,6 +19,7 @@ const cond0 = (text: string, init: FSpec, beats: Parameters<typeof condDrawScene
 const PAD8 = ['$AB = 3\\sqrt{2}$', '$\\angle C = 135°$']
 const PAD8_SIN = '$\\sin 135° = \\frac{\\sqrt{2}}{2}$'
 const O8: P2 = [165, 162], R8 = 112
+const sp8Rule = (): FSpec => ({ ...sp8(3), pad: undefined })
 const sp8 = (st: number): FSpec => {
     const ang: Record<string, number> = { A: 135, B: 45, C: 90 }
     const pts: Record<string, P2> = { O: O8 }
@@ -32,7 +33,7 @@ const sp8 = (st: number): FSpec => {
     if (st >= 3) segs[0] = { a: 'A', b: 'B', id: 'ab', d: 0, c: C.orange, w: 5 }
     if (st >= 4) { segs.push({ a: 'O', b: 'A', id: 'oa', d: 0, c: C.purple, dash: true, w: 4 }); texts.push({ x: 100, y: 120, t: st >= 7 ? 'R = 3' : 'R = ?', c: C.purple, size: 22, id: 'rT' }) }
     const cf = st < 2 ? ['t'] : st < 3 ? ['t'] : st < 4 ? ['g'] : ['f']
-    return { vb: [330, 300], pts, circs: [{ c: 'O', r: R8, id: 'circ' }], segs, angs, texts, dots: [{ p: 'O' }], names: { A: outv(ang.A), B: outv(ang.B), C: [0, -16], O: [10, 18] }, cf, lbl: st < 1 ? 2 : 0.1, pad: st >= 3 ? (st >= 6 ? [...PAD8, PAD8_SIN] : PAD8) : undefined }
+    return { vb: [330, 300], pts, circs: [{ c: 'O', r: R8, id: 'circ' }], segs, angs, texts, dots: [{ p: 'O' }], names: { A: outv(ang.A), B: outv(ang.B), C: [0, -16], O: [10, 18] }, cf, lbl: st < 2 ? 1.6 : 0.1, pad: st >= 3 ? (st >= 6 ? [...PAD8, PAD8_SIN] : PAD8) : undefined }
 }
 const T8 = '{{t|В треугольнике $ABC$ сторона $AB$ равна $3\\sqrt{2}$, угол $C$ равен $135°$.}} {{f|Найдите радиус описанной около этого треугольника окружности.}}'
 export const E1_T8: SceneLesson = (() => {
@@ -52,29 +53,24 @@ export const E1_T8: SceneLesson = (() => {
         buildStep({ prompt: 'Собери теорему синусов', tpl: [{ frac: [['AB'], ['$\\sin C$']] }, ' = ', { s: 0 }], chips: ['2R', 'R', 'AB', 'S'], slots: ['2R'], hint: 'Сторону : синус противолежащего угла: получаем два радиуса' }),
         ack('Понял, сторона на синус — это два радиуса'),
     ], [
+        remFig(sp8Rule(), 'Теорема синусов', '$\\frac{AB}{\\sin C} = 2R$'),
         drill([
-            rd('Сторона $5$, противолежащий угол $30°$ (синус $0{,}5$). Чему равно $\\frac{5}{0{,}5}$?', ['10', '2,5', '5', '15'], '5 делим на 0,5'),
-            rd('Сторона $6$, : синус $0{,}5$. Это два радиуса. Чему равен радиус?', ['6', '12', '3', '2'], '6 делим на 0,5 = 12, радиус 6'),
+            rd('Сторона $5$, противолежащий угол $30°$. Чему равен диаметр описанной окружности?', ['10', '2,5', '5', '15'], 'Сторону делим на синус 30°, то есть на 0,5'),
+            rd('Сторона $6$, противолежащий угол $30°$. Чему равен радиус описанной окружности?', ['6', '12', '3', '2'], 'Диаметр 12, радиус вдвое меньше'),
         ]),
-        rem(['Сторона 5, угол 30°: 5 делим на 0,5 = 10', 'Это диаметр: радиус 5']),
     ])
     const sSine: Scene = solveScene('Синус 135 градусов', 'Знаю синус', sp8(4), cond, [
         look('Чему равен синус 135°?', ['Синусу 45°', 'Синусу 90°', 'Минус синусу 45°', 'Нулю'], '135° = 180° − 45°: синус тот же, знак плюс'),
         look('Чему равен синус 45°?', ['$\\frac{\\sqrt{2}}{2}$', '$\\frac{1}{2}$', '$\\frac{\\sqrt{3}}{2}$', '1'], 'Табличное значение'),
         upd(sp8(6)),
     ], [
-        drill([
-            rd('Синус $150°$ равен синусу', ['30°', '60°', '150° со знаком минус', '90°'], '150° = 180° − 30°'),
-            rd('Синус $120°$ равен синусу', ['60°', '30°', '120° со знаком минус', '90°'], '120° = 180° − 60°'),
-        ]),
-        rem(['Синус 135° = синус 45°', 'Синус 150° = синус 30° = 0,5']),
     ])
     const sCalc: Scene = solveScene('Считаем радиус', 'Ответ 3', sp8(6), cond, [
         upd({ padHot: [PAD8[0], PAD8_SIN] }),
         buildStep({ prompt: 'Подставь значения из шпаргалки', tpl: [{ frac: [['AB'], ['$\\sin C$']] }, ' = ', { frac: [[{ s: 0 }], [{ s: 1 }]] }, ' = 2R'], chips: ['$3\\sqrt{2}$', '$\\frac{\\sqrt{2}}{2}$', '135°', '$\\frac{1}{2}$'], slots: ['$3\\sqrt{2}$', '$\\frac{\\sqrt{2}}{2}$'], hint: 'Сверху сторона AB, снизу синус угла C' }),
         upd({ padHot: [] }),
         calc([
-            { label: '2R', expr: '\\frac{3\\sqrt{2}}{\\frac{\\sqrt{2}}{2}}', value: '6', options: ['6', '3', '12', '$3\\sqrt{2}$'], hint: 'Корень из 2 сокращается: 3 · 2', c: C.purple },
+            { label: '2R', expr: '\\frac{3\\sqrt{2}}{\\frac{\\sqrt{2}}{2}}', value: '6', options: ['6', '3', '12', '3\\sqrt{2}'], hint: 'Корень из 2 сокращается: 3 · 2', c: C.purple },
             { label: 'R', expr: '\\frac{6}{2}', value: '3', options: ['3', '12', '6', '4'], hint: 'Радиус вдвое меньше', c: C.purple },
         ]),
         upd(sp8(7)),
@@ -114,7 +110,7 @@ const sp11 = (st: number): FSpec => {
     if (st >= 5) texts.splice(0, texts.length, { x: 98, y: 156, t: '7', c: C.teal, size: 22, id: 'u1' }, { x: 160, y: 168, t: '7', c: C.teal, size: 22, id: 'u2' }, { x: 240, y: 100, t: '14', c: C.blue, size: 24, id: 't2' })
     if (st >= 6) polys.push({ id: 'trap', pts: ['B', 'C', 'D', 'E'], c: C.purple, on: true })
     const cf = st < 2 ? ['t'] : st < 3 ? ['g'] : ['f']
-    return { vb: [330, 240], pts, segs, ticks, texts, polys, names: { A: [-14, 14], B: [-14, -10], C: [12, -10], D: [14, 14], E: [0, 20] }, cf, lbl: st < 1 ? 2 : 0.1 }
+    return { vb: [330, 240], pts, segs, ticks, texts, polys, names: { A: [-14, 14], B: [-14, -10], C: [12, -10], D: [14, 14], E: [0, 20] }, cf, lbl: st < 2 ? 1.6 : 0.1 }
 }
 const T11 = '{{t|Площадь параллелограмма $ABCD$ равна $28$.}} {{g|Точка $E$ — середина стороны $AD$.}} {{f|Найдите площадь трапеции $BCDE$.}}'
 export const E1_T11: SceneLesson = (() => {
@@ -192,7 +188,7 @@ const sp12 = (k: ML, st: number): FSpec => {
     if (st >= 5) polys.push({ id: 'cde', pts: ['C', 'D', 'E'], c: C.teal, on: true })
     if (st >= 5 && st < 8 && k.find === 'trap') texts.push({ x: 190, y: 100, t: st >= 7 ? '6' : '', c: C.teal, size: 24, id: 'sm' })
     const cf = st < 1 ? ['t'] : st < 3 ? ['t'] : st < 4 ? ['g'] : ['f']
-    return { vb: [320, 240], pts, segs, ticks, texts, polys, names: { A: [-14, 14], B: [14, 14], C: [0, -16], D: [-16, -4], E: [16, -4] }, cf, lbl: st < 1 ? 2 : 0.1 }
+    return { vb: [320, 240], pts, segs, ticks, texts, polys, names: { A: [-14, 14], B: [14, 14], C: [0, -16], D: [-16, -4], E: [16, -4] }, cf, lbl: st < 2 ? 1.6 : 0.1 }
 }
 const mlLesson = (k: ML, mascot: string, trials: SceneLesson['trials']): SceneLesson => {
     const trap = k.find === 'trap'
@@ -300,7 +296,7 @@ const sp14 = (st: number): FSpec => {
     if (st >= 6) ticks.push({ a: 'C', b: 'M', n: 1, c: C.orange }, { a: 'M', b: 'B', n: 1, c: C.orange })
     if (st >= 6.5) angs.push({ at: 'C', a: 'M', b: 'B', c: C.blue, r: 46, label: st >= 7 ? '21°' : undefined, id: 'mcb', lr: 72 })
     const cf = st < 1 ? ['t'] : st < 3 ? ['t'] : st < 4 ? ['t'] : ['f']
-    return { vb: [330, 245], pts, segs, angs, ticks, names: { A: [-14, 14], B: [14, 14], C: [-14, -10], D: [0, 20], M: [8, 20] }, cf, lbl: st < 1 ? 2 : 0.1 }
+    return { vb: [330, 245], pts, segs, angs, ticks, names: { A: [-14, 14], B: [14, 14], C: [-14, -10], D: [0, 20], M: [8, 20] }, cf, lbl: st < 2 ? 1.6 : 0.1 }
 }
 const T14 = '{{t|Острый угол $B$ прямоугольного треугольника $ABC$ равен $21°$.}} {{f|Найдите величину угла между биссектрисой $CD$ и медианой $CM$, проведёнными из вершины прямого угла $C$. Ответ дайте в градусах.}}'
 export const E1_T14: SceneLesson = (() => {
@@ -381,7 +377,7 @@ const sp15 = (st: number): FSpec => {
     if (st >= 1) { segs.push({ a: 'V', b: 'P', id: 'vp', d: 0 }, { a: 'V', b: 'Q', id: 'vq', d: 0.4 }); angs.push({ at: 'V', a: 'P', b: 'Q', c: C.blue, r: 40, label: st >= 7 ? '28°' : 'x', id: 'ins', lr: 62 }) }
     if (st >= 2) { segs.push({ a: 'O', b: 'P', id: 'op', d: 0 }, { a: 'O', b: 'Q', id: 'oq', d: 0.4 }); angs.push({ at: 'O', a: 'P', b: 'Q', c: C.purple, r: 30, label: st >= 7 ? '56°' : st >= 3 ? 'x + 28°' : '?', id: 'cen', lr: 54 }) }
     const cf = st < 1 ? ['t'] : st < 2 ? ['g'] : ['f']
-    return { vb: [330, 245], pts, circs: [{ c: 'O', r: R15, id: 'circ' }], segs, angs, dots: [{ p: 'O' }], names: { O: [0, -14], P: outv(ang.P), Q: outv(ang.Q), V: outv(ang.V) }, cf, lbl: st < 1 ? 2 : 0.1 }
+    return { vb: [330, 245], pts, circs: [{ c: 'O', r: R15, id: 'circ' }], segs, angs, dots: [{ p: 'O' }], names: { O: [0, -14], P: outv(ang.P), Q: outv(ang.Q), V: outv(ang.V) }, cf, lbl: st < 2 ? 1.6 : 0.1 }
 }
 const T15 = '{{t|Найдите центральный угол,}} {{g|если он на $28°$ больше острого вписанного угла, опирающегося на ту же дугу.}} {{f|Ответ дайте в градусах.}}'
 export const E1_T15: SceneLesson = (() => {
@@ -464,7 +460,7 @@ const sp16 = (k: HT, st: number): FSpec => {
         nm = { A: [-12, 14], B: [-12, -10], C: [12, -10], D: [12, 14], H: [0, 18], K: [-14, 0] }
     }
     const cf = st < 1 ? ['t'] : st < 3 ? ['g'] : ['f']
-    return { vb: [330, 245], pts, segs, angs, texts, names: nm, cf, lbl: st < 1 ? 2 : 0.1 }
+    return { vb: [330, 245], pts, segs, angs, texts, names: nm, cf, lbl: st < 2 ? 1.6 : 0.1 }
 }
 const htLesson = (k: HT, mascot: string, trials: SceneLesson['trials']): SceneLesson => {
     const tri = k.kind === 'tri'
@@ -557,7 +553,7 @@ const sp21 = (st: number): FSpec => {
     if (st >= 4) { segs[1] = { ...segs[1], c: C.teal, w: 4 }; segs[3] = { ...segs[3], c: C.teal, w: 4 } }
     if (st >= 6) { const p = m('B', 'C', 18), q = m('D', 'A', 18); texts.push({ x: p[0], y: p[1], t: '?', c: C.teal, size: 22, id: 'tBC' }, { x: q[0], y: q[1], t: '?', c: C.teal, size: 22, id: 'tDA' }) }
     const cf = st < 1 ? ['t'] : st < 2 ? ['g'] : ['f']
-    return { vb: [330, 240], pts, circs: [{ c: 'O', r: R21, id: 'circ' }], segs, texts, dots: [{ p: 'O' }], names: { A: [-12, 12], B: [12, 12], C: [14, 0], D: [0, -14], O: null }, cf, lbl: st < 1 ? 2 : 0.1 }
+    return { vb: [330, 240], pts, circs: [{ c: 'O', r: R21, id: 'circ' }], segs, texts, dots: [{ p: 'O' }], names: { A: [-12, 12], B: [12, 12], C: [14, 0], D: [0, -14], O: null }, cf, lbl: st < 2 ? 1.6 : 0.1 }
 }
 const T21 = '{{t|В четырёхугольник $ABCD$ вписана окружность,}} {{g|$AB = 10$, $CD = 17$.}} {{f|Найдите периметр четырёхугольника $ABCD$.}}'
 export const E1_T21: SceneLesson = (() => {

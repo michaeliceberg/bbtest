@@ -140,11 +140,19 @@ export const solveScene = (title: string, next: string, spec: FSpec, cond: DeckC
     while (steps.length > 1 && steps[steps.length - 1].k === 'ack') steps = steps.slice(0, -1)
     const fin = finalSpec(spec, steps)
     // Сначала подсказка (правило с чертежом), потом тренировка, потом возвращаемся к задаче
-    const hints = tail.filter((p) => p.t === 'remember').map((p) => (p.t === 'remember' ? remFig(null, p.lines[0]) : p))
-    const withFig = (p: Part): Part => (p.t === 'choice' && p.label === 'Закрепим' ? { ...p, rounds: p.rounds.map(drillView) } : p)
+    // «Запомни» — правило, а не кусок задачи: строки с числами и вычислением («5 делим на 0,5 = 10») не показываем
+    const taskLike = (l: string) => /\d.*(=|делим на|·)|=\s*\d/.test(l)
+    const hints = tail.filter((p) => p.t === 'remember' && !taskLike(p.lines[0])).map((p) => (p.t === 'remember' ? remFig(null, p.lines[0]) : p))
+    // задание закрепления про геометрию без чертежа не оставляем (правило «что можно нарисовать — рисуем»)
+    const geo = /треугольник|угол|угл|отрез|дуг|окружн|сторон|диагонал|высот|площад|медиан|биссектр|параллелограмм|четырёхугольник/i
+    const withFig = (p: Part): Part => {
+        if (!(p.t === 'choice' && p.label === 'Закрепим')) return p
+        const rounds = p.rounds.map(drillView).filter((r) => r.view || !geo.test(r.prompt))
+        return { ...p, rounds }
+    }
     // Последняя сцена («Ответ …»): сразу к ответу, без повторных «Запомни» и тренировок
     const final = /^Ответ/.test(next)
-    const tail2 = final ? [] : [...hints, ...tail.filter((p) => p.t !== 'remember').map(withFig)]
+    const tail2 = final ? [] : [...hints, ...tail.filter((p) => p.t !== 'remember').map(withFig).filter((p) => !(p.t === 'choice' && p.label === 'Закрепим' && !p.rounds.length))]
     // Тренировки откладываем в конец урока (`withPractice`): сначала решаем саму задачу, потом тренируем кусочки отдельно
     return { title, next, parts: [deck({ ...spec, still: stillOf(spec) }, steps, max, cond)], __tail: tail2 } as Scene
 

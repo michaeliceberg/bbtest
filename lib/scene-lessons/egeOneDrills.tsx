@@ -275,7 +275,7 @@ export const miniFor = (prompt: string): FSpec | null => {
     try {
         if (/Почему треугольник COB равнобедренный/.test(p)) return radTriFig()
         if (/диаметры/.test(p) && n[0]) return diaFig(p, n)
-        if (/радиус описанной/.test(p) && n.length >= 2) return circumFig(n)
+        if (/(радиус|диаметр) описанной/.test(p) && n.length >= 2) return circumFig(n)
         if (/середина \$?AD/.test(p) && n[0]) return parEFig(n)
         if (/средняя линия/.test(p) && /Площадь треугольника/.test(p) && n[0]) return midAreaFig(p, n)
         if (/биссектрисой и медианой/.test(p) && n[0]) return bisMedFig(n)
