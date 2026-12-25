@@ -276,7 +276,7 @@ const task1Scenes: Scene[] = [
                 pf(p3, [...P3, 'AB = BC', 'AN = MB', '△NAB = △MBC', '∠ABN = ∠BCM = α'], [5]),
                 ch(rd('В △MBC угол C равен α, угол B — 90°. Угол M равен…', ['90° − α', 'α', '180° − α'], 'Сумма углов треугольника 180°', 'Угол M = 90° − α')),
                 pf(p3, [...P3, 'AB = BC', 'AN = MB', '△NAB = △MBC', '∠ABN = ∠BCM = α', '∠BMC = 90° − α']),
-                upd(f1, { angles: [{ at: 'B', a: 'A', b: 'N', color: C_FIRST, text: 'α', r: 34, label: [-32, 16], leader: true }, { at: 'C', a: 'B', b: 'M', color: C_FIRST, text: 'α', r: 34 }, { at: 'M', a: 'B', b: 'C', color: C_FIND, text: '90°−α', r: 24, label: [-54, -26], leader: true }], names: ['A', 'B', 'C', 'D', 'M', 'N', 'H'] }),
+                upd(f1, { angles: [{ at: 'B', a: 'A', b: 'N', color: C_FIRST, text: 'α', r: 34, label: [-32, 16], leader: true }, { at: 'C', a: 'B', b: 'M', color: C_FIRST, text: 'α', r: 34 }, { at: 'M', a: 'B', b: 'C', color: C_FIND, text: '90°−α', r: 24, label: [-42, -30], leader: true }], names: ['A', 'B', 'C', 'D', 'M', 'N', 'H'] }),
                 pf(p3, [...P3, 'AB = BC', 'AN = MB', '△NAB = △MBC', '∠ABN = ∠BCM = α', '∠BMC = 90° − α'], [5, 6]),
                 ch(rd('В △MHB углы α и 90° − α. Угол H равен…', ['90°', 'α', '180°'], 'Сумма углов 180°: 180° − α − (90° − α) = 90°', 'Угол H = 90°')),
                 pf(p3, [...P3, 'AB = BC', 'AN = MB', '△NAB = △MBC', '∠ABN = ∠BCM = α', '∠BMC = 90° − α', '∠H = 90°'], [7]),
