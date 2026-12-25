@@ -24,7 +24,7 @@ const oneObj = (kind: 'line' | 'seg' | 'ray'): FSpec => {
 }
 const whyKind: Record<string, string> = { line: 'Это прямая: ни начала, ни конца', seg: 'Это отрезок: оба конца на месте', ray: 'Это луч: начало есть, конца нет' }
 const askKind = (kind: 'line' | 'seg' | 'ray', word: string, order: ('line' | 'seg' | 'ray')[]) => ({
-    prompt: <>Нажми <HandUnderline c={C.purple}>{word}</HandUnderline></>, spec: rowsSpec(order), answers: [kind],
+    prompt: <>Нажми на <HandUnderline c={C.purple}>{word}</HandUnderline></>, spec: rowsSpec(order), answers: [kind],
     ok: whyKind[kind], why: (id: string) => whyKind[id],
 })
 
@@ -79,7 +79,7 @@ const L1: Scene[] = [
         title: 'Точки на прямой', next: 'Точки разобрал', parts: [
             { t: 'say', text: 'Точки бывают на прямой и вне её', keep: true },
             taps('Найди точки', [{
-                prompt: <>Нажми точки <HandUnderline c={C.purple}>на прямой</HandUnderline></>, spec: dotsTap(), answers: ['A', 'B'],
+                prompt: <>Нажми на точки <HandUnderline c={C.purple}>на прямой</HandUnderline></>, spec: dotsTap(), answers: ['A', 'B'],
                 ok: 'A и B лежат на прямой', why: (id) => `${id} стоит в стороне от прямой`,
             }]),
             { t: 'say', text: 'Через две точки проходит ровно одна прямая' },
@@ -137,7 +137,7 @@ const fourAngles = (perm: string[]): FSpec => {
     return { vb: [320, 215], pts, segs, angs, names: Object.fromEntries(Object.keys(pts).map((p) => [p, null])) }
 }
 const WHY_ANG: Record<string, string> = { sharp: 'Это острый: меньше 90°', right: 'Это прямой: ровно 90°', blunt: 'Это тупой: больше 90°', flat: 'Это развёрнутый: 180°, прямая линия' }
-const askAng = (k: string, word: string, perm: string[]) => ({ prompt: <>Нажми <HandUnderline c={C.purple}>{word}</HandUnderline> угол</>, spec: fourAngles(perm), answers: [k], ok: WHY_ANG[k], why: (id: string) => WHY_ANG[id] })
+const askAng = (k: string, word: string, perm: string[]) => ({ prompt: <>Нажми на <HandUnderline c={C.purple}>{word}</HandUnderline> угол</>, spec: fourAngles(perm), answers: [k], ok: WHY_ANG[k], why: (id: string) => WHY_ANG[id] })
 
 const L2: Scene[] = [
     {
@@ -332,7 +332,7 @@ const L4: Scene[] = [
             { t: 'ack', label: 'Понял, перпендикуляр даёт четыре прямых угла' },
             { t: 'choice', rounds: [{ prompt: 'Один из четырёх углов 90°. Какие остальные?', options: ['Все 90°', '45°', '180°', 'Разные'], correct: 'Все 90°', hint: 'Смежный: 180° − 90°, вертикальный: такой же', compact: true }] },
             taps('Найди перпендикуляр', [
-                { prompt: <>Нажми прямую, <HandUnderline c={C.purple}>перпендикулярную</HandUnderline> синей</>, spec: choiceLines([120, 60, 30], 0), answers: ['0'], ok: 'Эта под прямым углом к синей', why: () => 'Угол не прямой, смотри внимательнее' },
+                { prompt: <>Нажми на прямую, <HandUnderline c={C.purple}>перпендикулярную</HandUnderline> синей</>, spec: choiceLines([120, 60, 30], 0), answers: ['0'], ok: 'Эта под прямым углом к синей', why: () => 'Угол не прямой, смотри внимательнее' },
                 { prompt: <>Ещё раз: <HandUnderline c={C.purple}>перпендикулярную</HandUnderline> синей</>, spec: choiceLines([30, 100, 120], 2), answers: ['2'], ok: 'Эта, под 120° к горизонтали', why: () => 'Не под прямым углом' },
             ]),
         ],

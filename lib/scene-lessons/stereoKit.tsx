@@ -11,10 +11,11 @@ import { AckButton, After, ChoiceGame, Note, type ChoiceRound, type Part } from 
 import { useWalkthroughCombo } from '@/components/geometry/WalkthroughLog'
 import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
-import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
+import { GGEGE_PALETTE, GGEGE_SHADOW } from '@/src/constants/lessonButtonColors'
 import { bounce, DARK, FONT } from '@/components/geometry/plot-kit'
 import { EchoSector } from '@/components/geometry/angle-echo'
 
+export const C_SHADOW = GGEGE_SHADOW.text            // тень и проекция — всегда тёмная (как в теореме о трёх перпендикулярах), не яркая
 export const C_FIRST = GGEGE_PALETTE.orange.button    // первая прямая / «внимание»
 export const C_SECOND = GGEGE_PALETTE.blue.button     // вторая прямая / угол
 export const C_FIND = GGEGE_PALETTE.purple.button     // «ищем»
@@ -83,7 +84,7 @@ export const pyramid = (h = 1.25, size = 150): Solid => {
         V, size,
         faces: [['A', 'B', 'C', 'D'], ['S', 'A', 'B'], ['S', 'B', 'C'], ['S', 'C', 'D'], ['S', 'D', 'A']],
         edges: [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A'], ['S', 'A'], ['S', 'B'], ['S', 'C'], ['S', 'D']],
-        off: { A: [-12, 13], B: [-13, -9], C: [15, 6], D: [8, 16], S: [0, -16] },
+        off: { A: [-12, 13], B: [-13, -9], C: [15, 6], D: [8, 16], S: [0, -16], O: [16, -6] },
         view: STD_VIEW.pyr4,
     }
 }
@@ -130,7 +131,8 @@ export type FigProps = {
     segs?: Seg[]                               // цветные отрезки
     polys?: { pts: string[]; color: string; op?: number }[]   // залитые многоугольники
     rights?: { at: string; u: string; v: string }[]           // значок прямого угла между направлениями at→u и at→v
-    arcs?: { at: string; u: string; v: string; color: string; text?: string }[]
+    arcs?: { at: string; u: string; v: string; color: string; text?: string; label?: [number, number] }[]   // label — сдвиг подписи (px) с тонкой выноской, если на месте мешает буква вершины
+    ghosts?: { a: string; b: string }[]       // бледные пунктиры-подсказки: куда нажимать, пока отрезка ещё нет на чертеже
     texts?: { at: string | V3; text: string; color?: string; dx?: number; dy?: number; small?: boolean }[]
     dots?: { at: string; color?: string }[]
     pale?: string[]                            // рёбра «a-b», которые бледнеем
@@ -160,7 +162,7 @@ export const nearestSeg = (proj: ReturnType<typeof makeProj>, segs: { a: string;
     return best
 }
 
-export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], polys = [], rights = [], arcs = [], texts = [], dots = [], pale = [], palePoints = [], bad, onTap }: FigProps) => {
+export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], polys = [], rights = [], arcs = [], ghosts = [], texts = [], dots = [], pale = [], palePoints = [], bad, onTap }: FigProps) => {
     const svg = useRef<SVGSVGElement>(null)
     const proj = useMemo(() => makeProj(solid, extra), [solid, extra])
     const hidden = useMemo(() => hiddenEdges(solid), [solid])
@@ -207,6 +209,11 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
                     : <motion.path key={`${a}${b}`} d={`M ${p.x} ${p.y} L ${q.x} ${q.y}`} stroke={EDGE} strokeWidth={3.5 * U} strokeLinecap="round" fill="none" opacity={op}
                         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8 }} />
             })}
+            {ghosts.map((g) => {
+                const p = proj.at(g.a), q = proj.at(g.b)
+                return <motion.line key={`gh${g.a}${g.b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#F2F7FB" strokeWidth={3 * U} strokeLinecap="round" strokeDasharray={`${2 * U} ${9 * U}`}
+                    animate={{ opacity: [0.25, 0.8, 0.25] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} />
+            })}
             {segs.map((s, i) => {
                 const p = proj.at(s.a), q = proj.at(s.b), w = (s.w ?? 6) * 1.2 * U
                 if (!isHiddenSeg(s)) return (
@@ -245,7 +252,8 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
                     <g key={`${a.at}${a.u}${a.v}${i}`}>
                         <EchoSector d={`M ${o.x} ${o.y} ${d.replace(/^M/, 'L')} Z`} ox={o.x} oy={o.y} color={a.color} fillOpacity={0.3} strokeWidth={0} delay={0.6} />
                         <motion.path d={d} stroke={a.color} strokeWidth={5 * U} fill="none" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />
-                        {a.text && <motion.text x={m.x + (m.x - o.x) * 0.5} y={m.y + (m.y - o.y) * 0.5} textAnchor="middle" dominantBaseline="central" fontSize={22 * U} fontWeight={900} fill={a.color}
+                        {a.text && a.label && <motion.line x1={m.x} y1={m.y} x2={m.x + a.label[0] * U} y2={m.y + a.label[1] * U} stroke={a.color} strokeWidth={2 * U} strokeLinecap="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} />}
+                        {a.text && <motion.text x={a.label ? m.x + a.label[0] * U : m.x + (m.x - o.x) * 0.5} y={a.label ? m.y + a.label[1] * U : m.y + (m.y - o.y) * 0.5} textAnchor="middle" dominantBaseline="central" fontSize={22 * U} fontWeight={900} fill={a.color}
                             stroke={DARK} strokeWidth={5 * U} paintOrder="stroke" style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
                             initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: 0.5 }}>{a.text}</motion.text>}
                     </g>
@@ -390,8 +398,8 @@ export const Prompt = ({ children }: { children: React.ReactNode }) => (
 
 // ===== Игра «нажми на отрезок»: цели — отрезки фигуры, верные — по индексу =====
 export type TapTarget = { a: string; b: string }
-const AskTap = ({ st, solid, extra, prompt, targets, answers, patch, ok, why, onDone }: {
-    st: Story; solid: Solid; extra?: Record<string, V3>; prompt: React.ReactNode; targets: TapTarget[]; answers: number[]
+const AskTap = ({ st, solid, extra, prompt, targets, answers, ghost, patch, ok, why, onDone }: {
+    st: Story; solid: Solid; extra?: Record<string, V3>; prompt: React.ReactNode; targets: TapTarget[]; answers: number[]; ghost?: number[]
     patch: (i: number) => FigProps; ok: (i: number) => string; why: (i: number) => string; onDone: () => void
 }) => {
     const [hit, setHit] = useState<number | null>(null)
@@ -401,6 +409,9 @@ const AskTap = ({ st, solid, extra, prompt, targets, answers, patch, ok, why, on
     const combo = useWalkthroughCombo()
     const timer = useRef<ReturnType<typeof setTimeout>>()
     const proj = useMemo(() => makeProj(solid, extra), [solid, extra])
+    // Цели, которых ещё нет на чертеже (не рёбра фигуры), показываем бледным пунктиром: ясно, на что нажимать
+    const edgeKey = new Set(solid.edges.flatMap(([a, b]) => [`${a}-${b}`, `${b}-${a}`]))
+    const ghostList = targets.filter((t, i) => !edgeKey.has(`${t.a}-${t.b}`) && (!ghost || ghost.includes(i)))
     const tap = (p: Pt) => {
         if (solved.current) return
         const i = nearestSeg(proj, targets, p)
@@ -409,7 +420,7 @@ const AskTap = ({ st, solid, extra, prompt, targets, answers, patch, ok, why, on
         if (answers.includes(i)) {
             solved.current = true
             setHit(i); setWrong(null); playJustClick(); showAnswerMeme(true); combo(!missed.current)
-            st.set({ onTap: undefined, bad: null, ...patch(i) })
+            st.set({ onTap: undefined, bad: null, ghosts: [], ...patch(i) })
             setTimeout(onDone, 1700)
         } else {
             missed.current = true
@@ -421,8 +432,8 @@ const AskTap = ({ st, solid, extra, prompt, targets, answers, patch, ok, why, on
     const tapRef = useRef(tap)
     tapRef.current = tap
     useEffect(() => {
-        st.set({ onTap: (p) => tapRef.current(p) })
-        return () => { clearTimeout(timer.current); st.set({ onTap: undefined, bad: null }) }
+        st.set({ onTap: (p) => tapRef.current(p), ghosts: ghostList })
+        return () => { clearTimeout(timer.current); st.set({ onTap: undefined, bad: null, ghosts: [] }) }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
     return (

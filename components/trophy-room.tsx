@@ -154,7 +154,7 @@ export const TrophyRoom = ({ avatar, state, preview = false }: Props) => {
                     </>
                 ) : (
                     <p className="pb-1 text-center text-sm font-bold text-[#B9C6CF]">
-                        {owned.length ? 'Нажми трофей на полке, он встанет рядом с гусём' : 'Первый трофей ждёт на втором уровне'}
+                        {owned.length ? 'Нажми на трофей на полке, он встанет рядом с гусём' : 'Первый трофей ждёт на втором уровне'}
                     </p>
                 )}
                 {error && <div className="w-full rounded-xl bg-[#DC605B22] px-3 py-1.5 text-center text-sm font-bold text-[#FF8A84]">{error}</div>}

@@ -86,7 +86,7 @@ const task6Scenes: Scene[] = [
             deck(
                 line(<>Нужно показать: <Mk c={C_FIND}>C₁H</Mk> перпендикулярна двум прямым плоскости</>, 2600),
                 askTap({
-                    st: t2, solid: BOX, extra: EX, prompt: <>Нажми прямую плоскости, к которой C₁H <HandUnderline c={C_FIND}>перпендикулярна по построению</HandUnderline></>,
+                    st: t2, solid: BOX, extra: EX, prompt: <>Нажми на прямую плоскости, к которой C₁H <HandUnderline c={C_FIND}>перпендикулярна по построению</HandUnderline></>,
                     targets: [T('C', 'D1'), T('A1', 'B'), T('B', 'C')], answers: [0],
                     patch: () => ({ segs: [SEG_BC1, SEG_CD1, SEG_C1H] }),
                     ok: () => 'C₁H перпендикулярна CD₁: мы так провели',

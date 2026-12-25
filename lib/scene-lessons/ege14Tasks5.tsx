@@ -156,14 +156,14 @@ const task5Scenes: Scene[] = [
                 line(<>Высота — это перпендикуляр к <Mk c={C_PLANE}>полу</Mk>. Нужны две прямые пола</>, 2600),
                 pf(pa, PA, [1]),
                 askTap({
-                    st: s1, solid: PYR, extra: EX, prompt: <>Нажми <HandUnderline c={C_FIND}>первую</HandUnderline> прямую пола через A</>,
+                    st: s1, solid: PYR, extra: EX, prompt: <>Нажми на <HandUnderline c={C_FIND}>первую</HandUnderline> прямую пола через A</>,
                     targets: [T('A', 'B'), T('B', 'C'), T('C', 'D')], answers: [0],
                     patch: () => ({ segs: [SEG_SA, SEG_AB] }),
                     ok: () => 'AB лежит на полу и выходит из A',
                     why: () => 'Эта прямая не проходит через A. Ищем AB',
                 }),
                 askTap({
-                    st: s1, solid: PYR, extra: EX, prompt: <>Нажми <HandUnderline c={C_FIND}>вторую</HandUnderline> прямую пола через A</>,
+                    st: s1, solid: PYR, extra: EX, prompt: <>Нажми на <HandUnderline c={C_FIND}>вторую</HandUnderline> прямую пола через A</>,
                     targets: [T('A', 'D'), T('B', 'C'), T('C', 'D')], answers: [0],
                     patch: () => ({ segs: [SEG_SA, SEG_AB, SEG_AD] }),
                     ok: () => 'AD тоже на полу и пересекает AB в точке A',

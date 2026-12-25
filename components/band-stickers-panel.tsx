@@ -35,7 +35,7 @@ export const BandStickersPanel = ({ levels, isLeader, currentId }: {
                 <p className="text-xs font-bold text-[#9AA7B0]">{opened} / {BAND_STICKERS.length}</p>
             </div>
             <p className="mt-0.5 text-xs text-[#9AA7B0]">
-                Выпадают главе банды-победителя из мегакейса. Повтор — +★. {isLeader ? 'Нажми открытый — он станет картинкой банды.' : ''}
+                Выпадают главе банды-победителя из мегакейса. Повтор — +★. {isLeader ? 'Нажми на открытый — он станет картинкой банды.' : ''}
             </p>
             <div className="mt-3 grid grid-cols-4 gap-2.5 sm:grid-cols-6">
                 {BAND_STICKERS.map((s) => (

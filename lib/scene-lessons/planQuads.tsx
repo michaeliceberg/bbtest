@@ -206,8 +206,8 @@ const L_TRAP: Scene[] = [
                 ack('Понял, основания параллельны'),
             ]),
             taps('Найди', [
-                { prompt: <>Нажми <HandUnderline c={C.purple}>основание</HandUnderline></>, spec: trap(0), answers: ['top', 'bottom'], ok: 'Основание: параллельная сторона', why: (id) => (id.startsWith('leg') ? 'Это боковая сторона' : '') },
-                { prompt: <>Нажми <HandUnderline c={C.purple}>боковую сторону</HandUnderline></>, spec: trap(0), answers: ['leg1', 'leg2'], ok: 'Боковая: непараллельная сторона', why: () => 'Это основание, оно параллельно другому' },
+                { prompt: <>Нажми на <HandUnderline c={C.purple}>основание</HandUnderline></>, spec: trap(0), answers: ['top', 'bottom'], ok: 'Основание: параллельная сторона', why: (id) => (id.startsWith('leg') ? 'Это боковая сторона' : '') },
+                { prompt: <>Нажми на <HandUnderline c={C.purple}>боковую сторону</HandUnderline></>, spec: trap(0), answers: ['leg1', 'leg2'], ok: 'Боковая: непараллельная сторона', why: () => 'Это основание, оно параллельно другому' },
             ]),
         ],
     },

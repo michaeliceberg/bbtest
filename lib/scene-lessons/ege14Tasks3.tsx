@@ -97,7 +97,7 @@ const task3Scenes: Scene[] = [
                 line(<>Нужна прямая в плоскости <Mk c={C_SECOND}>OMK</Mk>, параллельная <Mk c={C_FIRST}>SA</Mk></>, 2400),
                 pf(pd, PD, [1]),
                 askTap({
-                    st: r1, solid: PYR, extra: EX, prompt: <>Нажми сторону треугольника OMK, которая <HandUnderline c={C_FIND}>может</HandUnderline> быть параллельна SA</>,
+                    st: r1, solid: PYR, extra: EX, prompt: <>Нажми на сторону треугольника OMK, которая <HandUnderline c={C_FIND}>может</HandUnderline> быть параллельна SA</>,
                     targets: [T('O', 'M'), T('O', 'K'), T('M', 'K')], answers: [0],
                     patch: () => ({ segs: [SEG_OM, SEG_OK, SEG_MK, SEG_SA] }),
                     ok: () => 'OM лежит в одной плоскости с SA',

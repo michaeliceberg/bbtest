@@ -81,7 +81,7 @@ const task4Scenes: Scene[] = [
                 line(<>В плоскости <Mk c={C_FIRST}>MNK</Mk> нужны две прямые, параллельные прямым в <Mk c={C_SECOND}>SBC</Mk></>, 2800),
                 pf(pa, PA, [1]),
                 askTap({
-                    st: s1, solid: PYR, extra: EX, prompt: <>Нажми сторону MNK, которая может быть параллельна <Mk c={C_FIRST}>BC</Mk></>,
+                    st: s1, solid: PYR, extra: EX, prompt: <>Нажми на сторону MNK, которая может быть параллельна <Mk c={C_FIRST}>BC</Mk></>,
                     targets: [T('M', 'N'), T('M', 'K'), T('N', 'K')], answers: [0],
                     patch: () => ({ segs: [SEG_SO, SEG_MN, SEG_BC] }),
                     ok: () => 'MN и BC обе лежат в основании',

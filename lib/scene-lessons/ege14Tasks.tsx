@@ -16,6 +16,7 @@ import {
     askTap, choice, cube, deck, fig, figOf, line, makeStory, mid, pause, SolidFig, T, upd,
     C_FIRST, C_FIND, C_GREEN, C_PLANE, C_SECOND,
     type FigProps, type Step, type Story, type V3,
+    C_SHADOW,
 } from './stereoKit'
 
 const wordMs = (w: string) => 60 + 11 * w.length + (/[.:;]$/.test(w) ? 300 : /,$/.test(w) ? 150 : 0)
@@ -162,7 +163,7 @@ export const rd = (prompt: string, options: string[], hint: string, ok?: string)
 export const ch = (r: ChoiceRound): Step => choice(r)
 const SEG_B1N = { a: 'B1', b: 'N', color: C_FIRST }
 const SEG_CM = { a: 'C', b: 'M', color: C_SECOND }
-const SEG_BN = { a: 'B', b: 'N', color: C_GREEN }
+const SEG_BN = { a: 'B', b: 'N', color: C_SHADOW }
 const SEG_BB1 = { a: 'B', b: 'B1', color: C_GREEN }
 const MARKS = ['A', 'B', 'C', 'D', 'A1', 'B1', 'C1', 'D1', 'M', 'N']
 
@@ -235,7 +236,7 @@ const task1Scenes: Scene[] = [
             deck(
                 line(<>Ребро <Mk c={C_GREEN}>BB₁</Mk> стоит на полу</>, 1600),
                 askTap({
-                    st: k1, solid: CUBE, extra: EX, prompt: <>Нажми ребро <Mk c={C_GREEN}>BB₁</Mk></>,
+                    st: k1, solid: CUBE, extra: EX, prompt: <>Нажми на ребро <Mk c={C_GREEN}>BB₁</Mk></>,
                     targets: tapAll, answers: [1],
                     patch: () => ({ segs: [SEG_B1N, SEG_CM, SEG_BB1], polys: [FLOOR_POLY] }),
                     ok: () => 'BB₁ стоит на полу',
@@ -295,8 +296,8 @@ const task1Scenes: Scene[] = [
             deck(
                 line(<>B₁N — наклонная к полу. Где её <HandUnderline c={C_FIND}>тень</HandUnderline> на полу?</>, 2000),
                 askTap({
-                    st: k2, solid: CUBE, extra: EX, prompt: <>Нажми тень B₁N на полу</>,
-                    targets: [T('B', 'N'), T('B1', 'N'), T('A', 'B'), T('B', 'B1')], answers: [0],
+                    st: k2, solid: CUBE, extra: EX, prompt: <>Нажми на тень B₁N на полу</>,
+                    targets: [T('B', 'N'), T('B1', 'N'), T('A', 'B'), T('B', 'B1')], answers: [0], ghost: [0],
                     patch: () => ({ segs: [SEG_B1N, SEG_CM, SEG_BN, SEG_BB1] }),
                     ok: () => 'Тень — это BN',
                     why: () => 'Тень лежит на полу и идёт из N в B',

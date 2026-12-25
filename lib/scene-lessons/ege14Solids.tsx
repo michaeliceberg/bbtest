@@ -73,7 +73,7 @@ const cubeScenes: Scene[] = [
             fig(c3, { solid: CUBE, letters: VERTS, texts: [{ at: [0.5, 0, 0], text: '2', dy: 24, color: C_SECOND }] }),
             deck(
                 askTap({
-                    st: c3, solid: CUBE, prompt: <>Нажми <HandUnderline c={C_FIND}>диагональ</HandUnderline> пола</>,
+                    st: c3, solid: CUBE, prompt: <>Нажми на <HandUnderline c={C_FIND}>диагональ</HandUnderline> пола</>,
                     targets: [T('A', 'C'), T('B', 'D'), T('A', 'B'), T('A', 'D'), T('A', 'A1')],
                     answers: [0, 1],
                     patch: (i) => ({ segs: [{ a: 'A', b: 'C', color: C_FIND }, ...(i === 1 ? [{ a: 'B', b: 'D', color: C_FIND }] : [])] }),
@@ -92,7 +92,7 @@ const cubeScenes: Scene[] = [
             fig(c4, { solid: CUBE, letters: VERTS, segs: [{ a: 'A', b: 'C', color: C_SECOND }], texts: [{ at: [0.5, 0, 0], text: '2', dy: 24, color: C_SECOND }] }),
             deck(
                 askTap({
-                    st: c4, solid: CUBE, prompt: <>Нажми <HandUnderline c={C_FIND}>диагональ куба</HandUnderline>: из A в C₁</>,
+                    st: c4, solid: CUBE, prompt: <>Нажми на <HandUnderline c={C_FIND}>диагональ куба</HandUnderline>: из A в C₁</>,
                     targets: [T('A', 'C1'), T('A', 'B1'), T('A', 'A1'), T('C', 'C1'), T('B', 'D1')],
                     answers: [0],
                     patch: () => ({ segs: [{ a: 'A', b: 'C', color: C_SECOND }, { a: 'A', b: 'C1', color: C_FIND }, { a: 'C', b: 'C1', color: C_GREEN }], rights: [{ at: 'C', u: 'A', v: 'C1' }] }),
@@ -216,7 +216,7 @@ const prismScenes: Scene[] = [
             fig(p4, { solid: PYR34, extra: PYR_EXTRA, letters: PYR_L, polys: [{ pts: ['A', 'B', 'C', 'D'], color: C_PLANE, op: 0.3 }] }),
             deck(
                 askTap({
-                    st: p4, solid: PYR34, extra: PYR_EXTRA, prompt: <>Нажми <HandUnderline c={C_FIND}>высоту</HandUnderline> пирамиды</>,
+                    st: p4, solid: PYR34, extra: PYR_EXTRA, prompt: <>Нажми на <HandUnderline c={C_FIND}>высоту</HandUnderline> пирамиды</>,
                     targets: [T('S', 'O'), T('S', 'A'), T('S', 'M'), T('A', 'B')],
                     answers: [0],
                     patch: () => ({ segs: [{ a: 'S', b: 'O', color: C_FIND, dash: true }], rights: [{ at: 'O', u: 'S', v: 'M' }], letters: [...PYR_L, 'O'] }),
@@ -225,7 +225,7 @@ const prismScenes: Scene[] = [
                 }),
                 line(<>Высота боковой грани — <Mk c={C_FIRST}>апофема</Mk></>),
                 askTap({
-                    st: p4, solid: PYR34, extra: PYR_EXTRA, prompt: <>Нажми <HandUnderline c={C_FIRST}>апофему</HandUnderline>: из S в середину BC</>,
+                    st: p4, solid: PYR34, extra: PYR_EXTRA, prompt: <>Нажми на <HandUnderline c={C_FIRST}>апофему</HandUnderline>: из S в середину BC</>,
                     targets: [T('S', 'M'), T('S', 'B'), T('S', 'O'), T('O', 'M')],
                     answers: [0],
                     patch: () => ({ segs: [{ a: 'S', b: 'O', color: C_FIND, dash: true }, { a: 'S', b: 'M', color: C_FIRST }, { a: 'O', b: 'M', color: C_GREEN, dash: true }], letters: [...PYR_L, 'O', 'M'], rights: [{ at: 'O', u: 'S', v: 'M' }] }),

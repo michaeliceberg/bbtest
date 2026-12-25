@@ -11,6 +11,7 @@ import {
     ack, choice, cube, deck, fig, line, makeStory, mid, pause, pyramid, SolidFig, upd, askTap, T,
     C_FIRST, C_FIND, C_GREEN, C_PLANE, C_SECOND,
     type V3,
+    C_SHADOW,
 } from './stereoKit'
 
 const trial = (text: string, options: string[], answer: string, hint: string, figure: React.ReactNode): SceneTrial =>
@@ -33,7 +34,7 @@ const perpScenes: Scene[] = [
             deck(
                 line(<>Как проверить, что оно стоит <HandUnderline c={C_FIND}>под 90°</HandUnderline> ко всему полу?</>, 1800),
                 askTap({
-                    st: a1, solid: CUBE, prompt: <>Нажми ребро пола <Mk c={C_SECOND}>AB</Mk></>,
+                    st: a1, solid: CUBE, prompt: <>Нажми на ребро пола <Mk c={C_SECOND}>AB</Mk></>,
                     targets: [T('A', 'B'), T('A', 'D'), T('B', 'C'), T('C', 'D')],
                     answers: [0],
                     patch: () => ({ segs: [{ a: 'A', b: 'A1', color: C_FIRST }, { a: 'A', b: 'B', color: C_SECOND }], rights: [{ at: 'A', u: 'A1', v: 'B' }] }),
@@ -75,15 +76,15 @@ const perpScenes: Scene[] = [
             deck(
                 line(<>SM — <Mk c={C_FIRST}>наклонная</Mk> к основанию</>),
                 askTap({
-                    st: a3, solid: PYR, extra: PYR_EXTRA, prompt: <>Нажми её <HandUnderline c={C_GREEN}>проекцию</HandUnderline> на основание</>,
+                    st: a3, solid: PYR, extra: PYR_EXTRA, prompt: <>Нажми на её <HandUnderline c={C_SHADOW}>проекцию</HandUnderline> на основание</>,
                     targets: [T('O', 'M'), T('S', 'O'), T('B', 'C'), T('S', 'B')],
-                    answers: [0],
-                    patch: () => ({ segs: [{ a: 'S', b: 'O', color: C_FIND, dash: true }, { a: 'S', b: 'M', color: C_FIRST }, { a: 'O', b: 'M', color: C_GREEN, dash: true }], rights: [{ at: 'O', u: 'S', v: 'M' }] }),
+                    answers: [0], ghost: [0],
+                    patch: () => ({ segs: [{ a: 'S', b: 'O', color: C_FIND, dash: true }, { a: 'S', b: 'M', color: C_FIRST }, { a: 'O', b: 'M', color: C_SHADOW, dash: true }], rights: [{ at: 'O', u: 'S', v: 'M' }] }),
                     ok: () => 'OM — тень SM на основании',
                     why: (i) => i === 1 ? 'Это высота, не тень' : 'Тень лежит в основании и идёт из O в M',
                 }),
                 line(<>Проведём в основании <Mk c={C_SECOND}>BC ⊥ OM</Mk></>),
-                upd(a3, { segs: [{ a: 'S', b: 'O', color: C_FIND, dash: true }, { a: 'S', b: 'M', color: C_FIRST }, { a: 'O', b: 'M', color: C_GREEN, dash: true }, { a: 'B', b: 'C', color: C_SECOND, w: 7 }], rights: [{ at: 'M', u: 'O', v: 'B' }] }),
+                upd(a3, { segs: [{ a: 'S', b: 'O', color: C_FIND, dash: true }, { a: 'S', b: 'M', color: C_FIRST }, { a: 'O', b: 'M', color: C_SHADOW, dash: true }, { a: 'B', b: 'C', color: C_SECOND, w: 7 }], rights: [{ at: 'M', u: 'O', v: 'B' }] }),
                 pause(1500),
                 choice({ prompt: 'Тогда BC и наклонная SM?', options: ['Под 90°', 'Параллельны', 'Под 45°'], correct: 'Под 90°', hint: 'Прямая под 90° к тени — под 90° и к наклонной', ok: 'Это и есть теорема о трёх перпендикулярах' }),
             ),
@@ -100,7 +101,7 @@ export const E14_PERP: SceneLesson = {
     trials: [
         trial('AA₁ под 90° к AB и AD. Что с полом?', ['AA₁ ⊥ пол', 'AA₁ параллельна полу', 'Нельзя сказать'], 'AA₁ ⊥ пол', 'Две пересекающиеся прямые пола', wrap(<SolidFig solid={CUBE} letters={VERTS} polys={[FLOOR]} segs={[{ a: 'A', b: 'A1', color: C_FIRST }, { a: 'A', b: 'B', color: C_SECOND }, { a: 'A', b: 'D', color: C_GREEN }]} rights={[{ at: 'A', u: 'A1', v: 'B' }, { at: 'A', u: 'A1', v: 'D' }]} />)),
         trial('Угол между CC₁ и BD?', ['90°', '45°', '60°'], '90°', 'CC₁ перпендикулярна полу, а BD лежит в нём', wrap(<SolidFig solid={CUBE} letters={VERTS} polys={[FLOOR]} segs={[{ a: 'C', b: 'C1', color: C_FIRST }, { a: 'B', b: 'D', color: C_SECOND }]} />)),
-        trial('SO ⊥ основанию. BC ⊥ OM. Что с BC и SM?', ['BC ⊥ SM', 'BC параллельна SM', 'Угол 45°'], 'BC ⊥ SM', 'Теорема о трёх перпендикулярах', wrap(<SolidFig solid={PYR} extra={PYR_EXTRA} letters={[...PYR_L, 'O', 'M']} segs={[{ a: 'S', b: 'O', color: C_FIND, dash: true }, { a: 'S', b: 'M', color: C_FIRST }, { a: 'O', b: 'M', color: C_GREEN, dash: true }, { a: 'B', b: 'C', color: C_SECOND }]} />)),
+        trial('SO ⊥ основанию. BC ⊥ OM. Что с BC и SM?', ['BC ⊥ SM', 'BC параллельна SM', 'Угол 45°'], 'BC ⊥ SM', 'Теорема о трёх перпендикулярах', wrap(<SolidFig solid={PYR} extra={PYR_EXTRA} letters={[...PYR_L, 'O', 'M']} segs={[{ a: 'S', b: 'O', color: C_FIND, dash: true }, { a: 'S', b: 'M', color: C_FIRST }, { a: 'O', b: 'M', color: C_SHADOW, dash: true }, { a: 'B', b: 'C', color: C_SECOND }]} />)),
         { tag: 'Десерт', hideTag: true, text: 'Как теперь стоишь по жизни?', options: ['Строго под 90° к успеху', 'Перпендикулярно проблемам', 'Наклонно, но проекция верная', 'Лежу, но по правилам'], answer: 'Строго под 90° к успеху', hint: '', allCorrect: true, noHint: true },
     ],
 }
@@ -116,7 +117,7 @@ const perpPlanes: Scene[] = [
             deck(
                 line(<>Стенка <Mk c={C_FIRST}>проходит через прямую</Mk></>),
                 askTap({
-                    st: b1, solid: CUBE, prompt: <>Нажми ребро стенки, которое стоит <HandUnderline c={C_FIND}>под 90° к полу</HandUnderline></>,
+                    st: b1, solid: CUBE, prompt: <>Нажми на ребро стенки, которое стоит <HandUnderline c={C_FIND}>под 90° к полу</HandUnderline></>,
                     targets: [T('A', 'A1'), T('B', 'B1'), T('A', 'B'), T('A1', 'B1')],
                     answers: [0, 1],
                     patch: (i) => ({ segs: [{ a: i === 0 ? 'A' : 'B', b: i === 0 ? 'A1' : 'B1', color: C_FIND }], rights: [{ at: i === 0 ? 'A' : 'B', u: i === 0 ? 'A1' : 'B1', v: i === 0 ? 'D' : 'C' }] }),
@@ -170,7 +171,7 @@ const parPlanes: Scene[] = [
                 upd(c1, { segs: [{ a: 'A1', b: 'B1', color: C_FIRST }, { a: 'A1', b: 'D1', color: C_GREEN }] }),
                 pause(1400),
                 askTap({
-                    st: c1, solid: CUBE, prompt: <>Нажми ребро пола, <HandUnderline c={C_FIND}>параллельное</HandUnderline> оранжевому A₁B₁</>,
+                    st: c1, solid: CUBE, prompt: <>Нажми на ребро пола, <HandUnderline c={C_FIND}>параллельное</HandUnderline> оранжевому A₁B₁</>,
                     targets: [T('A', 'B'), T('A', 'D'), T('C', 'D'), T('B', 'C')],
                     answers: [0, 2],
                     patch: (i) => ({ segs: [{ a: 'A1', b: 'B1', color: C_FIRST }, { a: 'A1', b: 'D1', color: C_GREEN }, i === 0 ? { a: 'A', b: 'B', color: C_FIRST } : { a: 'D', b: 'C', color: C_FIRST }] }),

@@ -65,7 +65,7 @@ const secA: Scene[] = [
                 upd(sa2, { segs: [bBD, bAC, bBE, bBK, bED] }),
                 pf(spa, ['BD₁ лежит в α', RULE_FACE], [1]),
                 askTap({
-                    st: sa2, solid: BX, extra: BEX, prompt: <>Нажми ребро, которое <HandUnderline c={C_FIND}>пересечёт</HandUnderline> прямая ED₁</>,
+                    st: sa2, solid: BX, extra: BEX, prompt: <>Нажми на ребро, которое <HandUnderline c={C_FIND}>пересечёт</HandUnderline> прямая ED₁</>,
                     targets: [T('A', 'A1'), T('B', 'B1'), T('D', 'D1')], answers: [0],
                     patch: () => ({ letters: [...BALL, 'E', 'K', 'P'], dots: dts('E', 'K', 'P'), segs: [bBD, bAC, bBE, bBK, bED] }),
                     ok: () => 'ED₁ пересекает AA₁ в точке P', why: () => 'Прямая ED₁ идёт в грани AA₁D₁D. Ищем ребро AA₁',
@@ -82,7 +82,7 @@ const secA: Scene[] = [
                 line(<>K и D₁ — в грани CC₁D₁D. Соединяем</>, 1800),
                 upd(sa3, { segs: [bBD, bBE, bBK, bED, bKD] }),
                 askTap({
-                    st: sa3, solid: BX, extra: BEX, prompt: <>Нажми ребро, которое <HandUnderline c={C_FIND}>пересечёт</HandUnderline> прямая KD₁</>,
+                    st: sa3, solid: BX, extra: BEX, prompt: <>Нажми на ребро, которое <HandUnderline c={C_FIND}>пересечёт</HandUnderline> прямая KD₁</>,
                     targets: [T('C', 'C1'), T('B', 'B1'), T('A', 'A1')], answers: [0],
                     patch: () => ({ letters: [...BALL, 'E', 'K', 'P', 'Q'], dots: dts('E', 'K', 'P', 'Q'), segs: [bBD, bBE, bBK, bED, bKD] }),
                     ok: () => 'KD₁ пересекает CC₁ в точке Q', why: () => 'Прямая KD₁ идёт в грани CC₁D₁D. Ищем CC₁',
@@ -134,7 +134,7 @@ const secB: Scene[] = [
             deck(
                 line(<>Через <Mk c={C_FIRST}>K</Mk> проведём прямую, параллельную AC</>, 2200),
                 askTap({
-                    st: sb2, solid: PR, extra: PEX, prompt: <>Нажми ребро, на которое <HandUnderline c={C_FIND}>упадёт</HandUnderline> эта прямая</>,
+                    st: sb2, solid: PR, extra: PEX, prompt: <>Нажми на ребро, на которое <HandUnderline c={C_FIND}>упадёт</HandUnderline> эта прямая</>,
                     targets: [T('B', 'C'), T('A', 'C'), T('B', 'B1')], answers: [0],
                     patch: () => ({ letters: [...PALL, 'K', 'L', 'E'], dots: dts('K', 'L', 'E'), segs: [pAC, pKE] }),
                     ok: () => 'Прямая из K параллельна AC и упрётся в BC: точка E', why: () => 'Прямая идёт параллельно AC, ребро AC она не заденет. Ищем BC',
@@ -155,7 +155,7 @@ const secB: Scene[] = [
             deck(
                 ch(rd('Верхнее основание параллельно нижнему. Линия γ в нём…', ['Параллельна KE', 'Перпендикулярна KE', 'Совпадает с KE'], 'Плоскость пересекает параллельные грани по параллельным прямым', 'След на верхней грани параллелен KE')),
                 askTap({
-                    st: sb3, solid: PR, extra: PEX, prompt: <>Нажми ребро, на которое <HandUnderline c={C_FIND}>упадёт</HandUnderline> прямая из L параллельно KE</>,
+                    st: sb3, solid: PR, extra: PEX, prompt: <>Нажми на ребро, на которое <HandUnderline c={C_FIND}>упадёт</HandUnderline> прямая из L параллельно KE</>,
                     targets: [T('A1', 'B1'), T('A1', 'C1'), T('B1', 'C1')], answers: [0],
                     patch: () => ({ letters: [...PALL, 'K', 'L', 'E', 'T'], dots: dts('K', 'L', 'E', 'T'), segs: [pAC, pKEs, pEL, pLT] }),
                     ok: () => 'Прямая из L параллельна A₁C₁ и упрётся в A₁B₁: точка T', why: () => 'Прямая параллельна A₁C₁, это ребро она не заденет. Ищем A₁B₁',
@@ -235,7 +235,7 @@ const secC: Scene[] = [
             deck(
                 line(<>Через <Mk c={C_GREEN}>K</Mk> проведём прямую, параллельную SO</>, 2200),
                 askTap({
-                    st: sc3, solid: PY0, extra: YEX, prompt: <>Нажми прямую в основании, на которую <HandUnderline c={C_FIND}>упадёт</HandUnderline> эта прямая</>,
+                    st: sc3, solid: PY0, extra: YEX, prompt: <>Нажми на прямую в основании, на которую <HandUnderline c={C_FIND}>упадёт</HandUnderline> эта прямая</>,
                     targets: [T('C', 'E'), T('A', 'B'), T('A', 'C')], answers: [0],
                     patch: () => ({ letters: [...YALL, 'M', 'N', 'O', 'E', 'K', 'P'], dots: dts('M', 'N', 'O', 'E', 'K', 'P'), segs: [yMN, ySO, ySE, yCE, yKP] }),
                     ok: () => 'KP параллельна SO и лежит в плоскости SEO: упрётся в EO, точка P', why: () => 'KP лежит в плоскости SEO, где есть CE. Ищем CE',
@@ -254,16 +254,16 @@ const secC: Scene[] = [
                 ch(rd('MN параллельна AB. Значит, AB и плоскость α…', ['Параллельны', 'Перпендикулярны', 'Пересекаются'], RULE_LINE, 'AB параллельна α')),
                 line(<>Основание α пересечёт по прямой через P, параллельной <Mk c={C_SECOND}>AB</Mk></>, 2400),
                 askTap({
-                    st: sc4, solid: PY0, extra: YEX, prompt: <>Нажми ребро, на которое <HandUnderline c={C_FIND}>выйдет</HandUnderline> эта прямая слева</>,
+                    st: sc4, solid: PY0, extra: YEX, prompt: <>Нажми на ребро, на которое <HandUnderline c={C_FIND}>выйдет</HandUnderline> эта прямая слева</>,
                     targets: [T('A', 'C'), T('A', 'B'), T('B', 'C')], answers: [0],
                     patch: () => ({ letters: [...YALL, 'M', 'N', 'K', 'P', 'F'], dots: dts('M', 'N', 'K', 'P', 'F'), segs: [yMN, yKP, sg('P', 'F', C_GREEN, 5, true)] }),
-                    ok: () => 'Слева прямая выходит на AC: точка F', why: () => 'Слева основание ограничивает AC. Нажми его',
+                    ok: () => 'Слева прямая выходит на AC: точка F', why: () => 'Слева основание ограничивает AC. Нажми на его',
                 }),
                 askTap({
                     st: sc4, solid: PY0, extra: YEX, prompt: <>А справа — на какое ребро?</>,
                     targets: [T('B', 'C'), T('A', 'B'), T('A', 'C')], answers: [0],
                     patch: () => ({ letters: [...YALL, 'M', 'N', 'K', 'P', 'F', 'G'], dots: dts('M', 'N', 'K', 'P', 'F', 'G'), segs: [yMN, yKP, yFG] }),
-                    ok: () => 'Справа прямая выходит на BC: точка G', why: () => 'Справа основание ограничивает BC. Нажми его',
+                    ok: () => 'Справа прямая выходит на BC: точка G', why: () => 'Справа основание ограничивает BC. Нажми на его',
                 }),
                 line(<>M, F и N, G — в одних гранях. Соединяем</>, 1800),
                 upd(sc4, { letters: [...YALL, 'M', 'N', 'F', 'G'], dots: dts('M', 'N', 'F', 'G'), segs: [yMN, yFG, yMF, yNG], polys: [ySec] }),
@@ -323,7 +323,7 @@ const secD: Scene[] = [
             deck(
                 ch(rd('Плоскость параллельна AC. В грани ADC, где лежит AC, она идёт…', ['Параллельно AC', 'Перпендикулярно AC', 'Вдоль AC'], RULE_LINE, 'В грани ADC линия сечения параллельна AC')),
                 askTap({
-                    st: sd2, solid: TE0, extra: TEX, prompt: <>Нажми ребро, на которое <HandUnderline c={C_FIND}>упадёт</HandUnderline> прямая из T параллельно AC</>,
+                    st: sd2, solid: TE0, extra: TEX, prompt: <>Нажми на ребро, на которое <HandUnderline c={C_FIND}>упадёт</HandUnderline> прямая из T параллельно AC</>,
                     targets: [T('D', 'C'), T('A', 'C'), T('D', 'B')], answers: [0],
                     patch: () => ({ letters: [...TALL, 'T', 'E'], dots: dts('T', 'E'), segs: [tAC, tBD, tTE] }),
                     ok: () => 'Грань ADC, прямая параллельна AC: упрётся в DC, точка E', why: () => 'Прямая в грани ADC параллельна AC и упрётся в ребро DC',
@@ -331,7 +331,7 @@ const secD: Scene[] = [
                 pf(spd, ['TE параллельна AC', 'Плоскость параллельна BD'], [1]),
                 ch(rd('В грани ADB, где лежит BD, линия сечения идёт…', ['Параллельно BD', 'Перпендикулярно BD', 'Вдоль BD'], RULE_LINE, 'Параллельно BD')),
                 askTap({
-                    st: sd2, solid: TE0, extra: TEX, prompt: <>Нажми ребро, на которое <HandUnderline c={C_FIND}>упадёт</HandUnderline> прямая из T параллельно BD</>,
+                    st: sd2, solid: TE0, extra: TEX, prompt: <>Нажми на ребро, на которое <HandUnderline c={C_FIND}>упадёт</HandUnderline> прямая из T параллельно BD</>,
                     targets: [T('A', 'B'), T('D', 'B'), T('D', 'C')], answers: [0],
                     patch: () => ({ letters: [...TALL, 'T', 'E', 'K'], dots: dts('T', 'E', 'K'), segs: [tAC, tBD, tTE, tTK] }),
                     ok: () => 'Грань ADB, прямая параллельна BD: упрётся в AB, точка K', why: () => 'Прямая в грани ADB параллельна BD и упрётся в ребро AB',
@@ -347,7 +347,7 @@ const secD: Scene[] = [
             deck(
                 line(<>В основании через <Mk c={C_GREEN}>K</Mk> идём параллельно AC</>, 2200),
                 askTap({
-                    st: sd3, solid: TE0, extra: TEX, prompt: <>Нажми ребро, на которое <HandUnderline c={C_FIND}>упадёт</HandUnderline> прямая из K</>,
+                    st: sd3, solid: TE0, extra: TEX, prompt: <>Нажми на ребро, на которое <HandUnderline c={C_FIND}>упадёт</HandUnderline> прямая из K</>,
                     targets: [T('B', 'C'), T('A', 'C'), T('A', 'B')], answers: [0],
                     patch: () => ({ letters: [...TALL, 'T', 'E', 'K', 'P'], dots: dts('T', 'E', 'K', 'P'), segs: [tTE, tTK, tKP] }),
                     ok: () => 'KP параллельна AC и упрётся в BC: точка P', why: () => 'KP параллельна AC, значит выйдет на BC',

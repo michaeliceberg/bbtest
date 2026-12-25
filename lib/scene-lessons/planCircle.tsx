@@ -29,9 +29,9 @@ const L_C1: Scene[] = [
         title: 'Три отрезка', next: 'Названия знаю', parts: [
             { t: 'say', text: 'Три отрезка в окружности', keep: true },
             taps('Найди отрезок', [
-                { prompt: <>Нажми <HandUnderline c={C.purple}>радиус</HandUnderline></>, spec: circ1(), answers: ['radius'], ok: WHY1.radius, why: (id) => WHY1[id] },
-                { prompt: <>Нажми <HandUnderline c={C.purple}>диаметр</HandUnderline></>, spec: circ1(), answers: ['diameter'], ok: WHY1.diameter, why: (id) => WHY1[id] },
-                { prompt: <>Нажми <HandUnderline c={C.purple}>хорду</HandUnderline></>, spec: circ1(), answers: ['chord'], ok: WHY1.chord, why: (id) => WHY1[id] },
+                { prompt: <>Нажми на <HandUnderline c={C.purple}>радиус</HandUnderline></>, spec: circ1(), answers: ['radius'], ok: WHY1.radius, why: (id) => WHY1[id] },
+                { prompt: <>Нажми на <HandUnderline c={C.purple}>диаметр</HandUnderline></>, spec: circ1(), answers: ['diameter'], ok: WHY1.diameter, why: (id) => WHY1[id] },
+                { prompt: <>Нажми на <HandUnderline c={C.purple}>хорду</HandUnderline></>, spec: circ1(), answers: ['chord'], ok: WHY1.chord, why: (id) => WHY1[id] },
             ]),
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['Радиус 5, диаметр 10: диаметр вдвое больше', 'Диаметр — самая длинная хорда', 'Длина окружности: 2π · 5', 'Площадь круга: π · 5 · 5'] },
             { t: 'ack', label: 'Понял, диаметр — две радиуса' },

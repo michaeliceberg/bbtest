@@ -14,7 +14,7 @@ const CURVE: Curve = {
     from: 0.1, to: 4,
 }
 const SPOTS = [{ x: 0.5, label: 'А' }, { x: 1.1, label: 'Б' }, { x: 2.05, label: 'В' }, { x: 3, label: 'Г' }]
-const ASKS = [{ text: 'Нажми вершину горки', at: 1 }, { text: 'Теперь дно ямы', at: 3 }]
+const ASKS = [{ text: 'Нажми на вершину горки', at: 1 }, { text: 'Теперь дно ямы', at: 3 }]
 
 export const HillAndPit = ({ onDone }: { onDone: () => void }) => {
     const [step, setStep] = useState(0)

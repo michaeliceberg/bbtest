@@ -103,7 +103,7 @@ const task2Scenes: Scene[] = [
                 line(<>Плоскости <Mk c={C_FIRST}>CKM</Mk> нужна прямая под 90° к полу</>, 2000),
                 pf(pa, PA, [1]),
                 askTap({
-                    st: q1, solid: PYR, extra: EX, prompt: <>Нажми высоту пирамиды <Mk c={C_GREEN}>SO</Mk></>,
+                    st: q1, solid: PYR, extra: EX, prompt: <>Нажми на высоту пирамиды <Mk c={C_GREEN}>SO</Mk></>,
                     targets: [T('S', 'O'), T('S', 'A'), T('S', 'B'), T('K', 'B')], answers: [0],
                     patch: () => ({ segs: [SEG_SO, SEG_CM, SEG_CK, SEG_KM] }),
                     ok: () => 'SO стоит под 90° к полу',

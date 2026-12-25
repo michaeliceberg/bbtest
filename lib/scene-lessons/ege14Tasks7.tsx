@@ -92,7 +92,7 @@ const task7Scenes: Scene[] = [
                 upd(w1, { polys: [TRI_BB1D1] }),
                 pf(pa, [...PA, 'KE параллельна BD₁ в △BB₁D₁'], [2]),
                 askTap({
-                    st: w1, solid: CUBE, extra: EX, prompt: <>Нажми сторону △BB₁D₁, на которую <HandUnderline c={C_FIND}>упадёт</HandUnderline> эта прямая</>,
+                    st: w1, solid: CUBE, extra: EX, prompt: <>Нажми на сторону △BB₁D₁, на которую <HandUnderline c={C_FIND}>упадёт</HandUnderline> эта прямая</>,
                     targets: [T('B1', 'D1'), T('B', 'D1'), T('B', 'B1')], answers: [0],
                     patch: () => ({ letters: [...ALL, 'K', 'E'], dots: [DK, DE], segs: [SEG_BD1, SEG_C1K, SEG_KE] }),
                     ok: () => 'Прямая из K параллельна BD₁ и упрётся в B₁D₁: точка E',
@@ -142,7 +142,7 @@ const task7Scenes: Scene[] = [
             fig(w4, { solid: CUBE, extra: EX, letters: [...ALL, 'K', 'P'], dots: [DK, DP], polys: [SECTION, FACE], segs: [SEG_C1K, SEG_PK, SEG_C1P] }, 800),
             deck(
                 askTap({
-                    st: w4, solid: CUBE, extra: EX, prompt: <>Нажми <HandUnderline c={C_FIND}>линию пересечения</HandUnderline> плоскостей α и BB₁C₁C</>,
+                    st: w4, solid: CUBE, extra: EX, prompt: <>Нажми на <HandUnderline c={C_FIND}>линию пересечения</HandUnderline> плоскостей α и BB₁C₁C</>,
                     targets: [T('C1', 'K'), T('P', 'K'), T('P', 'C1')], answers: [0],
                     patch: () => ({ segs: [{ ...SEG_C1K, w: 7 }, SEG_PK, SEG_C1P] }),
                     ok: () => 'C₁K лежит и в α, и в грани BB₁C₁C',

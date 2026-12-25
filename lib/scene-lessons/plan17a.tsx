@@ -332,11 +332,11 @@ const S2: Scene[] = [
             c1: [
                 { patch: T2(1), wait: 3600 },
                 { patch: T2(2), wait: 1600 },
-                { tapAsk: { prompt: 'Нажми стороны, которых касается круг O₁', ids: ['bc', 'ad', 'ab'], patch: (f) => T2(f.length === 3 ? 2.5 : 2.2, 0, { t1: f }) } },
+                { tapAsk: { prompt: 'Нажми на стороны, которых касается круг O₁', ids: ['bc', 'ad', 'ab'], patch: (f) => T2(f.length === 3 ? 2.5 : 2.2, 0, { t1: f }) } },
             ],
             c2: [
                 { patch: T2(3), wait: 1600 },
-                { tapAsk: { prompt: 'Нажми стороны, которых касается круг O₂', ids: ['bc', 'cd', 'ad'], patch: (f) => T2(f.length === 3 ? 3.5 : 3.2, 0, { t2: f }) } },
+                { tapAsk: { prompt: 'Нажми на стороны, которых касается круг O₂', ids: ['bc', 'cd', 'ad'], patch: (f) => T2(f.length === 3 ? 3.5 : 3.2, 0, { t2: f }) } },
             ],
             nm: [
                 { patch: T2(4), wait: 1000 },

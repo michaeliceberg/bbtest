@@ -49,7 +49,7 @@ export function PwaInstallBanner() {
                 <div className="text-[15px] font-black leading-tight">Установи ГГ ЕГЭ на экран</div>
                 {mode === 'ios' ? (
                     <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[13px] font-bold text-[#9AAAB4]">
-                        Нажми <Share size={14} strokeWidth={3} className="inline" /> и «На экран Домой». Так удобнее
+                        Нажми на <Share size={14} strokeWidth={3} className="inline" /> и «На экран Домой». Так удобнее
                     </div>
                 ) : (
                     <div className="mt-0.5 text-[13px] font-bold text-[#9AAAB4]">Без панели браузера, кнопки видно целиком</div>

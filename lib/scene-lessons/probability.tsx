@@ -4,7 +4,7 @@
 //   1. «Вероятность: подходящие / все» — классическая вероятность, «не» = 1 − P, жребий и рейсы.
 //   2. «Монетки и кубики» — перебор исходов: 2–3 монеты, таблица 6×6 для двух кубиков.
 //   3. «И — умножаем, ИЛИ — складываем» — независимые события, «хотя бы один» = 1 − «ни одного».
-// Мини-игры: CoinFlipGame (кидаем монету много раз — частота тянется к 0,5), PickGame (нажми подходящие исходы).
+// Мини-игры: CoinFlipGame (кидаем монету много раз — частота тянется к 0,5), PickGame (нажми на подходящие исходы).
 
 import { reportAchievement } from '@/lib/achievementsClient'
 import { useEffect, useState, useRef } from 'react'
@@ -119,7 +119,7 @@ const CoinFlipGame = ({ onDone }: { onDone: () => void }) => {
     )
 }
 
-// ===== «Нажми подходящие» =====
+// ===== «Нажми на подходящие» =====
 type PickItem = { key: string; node: React.ReactNode; good: boolean }
 const PickGame = ({ prompt, items, cols, ok, hint, onDone }: { prompt: string; items: PickItem[]; cols: number; ok: string; hint: string; onDone: () => void }) => {
     const [picked, setPicked] = useState<string[]>([])

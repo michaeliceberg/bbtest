@@ -118,7 +118,7 @@ const task9Scenes: Scene[] = [
             fig(w5, { solid: PYR, extra: EX, letters: [...BASE, 'M', 'O', 'K'], dots: [DM, DO, DK], segs: [SEG_AC, SEG_BD, SEG_DMS, SEG_SO, SEG_OK], polys: [TRI_SDB] }, 800),
             deck(
                 askTap({
-                    st: w5, solid: PYR, extra: EX, prompt: <>Нажми отрезок, <HandUnderline c={C_FIND}>перпендикулярный</HandUnderline> и AC, и DM</>,
+                    st: w5, solid: PYR, extra: EX, prompt: <>Нажми на отрезок, <HandUnderline c={C_FIND}>перпендикулярный</HandUnderline> и AC, и DM</>,
                     targets: [T('O', 'K'), T('S', 'O'), T('O', 'D')], answers: [0],
                     patch: () => ({ segs: [SEG_AC, SEG_BD, SEG_DMS, SEG_SO, { ...SEG_OK, w: 8 }] }),
                     ok: () => 'OK параллельна BM, а BM ⊥ DM: значит OK ⊥ DM',

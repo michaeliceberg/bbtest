@@ -292,7 +292,7 @@ const Line = ({ children, onDone }: { children: React.ReactNode; onDone: () => v
 }
 const line = (node: React.ReactNode): Step => ({ k: 'show', render: (d) => <Line onDone={d}>{node}</Line> })
 
-// ===== Игра «нажми ребро на кубе» (куб — тот, что уже стоит в сцене) =====
+// ===== Игра «нажми на ребро на кубе» (куб — тот, что уже стоит в сцене) =====
 const Prompt = ({ children }: { children: React.ReactNode }) => (
     <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB] leading-relaxed">{children}</motion.div>
 )
@@ -441,14 +441,14 @@ const WHY_SKEW: Record<'same' | 'cross' | 'parallel' | 'skew', string> = {
     skew: '',
 }
 const skewRound = (edge: EdgeKey): TapRound => ({
-    prompt: <>Нажми ребро, <HandUnderline c={GREEN}>скрещивающееся</HandUnderline> с <Mk c={FIRST}>{nm(edge)}</Mk></>,
+    prompt: <>Нажми на ребро, <HandUnderline c={GREEN}>скрещивающееся</HandUnderline> с <Mk c={FIRST}>{nm(edge)}</Mk></>,
     lines: [{ edge, color: FIRST }],
     answers: EDGE_KEYS.filter((e) => relation(edge, e) === 'skew'),
     why: (e) => WHY_SKEW[relation(edge, e)],
     ok: (e) => `Да! ${nm(e)} и ${nm(edge)} скрещиваются`,
 })
 const perpRound = (a: EdgeKey, b: EdgeKey, answer: EdgeKey, size: number): TapRound => ({
-    prompt: <>Расстояние между <Mk c={FIRST}>{nm(a)}</Mk> и <Mk c={SECOND}>{nm(b)}</Mk>? Нажми <HandUnderline c={DIST}>отрезок</HandUnderline></>,
+    prompt: <>Расстояние между <Mk c={FIRST}>{nm(a)}</Mk> и <Mk c={SECOND}>{nm(b)}</Mk>? Нажми на <HandUnderline c={DIST}>отрезок</HandUnderline></>,
     lines: [{ edge: a, color: FIRST }, { edge: b, color: SECOND }],
     answers: [answer],
     size,
@@ -519,7 +519,7 @@ const scenes: Scene[] = [
                     why: { right: 'BC протыкает правую в точке C' }, dotOn: { right: 'C' },
                 }),
                 askEdge({
-                    st: s3, prompt: <>Докажем. Нажми ребро передней грани, <HandUnderline c={SECOND}>параллельное</HandUnderline> {B1}</>,
+                    st: s3, prompt: <>Докажем. Нажми на ребро передней грани, <HandUnderline c={SECOND}>параллельное</HandUnderline> {B1}</>,
                     answers: ['AD', 'A1D1'], patch: (e) => ({ lines: [...PAIR, { edge: e, color: SECOND }] }),
                     ok: (e) => `BC параллельна ${nm(e)}, значит и всей грани`,
                     why: (e) => relation('BC', e) === 'parallel' ? 'Параллельное, но не в передней грани' : e === 'BC' ? 'Это сама BC. Ищи на передней грани' : 'Не параллельно: смотрит в другую сторону',
@@ -535,7 +535,7 @@ const scenes: Scene[] = [
                 line(<>Ищем от {B1} до этой грани</>),
                 ack('Понял, меряем от BC до грани'),
                 askEdge({
-                    st: s4, prompt: <>Из точки <Mk c={SECOND}>B</Mk> прямо к грани. Нажми <HandUnderline c={DIST}>отрезок</HandUnderline></>,
+                    st: s4, prompt: <>Из точки <Mk c={SECOND}>B</Mk> прямо к грани. Нажми на <HandUnderline c={DIST}>отрезок</HandUnderline></>,
                     answers: ['AB'], patch: () => ({ lines: [...PAIR, { edge: 'AB', color: DIST }], angles: ['A'] }),
                     ok: () => 'AB смотрит в грань под 90°',
                     why: (e) => (EDGES[e] as readonly Vx[]).includes('B') ? 'Этот не идёт к передней грани' : 'Начни из точки B',
@@ -582,7 +582,7 @@ const scenes: Scene[] = [
             cube(s6, { lines: PAIR }),
             deck(
                 askEdge({
-                    st: s6, prompt: <>Нажми отрезок от {B1} к {D1}</>,
+                    st: s6, prompt: <>Нажми на отрезок от {B1} к {D1}</>,
                     answers: ['CD'], patch: () => ({ lines: [...PAIR, { edge: 'CD', color: DIST }] }),
                     ok: () => 'CD: от точки C до точки D',
                     why: (e) => e === 'BC' || e === 'DD1' ? 'Это сама прямая' : 'Этот не соединяет обе прямые',

@@ -7,9 +7,10 @@ import type { Scene } from '@/components/geometry/scene-engine'
 import { HandUnderline, Mk } from '@/components/geometry/plot-kit'
 import { clipPart } from '@/components/meme-clip'
 import type { SceneLesson, SceneTrial } from './types'
+import { padPart, pf, type PadState } from './ege14Tasks'
 import {
     choice, cube, deck, fig, line, makeStory, mid, pause, pyramid, SolidFig, upd, askTap, T,
-    C_FIRST, C_FIND, C_GREEN, C_PLANE, C_SECOND,
+    C_FIRST, C_FIND, C_GREEN, C_PLANE, C_SECOND, C_SHADOW,
     type V3,
 } from './stereoKit'
 
@@ -45,7 +46,7 @@ const skewScenes: Scene[] = [
             fig(k2, { solid: CUBE, letters: VERTS, segs: [AB1, BC1] }),
             deck(
                 askTap({
-                    st: k2, solid: CUBE, prompt: <>Нажми диагональ грани из A, <HandUnderline c={C_FIND}>параллельную</HandUnderline> синей</>,
+                    st: k2, solid: CUBE, prompt: <>Нажми на диагональ грани из A, <HandUnderline c={C_FIND}>параллельную</HandUnderline> синей</>,
                     targets: [T('A', 'D1'), T('A', 'C'), T('A', 'B1'), T('A', 'A1'), T('A', 'D')],
                     answers: [0],
                     patch: () => ({ segs: [AB1, BC1, { a: 'A', b: 'D1', color: C_SECOND }], arcs: [{ at: 'A', u: 'B1', v: 'D1', color: C_FIND, text: '?' }] }),
@@ -91,31 +92,36 @@ export const E14_ANGLE_SKEW: SceneLesson = {
 
 // ===================== Урок 2. Угол между прямой и плоскостью =====================
 const PYR34 = pyramid(4 / 6, 150)
-const l1 = makeStory(), l2 = makeStory()
+const l1 = makeStory(), l2 = makeStory(), l1p = makeStory<PadState>()
+const PAD1 = ['Прямая SA', 'Основание ABCD']
 const lineAngle: Scene[] = [
     {
-        title: 'Тень прямой', next: 'Угол с тенью — понял', parts: [
+        title: 'Тень прямой', next: 'Угол между прямой и тенью — понял', parts: [
             { t: 'say', text: 'Ребро SA пирамиды и её основание', keep: true },
+            padPart(l1p, PAD1),
             fig(l1, { solid: PYR34, extra: PYR_EXTRA, letters: [...PYR_L, 'O'], polys: [{ pts: ['A', 'B', 'C', 'D'], color: C_PLANE, op: 0.3 }], segs: [{ a: 'S', b: 'A', color: C_FIRST }] }, 1800),
             deck(
-                line(<>Угол между прямой и плоскостью — это угол <HandUnderline c={C_FIND}>с её тенью</HandUnderline></>, 2000),
+                line(<>Угол между прямой и плоскостью — это угол между прямой и <HandUnderline c={C_FIND}>её тенью</HandUnderline></>, 2000),
                 askTap({
-                    st: l1, solid: PYR34, extra: PYR_EXTRA, prompt: <>Нажми <Mk c={C_SECOND}>перпендикуляр</Mk> из S к основанию</>,
+                    st: l1, solid: PYR34, extra: PYR_EXTRA, prompt: <>Нажми на <Mk c={C_SECOND}>перпендикуляр</Mk> из S к основанию</>,
                     targets: [T('S', 'O'), T('S', 'B'), T('O', 'A'), T('S', 'A')],
-                    answers: [0],
+                    answers: [0], ghost: [0],
                     patch: () => ({ segs: [{ a: 'S', b: 'A', color: C_FIRST }, { a: 'S', b: 'O', color: C_SECOND, dash: true }], rights: [{ at: 'O', u: 'S', v: 'A' }] }),
                     ok: () => 'SO — высота, она падает под 90°',
                     why: (i) => i === 3 ? 'Это сама прямая SA' : 'Нужен отрезок из S строго вниз',
                 }),
+                pf(l1p, [...PAD1, 'SO ⊥ основанию'], [2]),
                 askTap({
-                    st: l1, solid: PYR34, extra: PYR_EXTRA, prompt: <>Нажми <HandUnderline c={C_GREEN}>тень</HandUnderline> прямой SA на основании</>,
+                    st: l1, solid: PYR34, extra: PYR_EXTRA, prompt: <>Нажми на <HandUnderline c={C_SHADOW}>тень</HandUnderline> прямой SA на основании</>,
                     targets: [T('O', 'A'), T('A', 'B'), T('S', 'O'), T('S', 'A')],
-                    answers: [0],
-                    patch: () => ({ segs: [{ a: 'S', b: 'A', color: C_FIRST }, { a: 'S', b: 'O', color: C_SECOND, dash: true }, { a: 'O', b: 'A', color: C_GREEN, dash: true }], arcs: [{ at: 'A', u: 'S', v: 'O', color: C_FIND, text: '?' }] }),
+                    answers: [0], ghost: [0],
+                    patch: () => ({ segs: [{ a: 'S', b: 'A', color: C_FIRST }, { a: 'S', b: 'O', color: C_SECOND, dash: true }, { a: 'O', b: 'A', color: C_SHADOW, dash: true }], arcs: [{ at: 'A', u: 'S', v: 'O', color: C_FIND, text: '?', label: [-44, -10] }] }),
                     ok: () => 'OA — тень: от основания высоты до A',
                     why: (i) => i === 3 ? 'Это сама прямая, а нужна её тень' : i === 2 ? 'Это высота' : 'Тень идёт из O в A',
                 }),
+                pf(l1p, [...PAD1, 'SO ⊥ основанию', 'OA — тень SA'], [3]),
                 line('Угол между SA и основанием — угол SAO'),
+                pf(l1p, [...PAD1, 'SO ⊥ основанию', 'OA — тень SA', 'SO = 4', 'OA = 3'], [4, 5]),
                 line('SO = 4, OA = 3'),
                 choice({ prompt: 'Чему равна SA?', options: ['5', '7', '$\\sqrt{7}$'], correct: '5', hint: 'Прямоугольный треугольник SOA, катеты 3 и 4', ok: '$\\sqrt{9+16} = 5$' }),
                 choice({ prompt: 'Синус угла SAO?', options: ['$\\frac{4}{5}$', '$\\frac{3}{5}$', '$\\frac{4}{3}$'], correct: '$\\frac{4}{5}$', hint: 'Синус — противолежащий катет SO на гипотенузу SA', ok: 'Синус 4/5' }),
@@ -129,10 +135,10 @@ const lineAngle: Scene[] = [
             fig(l2, { solid: CUBE, letters: VERTS, polys: [FLOOR], segs: [{ a: 'A', b: 'D1', color: C_FIRST }] }, 1800),
             deck(
                 askTap({
-                    st: l2, solid: CUBE, prompt: <>Нажми <HandUnderline c={C_GREEN}>тень</HandUnderline> диагонали AD₁ на полу</>,
+                    st: l2, solid: CUBE, prompt: <>Нажми на <HandUnderline c={C_SHADOW}>тень</HandUnderline> диагонали AD₁ на полу</>,
                     targets: [T('A', 'D'), T('D', 'D1'), T('A', 'B'), T('A', 'C')],
                     answers: [0],
-                    patch: () => ({ segs: [{ a: 'A', b: 'D1', color: C_FIRST }, { a: 'D', b: 'D1', color: C_SECOND }, { a: 'A', b: 'D', color: C_GREEN }], rights: [{ at: 'D', u: 'D1', v: 'A' }], arcs: [{ at: 'A', u: 'D1', v: 'D', color: C_FIND, text: '?' }] }),
+                    patch: () => ({ segs: [{ a: 'A', b: 'D1', color: C_FIRST }, { a: 'D', b: 'D1', color: C_SECOND }, { a: 'A', b: 'D', color: C_SHADOW }], rights: [{ at: 'D', u: 'D1', v: 'A' }], arcs: [{ at: 'A', u: 'D1', v: 'D', color: C_FIND, text: '?' }] }),
                     ok: () => 'Тень — ребро AD: D₁ стоит ровно над D',
                     why: (i) => i === 1 ? 'Это перпендикуляр, не тень' : 'Тень идёт из A под точку D₁',
                 }),
@@ -165,7 +171,7 @@ const planesAngle: Scene[] = [
             fig(m1, { solid: CUBE, letters: VERTS, polys: [FLOOR, SLANT] }, 1800),
             deck(
                 askTap({
-                    st: m1, solid: CUBE, prompt: <>Нажми линию, где плоскости <HandUnderline c={C_FIND}>встречаются</HandUnderline></>,
+                    st: m1, solid: CUBE, prompt: <>Нажми на линию, где плоскости <HandUnderline c={C_FIND}>встречаются</HandUnderline></>,
                     targets: [T('A', 'B'), T('D1', 'C1'), T('A', 'D1'), T('B', 'C1')],
                     answers: [0],
                     patch: () => ({ segs: [{ a: 'A', b: 'B', color: C_FIND, w: 7 }] }),
@@ -173,7 +179,7 @@ const planesAngle: Scene[] = [
                     why: (i) => i === 1 ? 'Это на потолке, пол её не касается' : 'Это лежит только в сечении',
                 }),
                 askTap({
-                    st: m1, solid: CUBE, prompt: <>Нажми в полу ребро, <Mk c={C_SECOND}>перпендикулярное</Mk> AB</>,
+                    st: m1, solid: CUBE, prompt: <>Нажми на в полу ребро, <Mk c={C_SECOND}>перпендикулярное</Mk> AB</>,
                     targets: [T('A', 'D'), T('C', 'D'), T('A', 'B')],
                     answers: [0],
                     patch: () => ({ segs: [{ a: 'A', b: 'B', color: C_FIND, w: 7 }, { a: 'A', b: 'D', color: C_SECOND }], rights: [{ at: 'A', u: 'B', v: 'D' }] }),
@@ -242,7 +248,7 @@ const distScenes: Scene[] = [
             deck(
                 line(<>Расстояние — это <HandUnderline c={C_FIND}>отрезок под 90°</HandUnderline> к грани</>, 2000),
                 askTap({
-                    st: d1, solid: PYR_H, extra: DIST_EXTRA, prompt: <>Нажми отрезок из O, <Mk c={C_FIND}>перпендикулярный</Mk> SM</>,
+                    st: d1, solid: PYR_H, extra: DIST_EXTRA, prompt: <>Нажми на отрезок из O, <Mk c={C_FIND}>перпендикулярный</Mk> SM</>,
                     targets: [T('O', 'H'), T('O', 'M'), T('S', 'O'), T('S', 'M')],
                     answers: [0],
                     patch: () => ({ letters: [...PYR_L, 'O', 'M', 'H'], segs: [{ a: 'S', b: 'O', color: C_SECOND, dash: true }, { a: 'O', b: 'M', color: C_GREEN, dash: true }, { a: 'S', b: 'M', color: C_FIRST }, { a: 'O', b: 'H', color: C_FIND, w: 7, dash: true }], rights: [{ at: 'H', u: 'O', v: 'S' }] }),
@@ -263,7 +269,7 @@ const distScenes: Scene[] = [
             deck(
                 line(<>От любой точки AD расстояние <HandUnderline c={C_FIND}>одинаковое</HandUnderline></>, 1800),
                 askTap({
-                    st: d2, solid: CUBE, prompt: <>Нажми отрезок от <Mk c={C_SECOND}>A</Mk> к задней грани под 90°</>,
+                    st: d2, solid: CUBE, prompt: <>Нажми на отрезок от <Mk c={C_SECOND}>A</Mk> к задней грани под 90°</>,
                     targets: [T('A', 'B'), T('A', 'A1'), T('A', 'D'), T('A', 'C')],
                     answers: [0],
                     patch: () => ({ segs: [{ a: 'A', b: 'D', color: C_SECOND }, { a: 'A', b: 'B', color: C_FIND, w: 7 }] }),

@@ -278,7 +278,7 @@ const IntroAnglesScene = ({ onSettled }: { onSettled?: () => void }) => {
     )
 }
 
-// Мини-игра: нажми углы по порядку.
+// Мини-игра: нажми на углы по порядку.
 const OrderGameScene = ({ onSettled }: { onSettled?: () => void }) => {
     const [ready, setReady] = useState(false)
     const [order] = useState(() => shuffle([...ANGLES]))
@@ -301,7 +301,7 @@ const OrderGameScene = ({ onSettled }: { onSettled?: () => void }) => {
     }
     return (
         <>
-            <TypedLine className={TEXT} text="Нажми углы по порядку — от меньшего к большему:" onSettled={() => setReady(true)} delayAfter={200} />
+            <TypedLine className={TEXT} text="Нажми на углы по порядку — от меньшего к большему:" onSettled={() => setReady(true)} delayAfter={200} />
             {ready && (
                 <DiagramBlock>
                     <div className="w-full flex flex-col items-center gap-4 py-2">

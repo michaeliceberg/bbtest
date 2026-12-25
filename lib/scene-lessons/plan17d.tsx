@@ -77,7 +77,7 @@ const S10: Scene[] = [
             k: [
                 { patch: T10(3), wait: 1200 },
                 { patch: T10(3.5), wait: 1200 },
-                { tapAsk: { prompt: 'Нажми две параллельные линии: AE и CK', ids: ['ae', 'ck'], patch: (f) => T10(3.5) } },
+                { tapAsk: { prompt: 'Нажми на две параллельные линии: AE и CK', ids: ['ae', 'ck'], patch: (f) => T10(3.5) } },
             ],
             o: [{ patch: T10(4), wait: 1500 }],
             a: [
@@ -330,7 +330,7 @@ const S12: Scene[] = [
                 pause(500), upd(T12(5, 4.5)), pause(900),
                 line(<TrickCard>В равнобедренном треугольнике биссектриса — это ещё и <Gold>высота и медиана</Gold></TrickCard>, 5200), pause(1000),
                 upd(T12(5.4, 5)), pause(500),
-                tap({ prompt: <>Нажми <Mk c={C.green}>прямой угол</Mk> при E</>, answers: ['rE'], ok: 'BE ⟂ AD и AE = ED', why: () => 'Угол между BE и AD', patch: (f) => (f.length ? T12(5.5, 5.4) : T12(5.4, 5.4)) }),
+                tap({ prompt: <>Нажми на <Mk c={C.green}>прямой угол</Mk> при E</>, answers: ['rE'], ok: 'BE ⟂ AD и AE = ED', why: () => 'Угол между BE и AD', patch: (f) => (f.length ? T12(5.5, 5.4) : T12(5.4, 5.4)) }),
                 pause(600),
                 look('BE ⟂ AD и CK ⟂ AD.\nЗначит BE и CK…', ['Параллельны', 'Перпендикулярны', 'Равны', 'Совпадают'], 'Оба перпендикулярны одной прямой', T12(6, 5.5)),
             ], 420, COND12D),

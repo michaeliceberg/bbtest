@@ -184,7 +184,7 @@ const obtuse = (): FSpec => {
     }
 }
 const WHY6: Record<string, string> = { med: 'Это медиана: делит сторону пополам', bis: 'Это биссектриса: делит угол пополам', hgt: 'Это высота: падает под 90°' }
-const ask6 = (k: 'med' | 'bis' | 'hgt', word: string) => ({ prompt: <>Нажми <HandUnderline c={C.purple}>{word}</HandUnderline></>, spec: cev(['med', 'bis', 'hgt'], true), answers: [k], ok: WHY6[k], why: (id: string) => WHY6[id] })
+const ask6 = (k: 'med' | 'bis' | 'hgt', word: string) => ({ prompt: <>Нажми на <HandUnderline c={C.purple}>{word}</HandUnderline></>, spec: cev(['med', 'bis', 'hgt'], true), answers: [k], ok: WHY6[k], why: (id: string) => WHY6[id] })
 const L6: Scene[] = [
     {
         title: 'Три отрезка из вершины', next: 'Три отрезка вижу', parts: [
@@ -271,8 +271,8 @@ const L7: Scene[] = [
         title: 'Равнобедренный', next: 'Равнобедренный вижу', parts: [
             { t: 'say', text: 'Две стороны равны — равнобедренный', keep: true },
             taps('Найди сторону', [
-                { prompt: <>Нажми <HandUnderline c={C.purple}>основание</HandUnderline></>, spec: isoFix(), answers: ['base'], ok: WHY7.base, why: (id) => WHY7[id] },
-                { prompt: <>Нажми <HandUnderline c={C.purple}>боковую</HandUnderline> сторону</>, spec: isoFix(), answers: ['side1'], ok: WHY7.side1, why: (id) => (id === 'side2' ? 'Тоже боковая, подойдёт любая' : WHY7[id]) },
+                { prompt: <>Нажми на <HandUnderline c={C.purple}>основание</HandUnderline></>, spec: isoFix(), answers: ['base'], ok: WHY7.base, why: (id) => WHY7[id] },
+                { prompt: <>Нажми на <HandUnderline c={C.purple}>боковую</HandUnderline> сторону</>, spec: isoFix(), answers: ['side1'], ok: WHY7.side1, why: (id) => (id === 'side2' ? 'Тоже боковая, подойдёт любая' : WHY7[id]) },
             ]),
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['Две равные стороны — боковые', 'Третья сторона — основание'] },
             { t: 'ack', label: 'Понял, две боковые и основание' },

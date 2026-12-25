@@ -90,7 +90,7 @@ const task8Scenes: Scene[] = [
                 pf(pa, [...PA, 'BC параллельна плоскости ADM'], [2]),
                 line(<>Плоскость пересечёт грань SBC по прямой, параллельной <Mk c={C_SECOND}>BC</Mk></>, 2200),
                 askTap({
-                    st: w1, solid: PYR, extra: EX, prompt: <>Нажми ребро, на которое <HandUnderline c={C_FIND}>упадёт</HandUnderline> прямая из M параллельно BC</>,
+                    st: w1, solid: PYR, extra: EX, prompt: <>Нажми на ребро, на которое <HandUnderline c={C_FIND}>упадёт</HandUnderline> прямая из M параллельно BC</>,
                     targets: [T('S', 'B'), T('B', 'C'), T('S', 'C')], answers: [0],
                     patch: () => ({ letters: [...BASE, 'M', 'E'], dots: [DM, DE], segs: [SEG_AD, SEG_BC, SEG_ME] }),
                     ok: () => 'Прямая из M параллельна BC и упрётся в SB: точка E',
@@ -152,7 +152,7 @@ const task8Scenes: Scene[] = [
             fig(w5, { solid: PYR, extra: EX, letters: [...BASE, 'M', 'E', 'P', 'Q', 'T'], dots: [DM, DE, DP, DQ, DT], segs: [SEG_ME, SEG_PQ, SEG_SP, SEG_SQ, SEG_PT], polys: [SECTION, TRI_SPQ] }, 800),
             deck(
                 askTap({
-                    st: w5, solid: PYR, extra: EX, prompt: <>Нажми прямую в плоскости ADM, которая <HandUnderline c={C_FIND}>перпендикулярна</HandUnderline> QT</>,
+                    st: w5, solid: PYR, extra: EX, prompt: <>Нажми на прямую в плоскости ADM, которая <HandUnderline c={C_FIND}>перпендикулярна</HandUnderline> QT</>,
                     targets: [T('P', 'T'), T('P', 'Q'), T('S', 'P')], answers: [0],
                     patch: () => ({ segs: [SEG_ME, SEG_PQ, SEG_SP, SEG_SQ, { ...SEG_PT, w: 7 }, SEG_QT] }),
                     ok: () => 'PT ⊥ SQ, а QT лежит на SQ: значит, QT ⊥ PT',

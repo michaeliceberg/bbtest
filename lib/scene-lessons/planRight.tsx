@@ -31,7 +31,7 @@ const kindsSpec = (order: Kind[], color: Partial<Record<Kind, string>> = {}, ids
 const EDGE_C = '#C9D3D9'
 const KIND_RU: Record<Kind, string> = { acute: 'остроугольный', obtuse: 'тупоугольный', right: 'прямоугольный' }
 const WHY_K: Record<Kind, string> = { acute: 'Все три угла острые: остроугольный', obtuse: 'Один угол тупой: тупоугольный', right: 'Есть угол 90°: прямоугольный' }
-const askK = (k: Kind, order: Kind[]) => ({ prompt: <>Нажми <HandUnderline c={C.purple}>{KIND_RU[k]}</HandUnderline> треугольник</>, spec: kindsSpec(order, {}, true), answers: [k], ok: WHY_K[k], why: (id: string) => WHY_K[id as Kind] })
+const askK = (k: Kind, order: Kind[]) => ({ prompt: <>Нажми на <HandUnderline c={C.purple}>{KIND_RU[k]}</HandUnderline> треугольник</>, spec: kindsSpec(order, {}, true), answers: [k], ok: WHY_K[k], why: (id: string) => WHY_K[id as Kind] })
 const rt = (hl?: Record<string, string>): FSpec => {
     const pts: Record<string, P2> = { A: [50, 40], B: [50, 190], C: [250, 190] }
     return {
@@ -61,8 +61,8 @@ const L12: Scene[] = [
         title: 'Катеты и гипотенуза', next: 'Катеты знаю', parts: [
             { t: 'say', text: 'У прямоугольного треугольника особые названия', keep: true },
             taps('Найди сторону', [
-                { prompt: <>Нажми <HandUnderline c={C.purple}>гипотенузу</HandUnderline></>, spec: rt(), answers: ['hyp'], ok: WHY_R.hyp, why: (id) => WHY_R[id] },
-                { prompt: <>Нажми <HandUnderline c={C.purple}>катет</HandUnderline></>, spec: rt(), answers: ['cat1'], ok: WHY_R.cat1, why: (id) => (id === 'cat2' ? 'Тоже катет, подойдёт любой' : WHY_R[id]) },
+                { prompt: <>Нажми на <HandUnderline c={C.purple}>гипотенузу</HandUnderline></>, spec: rt(), answers: ['hyp'], ok: WHY_R.hyp, why: (id) => WHY_R[id] },
+                { prompt: <>Нажми на <HandUnderline c={C.purple}>катет</HandUnderline></>, spec: rt(), answers: ['cat1'], ok: WHY_R.cat1, why: (id) => (id === 'cat2' ? 'Тоже катет, подойдёт любой' : WHY_R[id]) },
             ]),
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['Катеты — две стороны у прямого угла', 'Гипотенуза — сторона напротив прямого угла', 'Гипотенуза всегда самая длинная'] },
             { t: 'ack', label: 'Понял, гипотенуза напротив 90°' },
@@ -381,7 +381,7 @@ const L17: Scene[] = [
         title: 'Расстояние до прямой', next: 'Расстояние понял', parts: [
             { t: 'say', text: 'От точки до прямой — какой путь самый короткий?', keep: true },
             taps('Найди путь', [{
-                prompt: <>Нажми <HandUnderline c={C.purple}>расстояние</HandUnderline> от точки до прямой</>, spec: distSpec(), answers: ['perp'], ok: WHY_D.perp, why: (id) => WHY_D[id],
+                prompt: <>Нажми на <HandUnderline c={C.purple}>расстояние</HandUnderline> от точки до прямой</>, spec: distSpec(), answers: ['perp'], ok: WHY_D.perp, why: (id) => WHY_D[id],
             }]),
             { t: 'remember', title: 'ЗАПОМНИ', lines: ['Расстояние до прямой — длина перпендикуляра', 'Перпендикуляр: угол 90° с прямой', 'Любая наклонная длиннее'] },
             { t: 'ack', label: 'Понял, расстояние — это перпендикуляр' },
