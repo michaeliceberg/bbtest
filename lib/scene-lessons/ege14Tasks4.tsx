@@ -11,6 +11,7 @@ import {
     askTap, deck, fig, line, makeStory, mid, SolidFig, T,
     C_FIRST, C_FIND, C_GREEN, C_PLANE, C_SECOND,
     type Solid, type Story, type V3,
+  STD_VIEW,
 } from './stereoKit'
 import { ch, condDraw3, padPart, pf, rd, t1, wrap, type PadState } from './ege14Tasks'
 
@@ -18,7 +19,7 @@ import { ch, condDraw3, padPart, pf, rd, t1, wrap, type PadState } from './ege14
 const pyramid3 = (h = 0.8, size = 240): Solid => {
     const V: Record<string, V3> = { A: [0, 0, 0], B: [1, 0, 0], C: [0.5, 0.866, 0], S: [0.5, 0.2887, h] }
     return {
-        V, size,
+        V, size, view: STD_VIEW.pyr3,
         faces: [['A', 'B', 'C'], ['S', 'A', 'B'], ['S', 'B', 'C'], ['S', 'C', 'A']],
         edges: [['A', 'B'], ['B', 'C'], ['C', 'A'], ['S', 'A'], ['S', 'B'], ['S', 'C']],
         off: { A: [-14, 12], B: [14, 12], C: [14, -4], S: [0, -16] },

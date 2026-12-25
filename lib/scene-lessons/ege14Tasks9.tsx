@@ -10,6 +10,7 @@ import {
     askTap, deck, fig, figOf, line, makeStory, mid, pause as pause0, SolidFig, T, upd,
     C_FIRST, C_FIND, C_GREEN, C_PLANE, C_SECOND,
     type Solid, type V3,
+  STD_VIEW,
 } from './stereoKit'
 import { ch, condDraw3, padPart, pf, rd, t1, wrap, type PadState } from './ege14Tasks'
 import { FlatTri, type FlatProps } from './ege14Tasks5'
@@ -17,7 +18,7 @@ import { FlatTri, type FlatProps } from './ege14Tasks5'
 // Пирамида: основание — квадрат (AD спереди, BC сзади), S над центром O.
 const PYR: Solid = {
     V: { A: [0, 0, 0], D: [1, 0, 0], C: [1, 0.7, 0], B: [0, 0.7, 0], S: [0.5, 0.35, 0.8] },
-    size: 230,
+    size: 230, view: STD_VIEW.pyr4,
     faces: [['A', 'D', 'C', 'B'], ['S', 'A', 'D'], ['S', 'D', 'C'], ['S', 'C', 'B'], ['S', 'B', 'A']],
     edges: [['A', 'D'], ['D', 'C'], ['C', 'B'], ['B', 'A'], ['S', 'A'], ['S', 'B'], ['S', 'C'], ['S', 'D']],
     off: { A: [-12, 13], D: [14, 13], C: [15, -6], B: [-12, -8], S: [0, -14], O: [4, 15], M: [-15, -4], K: [12, -8] },
