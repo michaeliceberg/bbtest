@@ -193,7 +193,7 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
     }
     return (
         <svg ref={svg} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} onClick={click} data-solid
-            className="w-full max-w-[360px] select-none overflow-visible" style={{ cursor: onTap ? 'pointer' : undefined, touchAction: 'manipulation' }}>
+            className="w-full max-w-[640px] select-none overflow-visible" style={{ cursor: onTap ? 'pointer' : undefined, touchAction: 'manipulation' }}>
             {polys.map((p, i) => (
                 <motion.polygon key={`${p.pts.join('')}-${p.color}-${i}`} points={p.pts.map((k) => { const q = proj.at(k); return `${q.x},${q.y}` }).join(' ')}
                     fill={p.color} stroke={p.color} strokeWidth={2} strokeLinejoin="round"

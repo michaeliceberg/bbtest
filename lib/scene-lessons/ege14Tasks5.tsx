@@ -86,7 +86,7 @@ export const FlatTri = ({ pts, order, extra = [], sides = [], arc = null, right 
     })()
     const txtStyle = { ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties
     return (
-        <svg viewBox={`0 0 ${2 * pad + w * sc} ${2 * pad + h * sc}`} className="w-full max-w-[300px] select-none overflow-visible">
+        <svg viewBox={`0 0 ${2 * pad + w * sc} ${2 * pad + h * sc}`} className="w-full max-w-[460px] select-none overflow-visible">
             <path d={poly} fill="none" stroke="#C9D3D9" strokeWidth={2.5} strokeLinejoin="round" />
             {sides.map((sd) => <motion.path key={`${sd.a}${sd.b}${sd.color}`} d={`M ${P(sd.a).x} ${P(sd.a).y} L ${P(sd.b).x} ${P(sd.b).y}`} stroke={sd.color} strokeWidth={5} strokeLinecap="round" fill="none" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7 }} />)}
             {arcPath && arc && <motion.path d={arcPath.d} stroke={arc.color} strokeWidth={4} fill="none" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />}

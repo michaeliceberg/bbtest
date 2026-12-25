@@ -93,7 +93,7 @@ const fpw = (w: Record<string, [number, number]>, k: string) => ({ x: FX + FS * 
 export const FloorFig = ({ names = ['A', 'B', 'C', 'D'], lines = [], tris = [], texts = [], rights = [], ticks = [], angles = [], world = FW }: FloorProps) => {
     const fp = (k: string) => fpw(world, k)
     return (
-    <svg viewBox={`0 0 ${FS + 2 * FX} ${FS + 2 * FY}`} className="w-full max-w-[300px] select-none overflow-visible">
+    <svg viewBox={`0 0 ${FS + 2 * FX} ${FS + 2 * FY}`} className="w-full max-w-[460px] select-none overflow-visible">
         {tris.map((t, i) => <motion.polygon key={`${t.pts.join('')}${i}`} points={t.pts.map((k) => `${fp(k).x},${fp(k).y}`).join(' ')} fill={t.color} stroke={t.color} strokeWidth={2} strokeLinejoin="round"
             initial={{ opacity: 0 }} animate={{ opacity: 1, fillOpacity: 0.3 }} transition={{ duration: 0.6 }} />)}
         <path d={['A', 'D', 'C', 'B'].map((k, i) => `${i ? 'L' : 'M'} ${fp(k).x} ${fp(k).y}`).join(' ') + ' Z'} fill="none" stroke="#C9D3D9" strokeWidth={2.5} strokeLinejoin="round" />
@@ -312,7 +312,7 @@ const task1Scenes: Scene[] = [
 
 export const t1 = (text: string, options: string[], answer: string, hint: string, figure: React.ReactNode): SceneTrial =>
     ({ tag: 'Задача', hideTag: true, text, options, answer, hint, figure, noHint: true })
-export const wrap = (n: React.ReactNode) => <div className="w-full pr-5 flex justify-center">{n}</div>
+export const wrap = (n: React.ReactNode) => <div className="w-full flex justify-center">{n}</div>
 
 export const E14_TASK1: SceneLesson = {
     question: 'ЕГЭ 14: задача, куб B₁N ⊥ CM',
