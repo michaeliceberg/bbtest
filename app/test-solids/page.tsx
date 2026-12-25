@@ -7,20 +7,20 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { hiddenEdges, makeProj, type Solid, type V3 } from '@/lib/scene-lessons/stereoKit'
 
 const K = 0.5 * Math.SQRT1_2
-const S = 170, OX = 90, OY = 285          // масштаб и положение начала координат на экране
-const W = 440, H = 330
+const S = 170, OX = 70, OY = 285          // масштаб и положение начала координат на экране
+const W = 560, H = 330
 const WHITE = '#C9D3D9', GREEN = '#7BC043', ORANGE = '#F5A442', BLUE = '#5AA9E6', DARK = '#10181C', TEAL = '#2F6F62'
 
 type P2 = [number, number]
-type Poly = { base: Record<string, P2>; h: number }
+type Poly = { w: number; bx: number; by: number; h: number }   // ширина AD, сдвиг задней стороны (вправо и вверх на экране), высота
 type Round = { rx: number; ry: number; h: number }
 type KindId = 'pyr4' | 'pyr3' | 'prism3' | 'box' | 'cone' | 'cyl'
 
 const DEFAULTS: Record<KindId, Poly | Round> = {
-    pyr4: { base: { A: [0, 0], D: [1.3, 0], C: [1.3, 0.85], B: [0, 0.85] }, h: 1.05 },
-    pyr3: { base: { A: [0, 0], B: [1.4, 0], C: [0.7, 0.95] }, h: 1.1 },
-    prism3: { base: { A: [0, 0], B: [1.4, 0], C: [0.7, 0.95] }, h: 1.0 },
-    box: { base: { A: [0, 0], D: [1.2, 0], C: [1.2, 1.0], B: [0, 1.0] }, h: 1.0 },
+    pyr4: { w: 1.3, bx: 0.3, by: 0.3, h: 1.05 },
+    pyr3: { w: 1.4, bx: 1.04, by: 0.34, h: 1.1 },
+    prism3: { w: 1.4, bx: 1.04, by: 0.34, h: 1.0 },
+    box: { w: 1.2, bx: 0.35, by: 0.35, h: 1.0 },
     cone: { rx: 0.7, ry: 0.22, h: 1.2 },
     cyl: { rx: 0.65, ry: 0.22, h: 1.1 },
 }
@@ -28,21 +28,29 @@ const TITLES: Record<KindId, string> = {
     pyr4: 'Правильная четырёхугольная пирамида SABCD', pyr3: 'Правильная треугольная пирамида SABC', prism3: 'Правильная треугольная призма ABCA₁B₁C₁',
     box: 'Куб и параллелепипед ABCDA₁B₁C₁D₁', cone: 'Конус', cyl: 'Цилиндр',
 }
-const ORDER4 = ['A', 'D', 'C', 'B']
-const orderOf = (k: KindId) => (k === 'pyr4' || k === 'box' ? ORDER4 : ['A', 'B', 'C'])
+const isQuad = (k: KindId) => k === 'pyr4' || k === 'box'
+const orderOf = (k: KindId) => (isQuad(k) ? ['A', 'D', 'C', 'B'] : ['A', 'B', 'C'])
+
+// Основание на полу из экранных параметров: точка сзади смещена от A на экране ровно на (bx, by)
+const baseOf = (k: KindId, p: Poly): Record<string, P2> => {
+    const yb = p.by / K, xb = p.bx - p.by
+    return isQuad(k)
+        ? { A: [0, 0], D: [p.w, 0], B: [xb, yb], C: [xb + p.w, yb] }
+        : { A: [0, 0], B: [p.w, 0], C: [xb, yb] }
+}
 
 const buildSolid = (k: KindId, p: Poly): Solid => {
-    const names = orderOf(k)
+    const names = orderOf(k), base = baseOf(k, p)
     const V: Record<string, V3> = {}
-    const cx = names.reduce((t, n) => t + p.base[n][0], 0) / names.length, cy = names.reduce((t, n) => t + p.base[n][1], 0) / names.length
-    names.forEach((n) => { V[n] = [p.base[n][0], p.base[n][1], 0] })
+    const cx = names.reduce((t, n) => t + base[n][0], 0) / names.length, cy = names.reduce((t, n) => t + base[n][1], 0) / names.length
+    names.forEach((n) => { V[n] = [base[n][0], base[n][1], 0] })
     const cyc = (a: string[]) => a.map((n, i) => [n, a[(i + 1) % a.length]] as [string, string])
     if (k === 'pyr4' || k === 'pyr3') {
         V.S = [cx, cy, p.h]
         return { V, size: S, faces: [names, ...cyc(names).map(([a, b]) => ['S', a, b])], edges: [...cyc(names), ...names.map((n) => ['S', n] as [string, string])] }
     }
     const top = names.map((n) => `${n}1`)
-    names.forEach((n) => { V[`${n}1`] = [p.base[n][0], p.base[n][1], p.h] })
+    names.forEach((n) => { V[`${n}1`] = [base[n][0], base[n][1], p.h] })
     return {
         V, size: S,
         faces: [names, top, ...cyc(names).map(([a, b]) => [a, b, `${b}1`, `${a}1`])],
@@ -58,18 +66,23 @@ const useSvgPoint = (ref: React.RefObject<SVGSVGElement>) => (e: React.PointerEv
 }
 
 const grab = (e: React.PointerEvent) => { try { (e.target as Element).setPointerCapture(e.pointerId) } catch { /* ignore */ } }
-const Handle = ({ x, y, onDown, label }: { x: number; y: number; onDown: (e: React.PointerEvent) => void; label?: string }) => (
-    <g onPointerDown={onDown} style={{ cursor: 'grab', touchAction: 'none' }}>
-        <circle cx={x} cy={y} r={20} fill="transparent" />
-        <circle cx={x} cy={y} r={9} fill={ORANGE} stroke={DARK} strokeWidth={3} />
-        {label && <text x={x + 16} y={y + 4} fontSize={12} fontWeight={800} fill={ORANGE}>{label}</text>}
+// Ручка, которая ходит только по одной оси: ↔ или ↕
+const Handle = ({ x, y, axis, onDown, label }: { x: number; y: number; axis: 'h' | 'v'; onDown: (e: React.PointerEvent) => void; label?: string }) => (
+    <g onPointerDown={onDown} style={{ cursor: axis === 'h' ? 'ew-resize' : 'ns-resize', touchAction: 'none' }}>
+        <circle cx={x} cy={y} r={22} fill="transparent" />
+        <circle cx={x} cy={y} r={11} fill={ORANGE} stroke={DARK} strokeWidth={3} />
+        {axis === 'h'
+            ? <path d={`M ${x - 6} ${y} L ${x + 6} ${y} M ${x - 6} ${y} L ${x - 3} ${y - 3} M ${x - 6} ${y} L ${x - 3} ${y + 3} M ${x + 6} ${y} L ${x + 3} ${y - 3} M ${x + 6} ${y} L ${x + 3} ${y + 3}`} stroke={DARK} strokeWidth={2} strokeLinecap="round" fill="none" />
+            : <path d={`M ${x} ${y - 6} L ${x} ${y + 6} M ${x} ${y - 6} L ${x - 3} ${y - 3} M ${x} ${y - 6} L ${x + 3} ${y - 3} M ${x} ${y + 6} L ${x - 3} ${y + 3} M ${x} ${y + 6} L ${x + 3} ${y + 3}`} stroke={DARK} strokeWidth={2} strokeLinecap="round" fill="none" />}
+        {label && <text x={x + 17} y={y + 4} fontSize={12} fontWeight={800} fill={ORANGE}>{label}</text>}
     </g>
 )
 
+type Key = 'w' | 'bx' | 'by' | 'h'
 const PolyCard = ({ k, value, onChange }: { k: KindId; value: Poly; onChange: (v: Poly) => void }) => {
     const ref = useRef<SVGSVGElement>(null)
     const toPt = useSvgPoint(ref)
-    const [drag, setDrag] = useState<string | null>(null)
+    const [drag, setDrag] = useState<{ key: Key; sx: number; sy: number; v0: number } | null>(null)
     const solid = useMemo(() => buildSolid(k, value), [k, value])
     const proj = useMemo(() => makeProj(solid), [solid])
     const hid = useMemo(() => hiddenEdges(solid), [solid])
@@ -77,20 +90,16 @@ const PolyCard = ({ k, value, onChange }: { k: KindId; value: Poly; onChange: (v
     const at = (id: string) => { const q = proj.at(id); return { x: OX + q.x, y: OY + q.y } }
     const cxs = names.reduce((t, n) => t + at(n).x, 0) / names.length, cys = names.reduce((t, n) => t + at(n).y, 0) / names.length
     const basePath = orderOf(k).map((n, i) => `${i ? 'L' : 'M'} ${at(n).x} ${at(n).y}`).join(' ') + ' Z'
-    const apexName = k === 'pyr3' || k === 'pyr4' ? 'S' : 'A1'
-
+    const apex = k === 'pyr3' || k === 'pyr4' ? 'S' : 'A1'
+    const clamp = (key: Key, v: number) => Math.round(Math.max(key === 'h' ? 0.3 : key === 'w' ? 0.5 : key === 'bx' ? -0.2 : 0.1, Math.min(key === 'h' ? 1.7 : key === 'w' ? 2 : key === 'bx' ? 1.6 : 0.8, v)) * 100) / 100
+    const start = (key: Key) => (e: React.PointerEvent) => { grab(e); const q = toPt(e); setDrag({ key, sx: q.x, sy: q.y, v0: value[key] }) }
     const move = (e: React.PointerEvent) => {
         if (!drag) return
         const q = toPt(e)
-        if (drag === 'h') {
-            const ay = apexName === 'S' ? names.filter((n) => n !== 'S').reduce((t, n) => t + solid.V[n][1], 0) / (names.length - 1) : value.base.A[1]
-            onChange({ ...value, h: Math.max(0.25, Math.min(1.7, (OY - q.y) / S - K * ay)) })
-        } else {
-            const y = Math.max(-0.2, Math.min(1.8, (OY - q.y) / S / K))
-            const x = (q.x - OX) / S - K * y
-            onChange({ ...value, base: { ...value.base, [drag]: [Math.round(x * 100) / 100, Math.round(y * 100) / 100] } })
-        }
+        const d = drag.key === 'w' || drag.key === 'bx' ? (q.x - drag.sx) / S : -(q.y - drag.sy) / S   // горизонтальные ручки читают только x, вертикальные только y
+        onChange({ ...value, [drag.key]: clamp(drag.key, drag.v0 + d) })
     }
+    const P = (id: string) => at(id)
     return (
         <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="w-full select-none" style={{ touchAction: 'none' }} onPointerMove={move} onPointerUp={() => setDrag(null)} onPointerLeave={() => setDrag(null)}>
             <path d={basePath} fill={TEAL} opacity={0.35} />
@@ -101,10 +110,22 @@ const PolyCard = ({ k, value, onChange }: { k: KindId; value: Poly; onChange: (v
             {names.map((n) => {
                 const p = at(n), dx = p.x - cxs, dy = p.y - cys, d = Math.hypot(dx, dy) || 1
                 const sub = n.replace(/(\d)/g, (m) => '₀₁₂₃₄₅₆₇₈₉'[Number(m)])
-                return <text key={n} x={p.x + (dx / d) * 20} y={p.y + (dy / d) * 20} textAnchor="middle" dominantBaseline="central" fontSize={20} fontWeight={900} fill="#F2F7FB" stroke={DARK} strokeWidth={4} paintOrder="stroke">{sub}</text>
+                return <text key={n} x={p.x + (dx / d) * 24} y={p.y + (dy / d) * 24} textAnchor="middle" dominantBaseline="central" fontSize={20} fontWeight={900} fill="#F2F7FB" stroke={DARK} strokeWidth={4} paintOrder="stroke">{sub}</text>
             })}
-            {orderOf(k).map((n) => <Handle key={n} x={at(n).x} y={at(n).y} onDown={(e) => { grab(e); setDrag(n) }} />)}
-            <Handle x={at(apexName).x} y={at(apexName).y} label="вверх / вниз" onDown={(e) => { grab(e); setDrag('h') }} />
+            {isQuad(k) ? (
+                <>
+                    <Handle x={P('D').x} y={P('D').y} axis="h" label="шире" onDown={start('w')} />
+                    <Handle x={P('B').x} y={P('B').y} axis="h" label="вбок" onDown={start('bx')} />
+                    <Handle x={P('C').x} y={P('C').y} axis="v" label="вглубь" onDown={start('by')} />
+                </>
+            ) : (
+                <>
+                    <Handle x={P('B').x} y={P('B').y} axis="h" label="шире" onDown={start('w')} />
+                    <Handle x={P('C').x - 24} y={P('C').y} axis="h" onDown={start('bx')} />
+                    <Handle x={P('C').x} y={P('C').y - 24} axis="v" onDown={start('by')} />
+                </>
+            )}
+            <Handle x={P(apex).x} y={P(apex).y} axis="v" label="высота" onDown={start('h')} />
         </svg>
     )
 }
@@ -113,7 +134,7 @@ const RoundCard = ({ k, value, onChange }: { k: 'cone' | 'cyl'; value: Round; on
     const ref = useRef<SVGSVGElement>(null)
     const toPt = useSvgPoint(ref)
     const [drag, setDrag] = useState<string | null>(null)
-    const cx = 220, cy = 240
+    const cx = 280, cy = 240
     const rx = value.rx * S, ry = value.ry * S, h = value.h * S
     const move = (e: React.PointerEvent) => {
         if (!drag) return
@@ -143,9 +164,9 @@ const RoundCard = ({ k, value, onChange }: { k: 'cone' | 'cyl'; value: Round; on
             <line x1={cx} y1={cy} x2={cx} y2={cy - h} stroke={BLUE} strokeWidth={3} strokeDasharray="3 7" strokeLinecap="round" />
             <circle cx={cx} cy={cy} r={4} fill="#F2F7FB" />
             <text x={cx + 12} y={cy + 4} fontSize={18} fontWeight={900} fill="#F2F7FB" stroke={DARK} strokeWidth={4} paintOrder="stroke">O</text>
-            <Handle x={cx + rx} y={cy} label="шире" onDown={down('rx')} />
-            <Handle x={cx} y={cy + ry} label="наклон" onDown={down('ry')} />
-            <Handle x={cx} y={cy - h} label="выше" onDown={down('h')} />
+            <Handle x={cx + rx} y={cy} axis="h" label="шире" onDown={down('rx')} />
+            <Handle x={cx} y={cy + ry} axis="v" label="наклон" onDown={down('ry')} />
+            <Handle x={cx} y={cy - h} axis="v" label="выше" onDown={down('h')} />
         </svg>
     )
 }
@@ -153,14 +174,14 @@ const RoundCard = ({ k, value, onChange }: { k: 'cone' | 'cyl'; value: Round; on
 export default function TestSolids() {
     const [vals, setVals] = useState<Record<KindId, Poly | Round>>(DEFAULTS)
     const [copied, setCopied] = useState(false)
-    useEffect(() => { try { const s = localStorage.getItem('ggege-solids'); if (s) setVals({ ...DEFAULTS, ...JSON.parse(s) }) } catch { /* ignore */ } }, [])
-    useEffect(() => { try { localStorage.setItem('ggege-solids', JSON.stringify(vals)) } catch { /* ignore */ } }, [vals])
+    useEffect(() => { try { const s = localStorage.getItem('ggege-solids-2'); if (s) setVals({ ...DEFAULTS, ...JSON.parse(s) }) } catch { /* ignore */ } }, [])
+    useEffect(() => { try { localStorage.setItem('ggege-solids-2', JSON.stringify(vals)) } catch { /* ignore */ } }, [vals])
     const set = (k: KindId) => (v: Poly | Round) => setVals((o) => ({ ...o, [k]: v }))
     const json = JSON.stringify(vals)
     return (
         <main className="mx-auto flex max-w-[520px] flex-col gap-4 bg-[#161F23] px-3 py-6">
             <h1 className="text-2xl font-black text-white">Стандартные фигуры</h1>
-            <p className="text-[#9FB2BD]">Тяни оранжевые точки. Вершины основания двигаются по полу, верхняя точка — вверх и вниз (она всегда над центром основания). Цель: все рёбра и грани различимы, ничто не сливается. Когда фигура готова, нажми «Скопировать числа» и пришли их мне.</p>
+            <p className="text-[#9FB2BD]">Тяни оранжевые ручки: каждая ходит только по одной оси (стрелка на ручке). У четырёхугольника задняя сторона всегда равна передней, у пирамиды вершина всегда над центром основания. Цель: все рёбра и грани различимы, ничто не сливается. Когда фигура готова, нажми «Скопировать числа» и пришли их мне.</p>
             {(Object.keys(DEFAULTS) as KindId[]).map((k) => (
                 <section key={k} className="rounded-2xl border-2 border-[#2C3A41] bg-[#1B262C] p-3">
                     <div className="flex items-center justify-between gap-2">
