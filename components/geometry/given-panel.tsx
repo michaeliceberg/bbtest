@@ -14,6 +14,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { hexToRgba } from '@/src/constants/lessonButtonColors'
+import { Nu } from '@/components/geometry/formula-reveal'
 
 export type GivenItem = { key: string; color: string; sym: string; unit?: string }
 export type GivenState = { box: boolean; sym: boolean; val: boolean }
@@ -75,7 +76,7 @@ export const GivenCell = ({ item, st, value, calc, valueY = 0 }: { item: GivenIt
         <div data-slot={`${item.key}-sym`} className="absolute inset-x-0 top-1.5 flex h-[30px] items-center justify-center gap-1">
             {st.sym && (
                 <motion.span className="flex items-baseline gap-1" initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>
-                    <span className="font-serif text-3xl italic leading-none" style={{ color: item.color }}>{item.sym}</span>
+                    <span className="font-serif text-3xl italic leading-none" style={{ color: item.color }}>{item.sym === 'ν' ? <Nu size="0.8em" /> : item.sym}</span>
                     {item.unit && <span className="text-xs font-bold leading-none text-[#8A99A3]">{item.unit}</span>}
                 </motion.span>
             )}
