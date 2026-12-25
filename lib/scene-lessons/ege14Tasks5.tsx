@@ -53,14 +53,15 @@ const PA = ['SA — высота, если SA ⊥ полу', 'Признак: �
 
 
 // ---------- Плоский треугольник (EOD, EAD): точки в «мире», y вверх ----------
-type FlatProps = {
+export type FlatProps = {
+    extra?: string[]
     pts: Record<string, [number, number]>
     order: string[]
     sides?: { a: string; b: string; color: string; label?: string }[]
     arc?: { at: string; text: string; color: string } | null
     right?: string | null
 }
-const FlatTri = ({ pts, order, sides = [], arc = null, right = null }: FlatProps) => {
+export const FlatTri = ({ pts, order, extra = [], sides = [], arc = null, right = null }: FlatProps) => {
     const xs = order.map((k) => pts[k][0]), ys = order.map((k) => pts[k][1])
     const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys)
     const sc = Math.min(230 / w, 150 / h), pad = 40
@@ -95,7 +96,8 @@ const FlatTri = ({ pts, order, sides = [], arc = null, right = null }: FlatProps
                 const m = out((P(sd.a).x + P(sd.b).x) / 2, (P(sd.a).y + P(sd.b).y) / 2, 16)
                 return <motion.text key={`l${sd.a}${sd.b}${sd.label}`} x={m.x} y={m.y} textAnchor="middle" dominantBaseline="central" fontSize={17} fontWeight={900} fill={sd.color} stroke={DARK} strokeWidth={4} paintOrder="stroke" style={txtStyle} initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: 0.5 }}>{sd.label}</motion.text>
             })}
-            {order.map((k, i) => { const q = out(P(k).x, P(k).y, 16); return <motion.text key={k} x={q.x} y={q.y} textAnchor="middle" dominantBaseline="central" fontSize={19} fontWeight={900} fill="#F2F7FB" stroke={DARK} strokeWidth={4} paintOrder="stroke" style={txtStyle} initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: i * 0.4 }}>{k}</motion.text> })}
+            {extra.map((k) => <circle key={`x${k}`} cx={P(k).x} cy={P(k).y} r={4.5} fill="#F2F7FB" stroke={DARK} strokeWidth={2} />)}
+            {[...order, ...extra].map((k, i) => { const q = out(P(k).x, P(k).y, extra.includes(k) ? 14 : 16); return <motion.text key={k} x={q.x} y={q.y} textAnchor="middle" dominantBaseline="central" fontSize={19} fontWeight={900} fill="#F2F7FB" stroke={DARK} strokeWidth={4} paintOrder="stroke" style={txtStyle} initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: i * 0.4 }}>{k.replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[+d])}</motion.text> })}
         </svg>
     )
 }
