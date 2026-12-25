@@ -164,11 +164,13 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
     const svg = useRef<SVGSVGElement>(null)
     const proj = useMemo(() => makeProj(solid, extra), [solid, extra])
     const hidden = useMemo(() => hiddenEdges(solid), [solid])
-    const box = useMemo(() => {
+    // Фигура всегда занимает всю ширину экрана (≈340 px), а шрифты и линии остаются крупными: u — во сколько раз единицы чертежа мельче пикселей
+    const { box, U } = useMemo(() => {
         const ps = Object.values(proj.all).map(proj.pt)
         const x0 = Math.min(...ps.map((p) => p.x)), x1 = Math.max(...ps.map((p) => p.x))
         const y0 = Math.min(...ps.map((p) => p.y)), y1 = Math.max(...ps.map((p) => p.y))
-        return { x: x0 - 34, y: y0 - 34, w: x1 - x0 + 68, h: y1 - y0 + 68 }
+        const k = Math.max((x1 - x0) / 268, 0.3), m = 36 * k
+        return { U: k, box: { x: x0 - m, y: y0 - m, w: x1 - x0 + 2 * m, h: y1 - y0 + 2 * m } }
     }, [proj])
     const click = (ev: React.MouseEvent) => {
         const el = svg.current, m = el?.getScreenCTM()
@@ -179,10 +181,10 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
     const isPale = (a: string, b: string) => pale.includes(`${a}-${b}`) || pale.includes(`${b}-${a}`)
     const isHiddenSeg = (s: Seg) => s.dash ?? (hidden.has(`${s.a}-${s.b}`) || hidden.has(`${s.b}-${s.a}`))
     const dirOf = (id: string): [number, number] => {
-        if (solid.off?.[id]) return solid.off[id]
+        if (solid.off?.[id]) return [solid.off[id][0] * 1.4 * U, solid.off[id][1] * 1.4 * U]
         const c = proj.pt(centroid(solid)), p = proj.at(id)
         const dx = p.x - c.x, dy = p.y - c.y, n = Math.hypot(dx, dy) || 1
-        return [(dx / n) * 15, (dy / n) * 15]
+        return [(dx / n) * 21 * U, (dy / n) * 21 * U]
     }
     const unitTo = (from: string, to: string): V3 => {
         const a = proj.all[from], b = proj.all[to]
@@ -191,7 +193,7 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
     }
     return (
         <svg ref={svg} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} onClick={click} data-solid
-            className="w-full max-w-[320px] select-none overflow-visible" style={{ cursor: onTap ? 'pointer' : undefined, touchAction: 'manipulation' }}>
+            className="w-full max-w-[360px] select-none overflow-visible" style={{ cursor: onTap ? 'pointer' : undefined, touchAction: 'manipulation' }}>
             {polys.map((p, i) => (
                 <motion.polygon key={`${p.pts.join('')}-${p.color}-${i}`} points={p.pts.map((k) => { const q = proj.at(k); return `${q.x},${q.y}` }).join(' ')}
                     fill={p.color} stroke={p.color} strokeWidth={2} strokeLinejoin="round"
@@ -201,12 +203,12 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
                 const p = proj.at(a), q = proj.at(b), hid = hidden.has(`${a}-${b}`) || hidden.has(`${b}-${a}`)
                 const op = isPale(a, b) ? 0.2 : hid ? 0.65 : 1
                 return hid
-                    ? <line key={`${a}${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={EDGE} strokeWidth={2} strokeDasharray="6 6" strokeLinecap="round" opacity={op} />
-                    : <motion.path key={`${a}${b}`} d={`M ${p.x} ${p.y} L ${q.x} ${q.y}`} stroke={EDGE} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={op}
+                    ? <line key={`${a}${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={EDGE} strokeWidth={2.8 * U} strokeDasharray={`${7 * U} ${7 * U}`} strokeLinecap="round" opacity={op} />
+                    : <motion.path key={`${a}${b}`} d={`M ${p.x} ${p.y} L ${q.x} ${q.y}`} stroke={EDGE} strokeWidth={3.5 * U} strokeLinecap="round" fill="none" opacity={op}
                         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8 }} />
             })}
             {segs.map((s, i) => {
-                const p = proj.at(s.a), q = proj.at(s.b), w = s.w ?? 6
+                const p = proj.at(s.a), q = proj.at(s.b), w = (s.w ?? 6) * 1.2 * U
                 if (!isHiddenSeg(s)) return (
                     <motion.path key={`${s.a}${s.b}${s.color}${i}`} d={`M ${p.x} ${p.y} L ${q.x} ${q.y}`} stroke={s.color} strokeWidth={w} strokeLinecap="round" fill="none"
                         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, delay: s.delay ?? 0 }} />
@@ -224,7 +226,7 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
             })}
             {bad && (() => {
                 const p = proj.at(bad.a), q = proj.at(bad.b)
-                return <motion.path key={`bad-${bad.a}${bad.b}`} d={`M ${p.x} ${p.y} L ${q.x} ${q.y}`} stroke={BAD} strokeWidth={7} strokeLinecap="round" fill="none"
+                return <motion.path key={`bad-${bad.a}${bad.b}`} d={`M ${p.x} ${p.y} L ${q.x} ${q.y}`} stroke={BAD} strokeWidth={8 * U} strokeLinecap="round" fill="none"
                     initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0, 1, 0] }} transition={{ duration: 0.9 }} />
             })()}
             {arcs.map((a, i) => {
@@ -242,9 +244,9 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
                 return (
                     <g key={`${a.at}${a.u}${a.v}${i}`}>
                         <EchoSector d={`M ${o.x} ${o.y} ${d.replace(/^M/, 'L')} Z`} ox={o.x} oy={o.y} color={a.color} fillOpacity={0.3} strokeWidth={0} delay={0.6} />
-                        <motion.path d={d} stroke={a.color} strokeWidth={4} fill="none" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />
-                        {a.text && <motion.text x={m.x + (m.x - o.x) * 0.5} y={m.y + (m.y - o.y) * 0.5} textAnchor="middle" dominantBaseline="central" fontSize={17} fontWeight={900} fill={a.color}
-                            stroke={DARK} strokeWidth={4} paintOrder="stroke" style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
+                        <motion.path d={d} stroke={a.color} strokeWidth={5 * U} fill="none" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />
+                        {a.text && <motion.text x={m.x + (m.x - o.x) * 0.5} y={m.y + (m.y - o.y) * 0.5} textAnchor="middle" dominantBaseline="central" fontSize={22 * U} fontWeight={900} fill={a.color}
+                            stroke={DARK} strokeWidth={5 * U} paintOrder="stroke" style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
                             initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: 0.5 }}>{a.text}</motion.text>}
                     </g>
                 )
@@ -253,12 +255,12 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
                 const base = proj.all[r.at], u = unitTo(r.at, r.u), v = unitTo(r.at, r.v), s = 0.14
                 const q = (i1: number, j1: number) => proj.pt([base[0] + s * (i1 * u[0] + j1 * v[0]), base[1] + s * (i1 * u[1] + j1 * v[1]), base[2] + s * (i1 * u[2] + j1 * v[2])])
                 const a = q(1, 0), b = q(1, 1), c = q(0, 1)
-                return <motion.path key={`${r.at}${r.u}${r.v}${i}`} d={`M ${a.x} ${a.y} L ${b.x} ${b.y} L ${c.x} ${c.y}`} fill="none" stroke={WHITE} strokeWidth={3} strokeLinejoin="round"
+                return <motion.path key={`${r.at}${r.u}${r.v}${i}`} d={`M ${a.x} ${a.y} L ${b.x} ${b.y} L ${c.x} ${c.y}`} fill="none" stroke={WHITE} strokeWidth={4 * U} strokeLinejoin="round"
                     initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, delay: 0.5 }} />
             })}
             {dots.map((d) => {
                 const p = proj.at(d.at)
-                return <motion.circle key={`${d.at}${d.color}`} cx={p.x} cy={p.y} r={7} fill={d.color ?? C_FIRST} stroke={DARK} strokeWidth={2.5}
+                return <motion.circle key={`${d.at}${d.color}`} cx={p.x} cy={p.y} r={9 * U} fill={d.color ?? C_FIRST} stroke={DARK} strokeWidth={3 * U}
                     initial={{ scale: 0 }} animate={{ scale: [0, 1.7, 1] }} transition={{ duration: 0.6 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
             })}
             {letters.map((id, i) => {
@@ -266,20 +268,20 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
                 const color = segs.find((s) => s.a === id || s.b === id)?.color ?? WHITE
                 const base = id.replace(/1$/, '')
                 return (
-                    <motion.text key={id} x={p.x + dx} y={p.y + dy} textAnchor="middle" dominantBaseline="central" fontSize={19} fontWeight={900} fill={color}
-                        stroke={DARK} strokeWidth={4} paintOrder="stroke" opacity={palePoints.includes(id) ? 0.25 : 1}
+                    <motion.text key={id} x={p.x + dx} y={p.y + dy} textAnchor="middle" dominantBaseline="central" fontSize={26 * U} fontWeight={900} fill={color}
+                        stroke={DARK} strokeWidth={5 * U} paintOrder="stroke" opacity={palePoints.includes(id) ? 0.25 : 1}
                         style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
                         initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: palePoints.includes(id) ? 0.25 : 1 }} transition={{ ...bounce, delay: (i % 4) * 0.45 }}>
-                        {base}{id.endsWith('1') && <tspan fontSize={13} dy={5}>1</tspan>}
+                        {base}{id.endsWith('1') && <tspan fontSize={18 * U} dy={6 * U}>1</tspan>}
                     </motion.text>
                 )
             })}
             {texts.map((t, i) => {
                 const p = typeof t.at === 'string' ? proj.at(t.at) : proj.pt(t.at)
-                const x = p.x + (t.dx ?? 0), y = p.y + (t.dy ?? 0), fs = t.small ? 14 : 19, ch = t.small ? 9 : 12, hh = t.small ? 11 : 14
+                const x = p.x + (t.dx ?? 0), y = p.y + (t.dy ?? 0), fs = (t.small ? 18 : 24) * U, ch = (t.small ? 11 : 15) * U, hh = (t.small ? 14 : 18) * U
                 return (
                     <motion.g key={`${t.text}${i}`} initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: 0.3 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
-                        <rect x={x - 5 - t.text.length * ch / 2} y={y - hh} width={10 + t.text.length * ch} height={hh * 2} rx={5} fill={t.color ?? C_FIND} />
+                        <rect x={x - 6 * U - t.text.length * ch / 2} y={y - hh} width={12 * U + t.text.length * ch} height={hh * 2} rx={6 * U} fill={t.color ?? C_FIND} />
                         <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={fs} fontWeight={900} fill={DARK} style={FONT}>{t.text}</text>
                     </motion.g>
                 )
