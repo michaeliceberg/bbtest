@@ -562,7 +562,7 @@ const SCENES: Scene[] = [
         ],
     },
     {
-        title: 'Чему равны проекции', next: 'Дальше', parts: [
+        title: 'Чему равны проекции', next: 'Понял, проекции — это катеты', parts: [
             { t: 'fig', node: <VectorFig step={4} focus="x" /> },
             {
                 t: 'choice', label: 'Вопрос', rounds: [
@@ -624,7 +624,7 @@ const SCENES: Scene[] = [
         ],
     },
     {
-        title: 'Сколько ещё вверх', next: 'Дальше', parts: [
+        title: 'Сколько ещё вверх', next: 'Понял, считаем подъём', parts: [
             ln(['vᵧ = 5 ↑', VY_COL], ' теряет ', ['10 за секунду', Y]),
             {
                 t: 'choice', label: 'Подумай', rounds: [
