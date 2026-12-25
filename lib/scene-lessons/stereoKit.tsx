@@ -13,6 +13,7 @@ import { playJustClick, playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
 import { bounce, DARK, FONT } from '@/components/geometry/plot-kit'
+import { EchoSector } from '@/components/geometry/angle-echo'
 
 export const C_FIRST = GGEGE_PALETTE.orange.button    // первая прямая / «внимание»
 export const C_SECOND = GGEGE_PALETTE.blue.button     // вторая прямая / угол
@@ -31,6 +32,25 @@ export type Solid = {
     edges: [string, string][]
     off?: Record<string, [number, number]>  // сдвиг подписи вершины, px
     size: number                            // масштаб (px на единицу)
+    view?: StdView                          // стандартный вид фигуры (см. STD_VIEW); без него — прежняя косая проекция
+}
+// Стандартный вид: подобран пользователем на /test-solids (2026-12-26). Размеры в тех же единицах, что и S: ширина основания (ось x),
+// сдвиг заднего ребра по экрану (вправо bx, вверх by), высота фигуры. ref — вершина основания, которая встаёт в точку (bx, by).
+export type StdView = { w: number; bx: number; by: number; h: number; ref: string }
+export const STD_VIEW = {
+    pyr4: { w: 1.45, bx: 0.75, by: 0.42, h: 1.24, ref: 'B' },
+    pyr3: { w: 2, bx: 0.79, by: 0.39, h: 1.32, ref: 'C' },
+    prism3: { w: 2, bx: 0.73, by: 0.43, h: 1.02, ref: 'C' },
+    box: { w: 1.29, bx: 0.35, by: 0.37, h: 1.11, ref: 'B' },
+} satisfies Record<string, StdView>
+// Линейное отображение (x,y,z) -> экран для фигуры; координаты уроков остаются прежними, меняется только вид
+const mapOf = (s: Solid) => {
+    const v = s.view
+    if (!v) return { ax: 1, yx: K, yy: K, zz: 1 }
+    const vs = Object.values(s.V), r = s.V[v.ref]
+    const xmax = Math.max(...vs.map((q) => q[0])) || 1, zmax = Math.max(...vs.map((q) => q[2])) || 1
+    const ax = v.w / xmax
+    return { ax, yx: (v.bx - ax * r[0]) / r[1], yy: v.by / r[1], zz: v.h / zmax }
 }
 const K = 0.5 * Math.SQRT1_2
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -39,6 +59,7 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 export const mid = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
 export const lerp = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 const VIEW: V3 = [-K, 1, -K]   // направление взгляда: точки на этой прямой проецируются в одну
+const viewDir = (s: Solid): V3 => { const m = mapOf(s); return [-m.yx / m.ax, 1, -m.yy / m.zz] }
 
 // Прямоугольный параллелепипед. A — передний левый нижний угол, дальше против часовой стрелки сверху: A, B (сзади слева), C (сзади справа), D (спереди справа)
 export const box = (w: number, d: number, h: number, size = 150): Solid => {
@@ -53,7 +74,7 @@ export const box = (w: number, d: number, h: number, size = 150): Solid => {
         off: { A: [-12, 13], B: [-13, -9], C: [15, 6], D: [8, 16], A1: [-15, -6], B1: [-8, -15], C1: [14, -9], D1: [16, 9] },
     }
 }
-export const cube = (size = 150) => box(1, 1, 1, size)
+export const cube = (size = 150): Solid => ({ ...box(1, 1, 1, size), view: STD_VIEW.box })
 
 // Правильная четырёхугольная пирамида SABCD: основание как у куба, S над центром
 export const pyramid = (h = 1.25, size = 150): Solid => {
@@ -63,6 +84,7 @@ export const pyramid = (h = 1.25, size = 150): Solid => {
         faces: [['A', 'B', 'C', 'D'], ['S', 'A', 'B'], ['S', 'B', 'C'], ['S', 'C', 'D'], ['S', 'D', 'A']],
         edges: [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A'], ['S', 'A'], ['S', 'B'], ['S', 'C'], ['S', 'D']],
         off: { A: [-12, 13], B: [-13, -9], C: [15, 6], D: [8, 16], S: [0, -16] },
+        view: STD_VIEW.pyr4,
     }
 }
 
@@ -74,6 +96,7 @@ export const prism3 = (h = 1.3, size = 150): Solid => {
         faces: [['A', 'B', 'C'], ['A1', 'B1', 'C1'], ['A', 'B', 'B1', 'A1'], ['B', 'C', 'C1', 'B1'], ['C', 'A', 'A1', 'C1']],
         edges: [['A', 'B'], ['B', 'C'], ['C', 'A'], ['A1', 'B1'], ['B1', 'C1'], ['C1', 'A1'], ['A', 'A1'], ['B', 'B1'], ['C', 'C1']],
         off: { A: [-12, 13], B: [14, 13], C: [14, 0], A1: [-14, -8], B1: [14, -8], C1: [14, -10] },
+        view: STD_VIEW.prism3,
     }
 }
 
@@ -85,7 +108,7 @@ const frontFacing = (s: Solid, face: string[]) => {
     const [a, b, c] = face.map((k) => s.V[k])
     let n = cross(sub(b, a), sub(c, a))
     if (dot(n, sub(centroid(s), a)) > 0) n = [-n[0], -n[1], -n[2]]
-    return dot(n, VIEW) < -1e-9
+    return dot(n, viewDir(s)) < -1e-9
 }
 // Скрытое ребро: обе соседние грани смотрят от зрителя
 export const hiddenEdges = (s: Solid) => {
@@ -119,7 +142,8 @@ export type Pt = { x: number; y: number }
 
 export const makeProj = (s: Solid, extra: Record<string, V3> = {}) => {
     const S = s.size
-    const pt = (v: V3): Pt => ({ x: S * (v[0] + K * v[1]), y: -S * (v[2] + K * v[1]) })
+    const m = mapOf(s)
+    const pt = (v: V3): Pt => ({ x: S * (m.ax * v[0] + m.yx * v[1]), y: -S * (m.zz * v[2] + m.yy * v[1]) })
     const all: Record<string, V3> = { ...s.V, ...extra }
     const at = (id: string): Pt => pt(all[id])
     return { pt, at, all }
@@ -217,6 +241,7 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
                 const m = pts[6]
                 return (
                     <g key={`${a.at}${a.u}${a.v}${i}`}>
+                        <EchoSector d={`M ${o.x} ${o.y} ${d.replace(/^M/, 'L')} Z`} ox={o.x} oy={o.y} color={a.color} fillOpacity={0.3} strokeWidth={0} delay={0.6} />
                         <motion.path d={d} stroke={a.color} strokeWidth={4} fill="none" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />
                         {a.text && <motion.text x={m.x + (m.x - o.x) * 0.5} y={m.y + (m.y - o.y) * 0.5} textAnchor="middle" dominantBaseline="central" fontSize={17} fontWeight={900} fill={a.color}
                             stroke={DARK} strokeWidth={4} paintOrder="stroke" style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}

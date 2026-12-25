@@ -11,6 +11,7 @@ import {
     askTap, box, deck, fig, line, lerp, makeStory, mid, pause as pause0, prism3, SolidFig, T, upd,
     C_FIRST, C_FIND, C_GREEN, C_PLANE, C_SECOND,
     type Seg, type Solid, type V3,
+  STD_VIEW,
 } from './stereoKit'
 import { ch, condDraw3, padPart, pf, rd, t1, wrap, type PadState } from './ege14Tasks'
 
@@ -177,7 +178,7 @@ const H3 = 0.7
 const OC: V3 = [0.5, 0.4, 0]
 const PY0: Solid = {
     V: { A: [0, 0, 0], B: [1, 0, 0], C: [0.5, 1.2, 0], S: [OC[0], OC[1], H3] },
-    size: 240,
+    size: 240, view: STD_VIEW.pyr3,
     faces: [['A', 'B', 'C'], ['S', 'A', 'B'], ['S', 'B', 'C'], ['S', 'C', 'A']],
     edges: [['A', 'B'], ['B', 'C'], ['C', 'A'], ['S', 'A'], ['S', 'B'], ['S', 'C']],
     off: { A: [-12, 13], B: [14, 13], C: [14, -2], S: [0, -14], M: [-14, -4], N: [14, -4], E: [0, 15], K: [14, -2], P: [10, 12], F: [-14, 4], G: [16, 8], O: [10, 12] },
@@ -282,7 +283,7 @@ const H4 = 0.9
 const TC: V3 = [0.5, 0.4, 0]
 const TE0: Solid = {
     V: { A: [0, 0, 0], B: [1, 0, 0], C: [0.5, 1.2, 0], D: [TC[0], TC[1], H4] },
-    size: 240,
+    size: 240, view: STD_VIEW.pyr3,
     faces: [['A', 'B', 'C'], ['D', 'A', 'B'], ['D', 'B', 'C'], ['D', 'C', 'A']],
     edges: [['A', 'B'], ['B', 'C'], ['C', 'A'], ['D', 'A'], ['D', 'B'], ['D', 'C']],
     off: { A: [-12, 13], B: [14, 13], C: [14, -2], D: [0, -14], T: [-14, 0], E: [14, -4], K: [0, 15], P: [14, 8] },

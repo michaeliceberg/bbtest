@@ -3,6 +3,7 @@
 // ЕГЭ №14, задачи (по порядку видео): условие читается и рисуется на 3D-чертеже, потом решение сценами.
 // Задача 1: куб, B₁N ⊥ CM (теорема о трёх перпендикулярах / признак прямой и плоскости).
 
+import { EchoSector } from '@/components/geometry/angle-echo'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { motion } from 'framer-motion'
 import type { Part, Scene } from '@/components/geometry/scene-engine'
@@ -112,6 +113,7 @@ export const FloorFig = ({ names = ['A', 'B', 'C', 'D'], lines = [], tris = [], 
             return (
                 <g key={`${g.at}${g.a}${g.b}${i}`}>
                     <motion.path d={`M ${o.x} ${o.y} L ${A.x} ${A.y} ${arc} Z`} fill={g.color} stroke="none" initial={{ opacity: 0 }} animate={{ opacity: 0.35 }} transition={{ duration: 0.5 }} />
+                    <EchoSector d={`M ${o.x} ${o.y} L ${A.x} ${A.y} ${arc} Z`} ox={o.x} oy={o.y} color={g.color} fillOpacity={0.3} strokeWidth={0} delay={0.6} />
                     <motion.path d={`M ${A.x} ${A.y} ${arc}`} fill="none" stroke={g.color} strokeWidth={3} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />
                     {g.leader && <motion.line x1={arcMid.x} y1={arcMid.y} x2={lp.x} y2={lp.y} stroke={g.color} strokeWidth={2} strokeLinecap="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} />}
                     <motion.text x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="central" fontSize={17} fontWeight={900} fill={g.color} stroke={DARK} strokeWidth={4} paintOrder="stroke"

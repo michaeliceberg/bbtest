@@ -8,6 +8,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { motion, type TargetAndTransition } from 'framer-motion'
 import { KeyRound } from 'lucide-react'
+import { EchoSector } from '@/components/geometry/angle-echo'
 import { SQUINT_VARIANT, SquintPlate } from '@/components/squint-plate'
 import { AckButton, After, BuildGame, ChoiceGame, Note, type ChoiceRound, type Part } from '@/components/geometry/scene-engine'
 import { pickWrongTryPhrase, useWalkthroughCombo } from '@/components/geometry/WalkthroughLog'
@@ -335,14 +336,8 @@ export const Fig = ({ spec, onTap, max = 340, drag }: { spec: FSpec; onTap?: (id
                         const p1: P2 = [v[0] + ua[0] * q, v[1] + ua[1] * q], p3: P2 = [v[0] + ub[0] * q, v[1] + ub[1] * q], p2: P2 = [p1[0] + ub[0] * q, p1[1] + ub[1] * q]
                         d = `M ${v[0]} ${v[1]} L ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]} L ${p3[0]} ${p3[1]} Z`
                     } else d = sectorPath(g, (an.r ?? 28) + 2)
-                    const origin = { transformBox: 'view-box' as const, transformOrigin: `${v[0]}px ${v[1]}px` }
-                    const P = (key: string, animate: TargetAndTransition, transition: object, sw = 3, fo = 0.35) => (
-                        <motion.path key={key} d={d} fill={col} fillOpacity={fo} stroke={col} strokeWidth={sw} strokeLinejoin="round" style={origin} animate={animate} transition={transition} />
-                    )
-                    if (style === 'halo') return P(`bt${id}`, { opacity: [0.15, 1, 0.15], scale: 1.25 }, { duration: 1.1, ...loop }, 6, 0.5)
-                    if (style === 'sonar') return <g key={`bt${id}`}>{[0, 0.55].map((dl) => P(`bt${id}${dl}`, { opacity: [0.9, 0], scale: [1, 1.9] }, { duration: 1.1, delay: dl, repeat: Infinity, ease: 'easeOut' }, 3, 0.3))}</g>
-                    if (style === 'heart') return P(`bt${id}`, { scale: [1, 1.45, 1, 1.3, 1] }, { duration: 1.2, times: [0, 0.18, 0.36, 0.54, 1], repeat: Infinity, ease: 'easeOut' })
-                    return P(`bt${id}`, { scale: [1, 1.4, 1] }, { duration: 0.9, ...loop })
+                    // Эхо угла: сектор растёт от вершины только в сторону дуги, по кругу с паузой, пока угол в центре внимания
+                    return <EchoSector key={`bt${id}`} d={d} ox={v[0]} oy={v[1]} color={col} fillOpacity={0.4} strokeWidth={3} loop pause={0.8} />
                 }
                 if (sg) {
                     const col = over(sg.id, sg.c) ?? GOLD
