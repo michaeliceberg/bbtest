@@ -193,28 +193,10 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
         const d = sub(b, a), n = Math.hypot(...d) || 1
         return [d[0] / n, d[1] / n, d[2] / n]
     }
-    return (
-        <svg ref={svg} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} onClick={click} data-solid
-            className="w-full max-w-[640px] select-none overflow-visible" style={{ cursor: onTap ? 'pointer' : undefined, touchAction: 'manipulation' }}>
-            {polys.map((p, i) => (
-                <motion.polygon key={`${p.pts.join('')}-${p.color}-${i}`} points={p.pts.map((k) => { const q = proj.at(k); return `${q.x},${q.y}` }).join(' ')}
-                    fill={p.color} stroke={p.color} strokeWidth={2} strokeLinejoin="round"
-                    initial={{ opacity: 0 }} animate={{ opacity: 1, fillOpacity: p.op ?? 0.3 }} transition={{ duration: 0.6 }} />
-            ))}
-            {solid.edges.map(([a, b]) => {
-                const p = proj.at(a), q = proj.at(b), hid = hidden.has(`${a}-${b}`) || hidden.has(`${b}-${a}`)
-                const op = isPale(a, b) ? 0.2 : hid ? 0.65 : 1
-                return hid
-                    ? <line key={`${a}${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={EDGE} strokeWidth={2.8 * U} strokeDasharray={`${7 * U} ${7 * U}`} strokeLinecap="round" opacity={op} />
-                    : <motion.path key={`${a}${b}`} d={`M ${p.x} ${p.y} L ${q.x} ${q.y}`} stroke={EDGE} strokeWidth={3.5 * U} strokeLinecap="round" fill="none" opacity={op}
-                        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8 }} />
-            })}
-            {ghosts.map((g) => {
-                const p = proj.at(g.a), q = proj.at(g.b)
-                return <motion.line key={`gh${g.a}${g.b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#F2F7FB" strokeWidth={3 * U} strokeLinecap="round" strokeDasharray={`${2 * U} ${9 * U}`}
-                    animate={{ opacity: [0.25, 0.8, 0.25] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} />
-            })}
-            {segs.map((s, i) => {
+    // Цветные отрезки: те, что лежат на рёбрах фигуры, рисуем поверх рёбер; вспомогательные (высота, тень) — под рёбрами, чтобы боковые рёбра перекрывали их у вершины
+    const edgeSet = new Set(solid.edges.flatMap(([a, b]) => [`${a}-${b}`, `${b}-${a}`]))
+    const segLayer = (onEdge: boolean) => segs.map((s, i) => {
+        if (edgeSet.has(`${s.a}-${s.b}`) !== onEdge) return null
                 const p = proj.at(s.a), q = proj.at(s.b), w = (s.w ?? 6) * 1.2 * U
                 if (!isHiddenSeg(s)) return (
                     <motion.path key={`${s.a}${s.b}${s.color}${i}`} d={`M ${p.x} ${p.y} L ${q.x} ${q.y}`} stroke={s.color} strokeWidth={w} strokeLinecap="round" fill="none"
@@ -230,13 +212,9 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
                         })}
                     </g>
                 )
-            })}
-            {bad && (() => {
-                const p = proj.at(bad.a), q = proj.at(bad.b)
-                return <motion.path key={`bad-${bad.a}${bad.b}`} d={`M ${p.x} ${p.y} L ${q.x} ${q.y}`} stroke={BAD} strokeWidth={8 * U} strokeLinecap="round" fill="none"
-                    initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0, 1, 0] }} transition={{ duration: 0.9 }} />
-            })()}
-            {arcs.map((a, i) => {
+            })
+    // Углы: заливка и дуга — на заднем слое, за сторонами; подпись и выноска — поверх всего
+    const arcLayer = (part: 'shape' | 'label') => arcs.map((a, i) => {
                 const o = proj.at(a.at)
                 const u = unitTo(a.at, a.u), v = unitTo(a.at, a.v), r = 0.28
                 const pts = Array.from({ length: 13 }, (_, j) => {
@@ -249,16 +227,24 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
                 const d = pts.map((p, j) => `${j ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ')
                 const m = pts[6]
                 return (
-                    <g key={`${a.at}${a.u}${a.v}${i}`}>
-                        <EchoSector d={`M ${o.x} ${o.y} ${d.replace(/^M/, 'L')} Z`} ox={o.x} oy={o.y} color={a.color} fillOpacity={0.3} strokeWidth={0} delay={0.6} />
-                        <motion.path d={d} stroke={a.color} strokeWidth={5 * U} fill="none" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />
-                        {a.text && a.label && <motion.line x1={m.x} y1={m.y} x2={m.x + a.label[0] * U} y2={m.y + a.label[1] * U} stroke={a.color} strokeWidth={2 * U} strokeLinecap="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} />}
-                        {a.text && <motion.text x={a.label ? m.x + a.label[0] * U : m.x + (m.x - o.x) * 0.5} y={a.label ? m.y + a.label[1] * U : m.y + (m.y - o.y) * 0.5} textAnchor="middle" dominantBaseline="central" fontSize={22 * U} fontWeight={900} fill={a.color}
+                    <g key={`${part}${a.at}${a.u}${a.v}${i}`}>
+                        {part === 'shape' && <EchoSector d={`M ${o.x} ${o.y} ${d.replace(/^M/, 'L')} Z`} ox={o.x} oy={o.y} color={a.color} fillOpacity={0.3} strokeWidth={0} delay={0.6} />}
+                        {part === 'shape' && <motion.path d={d} stroke={a.color} strokeWidth={5 * U} fill="none" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />}
+                        {part === 'label' && a.text && a.label && <motion.line x1={m.x} y1={m.y} x2={m.x + a.label[0] * U} y2={m.y + a.label[1] * U} stroke={a.color} strokeWidth={2 * U} strokeLinecap="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} />}
+                        {part === 'label' && a.text && <motion.text x={a.label ? m.x + a.label[0] * U : m.x + (m.x - o.x) * 0.5} y={a.label ? m.y + a.label[1] * U : m.y + (m.y - o.y) * 0.5} textAnchor="middle" dominantBaseline="central" fontSize={22 * U} fontWeight={900} fill={a.color}
                             stroke={DARK} strokeWidth={5 * U} paintOrder="stroke" style={{ ...FONT, transformBox: 'fill-box', transformOrigin: 'center' } as React.CSSProperties}
                             initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...bounce, delay: 0.5 }}>{a.text}</motion.text>}
                     </g>
                 )
-            })}
+            })
+    return (
+        <svg ref={svg} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} onClick={click} data-solid
+            className="w-full max-w-[640px] select-none overflow-visible" style={{ cursor: onTap ? 'pointer' : undefined, touchAction: 'manipulation' }}>            {polys.map((p, i) => (
+                <motion.polygon key={`${p.pts.join('')}-${p.color}-${i}`} points={p.pts.map((k) => { const q = proj.at(k); return `${q.x},${q.y}` }).join(' ')}
+                    fill={p.color} stroke={p.color} strokeWidth={2} strokeLinejoin="round"
+                    initial={{ opacity: 0 }} animate={{ opacity: 1, fillOpacity: p.op ?? 0.3 }} transition={{ duration: 0.6 }} />
+            ))}
+            {arcLayer('shape')}
             {rights.map((r, i) => {
                 const base = proj.all[r.at], u = unitTo(r.at, r.u), v = unitTo(r.at, r.v), s = 0.14
                 const q = (i1: number, j1: number) => proj.pt([base[0] + s * (i1 * u[0] + j1 * v[0]), base[1] + s * (i1 * u[1] + j1 * v[1]), base[2] + s * (i1 * u[2] + j1 * v[2])])
@@ -266,6 +252,27 @@ export const SolidFig = ({ solid = cube(), extra = {}, letters = [], segs = [], 
                 return <motion.path key={`${r.at}${r.u}${r.v}${i}`} d={`M ${a.x} ${a.y} L ${b.x} ${b.y} L ${c.x} ${c.y}`} fill="none" stroke={WHITE} strokeWidth={4 * U} strokeLinejoin="round"
                     initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, delay: 0.5 }} />
             })}
+            {ghosts.map((g) => {
+                const p = proj.at(g.a), q = proj.at(g.b)
+                return <motion.line key={`gh${g.a}${g.b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#F2F7FB" strokeWidth={3 * U} strokeLinecap="round" strokeDasharray={`${2 * U} ${9 * U}`}
+                    animate={{ opacity: [0.25, 0.8, 0.25] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} />
+            })}
+            {segLayer(false)}
+            {solid.edges.map(([a, b]) => {
+                const p = proj.at(a), q = proj.at(b), hid = hidden.has(`${a}-${b}`) || hidden.has(`${b}-${a}`)
+                const op = isPale(a, b) ? 0.2 : hid ? 0.65 : 1
+                return hid
+                    ? <line key={`${a}${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={EDGE} strokeWidth={2.8 * U} strokeDasharray={`${7 * U} ${7 * U}`} strokeLinecap="round" opacity={op} />
+                    : <motion.path key={`${a}${b}`} d={`M ${p.x} ${p.y} L ${q.x} ${q.y}`} stroke={EDGE} strokeWidth={3.5 * U} strokeLinecap="round" fill="none" opacity={op}
+                        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8 }} />
+            })}
+            {segLayer(true)}
+            {bad && (() => {
+                const p = proj.at(bad.a), q = proj.at(bad.b)
+                return <motion.path key={`bad-${bad.a}${bad.b}`} d={`M ${p.x} ${p.y} L ${q.x} ${q.y}`} stroke={BAD} strokeWidth={8 * U} strokeLinecap="round" fill="none"
+                    initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0, 1, 0] }} transition={{ duration: 0.9 }} />
+            })()}
+            {arcLayer('label')}
             {dots.map((d) => {
                 const p = proj.at(d.at)
                 return <motion.circle key={`${d.at}${d.color}`} cx={p.x} cy={p.y} r={9 * U} fill={d.color ?? C_FIRST} stroke={DARK} strokeWidth={3 * U}
