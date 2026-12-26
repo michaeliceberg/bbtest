@@ -50,6 +50,7 @@ interface ChallengeProgressResponse {
     egeGain?: EgeGain | null;
     catCalled?: boolean;
     heartsLeft?: number;
+    repeat?: boolean; // задача уже решена верно: повтор без наград, штрафов и записей
 }
 
 export async function updateChallengeProgress({
@@ -88,7 +89,19 @@ export async function updateChallengeProgress({
     
     const courseId = unit.courseId;
     
-    // 4. Проверяем сердца
+    // 4. Уже решённую верно задачу можно проходить сколько угодно: ни монет, ни жизней, ни записей
+    const existingProgress = await db.query.challengeProgress.findFirst({
+        where: and(
+            eq(challengeProgress.userId, userId),
+            eq(challengeProgress.challengeId, challengeId)
+        ),
+    });
+
+    if (existingProgress?.completed && existingProgress.doneRight) {
+        return { success: true, repeat: true, pointsEarned: 0, gemsEarned: 0 };
+    }
+
+    // 5. Проверяем сердца
     await refillDailyLives(userId);
     const userProgressData = await db.query.userProgress.findFirst({
         where: eq(userProgress.userId, userId),
@@ -100,19 +113,6 @@ export async function updateChallengeProgress({
             success: false,
             message: 'hearts',
         };
-    }
-    
-    // 5. Проверяем, не решал ли уже пользователь этот challenge
-    const existingProgress = await db.query.challengeProgress.findFirst({
-        where: and(
-            eq(challengeProgress.userId, userId),
-            eq(challengeProgress.challengeId, challengeId)
-        ),
-    });
-    
-    // Если уже решал и правильно - не даём второй раз получить очки
-    if (existingProgress?.completed && existingProgress.doneRight) {
-        return { success: false, message: 'Challenge уже выполнен' };
     }
     
     // 6. Получаем сегодняшнюю статистику

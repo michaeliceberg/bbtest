@@ -61,6 +61,7 @@ import { TrainerPathStops } from '@/components/trainer-path-stops';
 import { Lock } from 'lucide-react';
 import { getTrainerKeysByTask } from '@/lib/egeTrainerLinks';
 import { taskOfSlot } from '@/lib/egeNumbers'
+import { shortLessonTitle } from '@/lib/lessonTitle';
 
 // Номер задания ЕГЭ из названия раздела («15. Стереометрия…» → 15).
 const unitNum = (title: string) => { const m = title.match(/^(\d+)\./); return m ? Number(m[1]) : null }
@@ -273,7 +274,7 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
     ...unit,
     lessons: unit.lessons?.map(lesson => ({
       id: lesson.id,
-      title: lesson.title,
+      title: shortLessonTitle(lesson.title),
       order: lesson.order,
       unitId: lesson.unitId,
       completed: lesson.completed || false,
@@ -474,7 +475,19 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
                 {egeRuler && !onHangarScreen && <EgeRuler data={{ ...egeRuler, currentTaskNum: taskNum }} />}
                 {/* Сетометр у правого края над линейкой; на экране ангара линейки нет — там значок в углу ангара */}
                 {ballometer && !onHangarScreen && <BallometerSide d={ballometer} />}
-          {!hangarItems && <LearnUnitNav
+          {/* Ангар: разделы — это задания ЕГЭ, переход между ними по /learn?task=N */}
+          {hangarItems ? <LearnUnitNav
+            navigate
+            selectedUnitId={onHangarScreen ? null : unitsWithFormattedLessons.find((u) => unitNum(u.title) === taskNum)?.id ?? null}
+            home={{ title: `Задачник ${activeCourse.title}`, label: 'Ангар', href: '/learn' }}
+            units={unitsWithFormattedLessons.flatMap((unit, index) => {
+              const n = unitNum(unit.title)
+              if (!n || !hangarItems.some((h) => taskOfSlot(h.num) === n)) return []
+              const stats = unitChallengeStats.get(unit.id)
+              const percent = stats && stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0
+              return [{ id: unit.id, title: unit.title, unitIndex: index, percent, isUnlocked: true, isCompleted: percent === 100, section: egeSectionOf(activeCourse.title, unit.title), href: `/learn?task=${n}` }]
+            })}
+          /> : <LearnUnitNav
             units={unitsWithFormattedLessons.map((unit, index) => {
               const stats = unitChallengeStats.get(unit.id);
               return {

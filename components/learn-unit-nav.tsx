@@ -10,7 +10,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Lock } from 'lucide-react'
+import { Lock, Warehouse } from 'lucide-react'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { NAV_SHEET_CLASS, NAV_ITEM_PRESS, NAV_SECTION_LABEL_CLASS, NavProgress, navItemStyle } from '@/components/nav-sheet-ui'
 import { useTrainerNavStore } from '@/store/use-trainer-nav-store'
@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils'
 import { useLearnOpenUnit } from '@/store/use-learn-open-unit'
 
 export type LearnSection = 'part1' | 'part2' | 'extra' | null
-export type LearnNavUnit = { id: number; title: string; unitIndex: number; percent: number; isUnlocked: boolean; isCompleted: boolean; section: LearnSection }
+export type LearnNavUnit = { id: number; title: string; unitIndex: number; percent: number; isUnlocked: boolean; isCompleted: boolean; section: LearnSection; href?: string }
 
 export const SECTION_LABEL: Record<Exclude<LearnSection, null>, { title: string; color: string }> = {
     part1: { title: 'Часть 1 · краткий ответ', color: '#53ADEF' },
@@ -43,7 +43,8 @@ export const scrollToLearnUnit = (id: number) => {
 }
 
 // navigate — задачник с «Башней ЕГЭ»: на странице показан только один раздел, меню переключает раздел (?unit=ID).
-export const LearnUnitNav = ({ units, navigate = false, selectedUnitId = null }: { units: LearnNavUnit[]; navigate?: boolean; selectedUnitId?: number | null }) => {
+// home — экран без выбранного раздела (ангар): подпись кнопки на нём и пункт «назад» в меню.
+export const LearnUnitNav = ({ units, navigate = false, selectedUnitId = null, home }: { units: LearnNavUnit[]; navigate?: boolean; selectedUnitId?: number | null; home?: { title: string; label: string; href: string } }) => {
     const router = useRouter()
     const [currentId, setCurrentId] = useState<number | null>(navigate ? selectedUnitId : units[0]?.id ?? null)
     const [menuOpen, setMenuOpen] = useState(false)
@@ -82,13 +83,18 @@ export const LearnUnitNav = ({ units, navigate = false, selectedUnitId = null }:
 
     useEffect(() => {
         const u = units.find((x) => x.id === currentId)
-        if (!u) return
+        if (!u) {
+            if (home) navSet({ title: home.title, button: '#53ADEF', bottom: '#428BC0' })
+            return
+        }
         const c = getUnitButtonColor(u.unitIndex)
         navSet({ title: u.title, button: c.button, bottom: c.bottom })
-    }, [currentId, units, navSet])
+    }, [currentId, units, home, navSet])
 
     const go = (id: number) => {
         setMenuOpen(false)
+        const href = units.find((u) => u.id === id)?.href
+        if (href) { router.push(href); return }
         if (navigate) { router.push(`/learn?unit=${id}`, { scroll: false }); return }
         useLearnOpenUnit.getState().setOpenId(id)
         setTimeout(() => scrollToLearnUnit(id), 250)
@@ -109,6 +115,14 @@ export const LearnUnitNav = ({ units, navigate = false, selectedUnitId = null }:
             <SheetContent side="left" className={NAV_SHEET_CLASS}>
                 <SheetTitle className="px-5 pt-6 pb-3 text-lg font-extrabold text-white">Разделы</SheetTitle>
                 <div className="flex flex-col gap-4 px-4 pb-8">
+                    {home && (
+                        <button type="button" onClick={() => { setMenuOpen(false); router.push(home.href) }}
+                            className={cn('flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left', NAV_ITEM_PRESS)}
+                            style={navItemStyle(currentRef.current === null)}>
+                            <Warehouse className="h-4 w-4 flex-shrink-0 text-[#AEBCC5]" />
+                            <span className="text-[14px] font-extrabold text-[#E2EAF0]">{home.label}</span>
+                        </button>
+                    )}
                     {groups.map((g, gi) => (
                         <div key={gi} className="flex flex-col gap-1.5">
                             {g.section && (

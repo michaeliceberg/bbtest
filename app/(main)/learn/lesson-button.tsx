@@ -250,7 +250,7 @@ export const LessonButton = ({
     // Если урок полностью пройден (мастерство)
     if (isLessonCompleted) {
         return (
-            <TransitionLink href={href} aria-disabled={locked} style={{ pointerEvents: locked ? "none" : "auto" }}>
+            <TransitionLink href={href}>
                 <div id={`lesson-${id}`} className="relative flex flex-1" style={{
                     right: `calc(-20px + ${rightPosition})`,
                     marginTop: isFirst ? 28 : 24,
@@ -263,8 +263,8 @@ export const LessonButton = ({
                         </div>
                     </div>
                     <div className="pt-8 ml-4 max-w-[150px] sm:max-w-[220px]">
-                        <p className="text-[#F2F7FB] font-medium line-through">{title}</p>
-                        <p className="text-xs text-green-600 mt-1">Мастер! 🎓</p>
+                        <p className="text-[#F2F7FB] font-medium">{title}</p>
+                        <p className="text-xs text-green-500 mt-1">Решено · можно ещё раз</p>
                     </div>
                 </div>
             </TransitionLink>

@@ -11,6 +11,7 @@ import { Quiz } from "../quiz"
 import { auth } from "@/lib/auth"
 import { getUnitButtonColor } from "@/src/constants/lessonButtonColors"
 import { GetTUnitStat } from "@/usefulFunctions"
+import { shortLessonTitle } from "@/lib/lessonTitle"
 
 type Props = {
     params: {
@@ -111,7 +112,7 @@ const LessonIdPage = async ({ params }: Props) => {
             initialPercentage={initialPercentage}
             userSubscription={null}
             challengeProgress={challengeProgress}
-            lessonTitle={lesson.title}
+            lessonTitle={shortLessonTitle(lesson.title)}
             oldCourseProgress={oldCourseProgress}
             activeCourseTitle={activeCourseTitle}
             hwChallengeIds={hwChallengeIds}

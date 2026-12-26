@@ -18,7 +18,7 @@ import { showEgeGain } from "@/components/ege-gain-toast";
 import { showFreezeSaved } from "@/components/game-notices";
 import { showCatCall } from "@/components/cat-call-toast";
 import { toast } from "sonner";
-import { useWindowSize, useMount } from "react-use";
+import {useWindowSize} from "react-use";
 
 import Image from "next/image";
 import { ResultCard } from "./result-card";
@@ -29,7 +29,6 @@ import { LivesShop } from "@/components/lives-shop";
 import { HintLamp, HintProvider } from "@/components/hint-button";
 import { TypeSceneWalk } from "@/app/t-lesson/[t_lessonId]/type-scenewalk";
 import { LoseHeartModal } from "@/components/modals/lose-heart-modal";
-import { usePracticeModal } from "@/store/use-practice-modal";
 import { Button } from "@/components/ui/button";
 import { useWrongAnswerModal } from "@/store/use-wronganswer-modal";
 import { useRightAnswerModal } from "@/store/use-rightanswer-modal";
@@ -198,7 +197,7 @@ export const Quiz = ({
     initialLessonId,
     initialLessonChallenges,
     userSubscription,
-    challengeProgress,
+    challengeProgress: savedProgress,
     lessonTitle,
     oldCourseProgress,
     activeCourseTitle,
@@ -214,18 +213,24 @@ export const Quiz = ({
     const [livesOpen, setLivesOpen] = useState(false)
     const openHeartsModal = () => setLivesOpen(true)
     const livesShop = <LivesShop open={livesOpen} onClose={() => setLivesOpen(false)} onChange={(n) => setHearts(n)} />
-    const { open: openPracticeModal } = usePracticeModal()
     const { open: openWrongModal } = useWrongAnswerModal()
     const { openR: openRightModal } = useRightAnswerModal()
     const showAchievement = useAchievementStore((state) => state.showAchievement)
     const showStreakCelebration = useStreakCelebrationStore((state) => state.showStreakCelebration)
     const showLevelUp = useLevelUpStore((state) => state.showLevelUp)
 
-    useMount(() => {
-        if (initialPercentage === 100) {
-            openPracticeModal()
-        }
-    })
+    // Повторное прохождение решённого урока: проходим с нуля, прогресс этой попытки живёт только здесь
+    // (сервер за решённую задачу ничего не начисляет и не отнимает).
+    const [replay] = useState(() => !moveId && initialPercentage === 100)
+    const [replayProgress, setReplayProgress] = useState<Props['challengeProgress']>([])
+    const challengeProgress = replay ? replayProgress : savedProgress
+    const trackReplay = (challengeId: number, doneRight: boolean) => {
+        if (!replay) return
+        setReplayProgress((prev) => [
+            ...prev.filter((p) => p.challengeId !== challengeId),
+            { id: challengeId, userId: '', challengeId, completed: true, doneRight, dateDone: new Date() } as Props['challengeProgress'][number],
+        ])
+    }
 
     const { width, height } = useWindowSize()
     const router = useRouter()
@@ -611,12 +616,11 @@ export const Quiz = ({
                         // освежаем сами, чтобы засчитанная задача появилась в прогрессе хода.
                         if (moveId) router.refresh()
 
-                        // 🔥 Получаем реальные очки из ответа
-                        const earnedPoints = response?.pointsEarned || challenge.points;
-                        const earnedGems = response?.gemsEarned || Math.floor(challenge.points / 10);
-                        
-                        // 🔥 Открываем модалку с фиксированными значениями
-                        openRightModal(earnedPoints, earnedGems);
+                        trackReplay(challenge.id, true)
+                        // Повтор решённой задачи — без окна с наградой: монеты уже получены
+                        if (!response.repeat) {
+                            openRightModal(response.pointsEarned || challenge.points, response.gemsEarned || Math.floor(challenge.points / 10));
+                        }
                         setShowMascotCorrect(true)
                         setTimeout(() => setShowMascotCorrect(false), 1500)
 
@@ -668,6 +672,7 @@ export const Quiz = ({
                         // освежаем сами, чтобы засчитанная задача появилась в прогрессе хода.
                         if (moveId) router.refresh()
 
+                        trackReplay(challenge.id, false)
                         playIncorrectSound()
                         reportGagaAnswer(false)
                         vibrate('error')
@@ -677,7 +682,7 @@ export const Quiz = ({
                             countedRef.current.add(challenge.id)
                             setPercentage((prev) => prev + 100 / challenges.length)
                         }
-                        if (!solvedRight) {
+                        if (!solvedRight && !response.repeat) {
                             // число с сервера: страница могла висеть с вчера, а утром жизни пополнились
                             const newHearts = response.heartsLeft ?? Math.max(hearts - 1, 0)
                             setHearts(newHearts)
@@ -786,9 +791,9 @@ export const Quiz = ({
                     <h1 className="text-2xl md:text-3xl font-bold text-neutral-700">
                         {moveId ? 'Задачи сета решены! 🎉' : 'Отличная работа! 🎉'}
                     </h1>
-                    <p className="text-[#9AA7B0]">{moveId ? 'Все ответы верные' : 'Вы завершили урок'}</p>
+                    <p className="text-[#9AA7B0]">{moveId ? 'Все ответы верные' : replay ? 'Повторили! Монеты за этот урок уже получены' : 'Вы завершили урок'}</p>
                     <div className="flex items-center gap-4 w-full justify-center mt-4">
-                        <ResultCard variant='points' value={challenges.length * 10} />
+                        {!replay && <ResultCard variant='points' value={challenges.length * 10} />}
                         <ResultCard variant='hearts' value={hearts} />
                     </div>
                     <Button 
