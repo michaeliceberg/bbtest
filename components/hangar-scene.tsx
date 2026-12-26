@@ -35,7 +35,7 @@ import { pickHangarJoke } from '@/lib/hangarJokes'
 import Confetti from 'react-confetti'
 import { ProgressCorners } from '@/components/hangar-progress-corners'
 import { pickShortJoke, ZN_RUBRIC_TITLE, znSource, type ZnJoke } from '@/lib/zaNauku'
-import { taskOfSlot } from '@/lib/egeNumbers'
+import { taskOfSlot, EGE_TASK_SHORT } from '@/lib/egeNumbers'
 
 export type SceneItem = {
     num: number; title: string; state: 'broken' | 'ready' | 'fixed'; progress: number; href: string | null
@@ -512,9 +512,14 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
     ]
     const behindCatDecor = (p: { x: number; y: number; w: number; h: number; z: number }) => occluders.some((d) =>
         d !== p && d.z > p.z && Math.abs(d.x - p.x) < (d.w + p.w) / 2 && p.y > d.y - d.h && p.y - p.h < d.y)
+    // подпись под значком: короткое название темы (то же, что в плашке); пока приближены к одному предмету, у остальных подписей нет
+    const chipName = (n: number) => (openNum !== null && openNum !== n ? undefined : EGE_TASK_SHORT[taskOfSlot(n)])
+    // пока приближены к предмету, остальное затемняем (плоский слой, меняется только opacity), а сам предмет поднимаем над слоем
+    const raiseLit = time !== 'day' || openNum !== null
     const litStyle = (on: boolean, keepZ = false): React.CSSProperties => ({
-        ...(on ? { filter: HIGHLIGHT } : {}), transition: 'filter .25s',
-        ...(on && time !== 'day' && !keepZ ? { zIndex: LIT_Z } : {}),
+        // при приближении — лёгкое свечение (два слоя): большой слой с четырьмя тенями на увеличенной сцене тормозит
+        ...(on ? { filter: openNum !== null ? FAN_GLOW : HIGHLIGHT } : {}), transition: 'filter .25s',
+        ...(on && raiseLit && !keepZ ? { zIndex: LIT_Z } : {}),
     })
     const inBody = (el: ReactNode) => el // плашка задания — в потоке, сразу под ангаром (и на компьютере)
     const label = (i: SceneItem) => (i.num >= 14 ? ROCKET_STEP[Math.min(6, stage)] : FIX_LABEL[i.num] ?? 'Починить')
@@ -627,11 +632,11 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                             )}
                             {id === 7 && !done && !i.locked && <ComputerFlicker style={placeStyle(p)} />}
                             {((i.locked && !done) || flying === i.num) && <Tarp item={id} shadow={floorShadow} flying={flying === i.num} style={placeStyle(p)} onClick={() => openTask(i.num)} onHover={(on) => setHover(on ? i.num : null)} />}
-                            {!done && !bare && <KeyBadge name={i.title} progress={i.progress} x={id === 5 && !done ? p.x - p.w * 0.32 : p.x} y={p.y - p.h - 14} n={i.num} ready={i.state === 'ready' || !!i.canUnveil} locked={!!i.locked && !i.canUnveil} label={i.canUnveil ? 'Снять брезент' : undefined} active={lit(i.num)} onHover={setHover} onOpen={openTask} />}
+                            {!done && !bare && <KeyBadge name={chipName(i.num)} progress={i.progress} x={id === 5 && !done ? p.x - p.w * 0.32 : p.x} y={p.y - p.h - 14} n={i.num} ready={i.state === 'ready' || !!i.canUnveil} locked={!!i.locked && !i.canUnveil} label={i.canUnveil ? 'Снять брезент' : undefined} active={lit(i.num)} onHover={setHover} onOpen={openTask} />}
                             {done && !bare && goldWaiting(i) && <GoldBadge x={p.x} y={p.y - p.h - 14} onOpen={() => openTask(i.num)} />}
                             {/* у компьютера и робота над головой своя кнопка («Читать», «Шутка») — номер раздела чуть ниже неё */}
                             {/* у повешенного флага кнопка под полотнищем: сверху вентилятор */}
-                            {done && !bare && !goldWaiting(i) && <DoneBadge name={i.title} x={p.x} y={id === FLAG_ITEM ? p.y + 18 : p.y - p.h + (id === ARCHIVE_ITEM || id === ROBOT_ITEM ? 30 : -14)} n={i.num}
+                            {done && !bare && !goldWaiting(i) && <DoneBadge name={chipName(i.num)} x={p.x} y={id === FLAG_ITEM ? p.y + 18 : p.y - p.h + (id === ARCHIVE_ITEM || id === ROBOT_ITEM ? 30 : -14)} n={i.num}
                                 progress={goldProgress(i)} active={lit(i.num)} onHover={setHover} onOpen={openTask} />}
                             {done && !bare && (id === ARCHIVE_ITEM || id === ROBOT_ITEM) && !(id === ROBOT_ITEM && robotJoke) && !goldWaiting(i) && (
                                 <FunBadge x={p.x} y={p.y - p.h - 6} label={id === ARCHIVE_ITEM ? 'Читать' : 'Шутка'}
@@ -646,7 +651,7 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                 {fan && (
                     // подсветка — не фильтром на весь слой (он размером со всю картинку и пересчитывался на каждом кадре
                     // покачивания — лагало), а внутри вентилятора на моторчике и лопастях, покачивание на это время замирает
-                    <div className="pointer-events-none absolute inset-0" style={{ zIndex: lit(FAN_NUM) && time !== 'day' ? LIT_Z : 900, animation: justFixed === FAN_NUM ? 'hangar-pop .6s ease-out' : undefined }}>
+                    <div className="pointer-events-none absolute inset-0" style={{ zIndex: lit(FAN_NUM) && raiseLit ? LIT_Z : 900, animation: justFixed === FAN_NUM ? 'hangar-pop .6s ease-out' : undefined }}>
                         <HangarFan broken={fan.state !== 'fixed'} glow={lit(FAN_NUM) ? FAN_GLOW : undefined} />
                     </div>
                 )}
@@ -660,13 +665,14 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                 {fan && fan.state === 'fixed' && !goldWaiting(fan) && !bare && <DoneBadge x={FAN_BADGE.x} y={FAN_BADGE.y} n={FAN_NUM} progress={goldProgress(fan)} active={lit(FAN_NUM)} onHover={setHover} onOpen={openTask} />}
                 {fan && fan.state !== 'fixed' && !bare && <KeyBadge progress={fan.progress} x={FAN_BADGE.x} y={FAN_BADGE.y} n={FAN_NUM} ready={fan.state === 'ready' || !!fan.canUnveil} locked={!!fan.locked && !fan.canUnveil} label={fan.canUnveil ? 'Снять брезент' : undefined} active={lit(FAN_NUM)} onHover={setHover} onOpen={openTask} />}
                 <div className="pointer-events-none absolute inset-0 transition-[background] duration-700" style={{ background: TIME_TINT[time], zIndex: 1100 }} />
+                {!bare && <div className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-700" style={{ opacity: openNum !== null ? 0.55 : 0, zIndex: 1103 }} />}
                 {time === 'night' && <HangarMoon cutout={R.rot ? undefined : { src: R.src, x: R.x, y: R.y, w: R.w, h: R.h }} />}
                 <div className="pointer-events-none absolute rounded-full transition-opacity duration-700"
                     style={{ left: pct(232 - 170), top: pct(415 - 170), width: pct(340), height: pct(340), opacity: lampOn ? (time === 'day' ? 0.55 : 0.9) : 0, background: 'radial-gradient(closest-side, rgba(255,200,110,0.4), transparent)', zIndex: 1101 }} />
                 </div>
                 {openItem && (
                     // клик мимо предмета — закрыть (картинка отъезжает обратно)
-                    <button type="button" aria-label="Закрыть" className="absolute inset-0 cursor-default bg-black/15" style={{ zIndex: 1190 }} onClick={() => setOpenNum(null)} />
+                    <button type="button" aria-label="Закрыть" className="absolute inset-0 cursor-default" style={{ zIndex: 1190 }} onClick={() => setOpenNum(null)} />
                 )}
             </div>
             </div>
@@ -708,7 +714,7 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                 <div className={`${scrollMode ? '' : 'mt-3'} rounded-2xl border-2 border-[#4A3A14] bg-[#151F23] p-3.5 shadow-xl`} style={{ animation: 'hangar-pop .35s ease-out' }}>
                     <div className="flex items-center gap-2.5">
                         <span className="flex h-9 min-w-9 shrink-0 items-center justify-center rounded-[9px] px-1.5 text-xl font-black" style={{ background: 'linear-gradient(180deg,#FFE58A,#F2C35B)', color: '#3A2A08', boxShadow: '0 3px 0 #B8862E' }}>{taskOfSlot(panelItem.num)}</span>
-                        <span className="min-w-0 flex-1 text-xl font-black leading-tight text-[#F2F7FB]">{panelItem.title}</span>
+                        <span className="min-w-0 flex-1 text-xl font-black leading-tight text-[#F2F7FB]">{EGE_TASK_SHORT[taskOfSlot(panelItem.num)] ?? panelItem.title}</span>
                         <button type="button" aria-label="Закрыть" onClick={() => setOpenNum(null)} className="-mr-1 shrink-0 rounded-lg p-1 text-[#9AA7B0] hover:text-white"><X className="h-5 w-5" /></button>
                     </div>
                     <p className="mt-2 text-base font-bold leading-snug text-[#E8D9B8]">{panelItem.canUnveil ? 'Тренажёр взят, боец! Тяни брезент, посмотрим, что там' : panelItem.locked ? 'Под брезентом что-то спрятано… Пройди тренажёр и узнаешь, что там' : panelJoke}</p>
