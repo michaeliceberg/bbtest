@@ -362,3 +362,81 @@ export const R: Br = { s: 'Р', c: '#C9D3D9' }
 export const coinTree = (n: number): TreeSpec => ({ depth: n, kids: () => [O, R] })
 export const yesNo = (depth: number, yes: Br, no: Br): TreeSpec => ({ depth, kids: () => [yes, no] })
 export const colors = { blue: P.blue, red: '#E8736E', green: P.green, orange: P.orange, grey: '#C9D3D9', purple: P.purple }
+
+// ===== Все исходы кружками: ученик сам выкладывает группы, потом нажимает на подходящие =====
+// per — сколько людей (предметов) в одном кружке; block — группу из тысяч показываем одной плашкой.
+export type Unit = { name: string; n: number; c: string; per?: number; block?: boolean; quiz?: Quiz; add?: string }
+export type UnitPick = { q: string; groups: number[]; why: string }
+export const UnitsPlay = ({ groups, picks, note, onDone }: { groups: Unit[]; picks: UnitPick[]; note?: string; onDone: () => void }) => {
+    const [shown, setShown] = useState(0)
+    const [known, setKnown] = useState<number[]>([])
+    const [k, setK] = useState(0)
+    const [got, setGot] = useState<string[]>([])
+    const [bad, setBad] = useState<number[]>([])
+    const [end, setEnd] = useState(false)
+    const filling = shown < groups.length
+    const next = filling ? groups[shown] : undefined
+    const quiz = next?.quiz && !known.includes(shown) ? next.quiz : undefined
+    const pick = !filling && !end ? picks[k] : undefined
+    const ref = useShow(`${shown}-${known.length}-${k}-${end}`, end)
+
+    const dots = (g: Unit) => (g.block ? 1 : g.n / (g.per ?? 1))
+    const all = groups.reduce((a, g) => a + dots(g), 0)
+    const size = all <= 30 ? 30 : all <= 60 ? 24 : 18
+    // мало подходящих — нажимаем на каждый, много — нажатие берёт всю группу
+    const need = pick ? pick.groups.reduce((a, i) => a + dots(groups[i]), 0) : 0
+    const oneByOne = need > 1 && need <= 12
+    const complete = !!pick && got.length === need
+    const total = groups.slice(0, shown).reduce((a, g) => a + g.n, 0)
+    const chosen = got.reduce((a, key) => { const g = groups[Number(key.split(':')[0])]; return a + (g.block ? g.n : g.per ?? 1) }, 0)
+
+    const tap = (i: number, j: number) => {
+        if (!pick || complete) return
+        const key = `${i}:${j}`
+        if (!pick.groups.includes(i)) { if (!bad.includes(i)) setBad([...bad, i]); wrongFx(); return }
+        if (got.includes(key)) return
+        const g = oneByOne ? [...got, key] : pick.groups.flatMap((gi) => Array.from({ length: dots(groups[gi]) }, (_, x) => `${gi}:${x}`))
+        playJustClick(); setGot(g)
+        if (g.length < need) return
+        showAnswerMeme(true)
+        setTimeout(() => {
+            if (k + 1 === picks.length) { setEnd(true); onDone(); return }
+            setK(k + 1); setGot([]); setBad([])
+        }, 1600)
+    }
+
+    return (
+        <div ref={ref} className="w-full flex flex-col items-center gap-3">
+            {note && <div className="text-sm font-black text-[#8A99A3]">{note}</div>}
+            <div className="w-full max-w-[350px] flex flex-col gap-2">
+                {groups.slice(0, shown).map((g, i) => (
+                    <div key={i} className="flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-1.5" style={{ borderColor: '#2C3A41' }}>
+                        <span className="text-[13px] font-black" style={{ color: g.c }}>{g.name}: {g.n}</span>
+                        {g.block ? (
+                            <motion.button type="button" disabled={!pick} onClick={() => tap(i, 0)} initial={{ scale: 0 }} animate={{ scale: got.includes(`${i}:0`) ? [1, 1.08, 1] : 1 }} transition={{ duration: 0.4 }}
+                                className="min-h-[56px] w-full rounded-lg text-lg font-black text-[#10181C]" style={{ background: g.c, boxShadow: got.includes(`${i}:0`) ? '0 0 0 4px #F2F7FB' : undefined, opacity: bad.includes(i) ? 0.3 : 1 }}>{g.n} штук</motion.button>
+                        ) : (
+                            <div className="flex flex-wrap justify-center gap-[4px]">
+                                {Array.from({ length: dots(g) }, (_, j) => {
+                                    const on = got.includes(`${i}:${j}`)
+                                    return <motion.button key={j} type="button" aria-label={g.name} data-dot={i} disabled={!pick} onClick={() => tap(i, j)}
+                                        initial={{ scale: 0 }} animate={{ scale: on ? [1, 1.35, 1] : 1 }} transition={{ duration: 0.35, delay: on || pick ? 0 : j * 0.015 }}
+                                        className="rounded-full" style={{ width: size, height: size, background: g.c, boxShadow: on ? '0 0 0 3px #F2F7FB' : undefined, opacity: bad.includes(i) ? 0.3 : 1 }} />
+                                })}
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
+            {shown > 0 && !end && (got.length > 0 ? <Count n={chosen} label="Подходящих:" /> : <Count n={total} label="Всего исходов:" />)}
+            {next && (quiz
+                ? <Ask key={`a${shown}`} quiz={quiz} onDone={() => setKnown([...known, shown])} />
+                : <Grow key={shown} label={next.add ?? `Добавь: ${next.name}`} onClick={() => setShown(shown + 1)} />)}
+            {pick && <>
+                <Title>{pick.q}</Title>
+                {oneByOne && <div className="text-sm font-black text-[#8A99A3]">Найдено {got.length} из {need}</div>}
+                {complete ? <Note ok>Есть!</Note> : bad.length > 0 && <Note ok={false}><MathText>{pick.why}</MathText></Note>}
+            </>}
+        </div>
+    )
+}
