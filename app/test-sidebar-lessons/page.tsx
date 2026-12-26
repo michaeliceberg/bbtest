@@ -90,6 +90,58 @@ const Sample = ({ v }: { v: V }) => (
     </div>
 )
 
+// ── Унификация: медаль у каждого блока, даже если название блока совпадает с названием юнита ──
+type Unit = { t: string; d: number; n: number }
+type Block = { title: string; units: Unit[] }
+const BLOCKS: Block[] = [
+    { title: 'Алгебра', units: [{ t: 'Пропорция', d: 0, n: 2 }] },
+    { title: 'Степени и корни', units: [{ t: 'Степени и корни', d: 2, n: 5 }] },
+    { title: 'Геометрия', units: [{ t: 'Углы', d: 5, n: 6 }, { t: 'Треугольники', d: 1, n: 9 }] },
+    { title: 'Базовая планиметрия', units: [{ t: 'Базовая планиметрия', d: 7, n: 30 }] },
+]
+const UNI: { id: 'X' | 'Y' | 'Z'; title: string; note: string }[] = [
+    { id: 'X', title: 'X. Всегда вложенность', note: 'заголовок блока + строка юнита, даже если названия совпали (название дважды)' },
+    { id: 'Y', title: 'Y. Медаль на каждом заголовке блока', note: 'у блока — общая медаль; строки юнитов под ним только если юнит с другим названием или их несколько' },
+    { id: 'Z', title: 'Z. Медаль там, где юнит', note: 'совпали названия — карточка сама и есть юнит: медаль вместо стрелки; у блока из нескольких юнитов медали на строках' },
+]
+const HEAD = { background: 'linear-gradient(180deg, #2B3941 0%, #222E35 100%)', boxShadow: 'inset 0 0 0 2px #3A4952, 0 5px 0 #0A0F12' }
+const pct = (d: number, n: number) => Math.round((d / n) * 100)
+
+const UnitRow = ({ u }: { u: Unit }) => (
+    <div className={`ml-2 flex items-center gap-2 rounded-2xl bg-white/[0.03] py-1 pl-3 pr-1.5 ${NAV_ITEM_PRESS}`}>
+        <Name v="G" title={u.t} done={u.d} total={u.n} size="small" />
+        <NavMedal percent={pct(u.d, u.n)} />
+    </div>
+)
+
+const Head = ({ b, medal, chevron }: { b: Block; medal: boolean; chevron: boolean }) => {
+    const d = b.units.reduce((a, u) => a + u.d, 0), n = b.units.reduce((a, u) => a + u.n, 0)
+    return (
+        <div className="flex items-center gap-3 rounded-2xl px-4 py-3" style={HEAD}>
+            <Name v="G" title={b.title} done={d} total={n} size="big" />
+            {medal && <NavMedal percent={pct(d, n)} />}
+            {chevron && <ChevronRight className="h-5 w-5 flex-shrink-0 text-[#9FB0BA]" />}
+        </div>
+    )
+}
+
+const UniSample = ({ mode }: { mode: 'X' | 'Y' | 'Z' }) => (
+    <div className="flex w-[300px] flex-col gap-4 rounded-2xl bg-[#151F23] p-4">
+        {BLOCKS.map((b) => {
+            const same = b.units.length === 1 && b.units[0].t === b.title
+            return (
+                <div key={b.title} className="flex flex-col gap-2">
+                    {mode === 'X' && <><Head b={b} medal={false} chevron /> {b.units.map((u) => <UnitRow key={u.t} u={u} />)}</>}
+                    {mode === 'Y' && <><Head b={b} medal chevron={false} />{!same && b.units.map((u) => <UnitRow key={u.t} u={u} />)}</>}
+                    {mode === 'Z' && (same
+                        ? <Head b={b} medal chevron={false} />
+                        : <><Head b={b} medal={false} chevron />{b.units.map((u) => <UnitRow key={u.t} u={u} />)}</>)}
+                </div>
+            )
+        })}
+    </div>
+)
+
 export default function TestSidebarLessonsPage() {
     return (
         <div className="min-h-screen bg-[#0E1518] p-6 text-white">
@@ -103,6 +155,19 @@ export default function TestSidebarLessonsPage() {
                             <p className="text-xs text-[#8596A0]">{v.note}</p>
                         </div>
                         <Sample v={v.id} />
+                    </div>
+                ))}
+            </div>
+            <h2 className="mb-1 mt-12 text-2xl font-black">Единый вид: медаль у каждого блока</h2>
+            <p className="mb-6 text-sm text-[#9FB0BA]">Подпись уроков — вариант G. Блоки: «Алгебра» (юнит другого названия), «Степени и корни» и «Базовая планиметрия» (название блока = названию юнита), «Геометрия» (два юнита).</p>
+            <div className="flex flex-wrap gap-8">
+                {UNI.map((u) => (
+                    <div key={u.id} className="flex max-w-[300px] flex-col gap-2">
+                        <div>
+                            <p className="text-base font-black">{u.title}</p>
+                            <p className="text-xs text-[#8596A0]">{u.note}</p>
+                        </div>
+                        <UniSample mode={u.id} />
                     </div>
                 ))}
             </div>
