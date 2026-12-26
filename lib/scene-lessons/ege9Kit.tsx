@@ -106,7 +106,13 @@ const Intro = ({ text, cells, marks, num = 9, onDone }: { text: string; cells: C
         </div>
     )
 }
-export const condScene = (text: string, cells: Cell[], marks: Record<string, string> = {}, next = 'Дано заполнено', num = 9): Scene => ({
+// Условие задачи: первый экран разбора, потом оно стоит над «Что происходит» и над каждым шагом решения.
+type Cond = { text: string; colors: Record<string, string>; num: number }
+const CondCard = ({ cond, focus }: { cond: Cond; focus?: string[] }) =>
+    <EgeTaskCard num={cond.num} compact badge={false} text={cond.text} focus={focus} markColors={cond.colors} />
+
+export const condScene = (text: string, cells: Cell[], marks: Record<string, string> = {}, next = 'Дано заполнено', num = 9): Scene & { cond: Cond } => ({
+    cond: { text, num, colors: { ...marks, ...Object.fromEntries(cells.map((c) => [c.key, c.color])) } },
     title: 'Условие', next, parts: [{ t: 'custom', plain: true, keep: true, render: (d) => <Intro text={text} cells={cells} marks={marks} num={num} onDone={d} /> }],
 })
 
@@ -283,8 +289,8 @@ const TableGame = ({ step, onDone, onFill }: { step: Extract<Step, { k: 'table' 
     )
 }
 
-type DeckProps = { cells: Cell[]; steps: Step[]; start?: Eq[]; art?: React.ReactNode; known?: Fact[]; plot?: Plot; fresh?: boolean }
-const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, onDone }: DeckProps & { onDone: () => void }) => {
+type DeckProps = { cells: Cell[]; steps: Step[]; start?: Eq[]; art?: React.ReactNode; known?: Fact[]; plot?: Plot; fresh?: boolean; cond?: Cond }
+const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, cond, onDone }: DeckProps & { onDone: () => void }) => {
     const [i, setI] = useState(0)
     const [lines, setLines] = useState<Eq[]>(start)
     const [pic, setPic] = useState<React.ReactNode>(art0)
@@ -341,6 +347,8 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, onDone }:
         if (f.length === cur.answers.length) { showAnswerMeme(true); add(cur.add); setTimeout(next(i), 1200) }
     }
     return (
+        <>
+        {cond && <CondCard cond={cond} focus={hot} />}
         <div ref={ref} className="w-full flex flex-col items-center gap-3 min-h-[200px]">
             <Pad cells={cells} hot={hot} facts={facts} fresh={fresh} />
             {plot && <div className="w-full flex justify-center">{plot.draw(st, cur.k === 'point' ? { targets: cur.targets, onHit: hit, bad } : undefined)}</div>}
@@ -368,6 +376,7 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, onDone }:
             {active?.k === 'tap' && <div key={`t${anchor}`} className="w-full"><TapGame step={active} onDone={() => { add(active.add); next(anchor)() }} /></div>}
             {cur.k === 'ack' && <AckButton key={`a${i}`} label={cur.label} onDone={next(i)} />}
         </div>
+        </>
     )
 }
 
@@ -434,6 +443,22 @@ export const T = (text: string, options: string[], answer: string, hint: string,
 export const joke = (text: string, options: string[]): SceneTrial => ({ tag: 'Шутка', hideTag: true, text, options, answer: options[0], hint: 'Выбирай то, что решает задачу', noHint: true })
 export const dessert = (text: string, options: string[]): SceneTrial => ({ tag: 'Десерт', hideTag: true, text, options, answer: options[0], hint: '', allCorrect: true, noHint: true })
 
-export const lesson = (question: string, mascot: string, last: string, scenes: Scene[], trials: SceneTrial[]): SceneLesson => ({ question, mascot, last, scenes: withPads(question, scenes), trials })
+// Сначала условие, потом всё остальное: ученик не отвечает на вопросы о задаче, которую ещё не видел.
+const withCond = (scenes: (Scene & { cond?: Cond })[]): Scene[] => {
+    const first = scenes.find((s) => s.cond)
+    if (!first) return scenes
+    let cond: Cond | undefined
+    return [first, ...scenes.filter((s) => s !== first)].map((sc: DeckScene & { cond?: Cond }) => {
+        if (sc.cond) { cond = sc.cond; return sc }
+        if (sc.deck?.fresh) cond = undefined // другая задача: у неё своя карточка
+        if (!cond) return sc
+        if (sc.deck) return deckScene(sc.title, sc.next, { ...sc.deck, cond })
+        const [head, ...rest] = sc.parts
+        if (sc.title !== 'Что происходит' || head.t !== 'fig') return sc
+        return { ...sc, parts: [{ t: 'fig', node: <div className="w-full flex flex-col items-center gap-3"><CondCard cond={cond} />{head.node}</div> }, ...rest] }
+    })
+}
+
+export const lesson = (question: string, mascot: string, last: string, scenes: Scene[], trials: SceneTrial[]): SceneLesson => ({ question, mascot, last, scenes: withCond(withPads(question, scenes)), trials })
 
 export type { Part }
