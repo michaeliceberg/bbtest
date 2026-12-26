@@ -128,12 +128,21 @@ export type Eq = { tex: string; what?: string; fact?: string }
 export type Step =
     | { k: 'eq'; eq: Eq; ms?: number }
     | { k: 'say'; node: React.ReactNode }
-    | { k: 'ask'; q: string; options: string[]; hint: string; add?: Eq[]; hot?: string[]; art?: React.ReactNode }
+    | { k: 'ask'; q: string; options: string[]; hint: string; add?: Eq[]; hot?: string[]; art?: React.ReactNode; on?: PlotState }
     | { k: 'build'; prompt: string; tpl: Tok[]; chips: string[]; slots: string[]; hint: string; add?: Eq[]; hot?: string[]; any?: number[][] }
     | { k: 'tap'; q: string; items: string[]; correct: number; why: string; add?: Eq[] }
     | { k: 'art'; node: React.ReactNode }
     | { k: 'table'; cols: string[]; rows: TRow[]; add?: Eq[]; hot?: string[] }
+    | { k: 'patch'; patch: PlotState; ms?: number }
+    | { k: 'point'; q: string; targets: PlotTarget[]; answers: string[]; why: string; on?: (found: string[]) => PlotState; add?: Eq[]; hot?: string[] }
     | { k: 'ack'; label: string }
+
+// Чертёж, который стоит над доской и дорисовывается по ходу решения (графики ЕГЭ №11): состояние меняют шаги
+// patch / point / ask.on, по точкам чертежа можно нажимать (шаг point).
+export type PlotState = Record<string, unknown>
+export type PlotTarget = { id: string; x: number; y: number }
+export type PlotTap = { targets: PlotTarget[]; onHit: (id: string) => void; bad?: { id: string; n: number } }
+export type Plot = { init: PlotState; draw: (st: PlotState, tap?: PlotTap) => React.ReactNode }
 
 export const eq = (tex: string, what?: string): Step => ({ k: 'eq', eq: { tex, what } })
 export const E = (tex: string, what?: string, fact?: string): Eq => ({ tex, what, fact })
@@ -158,7 +167,7 @@ const tableFact = (row: TRow, j: number): Fact | null => {
     return j === 1 && typeof c !== 'string' ? { id: `таблица ${row.name}`, tex: `\\text{${row.name}: }${c.a.replace(/\$/g, '')}` } : null
 }
 export const say = (node: React.ReactNode): Step => ({ k: 'say', node })
-export const ask = (q: string, options: string[], hint: string, add?: Eq[], extra: { hot?: string[]; art?: React.ReactNode } = {}): Step => ({ k: 'ask', q, options, hint, add, ...extra })
+export const ask = (q: string, options: string[], hint: string, add?: Eq[], extra: { hot?: string[]; art?: React.ReactNode; on?: PlotState } = {}): Step => ({ k: 'ask', q, options, hint, add, ...extra })
 export const build = (p: { prompt: string; tpl: Tok[]; chips: string[]; slots: string[]; hint: string; add?: Eq[]; hot?: string[]; any?: number[][] }): Step => ({ k: 'build', ...p })
 export const tap = (q: string, items: string[], correct: number, why: string, add?: Eq[]): Step => ({ k: 'tap', q, items, correct, why, add })
 export const art = (node: React.ReactNode): Step => ({ k: 'art', node })
@@ -167,7 +176,8 @@ export const ack = (label: string): Step => ({ k: 'ack', label })
 // фишка шпаргалки: «p = 2·10⁵», «h ≥ 6» (без «=» перед знаком неравенства), «t = ?»
 const padTex = (c: Cell) => {
     const sym = c.sym.replace('ᵏ', '^k').replace('₀', '_0').replace('₁', '_1').replace('₂', '_2').replace('₃', '_3').replace('ν', '\\text{ню}')
-    if (c.ask) return `${sym} = ?`
+    // «x у B» в шпаргалке — x с индексом B
+    if (c.ask) return c.unit?.startsWith('у ') ? `${sym}_${c.unit.slice(2)} = ?` : `${sym} = ?`
     return /^\\(ge|le)/.test(c.val) ? `${sym} ${c.val}` : `${sym} = ${c.val}`
 }
 const Chip = ({ tex, color, on }: { tex: string; color: string; on: boolean }) => (
@@ -244,8 +254,8 @@ const TableGame = ({ step, onDone, onFill }: { step: Extract<Step, { k: 'table' 
     )
 }
 
-type DeckProps = { cells: Cell[]; steps: Step[]; start?: Eq[]; art?: React.ReactNode; known?: Fact[] }
-const Deck = ({ cells, steps, start = [], art: art0, known = [], onDone }: DeckProps & { onDone: () => void }) => {
+type DeckProps = { cells: Cell[]; steps: Step[]; start?: Eq[]; art?: React.ReactNode; known?: Fact[]; plot?: Plot }
+const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, onDone }: DeckProps & { onDone: () => void }) => {
     const [i, setI] = useState(0)
     const [lines, setLines] = useState<Eq[]>(start)
     const [pic, setPic] = useState<React.ReactNode>(art0)
@@ -258,6 +268,10 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], onDone }: DeckP
         if (!ids.length) return
         setFacts((p) => mergeFacts(p, found)); setFresh(ids)
     }
+    const [st, setSt] = useState<PlotState>(plot?.init ?? {})
+    const patch = (p?: PlotState) => { if (p) setSt((x) => ({ ...x, ...p })) }
+    const [found, setFound] = useState<string[]>([])
+    const [bad, setBad] = useState<PlotTap['bad']>()
     const cur = steps[i]
     const next = (from: number) => () => {
         if (from === steps.length - 1) { onDone(); return }
@@ -269,28 +283,38 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], onDone }: DeckP
         const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms))
         if (cur.k === 'eq') { add([cur.eq]); later(next(i), cur.ms ?? 1300) }
         if (cur.k === 'art') { setPic(cur.node); setPicNo((n) => n + 1); later(next(i), 1900) }
-        if (cur.k === 'ask' || cur.k === 'build' || cur.k === 'table') setHot(cur.hot ?? [])
+        if (cur.k === 'ask' || cur.k === 'build' || cur.k === 'table' || cur.k === 'point') setHot(cur.hot ?? [])
+        if (cur.k === 'point') { setFound([]); setBad(undefined) }
+        if (cur.k === 'patch') { patch(cur.patch); later(next(i), cur.ms ?? 1100) }
         if (cur.k === 'ask' && cur.art) { setPic(cur.art); setPicNo((n) => n + 1) }
         return () => timers.forEach(clearTimeout)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [i])
 
     // под доской: текущий вопрос (или реплики) и реплики прямо перед ним
-    const interactive = (s: Step) => s.k === 'ask' || s.k === 'tap' || s.k === 'build' || s.k === 'table'
+    const interactive = (s: Step) => s.k === 'ask' || s.k === 'tap' || s.k === 'build' || s.k === 'table' || s.k === 'point'
     let anchor = -1
     for (let j = 0; j <= i; j++) if (interactive(steps[j]) || steps[j].k === 'say') anchor = j
     const says: number[] = []
     for (let j = anchor - (anchor >= 0 && steps[anchor].k === 'say' ? 0 : 1); j >= 0; j--) {
         const s = steps[j]
         if (s.k === 'say') says.unshift(j)
-        else if (s.k !== 'eq' && s.k !== 'art') break
+        else if (s.k !== 'eq' && s.k !== 'art' && s.k !== 'patch') break
     }
     // отвеченный вопрос убираем, как только на доске пошли новые строки
     const active = anchor >= 0 && interactive(steps[anchor]) && (anchor === i || cur.k === 'ack') ? steps[anchor] : null
     const ref = useBringIntoView(i)
+    const hit = (id: string) => {
+        if (cur.k !== 'point' || found.includes(id) || found.length === cur.answers.length) return
+        if (!cur.answers.includes(id)) { setBad({ id, n: Date.now() }); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return }
+        const f = [...found, id]
+        playJustClick(); setFound(f); setBad(undefined); patch(cur.on?.(f))
+        if (f.length === cur.answers.length) { showAnswerMeme(true); add(cur.add); setTimeout(next(i), 1200) }
+    }
     return (
         <div ref={ref} className="w-full flex flex-col items-center gap-3 min-h-[200px]">
             <Pad cells={cells} hot={hot} facts={facts} fresh={fresh} />
+            {plot && <div className="w-full flex justify-center">{plot.draw(st, cur.k === 'point' ? { targets: cur.targets, onHit: hit, bad } : undefined)}</div>}
             {pic && <div key={picNo} className="w-full flex justify-center">{pic}</div>}
             {steps.slice(0, i + 1).map((s, j) => (s.k === 'table' ? <TableGame key={`tb${j}`} step={s} onFill={(f) => learn([f])} onDone={() => { add(s.add); next(j)() }} /> : null))}
             <Board lines={lines} />
@@ -300,10 +324,17 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], onDone }: DeckP
             })}
             {active?.k === 'ask' && (
                 <div key={`q${anchor}`} className="w-full flex flex-col items-center">
-                    <ChoiceGame rounds={[rd(active.q, active.options, active.hint)]} onDone={() => { add(active.add); next(anchor)() }} />
+                    <ChoiceGame rounds={[rd(active.q, active.options, active.hint)]} onDone={() => { add(active.add); next(anchor)() }} onPick={() => patch(active.on)} />
                 </div>
             )}
             {active?.k === 'build' && <div key={`b${anchor}`} className="w-full"><BuildGame t="build" prompt={active.prompt} tpl={active.tpl} chips={active.chips} slots={active.slots} any={active.any} hint={active.hint} onDone={() => { add(active.add); next(anchor)() }} /></div>}
+            {active?.k === 'point' && (
+                <div key={`p${anchor}`} className="w-full flex flex-col items-center gap-2">
+                    <div className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB] leading-snug"><MathText>{active.q}</MathText></div>
+                    {active.answers.length > 1 && <div className="text-sm font-black text-[#8A99A3]">Найдено {found.length} из {active.answers.length}</div>}
+                    {found.length === active.answers.length ? <Note ok>Есть!</Note> : bad && <Note ok={false}><MathText>{active.why}</MathText></Note>}
+                </div>
+            )}
             {active?.k === 'tap' && <div key={`t${anchor}`} className="w-full"><TapGame step={active} onDone={() => { add(active.add); next(anchor)() }} /></div>}
             {cur.k === 'ack' && <AckButton key={`a${i}`} label={cur.label} onDone={next(i)} />}
         </div>
