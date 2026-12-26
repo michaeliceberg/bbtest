@@ -17,6 +17,7 @@ import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
 import { rd as rdBase } from './egeOneKit'
 import { Line, useBringIntoView } from './planKit'
 import { A9 } from './ege9Art'
+import { EGE_PADS } from './egePads'
 import type { SceneLesson, SceneTrial } from './types'
 
 export const r = String.raw
@@ -43,7 +44,7 @@ export const find = (key: string, sym: string, unit?: string, color: string = C9
 
 const wordMs = (w: string) => 55 + 10 * w.length + (/[.:;?]$/.test(w) ? 280 : /,$/.test(w) ? 140 : 0)
 
-const Intro = ({ text, cells, marks, onDone }: { text: string; cells: Cell[]; marks: Record<string, string>; onDone: () => void }) => {
+const Intro = ({ text, cells, marks, num = 9, onDone }: { text: string; cells: Cell[]; marks: Record<string, string>; num?: number; onDone: () => void }) => {
     const words = useMemo(() => readWords(text), [text])
     const colors = useMemo(() => ({ ...marks, ...Object.fromEntries(cells.map((c) => [c.key, c.color])) }), [cells, marks])
     const [lit, setLit] = useState(0)
@@ -91,7 +92,7 @@ const Intro = ({ text, cells, marks, onDone }: { text: string; cells: Cell[]; ma
     }, [boxes])
     return (
         <div ref={ref} className="relative flex w-full flex-col items-center gap-3">
-            <EgeTaskCard num={9} compact text={text} lit={lit} focus={on} markColors={colors} />
+            <EgeTaskCard num={num} compact text={text} lit={lit} focus={on} markColors={colors} />
             <div ref={panel} className="w-full">
                 <div className="mb-1 text-center text-[11px] font-black uppercase tracking-widest text-[#6E8591]">Дано</div>
                 <div className="grid w-full grid-cols-3 gap-2">
@@ -105,8 +106,8 @@ const Intro = ({ text, cells, marks, onDone }: { text: string; cells: Cell[]; ma
         </div>
     )
 }
-export const condScene = (text: string, cells: Cell[], marks: Record<string, string> = {}, next = 'Дано заполнено'): Scene => ({
-    title: 'Условие', next, parts: [{ t: 'custom', plain: true, keep: true, render: (d) => <Intro text={text} cells={cells} marks={marks} onDone={d} /> }],
+export const condScene = (text: string, cells: Cell[], marks: Record<string, string> = {}, next = 'Дано заполнено', num = 9): Scene => ({
+    title: 'Условие', next, parts: [{ t: 'custom', plain: true, keep: true, render: (d) => <Intro text={text} cells={cells} marks={marks} num={num} onDone={d} /> }],
 })
 
 // ===== «Ситуация»: картинка, реплика, вопрос на понимание =====
@@ -118,8 +119,12 @@ export const situation = (art: React.ReactNode, line: string, q: [string, string
     ],
 })
 
+// ===== Таблица «путь — скорость — время»: пустые клетки ученик заполняет по одной =====
+export type TCell = string | { a: string; w: string[]; q: string; hint: string }
+export type TRow = { name: string; color?: string; cells: TCell[] }
+
 // ===== «Доска»: строки формул растут, под ними — один текущий шаг =====
-export type Eq = { tex: string; what?: string }
+export type Eq = { tex: string; what?: string; fact?: string }
 export type Step =
     | { k: 'eq'; eq: Eq; ms?: number }
     | { k: 'say'; node: React.ReactNode }
@@ -127,10 +132,31 @@ export type Step =
     | { k: 'build'; prompt: string; tpl: Tok[]; chips: string[]; slots: string[]; hint: string; add?: Eq[]; hot?: string[]; any?: number[][] }
     | { k: 'tap'; q: string; items: string[]; correct: number; why: string; add?: Eq[] }
     | { k: 'art'; node: React.ReactNode }
+    | { k: 'table'; cols: string[]; rows: TRow[]; add?: Eq[]; hot?: string[] }
     | { k: 'ack'; label: string }
 
 export const eq = (tex: string, what?: string): Step => ({ k: 'eq', eq: { tex, what } })
-export const E = (tex: string, what?: string): Eq => ({ tex, what })
+export const E = (tex: string, what?: string, fact?: string): Eq => ({ tex, what, fact })
+
+// Найденное по ходу решения остаётся в шпаргалке (CLAUDE.md, «Шпаргалка»): значения величин, главное уравнение,
+// промежуточные числа с подписью и скорости из таблицы. Новое значение той же величины заменяет старое.
+export type Fact = { id: string; tex: string }
+const SYMBOL = /^[a-zA-Z]([_^](\{[^{}]*\}|\w))*$/
+const numeric = (x: string) => !/[a-zA-Zа-яё]/i.test(x.replace(/\\(frac|tfrac|cdot|sqrt)|\\%/g, ''))
+const factOf = (l: Eq): Fact | null => {
+    if (l.fact !== undefined) return l.fact ? { id: l.fact, tex: l.fact } : null
+    if (l.what?.startsWith('уравнение')) return { id: l.what, tex: l.tex }
+    const [lhs, rhs, more] = l.tex.split('=').map((x) => x.trim())
+    if (rhs === undefined || more !== undefined || !numeric(rhs)) return null
+    if (SYMBOL.test(lhs)) return { id: lhs, tex: l.tex }
+    if (l.what && !/ответ|закон|не /.test(l.what) && numeric(lhs)) return { id: l.what, tex: `${rhs}\\;\\text{— ${l.what}}` }
+    return null
+}
+const mergeFacts = (a: Fact[], b: (Fact | null)[]) => b.reduce<Fact[]>((acc, f) => (f ? [...acc.filter((x) => x.id !== f.id), f] : acc), a)
+const tableFact = (row: TRow, j: number): Fact | null => {
+    const c = row.cells[j]
+    return j === 1 && typeof c !== 'string' ? { id: `таблица ${row.name}`, tex: `\\text{${row.name}: }${c.a.replace(/\$/g, '')}` } : null
+}
 export const say = (node: React.ReactNode): Step => ({ k: 'say', node })
 export const ask = (q: string, options: string[], hint: string, add?: Eq[], extra: { hot?: string[]; art?: React.ReactNode } = {}): Step => ({ k: 'ask', q, options, hint, add, ...extra })
 export const build = (p: { prompt: string; tpl: Tok[]; chips: string[]; slots: string[]; hint: string; add?: Eq[]; hot?: string[]; any?: number[][] }): Step => ({ k: 'build', ...p })
@@ -140,22 +166,22 @@ export const ack = (label: string): Step => ({ k: 'ack', label })
 
 // фишка шпаргалки: «p = 2·10⁵», «h ≥ 6» (без «=» перед знаком неравенства), «t = ?»
 const padTex = (c: Cell) => {
-    const sym = c.sym.replace('ᵏ', '^k').replace('₀', '_0').replace('₁', '_1').replace('₂', '_2').replace('ν', '\\text{ню}')
+    const sym = c.sym.replace('ᵏ', '^k').replace('₀', '_0').replace('₁', '_1').replace('₂', '_2').replace('₃', '_3').replace('ν', '\\text{ню}')
     if (c.ask) return `${sym} = ?`
     return /^\\(ge|le)/.test(c.val) ? `${sym} ${c.val}` : `${sym} = ${c.val}`
 }
-const Pad = ({ cells, hot }: { cells: Cell[]; hot: string[] }) => (
+const Chip = ({ tex, color, on }: { tex: string; color: string; on: boolean }) => (
+    <motion.span initial={{ opacity: 0, scale: 0.4 }} animate={on ? { opacity: 1, scale: 1, y: [0, -7, 0] } : { opacity: 1, scale: 1, y: 0 }}
+        transition={on ? { y: { duration: 0.75, repeat: 3, ease: 'easeInOut' }, default: bounce } : bounce}
+        className="rounded-lg border-2 px-2 py-0.5 text-sm font-black text-[#F2F7FB] whitespace-nowrap" style={{ borderColor: on ? A9.gold : color, background: on ? '#3A3216' : '#1B262C' }}>
+        <MathText>{`$${tex}$`}</MathText>
+    </motion.span>
+)
+const Pad = ({ cells, hot, facts = [], fresh = [] }: { cells: Cell[]; hot: string[]; facts?: Fact[]; fresh?: string[] }) => (
     <div className="w-full flex flex-wrap items-center justify-center gap-1.5">
         <span className="text-[11px] font-black uppercase tracking-wide text-[#6E8591] mr-1">Шпаргалка</span>
-        {cells.map((c) => {
-            const on = hot.includes(c.key)
-            return (
-                <motion.span key={c.key} animate={on ? { y: [0, -7, 0] } : { y: 0 }} transition={on ? { duration: 0.75, repeat: 3, ease: 'easeInOut' } : bounce}
-                    className="rounded-lg border-2 px-2 py-0.5 text-sm font-black text-[#F2F7FB] whitespace-nowrap" style={{ borderColor: on ? A9.gold : c.color, background: on ? '#3A3216' : '#1B262C' }}>
-                    <MathText>{`$${padTex(c)}$`}</MathText>
-                </motion.span>
-            )
-        })}
+        {cells.map((c) => <Chip key={c.key} tex={padTex(c)} color={c.color} on={hot.includes(c.key)} />)}
+        {facts.map((f) => <Chip key={f.id + f.tex} tex={f.tex} color="#2C3A41" on={fresh.includes(f.id)} />)}
     </div>
 )
 
@@ -194,32 +220,63 @@ const TapGame = ({ step, onDone }: { step: Extract<Step, { k: 'tap' }>; onDone: 
     )
 }
 
-type DeckProps = { cells: Cell[]; steps: Step[]; start?: Eq[]; art?: React.ReactNode }
-const Deck = ({ cells, steps, start = [], art: art0, onDone }: DeckProps & { onDone: () => void }) => {
+const TableGame = ({ step, onDone, onFill }: { step: Extract<Step, { k: 'table' }>; onDone: () => void; onFill: (f: Fact | null) => void }) => {
+    const blanks = useMemo(() => step.rows.flatMap((row) => row.cells.flatMap((c) => (typeof c === 'string' ? [] : [c]))), [step])
+    const [n, setN] = useState(0)
+    const cur = blanks[n]
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <div className="grid w-full items-stretch gap-1.5" style={{ gridTemplateColumns: `minmax(64px, auto) repeat(${step.cols.length}, minmax(0, 1fr))` }}>
+                <span />
+                {step.cols.map((c) => <span key={c} className="self-end text-center text-[11px] font-black uppercase leading-tight tracking-wide text-[#8A99A3]">{c}</span>)}
+                {step.rows.map((row) => [
+                    <span key={row.name} className="flex items-center text-sm font-black leading-tight" style={{ color: row.color ?? '#F2F7FB' }}>{row.name}</span>,
+                    ...row.cells.map((c, j) => {
+                        if (typeof c === 'string') return <span key={`${row.name}${j}`} className="flex min-h-[52px] items-center justify-center rounded-lg bg-[#1B262C] text-base font-black text-[#F2F7FB]"><MathText>{c || '—'}</MathText></span>
+                        const k = blanks.indexOf(c)
+                        if (k < n) return <motion.span key={`${row.name}${j}`} initial={{ scale: 1.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce} className={`flex min-h-[52px] items-center justify-center rounded-lg border-2 border-[#A1D151] bg-[#A1D15118] font-black text-[#F2F7FB] ${c.a.length > 12 && !c.a.includes('frac') ? 'text-[12px] whitespace-nowrap' : 'text-base'}`}><MathText>{c.a}</MathText></motion.span>
+                        return <span key={`${row.name}${j}`} className={`flex min-h-[52px] items-center justify-center rounded-lg border-2 border-dashed text-xl font-black ${k === n ? 'border-[#A568F0]' : 'border-[#3A464E] opacity-40'}`}><span className={k === n ? 'animate-slot-label' : 'text-[#6E8591]'}>?</span></span>
+                    }),
+                ])}
+            </div>
+            {cur && <div key={n} className="w-full flex flex-col items-center"><ChoiceGame rounds={[rd(cur.q, [cur.a, ...cur.w], cur.hint)]} onDone={() => { const row = step.rows.find((x) => x.cells.includes(cur))!; onFill(tableFact(row, row.cells.indexOf(cur))); setN(n + 1); if (n + 1 === blanks.length) setTimeout(onDone, 500) }} /></div>}
+        </div>
+    )
+}
+
+type DeckProps = { cells: Cell[]; steps: Step[]; start?: Eq[]; art?: React.ReactNode; known?: Fact[] }
+const Deck = ({ cells, steps, start = [], art: art0, known = [], onDone }: DeckProps & { onDone: () => void }) => {
     const [i, setI] = useState(0)
     const [lines, setLines] = useState<Eq[]>(start)
     const [pic, setPic] = useState<React.ReactNode>(art0)
     const [picNo, setPicNo] = useState(0)
     const [hot, setHot] = useState<string[]>([])
+    const [facts, setFacts] = useState<Fact[]>(() => mergeFacts(known, start.map(factOf)))
+    const [fresh, setFresh] = useState<string[]>([])
+    const learn = (found: (Fact | null)[]) => {
+        const ids = found.flatMap((f) => (f ? [f.id] : []))
+        if (!ids.length) return
+        setFacts((p) => mergeFacts(p, found)); setFresh(ids)
+    }
     const cur = steps[i]
     const next = (from: number) => () => {
         if (from === steps.length - 1) { onDone(); return }
         setI((c) => (c === from ? from + 1 : c))
     }
-    const add = (l?: Eq[]) => { if (l) setLines((p) => [...p, ...l]) }
+    const add = (l?: Eq[]) => { if (l) { setLines((p) => [...p, ...l]); learn(l.map(factOf)) } }
     useEffect(() => {
         const timers: ReturnType<typeof setTimeout>[] = []
         const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms))
         if (cur.k === 'eq') { add([cur.eq]); later(next(i), cur.ms ?? 1300) }
         if (cur.k === 'art') { setPic(cur.node); setPicNo((n) => n + 1); later(next(i), 1900) }
-        if (cur.k === 'ask' || cur.k === 'build') setHot(cur.hot ?? [])
+        if (cur.k === 'ask' || cur.k === 'build' || cur.k === 'table') setHot(cur.hot ?? [])
         if (cur.k === 'ask' && cur.art) { setPic(cur.art); setPicNo((n) => n + 1) }
         return () => timers.forEach(clearTimeout)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [i])
 
     // под доской: текущий вопрос (или реплики) и реплики прямо перед ним
-    const interactive = (s: Step) => s.k === 'ask' || s.k === 'tap' || s.k === 'build'
+    const interactive = (s: Step) => s.k === 'ask' || s.k === 'tap' || s.k === 'build' || s.k === 'table'
     let anchor = -1
     for (let j = 0; j <= i; j++) if (interactive(steps[j]) || steps[j].k === 'say') anchor = j
     const says: number[] = []
@@ -233,8 +290,9 @@ const Deck = ({ cells, steps, start = [], art: art0, onDone }: DeckProps & { onD
     const ref = useBringIntoView(i)
     return (
         <div ref={ref} className="w-full flex flex-col items-center gap-3 min-h-[200px]">
-            <Pad cells={cells} hot={hot} />
+            <Pad cells={cells} hot={hot} facts={facts} fresh={fresh} />
             {pic && <div key={picNo} className="w-full flex justify-center">{pic}</div>}
+            {steps.slice(0, i + 1).map((s, j) => (s.k === 'table' ? <TableGame key={`tb${j}`} step={s} onFill={(f) => learn([f])} onDone={() => { add(s.add); next(j)() }} /> : null))}
             <Board lines={lines} />
             {says.map((j) => {
                 const s = steps[j] as Extract<Step, { k: 'say' }>
@@ -256,7 +314,31 @@ export const deck = (title: string, next: string, p: DeckProps): Scene => {
     // последней кнопкой сцены остаётся `next` движка: свой ack в конце не нужен
     let steps = p.steps
     while (steps.length > 1 && steps[steps.length - 1].k === 'ack') steps = steps.slice(0, -1)
-    return { title, next, parts: [{ t: 'custom', render: (d) => <Deck {...p} steps={steps} onDone={d} /> }] }
+    return deckScene(title, next, { ...p, steps })
+}
+type DeckScene = Scene & { deck?: DeckProps }
+const deckScene = (title: string, next: string, p: DeckProps): DeckScene =>
+    ({ title, next, deck: p, parts: [{ t: 'custom', render: (d) => <Deck {...p} onDone={d} /> }] })
+
+const factsAfter = (known: Fact[], p: DeckProps) => p.steps.reduce((acc, s) => {
+    if (s.k === 'eq') return mergeFacts(acc, [factOf(s.eq)])
+    if (s.k === 'table') acc = mergeFacts(acc, s.rows.flatMap((row) => row.cells.map((_, j) => tableFact(row, j))))
+    return 'add' in s && s.add ? mergeFacts(acc, s.add.map(factOf)) : acc
+}, mergeFacts(known, (p.start ?? []).map(factOf)))
+
+const withPads = (question: string, scenes: Scene[]): Scene[] => {
+    let known: Fact[] = []
+    return scenes.map((sc: DeckScene) => {
+        if (sc.deck) {
+            const p = { ...sc.deck, known }
+            known = factsAfter(known, p)
+            return deckScene(sc.title, sc.next, p)
+        }
+        const items = EGE_PADS[question]
+        if (sc.title !== 'Тренировка' || !items) return sc
+        const pad: Part = { t: 'fig', node: <Pad cells={[]} hot={[]} facts={items.map((tex) => ({ id: tex, tex }))} /> }
+        return { ...sc, parts: [pad, ...sc.parts] }
+    })
 }
 
 // ===== «Запомни»: картинка и крупные строки =====
@@ -286,10 +368,10 @@ export const train = (rounds: ChoiceRound[]): Scene => ({
 
 // ===== «Проверим себя» =====
 export const T = (text: string, options: string[], answer: string, hint: string, figure?: React.ReactNode): SceneTrial =>
-    ({ tag: '№9', hideTag: true, text: text.replace(/,\\(quad|\\ ) ?/, '$$ $$'), options, answer, hint, figure, wide: !!figure })
+    ({ tag: '№9', hideTag: true, text: text.replace(/,\\(quad|\\ ) ?/, '$$, $$'), options, answer, hint, figure, wide: !!figure })
 export const joke = (text: string, options: string[]): SceneTrial => ({ tag: 'Шутка', hideTag: true, text, options, answer: options[0], hint: 'Выбирай то, что решает задачу', noHint: true })
 export const dessert = (text: string, options: string[]): SceneTrial => ({ tag: 'Десерт', hideTag: true, text, options, answer: options[0], hint: '', allCorrect: true, noHint: true })
 
-export const lesson = (question: string, mascot: string, last: string, scenes: Scene[], trials: SceneTrial[]): SceneLesson => ({ question, mascot, last, scenes, trials })
+export const lesson = (question: string, mascot: string, last: string, scenes: Scene[], trials: SceneTrial[]): SceneLesson => ({ question, mascot, last, scenes: withPads(question, scenes), trials })
 
 export type { Part }

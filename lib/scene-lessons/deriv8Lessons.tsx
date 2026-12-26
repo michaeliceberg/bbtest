@@ -76,7 +76,7 @@ const signF = (o: { n: number; view: View; xs: number[]; want: 'neg' | 'pos'; te
         ...byOne,
         set({ tangents: [] }),
         tapStep({
-            q: <>Нажми все остальные точки, где <M c={col}>{move}</M></>,
+            q: <>Нажми на все остальные точки, где <M c={col}>{move}</M></>,
             answers: restRight.map((m) => m.id), targets: tg(rest, g.c.f),
             mark: (s, f) => ({ ...s, marks: paint(s.marks, f, () => col), tangents: f.map((id) => ({ x: marks.find((m) => m.id === id)!.x, c: col })) }),
             why: () => `Там график идёт ${neg ? 'вверх' : 'вниз'}`,
@@ -122,10 +122,10 @@ const signF = (o: { n: number; view: View; xs: number[]; want: 'neg' | 'pos'; te
         }),
         { title: 'Запомни', next: 'Запомнил, тренируемся', parts: [remember(demo, { tangents: [{ x: 1.2, c: PLUS }, { x: 3.8, c: MINUS }] }, [<><M c={PLUS}>вверх</M> плюс, <M c={MINUS}>вниз</M> минус</>])] },
         scene('Тренировка', 'Готов к заданиям', {
-            g: g2, init: { marks: t2 }, steps: [
+            g: g2, init: { marks: t2 }, pad: ['вверх → f′ > 0', 'вниз → f′ < 0'], steps: [
                 say('Давай потренируемся'),
                 tapStep({
-                    q: <>Нажми точки, где производная <M c={neg ? PLUS : MINUS}>{neg ? 'плюс' : 'минус'}</M></>,
+                    q: <>Нажми на точки, где производная <M c={neg ? PLUS : MINUS}>{neg ? 'плюс' : 'минус'}</M></>,
                     answers: need2.map((m) => m.id), targets: tg(t2, g2.c.f),
                     mark: (s, f) => ({ ...s, marks: paint(s.marks, f, () => (neg ? PLUS : MINUS)) }),
                     why: () => `Там график идёт ${neg ? 'вниз' : 'вверх'}`,
@@ -196,7 +196,7 @@ const signDf = (o: { n: number; view: View; xs: number[]; want: 'neg' | 'pos'; t
                     ask(`Точка ${trap.id}: берём?`, ['нет', 'да'], `${trap.id} ${neg ? 'выше' : 'ниже'} оси. Наклон линии не важен`, { pts: [] }),
                 ] : []),
                 tapStep({
-                    q: <>Нажми все точки <M c={col}>{where}</M></>,
+                    q: <>Нажми на все точки <M c={col}>{where}</M></>,
                     answers: right.map((m) => m.id), targets: tg(marks, g.c.f),
                     mark: (s, f) => ({ ...s, marks: paint(s.marks, f, () => col) }),
                     why: (id) => `${id} ${neg ? 'выше' : 'ниже'} оси`,
@@ -206,10 +206,10 @@ const signDf = (o: { n: number; view: View; xs: number[]; want: 'neg' | 'pos'; t
         }),
         { title: 'Запомни', next: 'Высота решает', parts: [remember(demoDf, { zone: 'both', signs: [{ x: 1.8, s: '−' }, { x: 5.6, s: '+' }] }, [<>График f′: смотрим <M c={TEAL}>выше или ниже</M></>])] },
         scene('Тренировка', 'Готов к заданиям', {
-            g: g2, init: { marks: t2 }, steps: [
+            g: g2, init: { marks: t2 }, pad: ['растёт → f′ над осью', 'убывает → f′ под осью'], steps: [
                 say('Давай потренируемся'),
                 tapStep({
-                    q: <>Нажми точки, где функция <M c={neg ? PLUS : MINUS}>{neg ? 'возрастает' : 'убывает'}</M></>,
+                    q: <>Нажми на точки, где функция <M c={neg ? PLUS : MINUS}>{neg ? 'возрастает' : 'убывает'}</M></>,
                     answers: need2.map((m) => m.id), targets: tg(t2, g2.c.f),
                     mark: (s, f) => ({ ...s, marks: paint(s.marks, f, () => (neg ? PLUS : MINUS)) }),
                     why: (id) => `${id} ${neg ? 'ниже' : 'выше'} оси`,
@@ -284,7 +284,7 @@ const tangent = (o: { n: number; x0: number; a: P; b: P; view: View; xl: number[
             still: true, g, init: base, pad: ['f′(x₀) = наклон касательной'], steps: [
                 say(<>Берём точки точно <M c={OK8}>в углах клеток</M></>),
                 tapStep({
-                    q: <>Нажми две жирные точки на касательной</>,
+                    q: <>Нажми на две жирные точки на касательной</>,
                     answers: ['A', 'B'], targets,
                     mark: (s, f) => ({ ...s, pts: [s.pts![0], { ...ptA, c: f.includes('A') ? OK8 : INK }, { ...ptB, c: f.includes('B') ? OK8 : INK }] }),
                     why: (id) => (id === 'o' ? 'Точка касания не в углу клетки' : 'Тут не угол клетки — не посчитать'),
@@ -296,8 +296,10 @@ const tangent = (o: { n: number; x0: number; a: P; b: P; view: View; xl: number[
             still: true, g, init: { ...base, pts: [base.pts![0], ptA, ptB] }, pad: ['f′(x₀) = наклон касательной'], steps: [
                 set({ tri: { a, b, stage: 1 } }, 900),
                 ask('Идём от левой точки. Сколько клеток вправо?', [String(run), String(rise), String(run + 1)], 'Считай клетки вдоль жёлтого пунктира', (s) => ({ ...s, tri: { a, b, run: String(run), stage: 1 } })),
+                pad([`вправо ${run}`]),
                 set({ tri: { a, b, run: String(run), stage: 2 } }, 900),
                 ask(`А ${riseWord}?`, [String(rise), String(run), String(rise + 1)], 'Считай клетки вдоль второго пунктира', (s) => ({ ...s, tri: { a, b, run: String(run), rise: String(rise), stage: 2 } })),
+                pad([`${up ? 'вверх' : 'вниз'} ${rise}`]),
                 ask('Касательная идёт', up ? ['вверх: плюс', 'вниз: минус'] : ['вниз: минус', 'вверх: плюс'], 'Смотри слева направо'),
                 pad([up ? 'вверх → k > 0' : 'вниз → k < 0']),
                 buildSteps({ run, rise, up }),
@@ -307,7 +309,7 @@ const tangent = (o: { n: number; x0: number; a: P; b: P; view: View; xl: number[
         }),
         { title: 'Запомни', next: 'Вверх на вправо', parts: [remember(g, { curve: false, line: { a, b }, pts: [ptA, ptB], tri: { a, b, run: String(run), rise: String(rise), stage: 2 } }, [<>{up ? '' : '−'}{rise} : {run} = <M c={col}>{kk}</M></>])] },
         scene('Тренировка', 'Готов к заданиям', {
-            g: train.g, init: train.st, steps: [
+            g: train.g, init: train.st, pad: ['$k = \\frac{\\text{вверх}}{\\text{вправо}}$', 'вниз → k < 0'], steps: [
                 say('Давай потренируемся'),
                 set({ tri: { a: ta, b: tb, stage: 1 } }, 700),
                 set({ tri: { a: ta, b: tb, stage: 2 } }, 900),
@@ -372,7 +374,7 @@ const extr = (o: { n: number; view: View; xl: number[]; yl: number[]; seg: [numb
         ? [
             ask(o.kind === 'min' ? 'Функция шла вниз, потом вверх. Это' : 'Функция шла вверх, потом вниз. Это', o.kind === 'min' ? ['яма: минимум', 'горка: максимум'] : ['горка: максимум', 'яма: минимум'], 'Представь саму дорогу'),
             tapStep({
-                q: o.kind === 'min' ? <>Нажми переход с <M c={MINUS}>минуса</M> на <M c={PLUS}>плюс</M></> : <>Нажми переход с <M c={PLUS}>плюса</M> на <M c={MINUS}>минус</M></>,
+                q: o.kind === 'min' ? <>Нажми на переход с <M c={MINUS}>минуса</M> на <M c={PLUS}>плюс</M></> : <>Нажми на переход с <M c={PLUS}>плюса</M> на <M c={MINUS}>минус</M></>,
                 answers: demoZ.flatMap((z, i) => (want(z) ? [`z${i}`] : [])), targets: demoZ.map((z, i) => ({ id: `z${i}`, x: z.x, y: 0 })),
                 mark: (s, f) => ({ ...s, pts: f.map((id) => ({ id, x: demoZ[Number(id.slice(1))].x, y: 0, c: o.kind === 'min' ? PLUS : MINUS, label: o.kind === 'min' ? 'min' : 'max', dx: o.kind === 'min' ? -22 : 22 })) }),
                 why: () => (o.kind === 'min' ? 'Тут наоборот: плюс, потом минус' : 'Тут наоборот: минус, потом плюс'),
@@ -380,7 +382,7 @@ const extr = (o: { n: number; view: View; xl: number[]; yl: number[]; seg: [numb
         ]
         : [
             tapStep({
-                q: <>Нажми точки, где знак <M c={ORANGE}>меняется</M></>,
+                q: <>Нажми на точки, где знак <M c={ORANGE}>меняется</M></>,
                 answers: demoZ.map((_, i) => `z${i}`), targets: demoZ.map((z, i) => ({ id: `z${i}`, x: z.x, y: 0 })),
                 mark: (s, f) => ({ ...s, pts: f.map((id) => ({ id, x: demoZ[Number(id.slice(1))].x, y: 0, c: OK8 })) }),
                 why: () => 'Тут знак не меняется',
@@ -412,9 +414,9 @@ const extr = (o: { n: number; view: View; xl: number[]; yl: number[]; seg: [numb
                 say(<>Смотрим только <M c={ORANGE}>между жёлтыми</M> чертами</>),
                 ...(out.length ? [ask(`Пересечение в точке ${fmt(Math.round(out[0].x))} берём?`, ['нет, вне отрезка', 'да, берём'], 'Посмотри, где жёлтые черты')] : []),
                 tapStep({
-                    q: o.kind === 'min' ? <>Нажми все переходы <M c={MINUS}>−</M> → <M c={PLUS}>+</M></>
-                        : o.kind === 'max' ? <>Нажми все переходы <M c={PLUS}>+</M> → <M c={MINUS}>−</M></>
-                            : o.kind === 'one' ? <>Нажми, где график <M c={ORANGE}>пересекает ось</M></> : <>Нажми все пересечения <M c={ORANGE}>с осью</M></>,
+                    q: o.kind === 'min' ? <>Нажми на все переходы <M c={MINUS}>−</M> → <M c={PLUS}>+</M></>
+                        : o.kind === 'max' ? <>Нажми на все переходы <M c={PLUS}>+</M> → <M c={MINUS}>−</M></>
+                            : o.kind === 'one' ? <>Нажми, где график <M c={ORANGE}>пересекает ось</M></> : <>Нажми на все пересечения <M c={ORANGE}>с осью</M></>,
                     answers: ids, targets,
                     mark: (s, f) => ({ ...s, pts: f.map((id, i) => dot(all[Number(id.slice(1))], i)) }),
                     why: trapNote,
@@ -430,10 +432,10 @@ const extr = (o: { n: number; view: View; xl: number[]; yl: number[]; seg: [numb
         { title: 'Запомни', next: 'Знак меняется на оси', parts: [remember(demoEx, { zone: 'both', signs: [{ x: 0.5, s: '+' }, { x: 2.4, s: '−' }, { x: 5, s: '+' }, { x: 7.2, s: '−' }] },
             [o.kind === 'min' ? <><M c={MINUS}>−</M> → <M c={PLUS}>+</M> минимум</> : o.kind === 'max' ? <><M c={PLUS}>+</M> → <M c={MINUS}>−</M> максимум</> : <>Экстремум: f′ <M c={ORANGE}>пересекает ось</M></>])] },
         scene('Тренировка', 'Готов к заданиям', {
-            g: g2, init: { seg: seg2 }, steps: [
+            g: g2, init: { seg: seg2 }, pad: ['минимум: − → +', 'максимум: + → −'], steps: [
                 say('Давай потренируемся'),
                 tapStep({
-                    q: <>Нажми точки <M c={FIND}>{word2}</M> на отрезке</>,
+                    q: <>Нажми на точки <M c={FIND}>{word2}</M> на отрезке</>,
                     answers: want2.map((z) => `z${zeros(g2.c).findIndex((q) => Math.abs(q.x - z.x) < 0.01)}`), targets: zeros(g2.c).map((z, i) => ({ id: `z${i}`, x: z.x, y: 0 })),
                     mark: (s, f) => ({ ...s, pts: f.map((id) => ({ id, x: zeros(g2.c)[Number(id.slice(1))].x, y: 0, c: OK8 })) }),
                     why: () => 'Проверь отрезок и порядок знаков',
@@ -505,7 +507,7 @@ const steep = (o: { n: number; view: View; xl: number[]; yl: number[]; pts: numb
                 set({ tangents: tangents(o.pts, ORANGE) }, 1300),
                 say(<>Сначала отсеем по <M c={col}>знаку</M></>),
                 tapStep({
-                    q: <>Нажми точки, где график идёт <M c={col}>{word}</M></>,
+                    q: <>Нажми на точки, где график идёт <M c={col}>{word}</M></>,
                     answers: cand.map((x) => `p${x}`), targets,
                     mark: (s, f) => ({ ...s, tangents: o.pts.map((x) => ({ x, c: f.includes(`p${x}`) ? col : ORANGE })) }),
                     why: () => `Тут идёт ${big ? 'вниз' : 'вверх'} — там ${big ? 'минус' : 'плюс'}`,
@@ -523,7 +525,7 @@ const steep = (o: { n: number; view: View; xl: number[]; yl: number[]; pts: numb
         }),
         { title: 'Запомни', next: 'Смотрю на крутизну', parts: [remember(demoSl, { tangents: big ? [{ x: 0.4, c: OK8 }, { x: 2.4, c: PLUS }] : [{ x: 6, c: OK8 }, { x: 4.4, c: MINUS }] }, [<>{big ? 'Наибольшая' : 'Наименьшая'}: <M c={col}>круче {word}</M></>])] },
         scene('Тренировка', 'Готов к заданиям', {
-            g: g2, init: { marks, tangents: tangents(o.pts, ORANGE) }, steps: [
+            g: g2, init: { marks, tangents: tangents(o.pts, ORANGE) }, pad: ['наибольшая: вверх и круче', 'наименьшая: вниз и круче'], steps: [
                 say('Давай потренируемся'),
                 tapStep({
                     q: <>Где производная <M c={FIND}>{big ? 'наибольшая' : 'наименьшая'}</M>?</>,
@@ -589,7 +591,7 @@ const best = (o: { n: number; view: View; xl: number[]; yl: number[]; seg: [numb
                 ask('Значит, сама функция на отрезке', plus ? ['растёт', 'убывает', 'стоит'] : ['убывает', 'растёт', 'стоит'], plus ? 'Плюс — идём вверх' : 'Минус — идём вниз', { arrows: [arrow] }),
                 pad([`на ${segTxt}: f ${plus ? '↗' : '↘'}`]),
                 tapStep({
-                    q: <>Нажми конец, где функция <M c={FIND}>{big ? 'выше' : 'ниже'}</M></>,
+                    q: <>Нажми на конец, где функция <M c={FIND}>{big ? 'выше' : 'ниже'}</M></>,
                     answers: [endId], targets: ends,
                     mark: (s) => ({ ...s, pts: [{ id: 'ans', x: answer, y: 0, c: OK8, label: fmt(answer) }] }),
                     why: () => 'Посмотри на стрелку: тут наоборот',
@@ -599,7 +601,7 @@ const best = (o: { n: number; view: View; xl: number[]; yl: number[]; seg: [numb
         }),
         { title: 'Запомни', next: 'Набросаю стрелку', parts: [remember(g, { seg: o.seg, zone: plus ? 'plus' : 'minus', arrows: [arrow] }, [<>f′ {plus ? 'плюс' : 'минус'} — <M c={col}>{plus ? 'растёт' : 'убывает'}</M> — берём {fmt(answer)}</>])] },
         scene('Тренировка', 'Готов к заданиям', {
-            g: g2, init: { seg: o.seg }, steps: [
+            g: g2, init: { seg: o.seg }, pad: [rule], steps: [
                 say('Давай потренируемся'),
                 set({ zone: plus ? 'minus' : 'plus' }, 900),
                 tapStep({
@@ -681,7 +683,7 @@ const roots = (o: { n: number; view: View; xl: number[]; yl: number[]; seg?: [nu
                     ask('Тут график пересёк ось. Это корень f′ = 0?', ['нет', 'да'], 'Тут сама функция равна нулю', { pts: [] }),
                 ] : []),
                 tapStep({
-                    q: <>Нажми все <M c={OK8}>вершины и ямы</M>{count ? ' на отрезке' : ''}</>,
+                    q: <>Нажми на все <M c={OK8}>вершины и ямы</M>{count ? ' на отрезке' : ''}</>,
                     answers: ids, targets,
                     mark: (s, f) => ({ ...s, tangents: f.map((id) => ({ x: all[Number(id.slice(1))].x, c: OK8, flat: true })) }),
                     why,
@@ -696,10 +698,10 @@ const roots = (o: { n: number; view: View; xl: number[]; yl: number[]; seg?: [nu
         }),
         { title: 'Запомни', next: 'Ровный штрих это корень', parts: [remember(demoRt, { tangents: flats(demoTops, OK8) }, [<>f′ = 0 на <M c={OK8}>вершинах и ямах</M></>])] },
         scene('Тренировка', 'Готов к заданиям', {
-            g: g2, steps: [
+            g: g2, pad: [rule], steps: [
                 say('Давай потренируемся'),
                 tapStep({
-                    q: <>Нажми все точки, где <M c={FIND}>f′ = 0</M></>,
+                    q: <>Нажми на все точки, где <M c={FIND}>f′ = 0</M></>,
                     answers: all2.map((_, i) => `e${i}`), targets: all2.map((e, i) => ({ id: `e${i}`, x: e.x, y: e.y })),
                     mark: (s, f) => ({ ...s, tangents: f.map((id) => ({ x: all2[Number(id.slice(1))].x, c: OK8, flat: true })) }),
                     why: () => 'Тут наклон не ноль',
