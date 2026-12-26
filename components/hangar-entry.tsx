@@ -9,7 +9,7 @@ import type { CatFoodStock } from '@/lib/catFood'
 // посередине кнопка «В ангар». По нажатию ангар открывается во весь экран — можно выбирать задания,
 // подсвечивать предметы и чинить, как в «Моём пути».
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { openLearnUnit } from '@/components/learn-unit-fold'
 import { createPortal } from 'react-dom'
@@ -92,16 +92,60 @@ export function HangarEntry({ items, layout, catStage = 0, catFridgeFixed = fals
  *  «К задачам» в плашке предмета ведёт на экран раздела /learn?task=N. */
 export function HangarInline({ items, layout, catStage = 0, catFridgeFixed = false, catName = null, catFood, catSboxDone = false, miceEvent = null, catFedAt = null, cornerRight, cornerTop, openNum = null }: { items: SceneItem[]; layout?: LayoutOverrides | null; catStage?: number; catFridgeFixed?: boolean; catName?: string | null; catFood?: CatFoodStock; catSboxDone?: boolean; miceEvent?: MiceEventView | null; catFedAt?: string | null; cornerRight?: React.ReactNode; cornerTop?: React.ReactNode; openNum?: number | null }) {
     // /learn?unveil=N (экран в конце урока): сразу приближаем предмет, кнопка «Снять брезент» уже перед учеником
+    // сайдбар «Задачник / Ангар», нажатый уже в задачнике: плавно возвращаемся к ангару
+    const setHangarOpener = useHangarOpenStore((st) => st.setOpen)
+    useEffect(() => {
+        setHangarOpener(() => document.getElementById('learn-hangar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+        return () => setHangarOpener(null)
+    }, [setHangarOpener])
     useEffect(() => {
         if (!openNum) return
         const t = window.setTimeout(() => window.dispatchEvent(new CustomEvent('hangar-open', { detail: openNum })), 400)
         return () => window.clearTimeout(t)
     }, [openNum])
+    // Ангар показываем целиком, когда загрузились все его картинки: пока идёт загрузка — полоска (шкала как в LessonLoading)
+    const wrapRef = useRef<HTMLDivElement>(null)
+    const [ready, setReady] = useState(false)
+    const [loaded, setLoaded] = useState({ done: 0, total: 0 })
+    useEffect(() => {
+        let dead = false
+        let timer = 0
+        const started = Date.now()
+        const check = () => {
+            if (dead) return
+            const imgs = Array.from(wrapRef.current?.querySelectorAll('img') ?? [])
+            const done = imgs.filter((im) => im.complete).length
+            setLoaded({ done, total: imgs.length })
+            // картинки сцены дорисовываются по мере монтирования: считаем готовым, когда всё найденное загружено и список перестал расти
+            const stable = imgs.length > 0 && done === imgs.length
+            if ((stable && Date.now() - started > 400) || Date.now() - started > 10000) { setReady(true); return }
+            timer = window.setTimeout(check, 120)
+        }
+        timer = window.setTimeout(check, 120)
+        return () => { dead = true; window.clearTimeout(timer) }
+    }, [])
+    const pctDone = loaded.total > 0 ? Math.round((loaded.done / loaded.total) * 100) : 0
     return (
         // На телефоне — во всю ширину экрана и вплотную к шапке (страница задачника даёт px-6 и сверху ~32px)
-        <div id="learn-hangar" className="-mx-6 -mt-8 lg:mx-0 lg:mt-0">
-            {/* 50 шапка + 106 пульт под ангаром */}
-            <HangarScene items={items} layout={layout} catStage={catStage} catFridgeFixed={catFridgeFixed} catName={catName} catFood={catFood} catSboxDone={catSboxDone} miceEvent={miceEvent} catFedAt={catFedAt} cornerRight={cornerRight} cornerTop={cornerTop} phoneReserve={156} wideLeft />
+        <div id="learn-hangar" ref={wrapRef} className="relative -mx-6 -mt-8 lg:mx-0 lg:mt-0">
+            <div style={{ opacity: ready ? 1 : 0, transition: 'opacity .35s ease-out' }}>
+                {/* 50 шапка + 106 пульт под ангаром */}
+                <HangarScene items={items} layout={layout} catStage={catStage} catFridgeFixed={catFridgeFixed} catName={catName} catFood={catFood} catSboxDone={catSboxDone} miceEvent={miceEvent} catFedAt={catFedAt} cornerRight={cornerRight} cornerTop={cornerTop} phoneReserve={156} wideLeft />
+            </div>
+            {!ready && (
+                <div className="absolute inset-0 flex items-start justify-center pt-[28vh]" aria-busy>
+                    <div className="w-60">
+                        <p className="mb-3 text-center text-base font-black text-[#C9D3D9]">Открываем ангар</p>
+                        <div className="rounded-xl bg-[#0F171B] p-[4px]" style={{ boxShadow: 'inset 0 2px 0 rgba(0,0,0,0.35)' }}>
+                            <div className="relative h-5 overflow-hidden rounded-lg bg-[#26333B]">
+                                <div className="absolute inset-y-0 left-0 overflow-hidden rounded-lg" style={{ width: `${Math.max(pctDone, 6)}%`, background: 'linear-gradient(180deg, #94D233, #60A12F)', transition: 'width .2s linear' }} />
+                                <div className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-white/10" />
+                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-black/15" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }

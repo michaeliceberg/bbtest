@@ -18,8 +18,7 @@ import { motion } from 'framer-motion'
 import type { CatFoodStock } from '@/lib/catFood'
 import { RepairIcon } from '@/components/repair-icon'
 import Link from 'next/link'
-import { L, JUNK, FAN_NUM, DECOR, CAT_DECOR, MICE_DECOR, placeAnyState, PORTRAIT_NUM, itemOf, place, placeStyle, hangarItemPic, hangarTarpPic, TARP_OF_ITEM, type LayoutOverrides } from '@/lib/hangarModel'
-import { ItemBadge } from '@/components/learn-section-header'
+import { L, JUNK, FAN_NUM, DECOR, CAT_DECOR, MICE_DECOR, placeAnyState, PORTRAIT_NUM, itemOf, place, placeStyle, TARP_OF_ITEM, type LayoutOverrides } from '@/lib/hangarModel'
 import { HangarFan, FAN } from '@/components/hangar-fan'
 import { HangarMice, type MiceScene, type MiceEventView } from '@/components/hangar-mice'
 import { resolveMiceEvent } from '@/actions/cat-mice'
@@ -37,7 +36,7 @@ import { pickHangarJoke } from '@/lib/hangarJokes'
 import Confetti from 'react-confetti'
 import { ProgressCorners } from '@/components/hangar-progress-corners'
 import { pickShortJoke, ZN_RUBRIC_TITLE, znSource, type ZnJoke } from '@/lib/zaNauku'
-import { taskOfSlot, EGE_TASK_SHORT } from '@/lib/egeNumbers'
+import { taskOfSlot } from '@/lib/egeNumbers'
 
 export type SceneItem = {
     num: number; title: string; state: 'broken' | 'ready' | 'fixed'; progress: number; href: string | null
@@ -80,16 +79,15 @@ const timeOf = (h: number): Time => (h >= 7 && h < 18 ? 'day' : h >= 18 && h < 2
 
 
 /** Ярлычок с названием темы под значком номера (вариант A со страницы /test-hangar-labels). */
-function NameChip({ n }: { n: number }) {
-    const name = EGE_TASK_SHORT[taskOfSlot(n)]
+function NameChip({ name }: { name?: string }) {
     if (!name) return null
-    return <span className="pointer-events-none absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#0F171B]/85 px-1.5 py-[1px] text-[clamp(7px,1.9cqw,10px)] font-black leading-tight text-[#F2F7FB] shadow-[0_2px_6px_rgba(0,0,0,.5)]">{name}</span>
+    return <span className="pointer-events-none absolute left-1/2 top-full mt-0.5 w-max max-w-[11em] -translate-x-1/2 rounded-md text-center bg-[#0F171B]/85 px-1.5 py-[1px] text-[clamp(7px,1.9cqw,10px)] font-black leading-tight text-[#F2F7FB] shadow-[0_2px_6px_rgba(0,0,0,.5)]">{name}</span>
 }
 
 // Значок задания — жёлтая плашка с номером (как номер задания на карточке юнита /trainer), без ключика и подложки.
 // Раздел решён — плашка подпрыгивает. Наводишь или жмёшь — предмет, который починится, подсвечивается;
 // по нажатию — окошко «Перейти в задачник».
-function KeyBadge({ x, y, n, ready, active, locked = false, label, progress, onHover, onOpen }: { progress?: number; x: number; y: number; n: number; ready: boolean; active: boolean; locked?: boolean; label?: string; onHover: (n: number | null) => void; onOpen: (n: number) => void }) {
+function KeyBadge({ name, x, y, n, ready, active, locked = false, label, progress, onHover, onOpen }: { name?: string; progress?: number; x: number; y: number; n: number; ready: boolean; active: boolean; locked?: boolean; label?: string; onHover: (n: number | null) => void; onOpen: (n: number) => void }) {
     return (
         <span className="absolute -translate-x-1/2 -translate-y-[12px]" style={{ left: pct(x), top: pct(y), zIndex: 1150 }}>
             {/* прогресс раздела: четыре уголка на тёмной подложке-уголком (components/hangar-progress-corners.tsx) */}
@@ -103,7 +101,7 @@ function KeyBadge({ x, y, n, ready, active, locked = false, label, progress, onH
                 {taskOfSlot(n)}
                 {label?.split(' ').map((w) => <span key={w} className="mt-0.5 block text-[clamp(8px,1.8cqw,10px)] leading-[1.05]">{w}</span>)}
             </button>
-            <NameChip n={n} />
+            <NameChip name={name} />
         </span>
     )
 }
@@ -121,7 +119,7 @@ function goldProgress(i: SceneItem) {
 const FAN_BADGE = { x: FAN.x + 118, y: FAN.top + FAN.motorH * 0.95 }
 
 /** Номер раздела у починенного предмета: ключик пропадает, а войти в уроки раздела по-прежнему нужно. */
-function DoneBadge({ x, y, n, progress, active, onHover, onOpen }: { x: number; y: number; n: number; progress: number; active: boolean; onHover: (n: number | null) => void; onOpen: (n: number) => void }) {
+function DoneBadge({ name, x, y, n, progress, active, onHover, onOpen }: { name?: string; x: number; y: number; n: number; progress: number; active: boolean; onHover: (n: number | null) => void; onOpen: (n: number) => void }) {
     return (
         <span className="absolute -translate-x-1/2 -translate-y-[12px]" style={{ left: pct(x), top: pct(y), zIndex: 1150 }}>
             <ProgressCorners p={progress} />
@@ -132,7 +130,7 @@ function DoneBadge({ x, y, n, progress, active, onHover, onOpen }: { x: number; 
                     boxShadow: active ? '0 2px 0 #4E8B22, 0 0 0 2px #F1FFE4, 0 0 10px 2px rgba(155,225,93,.85)' : '0 2px 0 #4E8B22, 0 2px 6px rgba(0,0,0,.45)' }}>
                 {taskOfSlot(n)}
             </button>
-            <NameChip n={n} />
+            <NameChip name={name} />
         </span>
     )
 }
@@ -484,12 +482,8 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
         const ty = Math.min(0, Math.max(S - ZOOM * S, (scrollMode ? S * 0.3 : S / 2) - ZOOM * fy))
         return `translate(${tx}px, ${ty}px) scale(${ZOOM})`
     })()
-    // перейти в раздел задачника (задачи и тренажёры этого задания)
-    const goSection = (num: number) => { if (onGoTask) onGoTask(num); else router.push(`/learn?task=${taskOfSlot(num)}`) }
     // по ключику или по самому предмету: не починен (или ждёт золотой кейс) — окошко задания, починен — сразу в раздел
     const openTask = (num: number) => {
-        const it = byNum.get(num)
-        if (it?.state === 'fixed' && !goldWaiting(it)) { playJustClick(); setHover(null); setRocketHover(false); goSection(num); return }
         setZoomFrom(frameRef.current?.scrollLeft ?? 0)
         setOpenNum(num)
     }
@@ -634,11 +628,11 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                             )}
                             {id === 7 && !done && !i.locked && <ComputerFlicker style={placeStyle(p)} />}
                             {((i.locked && !done) || flying === i.num) && <Tarp item={id} shadow={floorShadow} flying={flying === i.num} style={placeStyle(p)} onClick={() => openTask(i.num)} onHover={(on) => setHover(on ? i.num : null)} />}
-                            {!done && !bare && <KeyBadge progress={i.progress} x={id === 5 && !done ? p.x - p.w * 0.32 : p.x} y={p.y - p.h - 14} n={i.num} ready={i.state === 'ready' || !!i.canUnveil} locked={!!i.locked && !i.canUnveil} label={i.canUnveil ? 'Снять брезент' : undefined} active={lit(i.num)} onHover={setHover} onOpen={openTask} />}
+                            {!done && !bare && <KeyBadge name={i.title} progress={i.progress} x={id === 5 && !done ? p.x - p.w * 0.32 : p.x} y={p.y - p.h - 14} n={i.num} ready={i.state === 'ready' || !!i.canUnveil} locked={!!i.locked && !i.canUnveil} label={i.canUnveil ? 'Снять брезент' : undefined} active={lit(i.num)} onHover={setHover} onOpen={openTask} />}
                             {done && !bare && goldWaiting(i) && <GoldBadge x={p.x} y={p.y - p.h - 14} onOpen={() => openTask(i.num)} />}
                             {/* у компьютера и робота над головой своя кнопка («Читать», «Шутка») — номер раздела чуть ниже неё */}
                             {/* у повешенного флага кнопка под полотнищем: сверху вентилятор */}
-                            {done && !bare && !goldWaiting(i) && <DoneBadge x={p.x} y={id === FLAG_ITEM ? p.y + 18 : p.y - p.h + (id === ARCHIVE_ITEM || id === ROBOT_ITEM ? 30 : -14)} n={i.num}
+                            {done && !bare && !goldWaiting(i) && <DoneBadge name={i.title} x={p.x} y={id === FLAG_ITEM ? p.y + 18 : p.y - p.h + (id === ARCHIVE_ITEM || id === ROBOT_ITEM ? 30 : -14)} n={i.num}
                                 progress={goldProgress(i)} active={lit(i.num)} onHover={setHover} onOpen={openTask} />}
                             {done && !bare && (id === ARCHIVE_ITEM || id === ROBOT_ITEM) && !(id === ROBOT_ITEM && robotJoke) && !goldWaiting(i) && (
                                 <FunBadge x={p.x} y={p.y - p.h - 6} label={id === ARCHIVE_ITEM ? 'Читать' : 'Шутка'}
@@ -717,20 +711,17 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                 <div ref={panelRef} className={scrollMode ? 'absolute inset-x-2 bottom-2' : 'scroll-mb-4'}
                     style={scrollMode ? { zIndex: 1300 } : undefined}>
                 <div className={`${scrollMode ? '' : 'mt-3'} rounded-2xl border-2 border-[#4A3A14] bg-[#151F23] p-3.5 shadow-xl`} style={{ animation: 'hangar-pop .35s ease-out' }}>
-                    <div className="flex items-start gap-2">
-                        {/* под брезентом предмет не показываем; круг — чтобы тёмные предметы читались на тёмной плашке */}
-                        <ItemBadge size={48} pic={panelItem.locked ? hangarTarpPic(panelItem.num) : hangarItemPic(panelItem.num, panelItem.state === 'fixed')} />
-                        <span className="flex min-w-0 flex-1 items-center gap-2">
-                            <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-[8px] px-1.5 text-lg font-black" style={{ background: 'linear-gradient(180deg,#FFE58A,#F2C35B)', color: '#3A2A08', boxShadow: '0 3px 0 #B8862E' }}>{taskOfSlot(panelItem.num)}</span>
-                            <span className="min-w-0 text-lg font-black leading-tight text-[#F2F7FB]">{panelItem.title}</span>
-                        </span>
-                        <button type="button" aria-label="Закрыть" onClick={() => setOpenNum(null)} className="-mr-1 -mt-1 rounded-lg p-1 text-[#9AA7B0] hover:text-white"><X className="h-5 w-5" /></button>
+                    <div className="flex items-center gap-2.5">
+                        <span className="flex h-9 min-w-9 shrink-0 items-center justify-center rounded-[9px] px-1.5 text-xl font-black" style={{ background: 'linear-gradient(180deg,#FFE58A,#F2C35B)', color: '#3A2A08', boxShadow: '0 3px 0 #B8862E' }}>{taskOfSlot(panelItem.num)}</span>
+                        <span className="min-w-0 flex-1 text-xl font-black leading-tight text-[#F2F7FB]">{panelItem.title}</span>
+                        <button type="button" aria-label="Закрыть" onClick={() => setOpenNum(null)} className="-mr-1 shrink-0 rounded-lg p-1 text-[#9AA7B0] hover:text-white"><X className="h-5 w-5" /></button>
                     </div>
                     <p className="mt-2 text-base font-bold leading-snug text-[#E8D9B8]">{panelItem.canUnveil ? 'Тренажёр взят, боец! Тяни брезент, посмотрим, что там' : panelItem.locked ? 'Под брезентом что-то спрятано… Пройди тренажёр и узнаешь, что там' : panelJoke}</p>
                     {!panelItem.locked && UNLOCK_HINT[panelItem.num] && <p className="mt-1.5 text-sm font-bold leading-snug text-[#9EE8B0]">{UNLOCK_HINT[panelItem.num]}</p>}
-                    {panelItem.state === 'fixed' ? (
+                    {panelItem.state === 'fixed' && goldWaiting(panelItem) && (
                         <GoldClaim error={goldError} pending={pending} onClaim={() => claimGold(panelItem.num)} />
-                    ) : (
+                    )}
+                    {!(panelItem.state === 'fixed' && goldWaiting(panelItem)) && (
                         <TaskSteps item={panelItem} fixLabel={label(panelItem)} pending={pending} onUnveil={() => unveil(panelItem.num)}
                             onFix={() => { setOpenNum(null); fix(panelItem.num) }}
                             onGo={onGoTask ? () => { setOpenNum(null); onGoTask(panelItem.num) } : undefined} />
