@@ -17,14 +17,18 @@ export type Curve11 = { id: string; f: (x: number) => number; c?: string; from?:
 export type Def11 = {
     view: [number, number, number, number]   // x0, x1, y0, y1 в клетках
     curves: Curve11[]
+    vecs?: Vec11[]
     xl?: number[]
     yl?: number[]
     maxH?: number
 }
+// вектор: стрелка из a в b с буквой-подписью сбоку (lx, ly — сдвиг подписи в пикселях экрана)
+export type Vec11 = { id: string; a: [number, number]; b: [number, number]; c?: string; name: string; lx?: number; ly?: number }
+export type Tri11 = { a: [number, number]; b: [number, number]; run?: string; rise?: string; stage: 1 | 2 }
 export type Pt11 = { x: number; y: number; c?: string; label?: string; pulse?: boolean; lx?: number; ly?: number }
 export type St11 = {
     pts?: Pt11[]
-    tri?: { a: [number, number]; b: [number, number]; run?: string; rise?: string; stage: 1 | 2 }
+    tri?: Tri11
     bright?: string          // эта кривая яркая, остальные бледные
 }
 
@@ -92,6 +96,27 @@ export const Graph11 = ({ def, st = {}, tap, still }: { def: Def11; st?: St11; t
                 </g>
             ))}
             {def.curves.map((c) => c.label && text(X(c.label.at[0]), Y(c.label.at[1]), c.label.text, 15, c.c ?? INK, 'middle', `n${c.id}`))}
+
+            {def.vecs?.map((v, i) => {
+                const x1p = X(v.a[0]), y1p = Y(v.a[1]), x2p = X(v.b[0]), y2p = Y(v.b[1])
+                const len = Math.hypot(x2p - x1p, y2p - y1p), ex = (x2p - x1p) / len, ey = (y2p - y1p) / len
+                const head = 13 * u, bx = x2p - ex * head, by = y2p - ey * head
+                const c = v.c ?? INK
+                // подпись — сбоку от середины, сверху от стрелки
+                const side = ex >= 0 ? 1 : -1
+                const mx = (x1p + x2p) / 2 + ey * 17 * u * side + (v.lx ?? 0) * u, my = (y1p + y2p) / 2 - ex * 17 * u * side + (v.ly ?? 0) * u
+                const delay = still ? 0 : i * 0.9
+                return (
+                    <g key={v.id} style={{ opacity: st.bright && st.bright !== v.id ? 0.25 : 1, transition: 'opacity .4s' }}>
+                        <motion.line x1={x1p} y1={y1p} x2={bx} y2={by} stroke={c} strokeWidth={3.5 * u} strokeLinecap="round"
+                            initial={still ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.7, delay, opacity: { duration: 0.01, delay } }} />
+                        <motion.path d={`M ${x2p} ${y2p} L ${bx - ey * 6 * u} ${by + ex * 6 * u} L ${bx + ey * 6 * u} ${by - ex * 6 * u} Z`} fill={c}
+                            initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: still ? 0 : delay + 0.7 }} />
+                        <text x={mx} y={my} textAnchor="middle" dominantBaseline="central" fontSize={20 * u} fontWeight={900} fontStyle="italic" fontFamily="serif" fill={c} stroke="#161F23" strokeWidth={4 * u} paintOrder="stroke">{v.name}</text>
+                        <path d={`M ${mx - 6 * u} ${my - 12 * u} h ${12 * u} m ${-4 * u} ${-3 * u} l ${4 * u} ${3 * u} l ${-4 * u} ${3 * u}`} fill="none" stroke={c} strokeWidth={1.6 * u} strokeLinecap="round" />
+                    </g>
+                )
+            })}
 
             {st.tri && (() => {
                 const { a, b, run, rise, stage } = st.tri

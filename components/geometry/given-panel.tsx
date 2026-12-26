@@ -69,6 +69,11 @@ export const slotRect = (root: HTMLElement | null, key: string, slot: string): D
 
 const bounce = { type: 'spring', stiffness: 420, damping: 11 } as const
 
+// «→a» в букве величины — вектор: рисуем букву со стрелкой над ней
+const withArrows = (s: string) => s.split(/(→\w)/).map((p, i) => (p.startsWith('→')
+    ? <span key={i} className="relative inline-block">{p[1]}<span className="absolute inset-x-0 -top-[0.45em] text-center text-[0.55em] not-italic leading-none">→</span></span>
+    : p))
+
 export const GivenCell = ({ item, st, value, calc, valueY = 0 }: { item: GivenItem; st: GivenState; value: ReactNode; calc?: ReactNode; valueY?: number }) => (
     <motion.div initial={false} className="relative h-[70px] rounded-xl border-2" style={{ borderColor: item.color, backgroundColor: hexToRgba(item.color, 0.1) }}
         animate={st.box ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: -14, scale: 0.7 }}
@@ -76,7 +81,7 @@ export const GivenCell = ({ item, st, value, calc, valueY = 0 }: { item: GivenIt
         <div data-slot={`${item.key}-sym`} className="absolute inset-x-0 top-1.5 flex h-[30px] items-center justify-center gap-1">
             {st.sym && (
                 <motion.span className="flex items-baseline gap-1" initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={bounce}>
-                    <span className="font-serif text-3xl italic leading-none" style={{ color: item.color }}>{item.sym === 'ν' ? <Nu size="0.8em" /> : item.sym}</span>
+                    <span className="font-serif text-3xl italic leading-none" style={{ color: item.color }}>{item.sym === 'ν' ? <Nu size="0.8em" /> : withArrows(item.sym)}</span>
                     {item.unit && <span className="text-xs font-bold leading-none text-[#8A99A3]">{item.unit}</span>}
                 </motion.span>
             )}

@@ -40,7 +40,7 @@ export const M = ({ c, children }: { c: string; children: React.ReactNode }) => 
 // Ячейка «Дано»: key совпадает с {{ключ|…}} в условии. val — LaTeX без «$», fly — что летит из условия.
 export type Cell = { key: string; sym: string; unit?: string; color: string; val: string; fly?: string; ask?: boolean }
 export const given = (key: string, sym: string, val: string, color: string, fly: string, unit?: string): Cell => ({ key, sym, val, color, fly, unit })
-export const find = (key: string, sym: string, unit?: string, color: string = C9.purple): Cell => ({ key, sym, val: '?', color, fly: sym, unit, ask: true })
+export const find = (key: string, sym: string, unit?: string, color: string = C9.purple): Cell => ({ key, sym, val: '?', color, fly: sym.replace(/→/g, ''), unit, ask: true })
 
 const wordMs = (w: string) => 55 + 10 * w.length + (/[.:;?]$/.test(w) ? 280 : /,$/.test(w) ? 140 : 0)
 
@@ -175,7 +175,7 @@ export const ack = (label: string): Step => ({ k: 'ack', label })
 
 // фишка шпаргалки: «p = 2·10⁵», «h ≥ 6» (без «=» перед знаком неравенства), «t = ?»
 const padTex = (c: Cell) => {
-    const sym = c.sym.replace('ᵏ', '^k').replace('₀', '_0').replace('₁', '_1').replace('₂', '_2').replace('₃', '_3').replace('ν', '\\text{ню}')
+    const sym = c.sym.replace('ᵏ', '^k').replace('₀', '_0').replace('₁', '_1').replace('₂', '_2').replace('₃', '_3').replace('ν', '\\text{ню}').replace(/→(\w)/g, '\\vec{$1}').replace(/·/g, '\\cdot ')
     // «x у B» в шпаргалке — x с индексом B
     if (c.ask) return c.unit?.startsWith('у ') ? `${sym}_${c.unit.slice(2)} = ?` : `${sym} = ?`
     return /^\\(ge|le)/.test(c.val) ? `${sym} ${c.val}` : `${sym} = ${c.val}`
@@ -190,7 +190,8 @@ const Chip = ({ tex, color, on }: { tex: string; color: string; on: boolean }) =
 const Pad = ({ cells, hot, facts = [], fresh = [] }: { cells: Cell[]; hot: string[]; facts?: Fact[]; fresh?: string[] }) => (
     <div className="w-full flex flex-wrap items-center justify-center gap-1.5">
         <span className="text-[11px] font-black uppercase tracking-wide text-[#6E8591] mr-1">Шпаргалка</span>
-        {cells.map((c) => <Chip key={c.key} tex={padTex(c)} color={c.color} on={hot.includes(c.key)} />)}
+        {/* найденное значение заменяет фишку «? » той же величины */}
+        {cells.filter((c) => !(c.ask && facts.some((f) => f.tex.replace(/ /g, '').startsWith(padTex(c).replace(/[ ?]/g, ''))))).map((c) => <Chip key={c.key} tex={padTex(c)} color={c.color} on={hot.includes(c.key)} />)}
         {facts.map((f) => <Chip key={f.id + f.tex} tex={f.tex} color="#2C3A41" on={fresh.includes(f.id)} />)}
     </div>
 )
@@ -254,7 +255,7 @@ const TableGame = ({ step, onDone, onFill }: { step: Extract<Step, { k: 'table' 
     )
 }
 
-type DeckProps = { cells: Cell[]; steps: Step[]; start?: Eq[]; art?: React.ReactNode; known?: Fact[]; plot?: Plot }
+type DeckProps = { cells: Cell[]; steps: Step[]; start?: Eq[]; art?: React.ReactNode; known?: Fact[]; plot?: Plot; fresh?: boolean }
 const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, onDone }: DeckProps & { onDone: () => void }) => {
     const [i, setI] = useState(0)
     const [lines, setLines] = useState<Eq[]>(start)
@@ -361,8 +362,9 @@ const withPads = (question: string, scenes: Scene[]): Scene[] => {
     let known: Fact[] = []
     return scenes.map((sc: DeckScene) => {
         if (sc.deck) {
-            const p = { ...sc.deck, known }
-            known = factsAfter(known, p)
+            // fresh — другая задача: найденное в прошлой в шпаргалку не переносим
+            const p = { ...sc.deck, known: sc.deck.fresh ? [] : known }
+            known = factsAfter(p.known, p)
             return deckScene(sc.title, sc.next, p)
         }
         const items = EGE_PADS[question]
