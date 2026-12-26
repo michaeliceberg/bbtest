@@ -18,7 +18,7 @@ export const final = (q: string, options: string[], hint: string, ans: string, h
 type Q = [string, string[], string, React.ReactNode?]
 export type Spec = {
     num: 4 | 5; q: string; mascot: string; last: string
-    what: { art: React.ReactNode; line: string; q: [string, string[], string]; next: string }
+    what?: { art: React.ReactNode; line: string; q: [string, string[], string]; next: string }
     cond: { text: string; cells: Cell[] }
     solve: { title: string; next: string; art?: React.ReactNode; plot?: Plot; steps: Step[] }[]
     rem: { art: React.ReactNode; lines: string[]; next: string }
@@ -33,7 +33,7 @@ export const prob = (s: Spec): SceneLesson => {
         joke(s.joke[0], s.joke[1]), dessert(s.dessert[0], s.dessert[1]),
     ]
     const scenes: Scene[] = [
-        situation(s.what.art, s.what.line, s.what.q, s.what.next),
+        ...(s.what ? [situation(s.what.art, s.what.line, s.what.q, s.what.next)] : []),
         condScene(s.cond.text, s.cond.cells, {}, 'Дано заполнено', s.num),
         ...s.solve.map((d) => deck(d.title, d.next, { cells: s.cond.cells, steps: d.steps, art: d.art, plot: d.plot })),
         rem(s.rem.art, s.rem.lines, s.rem.next),

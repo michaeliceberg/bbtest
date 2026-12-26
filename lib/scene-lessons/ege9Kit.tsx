@@ -143,6 +143,8 @@ export type Step =
     | { k: 'point'; q: string; targets: PlotTarget[]; answers: string[]; why: string; on?: (found: string[]) => PlotState; add?: Eq[]; hot?: string[] }
     | { k: 'pick'; q: string; items: React.ReactNode[]; correct: number[]; cols: number; why: string; add?: Eq[]; hot?: string[] }
     | { k: 'ack'; label: string }
+    // самостоятельный интерактив (дерево исходов, таблица, отрезки): остаётся на экране, когда пройден
+    | { k: 'play'; render: (done: () => void) => React.ReactNode; add?: Eq[]; hot?: string[] }
 
 // Чертёж, который стоит над доской и дорисовывается по ходу решения (графики ЕГЭ №11): состояние меняют шаги
 // patch / point / ask.on, по точкам чертежа можно нажимать (шаг point).
@@ -179,6 +181,7 @@ export const build = (p: { prompt: string; tpl: Tok[]; chips: string[]; slots: s
 export const tap = (q: string, items: string[], correct: number, why: string, add?: Eq[]): Step => ({ k: 'tap', q, items, correct, why, add })
 export const art = (node: React.ReactNode): Step => ({ k: 'art', node })
 export const ack = (label: string): Step => ({ k: 'ack', label })
+export const play = (render: (done: () => void) => React.ReactNode, extra: { add?: Eq[]; hot?: string[] } = {}): Step => ({ k: 'play', render, ...extra })
 
 // фишка шпаргалки: «p = 2·10⁵», «h ≥ 6» (без «=» перед знаком неравенства), «t = ?»
 const padTex = (c: Cell) => {
@@ -303,6 +306,8 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, cond, onD
         if (!ids.length) return
         setFacts((p) => mergeFacts(p, found)); setFresh(ids)
     }
+    // строки доски, бывшие до интерактива, стоят над ним, новые — под ним, рядом с вопросом
+    const [split, setSplit] = useState<number>()
     const [st, setSt] = useState<PlotState>(plot?.init ?? {})
     const patch = (p?: PlotState) => { if (p) setSt((x) => ({ ...x, ...p })) }
     const [found, setFound] = useState<string[]>([])
@@ -318,8 +323,9 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, cond, onD
         const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms))
         if (cur.k === 'eq') { add([cur.eq]); later(next(i), cur.ms ?? 1300) }
         if (cur.k === 'art') { setPic(cur.node); setPicNo((n) => n + 1); later(next(i), 1900) }
-        if (cur.k === 'ask' || cur.k === 'build' || cur.k === 'table' || cur.k === 'point' || cur.k === 'pick') setHot(cur.hot ?? [])
+        if (cur.k === 'ask' || cur.k === 'build' || cur.k === 'table' || cur.k === 'point' || cur.k === 'pick' || cur.k === 'play') setHot(cur.hot ?? [])
         if (cur.k === 'point') { setFound([]); setBad(undefined) }
+        if (cur.k === 'play') setSplit((n) => n ?? lines.length)
         if (cur.k === 'patch') { patch(cur.patch); later(next(i), cur.ms ?? 1100) }
         if (cur.k === 'ask' && cur.art) { setPic(cur.art); setPicNo((n) => n + 1) }
         return () => timers.forEach(clearTimeout)
@@ -327,7 +333,7 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, cond, onD
     }, [i])
 
     // под доской: текущий вопрос (или реплики) и реплики прямо перед ним
-    const interactive = (s: Step) => s.k === 'ask' || s.k === 'tap' || s.k === 'build' || s.k === 'table' || s.k === 'point' || s.k === 'pick'
+    const interactive = (s: Step) => s.k === 'ask' || s.k === 'tap' || s.k === 'build' || s.k === 'table' || s.k === 'point' || s.k === 'pick' || s.k === 'play'
     let anchor = -1
     for (let j = 0; j <= i; j++) if (interactive(steps[j]) || steps[j].k === 'say') anchor = j
     const says: number[] = []
@@ -339,6 +345,17 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, cond, onD
     // отвеченный вопрос убираем, как только на доске пошли новые строки
     const active = anchor >= 0 && interactive(steps[anchor]) && (anchor === i || cur.k === 'ack') ? steps[anchor] : null
     const ref = useBringIntoView(i)
+    // под большим интерактивом следующий вопрос прячется за краем экрана — подводим к нему
+    const tail = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        if (cur.k === 'play' || !steps.slice(0, i).some((s) => s.k === 'play')) return
+        const t = setTimeout(() => {
+            const b = tail.current?.getBoundingClientRect()
+            if (b && b.top > window.innerHeight - 340) window.scrollBy({ top: b.top - window.innerHeight + 360, behavior: 'smooth' })
+        }, 700)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [i])
     const hit = (id: string) => {
         if (cur.k !== 'point' || found.includes(id) || found.length === cur.answers.length) return
         if (!cur.answers.includes(id)) { setBad({ id, n: Date.now() }); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return }
@@ -354,11 +371,14 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, cond, onD
             {plot && <div className="w-full flex justify-center">{plot.draw(st, cur.k === 'point' ? { targets: cur.targets, onHit: hit, bad } : undefined)}</div>}
             {pic && <div key={picNo} className="w-full flex justify-center">{pic}</div>}
             {steps.slice(0, i + 1).map((s, j) => (s.k === 'table' ? <TableGame key={`tb${j}`} step={s} onFill={(f) => learn([f])} onDone={() => { add(s.add); next(j)() }} /> : null))}
-            <Board lines={lines} />
+            {(split === undefined || split > 0) && <Board lines={lines.slice(0, split)} />}
+            {steps.slice(0, i + 1).map((s, j) => (s.k === 'play' ? <div key={`pl${j}`} className="w-full">{s.render(() => { add(s.add); next(j)() })}</div> : null))}
+            {split !== undefined && <Board lines={lines.slice(split)} />}
             {says.map((j) => {
                 const s = steps[j] as Extract<Step, { k: 'say' }>
                 return <div key={`s${j}`} className="w-full"><Line onDone={next(j)} ms={1500}>{s.node}</Line></div>
             })}
+            <div ref={tail} />
             {active?.k === 'ask' && (
                 <div key={`q${anchor}`} className="w-full flex flex-col items-center">
                     <ChoiceGame rounds={[rd(active.q, active.options, active.hint)]} onDone={() => { add(active.add); next(anchor)() }} onPick={() => patch(active.on)} />
