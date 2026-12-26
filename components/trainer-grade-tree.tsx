@@ -1587,12 +1587,11 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                     const locked = isGroupLocked(g);
                                     const gTopics = groupTopics(g);
                                     // Под заголовком — пункты с медалями. Если в группе один юнит с тем же названием
-                                    // («Степени и корни», «Теорема Виета») — пунктами идут его уроки.
+                                    // («Степени и корни», «Теорема Виета») — пунктов под заголовком нет.
                                     const single = gTopics.length === 1 && gTopics[0].title === groupLabel(g);
-                                    // Длинные юниты (десятки уроков, как «Базовая планиметрия») в меню не раскрываем: только название.
-                                    const MENU_MAX_LESSONS = 8;
+                                    // В меню только названия юнитов; уроки внутри юнита не перечисляем.
                                     const rows = single
-                                        ? (gTopics[0].stages.length > MENU_MAX_LESSONS ? [] : gTopics[0].stages).map((s) => ({ id: s.id, title: s.title, percent: s.percentage, topicTitle: gTopics[0].title, here: false }))
+                                        ? [] as { id: number; title: string; percent: number; topicTitle: string; here: boolean }[]
                                         : gTopics.map((t) => ({
                                             id: t.id, title: t.title, percent: t.percentage, topicTitle: t.title,
                                             here: isActive && (menuTopicId != null ? menuTopicId === t.id : gTopics[0].id === t.id),
