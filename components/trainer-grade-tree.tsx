@@ -50,13 +50,7 @@ import { useParallaxThemeStore, themeForSection } from '@/store/use-parallax-the
 const lessonsWord = (n: number) => { const m10 = n % 10, m100 = n % 100; return `${n} ${m10 === 1 && m100 !== 11 ? 'урок' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'урока' : 'уроков'}`; };
 
 const LessonsPill = ({ n, small = false }: { n: number; small?: boolean }) => (
-    <span
-        className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full font-extrabold tracking-normal', small ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-[12px]')}
-        style={{ background: 'rgba(159,176,186,0.14)', color: '#B4C3CC', boxShadow: 'inset 0 0 0 1.5px rgba(159,176,186,0.25)' }}
-    >
-        <BookOpen className={small ? 'h-3 w-3' : 'h-3.5 w-3.5'} />
-        {lessonsWord(n)}
-    </span>
+    <span className={cn('whitespace-nowrap font-extrabold tracking-normal text-[#8596A0]', small ? 'text-[12px]' : 'text-[13px]')}>{lessonsWord(n)}</span>
 );
 
 const STAGE_ICONS = [Egg, Shield, Sword, Crown, Dumbbell, Footprints, Rocket, Flame, Target, Trophy];
