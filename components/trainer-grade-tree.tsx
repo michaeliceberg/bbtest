@@ -49,6 +49,16 @@ import { useParallaxThemeStore, themeForSection } from '@/store/use-parallax-the
 // длинных темах (>10 этапов, редкость).
 const lessonsWord = (n: number) => { const m10 = n % 10, m100 = n % 100; return `${n} ${m10 === 1 && m100 !== 11 ? 'урок' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'урока' : 'уроков'}`; };
 
+const LessonsPill = ({ n, small = false }: { n: number; small?: boolean }) => (
+    <span
+        className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full font-extrabold tracking-normal', small ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-[12px]')}
+        style={{ background: 'rgba(159,176,186,0.14)', color: '#B4C3CC', boxShadow: 'inset 0 0 0 1.5px rgba(159,176,186,0.25)' }}
+    >
+        <BookOpen className={small ? 'h-3 w-3' : 'h-3.5 w-3.5'} />
+        {lessonsWord(n)}
+    </span>
+);
+
 const STAGE_ICONS = [Egg, Shield, Sword, Crown, Dumbbell, Footprints, Rocket, Flame, Target, Trophy];
 
 // Один из промежуточных (не боссовских) этапов темы — "сундук" вместо
@@ -1613,7 +1623,7 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                             >
                                                 <span className="flex-1 min-w-0 text-[17px] font-black leading-tight tracking-wide" style={{ color: locked ? '#72838D' : '#FFFFFF' }}>
                                                     {groupLabel(g)}
-                                                    {single && <span className="ml-2 text-[13px] font-extrabold tracking-normal text-[#9FB0BA]">{lessonsWord(gTopics[0].stages.length)}</span>}
+                                                    {single && <span className="mt-1.5 flex"><LessonsPill n={gTopics[0].stages.length} /></span>}
                                                 </span>
                                                 {locked ? <Lock className="w-5 h-5 text-[#72838D] flex-shrink-0" /> : <ChevronRight className="w-5 h-5 text-[#9FB0BA] flex-shrink-0" />}
                                             </button>
@@ -1631,7 +1641,7 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                                         >
                                                             <span className="flex-1 min-w-0 text-[14px] font-extrabold leading-tight" style={{ color: r.here ? '#FFFFFF' : '#D5DEE4' }}>
                                                                 {r.title}
-                                                                <span className="ml-1.5 text-[12px] font-extrabold text-[#8596A0]">{lessonsWord(r.count)}</span>
+                                                                <span className="mt-1 flex"><LessonsPill n={r.count} small /></span>
                                                             </span>
                                                             <NavMedal percent={r.percent} />
                                                         </button>
