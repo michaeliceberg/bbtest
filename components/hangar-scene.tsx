@@ -31,7 +31,6 @@ import { CaseReel } from '@/components/CaseReel'
 import { getLessonCasePool } from '@/lib/caseRewards'
 import { playSound, playJustClick, CASE_PRIZE_SOUND } from '@/lib/sound'
 import { ZaNaukuArchive } from '@/components/za-nauku-archive'
-import { HangarQuotesButton } from '@/components/hangar-quotes-info'
 import { pickHangarJoke } from '@/lib/hangarJokes'
 import Confetti from 'react-confetti'
 import { ProgressCorners } from '@/components/hangar-progress-corners'
@@ -671,10 +670,6 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                 )}
             </div>
             </div>
-            {!bare && !openItem && !trayOpen && (
-                // откуда фразы на предметах: над кнопкой «Вторая часть», на телефоне её нет — просто в углу
-                <HangarQuotesButton className={`absolute right-3 ${scrollMode ? 'bottom-3' : 'bottom-[60px]'}`} />
-            )}
             {!bare && !scrollMode && !openItem && !trayOpen && (
                 // компьютер: пульта нет — отдельная кнопка в правом нижнем углу открывает лоток 14–20 (нажатие на ракету тоже работает)
                 <button type="button" onClick={toggleTray}
