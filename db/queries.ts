@@ -823,6 +823,7 @@ export const getTUnits = cache(async () => {
   if (!userId) return [];
 
   const data = await db.query.t_units.findMany({
+    where: eq(t_units.hidden, false),
     with: {
       t_lessons: {
         with: {

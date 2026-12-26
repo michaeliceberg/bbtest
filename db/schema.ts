@@ -42,7 +42,7 @@ export type allTypesCT = "M_ASC" | "SELECT" | "ASSIST" | "CONNECT" | "SLIDER" | 
 export const challengesEnum = pgEnum("type", [
 	"M_ASC", "SELECT", "ASSIST", "CONNECT", "SLIDER", "CONSTRUCT", "WORKBOOK",
 	"R ASSIST", "R CONNECT", "R SLIDER", "GEOSIN", "RUSSIANDICTANT", "SWIPE", "KEYBOARD",
-	"INSERT", "SCROLL", "CHECK", "PICMATCH", "MULTISTEP", "SPEED", "FRACTRICK", "DIAGRAM"
+	"INSERT", "SCROLL", "CHECK", "PICMATCH", "MULTISTEP", "SPEED", "FRACTRICK", "DIAGRAM", "SCENEWALK"
 ]);
 
 
@@ -583,6 +583,8 @@ export const t_courses = pgTable('t_courses', {
 
 export const t_units = pgTable('t_units', {
 	id: serial('id').primaryKey(),
+	// Разборы перенесены в задачник (2026-12-26): тема скрыта на карте тренажёра, но уроки живы по прямой ссылке.
+	hidden: boolean('hidden').notNull().default(false),
 	title: text('title').notNull(),
 	description: text('description').notNull(),
 	imageSrc: text('image_src').notNull(),

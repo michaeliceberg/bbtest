@@ -27,6 +27,7 @@ import Confetti from 'react-confetti'
 import { checkAchievements } from "@/lib/achievementsClient";
 import { LivesShop } from "@/components/lives-shop";
 import { HintLamp, HintProvider } from "@/components/hint-button";
+import { TypeSceneWalk } from "@/app/t-lesson/[t_lessonId]/type-scenewalk";
 import { LoseHeartModal } from "@/components/modals/lose-heart-modal";
 import { usePracticeModal } from "@/store/use-practice-modal";
 import { Button } from "@/components/ui/button";
@@ -155,6 +156,7 @@ type Props = {
     moveId?: number | null
     moveTarget?: number
     forceKeyboardIds?: number[]
+    isAdmin?: boolean
 }
 
 const pageVariants = {
@@ -207,6 +209,7 @@ export const Quiz = ({
     moveId,
     moveTarget,
     forceKeyboardIds,
+    isAdmin = false,
 }: Props) => {
     const [livesOpen, setLivesOpen] = useState(false)
     const openHeartsModal = () => setLivesOpen(true)
@@ -824,6 +827,36 @@ export const Quiz = ({
     const hasTypeSteps = parseCubic(challenge.question) !== null
     const firstOfType = challenges.find((c) => parseCubic(c.question) !== null)?.id === challenge.id
     const offerSteps = hasTypeSteps && (walkthroughMode === 'guided' || (walkthroughMode === null && firstOfType && !isDoneChallenge))
+    // Пошаговый разбор (SCENEWALK) в задачнике: сердечки не теряются (ответ засчитывается верным
+    // по факту прохождения, как у остальных разборов), после финала сразу идёт обычное «продолжить».
+    if (challenge?.type === 'SCENEWALK') {
+        return (
+            <HintProvider kind="u" lessonId={lessonId}>
+            <div className="min-h-screen bg-[#151F23] flex flex-col">
+                <Header
+                    hearts={hearts}
+                    percentage={percentage}
+                    hasActiveSubscription={!!userSubscription?.isActive}
+                    onHearts={openHeartsModal}
+                />
+                {livesShop}
+                <div className="max-w-xl mx-auto w-full px-4 pt-3 flex items-center gap-2">
+                    <div className="w-1 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: unitColor.button }} />
+                    <h2 className="min-w-0 flex-1 text-sm md:text-base font-bold text-[#F2F7FB] truncate">{lessonTitle}</h2>
+                </div>
+                <div className="flex-1 max-w-2xl w-full mx-auto px-4 py-4">
+                    <TypeSceneWalk
+                        key={challenge.id}
+                        question={{ questionType: 'SCENEWALK', question: challenge.question, imageSrc: '', options: [], numRans: 0, optionsQ: [], optionsA: [], optionsConstructRight: [], difficulty: challenge.difficulty, correctAnswer: 'right', timeLimit: 999 } as never}
+                        onAnswer={() => {}}
+                        onComplete={(allCorrect) => handleWalkthroughComplete(allCorrect)}
+                        isAdmin={isAdmin}
+                    />
+                </div>
+            </div>
+            </HintProvider>
+        )
+    }
     if ((WalkthroughComponent && walkthroughMode !== 'self') || offerSteps) {
         return (
             <HintProvider kind="u" lessonId={lessonId}>

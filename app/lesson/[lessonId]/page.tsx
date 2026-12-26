@@ -118,6 +118,7 @@ const LessonIdPage = async ({ params }: Props) => {
             dailyChallengeIds={dailyChallengeIds}
             courseId={activeCourseId}
             unitColor={unitColor}
+            isAdmin={userProgress.isAdmin === 1}
         />
     )
 }
