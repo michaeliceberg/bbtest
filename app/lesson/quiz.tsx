@@ -853,6 +853,8 @@ export const Quiz = ({
                         isAdmin={isAdmin}
                     />
                 </div>
+                {status !== 'none' && <div className="h-28" />}
+                {status !== 'none' && <Footer disabled={pending} status={status} onCheck={onContinue} />}
             </div>
             </HintProvider>
         )
