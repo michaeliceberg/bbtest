@@ -135,6 +135,7 @@ export type Step =
     | { k: 'table'; cols: string[]; rows: TRow[]; add?: Eq[]; hot?: string[] }
     | { k: 'patch'; patch: PlotState; ms?: number }
     | { k: 'point'; q: string; targets: PlotTarget[]; answers: string[]; why: string; on?: (found: string[]) => PlotState; add?: Eq[]; hot?: string[] }
+    | { k: 'pick'; q: string; items: React.ReactNode[]; correct: number[]; cols: number; why: string; add?: Eq[]; hot?: string[] }
     | { k: 'ack'; label: string }
 
 // Чертёж, который стоит над доской и дорисовывается по ходу решения (графики ЕГЭ №11): состояние меняют шаги
@@ -175,7 +176,7 @@ export const ack = (label: string): Step => ({ k: 'ack', label })
 
 // фишка шпаргалки: «p = 2·10⁵», «h ≥ 6» (без «=» перед знаком неравенства), «t = ?»
 const padTex = (c: Cell) => {
-    const sym = c.sym.replace('ᵏ', '^k').replace('₀', '_0').replace('₁', '_1').replace('₂', '_2').replace('₃', '_3').replace('ν', '\\text{ню}').replace(/→(\w)/g, '\\vec{$1}').replace(/·/g, '\\cdot ')
+    const sym = /^[а-яё ]+$/i.test(c.sym) ? `\\text{${c.sym}}` : c.sym.replace('ᵏ', '^k').replace('₀', '_0').replace('₁', '_1').replace('₂', '_2').replace('₃', '_3').replace('ν', '\\text{ню}').replace(/→(\w)/g, '\\vec{$1}').replace(/·/g, '\\cdot ')
     // «x у B» в шпаргалке — x с индексом B
     if (c.ask) return c.unit?.startsWith('у ') ? `${sym}_${c.unit.slice(2)} = ?` : `${sym} = ?`
     return /^\\(ge|le)/.test(c.val) ? `${sym} ${c.val}` : `${sym} = ${c.val}`
@@ -227,6 +228,33 @@ const TapGame = ({ step, onDone }: { step: Extract<Step, { k: 'tap' }>; onDone: 
                 ))}
             </div>
             {!ok && wrong.length > 0 && <Note ok={false}><MathText>{step.why}</MathText></Note>}
+        </div>
+    )
+}
+
+// «нажми на все подходящие»: исходы — плитки, неверная краснеет, нужно найти все
+const PickGame = ({ step, onDone }: { step: Extract<Step, { k: 'pick' }>; onDone: () => void }) => {
+    const [got, setGot] = useState<number[]>([])
+    const [wrong, setWrong] = useState<number[]>([])
+    const done = got.length === step.correct.length
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <div className="w-full text-center text-xl md:text-2xl font-black text-[#F2F7FB] leading-snug"><MathText>{step.q}</MathText></div>
+            <div className="grid w-full gap-1.5 drop-in-options" style={{ gridTemplateColumns: `repeat(${step.cols}, minmax(0, 1fr))` }}>
+                {step.items.map((it, j) => (
+                    <motion.button key={j} type="button" disabled={done || got.includes(j) || wrong.includes(j)}
+                        animate={got.includes(j) ? { scale: [1, 1.18, 1] } : wrong.includes(j) ? { x: [0, -6, 6, -3, 3, 0] } : { scale: 1, x: 0 }}
+                        className={`flex min-h-[52px] items-center justify-center rounded-xl border-2 border-b-4 px-1 text-lg font-black ${got.includes(j) ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]' : wrong.includes(j) ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]' : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB]'}`}
+                        onClick={() => {
+                            if (!step.correct.includes(j)) { setWrong((w) => [...w, j]); playSound(WRONG_ANSWER_SOUND); showAnswerMeme(false); return }
+                            const g = [...got, j]
+                            playJustClick(); setGot(g)
+                            if (g.length === step.correct.length) { showAnswerMeme(true); setTimeout(onDone, 1200) }
+                        }}>{it}</motion.button>
+                ))}
+            </div>
+            <div className="text-sm font-black text-[#8A99A3]">Найдено {got.length} из {step.correct.length}</div>
+            {!done && wrong.length > 0 && <Note ok={false}><MathText>{step.why}</MathText></Note>}
         </div>
     )
 }
@@ -284,7 +312,7 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, onDone }:
         const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms))
         if (cur.k === 'eq') { add([cur.eq]); later(next(i), cur.ms ?? 1300) }
         if (cur.k === 'art') { setPic(cur.node); setPicNo((n) => n + 1); later(next(i), 1900) }
-        if (cur.k === 'ask' || cur.k === 'build' || cur.k === 'table' || cur.k === 'point') setHot(cur.hot ?? [])
+        if (cur.k === 'ask' || cur.k === 'build' || cur.k === 'table' || cur.k === 'point' || cur.k === 'pick') setHot(cur.hot ?? [])
         if (cur.k === 'point') { setFound([]); setBad(undefined) }
         if (cur.k === 'patch') { patch(cur.patch); later(next(i), cur.ms ?? 1100) }
         if (cur.k === 'ask' && cur.art) { setPic(cur.art); setPicNo((n) => n + 1) }
@@ -293,7 +321,7 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, onDone }:
     }, [i])
 
     // под доской: текущий вопрос (или реплики) и реплики прямо перед ним
-    const interactive = (s: Step) => s.k === 'ask' || s.k === 'tap' || s.k === 'build' || s.k === 'table' || s.k === 'point'
+    const interactive = (s: Step) => s.k === 'ask' || s.k === 'tap' || s.k === 'build' || s.k === 'table' || s.k === 'point' || s.k === 'pick'
     let anchor = -1
     for (let j = 0; j <= i; j++) if (interactive(steps[j]) || steps[j].k === 'say') anchor = j
     const says: number[] = []
@@ -336,6 +364,7 @@ const Deck = ({ cells, steps, start = [], art: art0, known = [], plot, onDone }:
                     {found.length === active.answers.length ? <Note ok>Есть!</Note> : bad && <Note ok={false}><MathText>{active.why}</MathText></Note>}
                 </div>
             )}
+            {active?.k === 'pick' && <div key={`pk${anchor}`} className="w-full"><PickGame step={active} onDone={() => { add(active.add); next(anchor)() }} /></div>}
             {active?.k === 'tap' && <div key={`t${anchor}`} className="w-full"><TapGame step={active} onDone={() => { add(active.add); next(anchor)() }} /></div>}
             {cur.k === 'ack' && <AckButton key={`a${i}`} label={cur.label} onDone={next(i)} />}
         </div>
