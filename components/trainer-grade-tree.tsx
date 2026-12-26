@@ -47,6 +47,8 @@ import { useParallaxThemeStore, themeForSection } from '@/store/use-parallax-the
 // хочется большее количество разных иконок, чтобы было интереснее") —
 // цикл теперь на 10 значков вместо 4, повторяется только на действительно
 // длинных темах (>10 этапов, редкость).
+const lessonsWord = (n: number) => { const m10 = n % 10, m100 = n % 100; return `${n} ${m10 === 1 && m100 !== 11 ? 'урок' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'урока' : 'уроков'}`; };
+
 const STAGE_ICONS = [Egg, Shield, Sword, Crown, Dumbbell, Footprints, Rocket, Flame, Target, Trophy];
 
 // Один из промежуточных (не боссовских) этапов темы — "сундук" вместо
@@ -1591,9 +1593,9 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                     const single = gTopics.length === 1 && gTopics[0].title === groupLabel(g);
                                     // В меню только названия юнитов; уроки внутри юнита не перечисляем.
                                     const rows = single
-                                        ? [] as { id: number; title: string; percent: number; topicTitle: string; here: boolean }[]
+                                        ? [] as { id: number; title: string; percent: number; topicTitle: string; here: boolean; count: number }[]
                                         : gTopics.map((t) => ({
-                                            id: t.id, title: t.title, percent: t.percentage, topicTitle: t.title,
+                                            id: t.id, title: t.title, percent: t.percentage, topicTitle: t.title, count: t.stages.length,
                                             here: isActive && (menuTopicId != null ? menuTopicId === t.id : gTopics[0].id === t.id),
                                         }));
                                     return (
@@ -1611,6 +1613,7 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                             >
                                                 <span className="flex-1 min-w-0 text-[17px] font-black leading-tight tracking-wide" style={{ color: locked ? '#72838D' : '#FFFFFF' }}>
                                                     {groupLabel(g)}
+                                                    {single && <span className="ml-2 text-[13px] font-extrabold tracking-normal text-[#9FB0BA]">{lessonsWord(gTopics[0].stages.length)}</span>}
                                                 </span>
                                                 {locked ? <Lock className="w-5 h-5 text-[#72838D] flex-shrink-0" /> : <ChevronRight className="w-5 h-5 text-[#9FB0BA] flex-shrink-0" />}
                                             </button>
@@ -1628,6 +1631,7 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                                         >
                                                             <span className="flex-1 min-w-0 text-[14px] font-extrabold leading-tight" style={{ color: r.here ? '#FFFFFF' : '#D5DEE4' }}>
                                                                 {r.title}
+                                                                <span className="ml-1.5 text-[12px] font-extrabold text-[#8596A0]">{lessonsWord(r.count)}</span>
                                                             </span>
                                                             <NavMedal percent={r.percent} />
                                                         </button>
