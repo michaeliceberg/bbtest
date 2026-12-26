@@ -76,7 +76,7 @@ const layout = (spec: TreeSpec) => {
     return { nodes, leaves, gap: 340 / leaves.length }
 }
 
-const STEP = 64
+const STEP = 68
 const yOf = (d: number) => 20 + d * STEP
 
 type Mark = 'ok' | 'bad' | 'sel' | undefined
@@ -94,7 +94,7 @@ const TreeView = ({ spec, shown = spec.depth, mark, onLeaf, hideP, legend }: { s
                     return <g key={n.key}>
                         <motion.line x1={up.x} y1={yOf(up.d)} x2={n.x} y2={yOf(n.d)} stroke={lit(n.key) ? b.c : '#44535C'} strokeWidth={lit(n.key) ? 4 : 2.5} strokeLinecap="round"
                             initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45 }} />
-                        {b.p && <text x={(up.x + n.x) / 2} y={(yOf(up.d) + yOf(n.d)) / 2} textAnchor="middle" dominantBaseline="central" fontSize={gap < 50 && n.d > 1 ? 12 : 15} fontWeight={900} fill="#F2F7FB" stroke="#161F23" strokeWidth={5} paintOrder="stroke">{b.ask && hideP ? '?' : b.p}</text>}
+                        {b.p && <text x={up.x + (n.x - up.x) * (gap < 50 && n.d > 2 ? 0.66 : 0.5)} y={yOf(up.d) + (yOf(n.d) - yOf(up.d)) * (gap < 50 && n.d > 2 ? 0.55 : 0.5)} textAnchor="middle" dominantBaseline="central" fontSize={gap < 50 && n.d > 2 ? 15 : 18} fontWeight={900} fill="#F2F7FB" stroke="#161F23" strokeWidth={5} paintOrder="stroke">{b.ask && hideP ? '?' : b.p}</text>}
                     </g>
                 })}
             </svg>
@@ -103,14 +103,15 @@ const TreeView = ({ spec, shown = spec.depth, mark, onLeaf, hideP, legend }: { s
                 const m = n.leaf ? mark?.(n.key) : undefined
                 const text = b?.label ?? b?.s ?? spec.name ?? '•'
                 const len = typeof text === 'string' ? text.length : 1
-                const tight = n.d > 0 && gap < 50
+                const tight = gap < 50
+                const d = gap < 40 ? 36 : 40
                 const tap = n.leaf && shown === spec.depth || n.leaf && n.d < shown ? onLeaf : undefined
                 const bg = m === 'ok' ? GREEN : m === 'bad' ? RED : b?.c ?? '#5B6B73'
                 return (
                     <motion.button key={n.key || 'root'} type="button" disabled={!tap || m === 'ok' || m === 'sel' || m === 'bad'} onClick={() => tap?.(n.key)}
                         initial={{ scale: 0, x: '-50%', y: '-50%' }} animate={{ scale: m === 'ok' || m === 'sel' ? [1, 1.35, 1] : 1, x: '-50%', y: '-50%' }} transition={{ duration: 0.4, delay: m ? 0 : 0.25 }}
                         className="absolute flex items-center justify-center rounded-full font-black text-[#10181C]"
-                        style={{ left: `${(n.x / 340) * 100}%`, top: `${(yOf(n.d) / H) * 100}%`, height: 30, minWidth: 30, padding: len > 1 ? (tight ? '0 4px' : '0 8px') : 0, fontSize: len > 1 ? (tight ? 11 : 13) : 15, background: n.d === 0 ? '#2C3A41' : bg, color: n.d === 0 ? '#F2F7FB' : '#10181C', boxShadow: m === 'sel' ? '0 0 0 3px #F2F7FB' : tap && !m ? '0 0 0 3px #A568F0' : undefined }}>
+                        style={{ left: `${(n.x / 340) * 100}%`, top: `${(yOf(n.d) / H) * 100}%`, height: d, minWidth: d, padding: len > 1 ? (tight ? '0 4px' : '0 10px') : 0, fontSize: len > 1 ? (tight ? 14 : 17) : 22, background: n.d === 0 ? '#2C3A41' : bg, color: n.d === 0 ? '#F2F7FB' : '#10181C', boxShadow: m === 'sel' ? '0 0 0 3px #F2F7FB' : tap && !m ? '0 0 0 3px #A568F0' : undefined }}>
                         {text}
                     </motion.button>
                 )
@@ -125,25 +126,31 @@ export const Word = ({ word, size = 24, col }: { word: Br[]; size?: number; col?
     <span className={`inline-flex gap-[3px] ${col ? 'flex-col items-center' : ''}`}>
         {word.map((b, i) => {
             const text = b.label ?? b.s
-            return <span key={i} className="inline-flex items-center justify-center rounded-full font-black text-[#10181C]" style={{ height: size, minWidth: size, padding: typeof text === 'string' && text.length > 1 ? '0 6px' : 0, fontSize: size * 0.52, background: b.c }}>{text}</span>
+            return <span key={i} className="inline-flex items-center justify-center rounded-full font-black text-[#10181C]" style={{ height: size, minWidth: size, padding: typeof text === 'string' && text.length > 1 ? '0 6px' : 0, fontSize: typeof text === 'string' && text.length > 1 ? Math.max(14, size * 0.46) : size * 0.56, background: b.c }}>{text}</span>
         })}
     </span>
 )
 export const Legend = ({ items }: { items: LegendItem[] }) => (
-    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">{items.map((l) => <span key={l.t} className="flex items-center gap-1.5 text-sm font-black text-[#B9C7CF]"><Word word={[l.b]} size={22} />{l.t}</span>)}</div>
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">{items.map((l) => <span key={l.t} className="flex items-center gap-2 text-lg font-black text-[#F2F7FB]"><Word word={[l.b]} size={34} />{l.t}</span>)}</div>
 )
 // все исходы списком с номерами
-export const Outcomes = ({ spec, ok, legend }: { spec: TreeSpec; ok?: (key: string) => boolean; legend?: LegendItem[] }) => (
-    <div className="flex w-full flex-col items-center gap-2">
-    {legend && <Legend items={legend} />}
-    <div className="grid w-full max-w-[340px] grid-cols-2 gap-1.5">
-        {layout(spec).leaves.map((l, i) => {
-            const on = ok?.(l.map((b) => b.s).join(''))
-            return <span key={i} className="flex items-center gap-2 rounded-lg border-2 px-2 py-1" style={{ borderColor: on ? GREEN : '#2C3A41' }}><span className="w-4 text-xs font-black text-[#8A99A3]">{i + 1}</span><Word word={l} size={22} /></span>
-        })}
-    </div>
-    </div>
-)
+// кружок тем крупнее, чем меньше исходов: всё должно читаться с телефона
+const rowSize = (n: number) => (n <= 4 ? 48 : n <= 9 ? 36 : 30)
+export const Outcomes = ({ spec, ok, legend }: { spec: TreeSpec; ok?: (key: string) => boolean; legend?: LegendItem[] }) => {
+    const { leaves } = layout(spec)
+    const one = leaves.length <= 4
+    return (
+        <div className="flex w-full flex-col items-center gap-3">
+            {legend && <Legend items={legend} />}
+            <div className={`grid w-full gap-2 ${one ? 'max-w-[260px] grid-cols-1' : 'max-w-[350px] grid-cols-2'}`}>
+                {leaves.map((l, i) => {
+                    const on = ok?.(l.map((b) => b.s).join(''))
+                    return <span key={i} className={`flex items-center rounded-xl border-2 py-1.5 ${one ? 'gap-4 px-4' : 'gap-1.5 px-1.5'}`} style={{ borderColor: on ? GREEN : '#3A464E' }}><span className={`font-black text-[#8A99A3] ${one ? 'w-6 text-2xl' : 'w-5 text-base'}`}>{i + 1}</span><Word word={l} size={rowSize(leaves.length)} /></span>
+                })}
+            </div>
+        </div>
+    )
+}
 
 export type Pick = { q: string; answers: string[]; why: string }
 export type TreePlayProps = {
@@ -202,12 +209,12 @@ export const TreePlay = ({ spec, grow, after = [], legend, write, picks, onDone 
                 каждая ветка делится на {forks}: <span className="text-[#F2F7FB]">{why}</span>
             </motion.div>}
             {!!write && written.length > 0 && (
-                <div className="grid w-full max-w-[340px] grid-cols-2 gap-1.5">
+                <div className={`grid w-full gap-2 ${keys.length <= 4 ? 'max-w-[260px] grid-cols-1' : 'max-w-[350px] grid-cols-2'}`}>
                     {written.map((w, i) => (
                         <motion.button key={w} type="button" disabled={!pick || complete || got.includes(w) || bad.includes(w)} onClick={() => leaf(w)}
                             initial={{ opacity: 0, scale: 0.5, y: -12 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={pop}
-                            className="flex min-h-[36px] items-center gap-2 rounded-lg border-2 px-2" style={{ borderColor: got.includes(w) ? GREEN : bad.includes(w) ? RED : '#2C3A41' }}>
-                            <span className="w-4 text-xs font-black text-[#8A99A3]">{i + 1}</span><Word word={leaves[keys.indexOf(w)]} size={22} />
+                            className={`flex items-center rounded-xl border-2 py-1.5 ${keys.length <= 4 ? 'gap-4 px-4' : 'gap-1.5 px-1.5'}`} style={{ borderColor: got.includes(w) ? GREEN : bad.includes(w) ? RED : '#3A464E' }}>
+                            <span className={`font-black text-[#8A99A3] ${keys.length <= 4 ? 'w-6 text-2xl' : 'w-5 text-base'}`}>{i + 1}</span><Word word={leaves[keys.indexOf(w)]} size={rowSize(keys.length)} />
                         </motion.button>
                     ))}
                 </div>
@@ -217,7 +224,7 @@ export const TreePlay = ({ spec, grow, after = [], legend, write, picks, onDone 
             {writing && <Title>Нажимай на концы веток: запиши все исходы</Title>}
             {pick && <>
                 <Title>{pick.q}</Title>
-                {pick.answers.length > 1 && <div className="text-sm font-black text-[#8A99A3]">Найдено {got.length} из {pick.answers.length}</div>}
+                {pick.answers.length > 1 && <div className="text-lg font-black text-[#8A99A3]">Найдено {got.length} из {pick.answers.length}</div>}
                 {complete ? <Note ok>Есть!</Note> : bad.length > 0 && <Note ok={false}><MathText>{pick.why}</MathText></Note>}
             </>}
         </div>
@@ -237,12 +244,12 @@ export const GridView = ({ spec, filled, off = [], ok = [], bad = [], values = {
     onRow?: (i: number) => void; onCol?: (j: number) => void; onCell?: (i: number, j: number) => void; hot?: (i: number) => boolean
 }) => (
     <div className="w-full max-w-[350px] flex flex-col gap-1">
-        <div className="text-center text-[11px] font-black uppercase tracking-wide text-[#8A99A3]">{spec.top}</div>
+        <div className="text-center text-base font-black uppercase tracking-wide text-[#8A99A3]">{spec.top}</div>
         <div className="grid w-full gap-[3px]" style={{ gridTemplateColumns: `${spec.sideW ?? (spec.cols.length > 3 ? 40 : 84)}px repeat(${spec.cols.length}, minmax(0, 1fr))` }}>
-            <span className="flex items-end justify-center text-center text-[9px] font-black uppercase leading-tight text-[#8A99A3]">{spec.side}</span>
-            {spec.cols.map((c, j) => <button key={j} type="button" disabled={!onCol} onClick={() => onCol?.(j)} className="flex min-h-[38px] items-center justify-center rounded-md bg-[#2C3A41] px-0.5 text-center text-[13px] font-black leading-tight text-[#F2F7FB]" style={{ boxShadow: onCol ? 'inset 0 0 0 2px #A568F0' : undefined }}>{c}</button>)}
+            <span className="flex items-end justify-center text-center text-[12px] font-black uppercase leading-tight text-[#8A99A3]">{spec.side}</span>
+            {spec.cols.map((c, j) => <button key={j} type="button" disabled={!onCol} onClick={() => onCol?.(j)} className="flex min-h-[38px] items-center justify-center rounded-md bg-[#2C3A41] px-0.5 text-center text-[17px] font-black leading-tight text-[#F2F7FB]" style={{ boxShadow: onCol ? 'inset 0 0 0 2px #A568F0' : undefined }}>{c}</button>)}
             {spec.rows.map((r, i) => [
-                <button key={`h${i}`} type="button" disabled={!onRow} onClick={() => onRow?.(i)} className="flex min-h-[38px] items-center justify-center rounded-md bg-[#2C3A41] px-0.5 text-center text-[13px] font-black leading-tight text-[#F2F7FB]" style={{ boxShadow: onRow && hot?.(i) !== false ? 'inset 0 0 0 2px #A568F0' : undefined }}>{r}</button>,
+                <button key={`h${i}`} type="button" disabled={!onRow} onClick={() => onRow?.(i)} className="flex min-h-[38px] items-center justify-center rounded-md bg-[#2C3A41] px-0.5 text-center text-[17px] font-black leading-tight text-[#F2F7FB]" style={{ boxShadow: onRow && hot?.(i) !== false ? 'inset 0 0 0 2px #A568F0' : undefined }}>{r}</button>,
                 ...spec.cols.map((_, j) => {
                     const key = at(i, j)
                     if (filled && !filled.includes(i)) return <span key={key} className="min-h-[38px] rounded-md border border-dashed border-[#2C3A41]" />
@@ -250,7 +257,7 @@ export const GridView = ({ spec, filled, off = [], ok = [], bad = [], values = {
                     return (
                         <motion.button key={key} type="button" disabled={!onCell || off.includes(key) || good || no} onClick={() => onCell?.(i, j)}
                             initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: off.includes(key) ? 0.18 : 1, scale: good ? [1, 1.3, 1] : 1 }} transition={{ duration: 0.3, delay: good || no ? 0 : j * 0.07 }}
-                            className="flex min-h-[38px] flex-col items-center justify-center rounded-md border-2 text-[13px] font-black text-[#F2F7FB]"
+                            className="flex min-h-[38px] flex-col items-center justify-center rounded-md border-2 text-[17px] font-black text-[#F2F7FB]"
                             style={{ borderColor: good ? GREEN : no ? RED : '#3A464E', background: good ? '#A1D15126' : no ? '#DC605B26' : '#1B262C', textDecoration: off.includes(key) ? 'line-through' : undefined }}>
                             {spec.cell(i, j)}
                             {values[key] && <motion.span initial={{ scale: 2 }} animate={{ scale: 1 }} transition={pop} className="text-lg" style={{ color: GREEN }}>{values[key]}</motion.span>}
@@ -312,7 +319,7 @@ export const GridPlay = ({ spec, fill, tasks, onDone }: { spec: GridSpec; fill: 
             {task?.k === 'cross' && <Title>{task.q}</Title>}
             {task?.k === 'cells' && <>
                 <Title>{task.q}</Title>
-                {task.answers.length > 1 && <div className="text-sm font-black text-[#8A99A3]">Найдено {ok.length} из {task.answers.length}</div>}
+                {task.answers.length > 1 && <div className="text-lg font-black text-[#8A99A3]">Найдено {ok.length} из {task.answers.length}</div>}
                 {ok.length === task.answers.length ? <Note ok>Есть!</Note> : bad.length > 0 && <Note ok={false}><MathText>{task.why}</MathText></Note>}
             </>}
             {task?.k === 'value' && <Ask key={k} quiz={task.quiz} onDone={() => { setValues((v) => ({ ...v, [at(...task.cell)]: task.v })); next(900) }} />}
@@ -329,13 +336,13 @@ export const StripView = ({ cells, cols, bars = [], ok = [], bad = [], onCell }:
                 <div key={i} className="flex flex-col gap-[3px]">
                     <motion.button type="button" disabled={!onCell || ok.includes(i) || bad.includes(i)} onClick={() => onCell?.(i)}
                         animate={{ scale: ok.includes(i) ? [1, 1.2, 1] : 1 }}
-                        className="flex min-h-[46px] items-center justify-center rounded-lg border-2 border-b-4 px-0.5 text-center text-[15px] font-black leading-tight text-[#F2F7FB]"
+                        className="flex min-h-[46px] items-center justify-center rounded-lg border-2 border-b-4 px-0.5 text-center text-[18px] font-black leading-tight text-[#F2F7FB]"
                         style={{ borderColor: ok.includes(i) ? GREEN : bad.includes(i) ? RED : '#3A464E', background: ok.includes(i) ? '#A1D15126' : bad.includes(i) ? '#DC605B26' : '#161F23' }}>{t}</motion.button>
                     {bars.map((b) => <motion.span key={b.tag} className="h-[6px] rounded-full" style={{ background: b.mark.includes(i) ? b.c : 'transparent' }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.4, delay: i * 0.03 }} />)}
                 </div>
             ))}
         </div>
-        <div className="flex flex-wrap justify-center gap-x-3 gap-y-1">{bars.map((b) => <span key={b.tag} className="flex items-center gap-1.5 text-sm font-black text-[#F2F7FB]"><span className="inline-block h-[6px] w-5 rounded-full" style={{ background: b.c }} />{b.tag}</span>)}</div>
+        <div className="flex flex-wrap justify-center gap-x-3 gap-y-1">{bars.map((b) => <span key={b.tag} className="flex items-center gap-1.5 text-lg font-black text-[#F2F7FB]"><span className="inline-block h-[6px] w-5 rounded-full" style={{ background: b.c }} />{b.tag}</span>)}</div>
     </div>
 )
 export const StripPlay = ({ cells, cols, tasks, onDone }: { cells: string[]; cols: number; tasks: StripTask[]; onDone: () => void }) => {
@@ -363,7 +370,7 @@ export const StripPlay = ({ cells, cols, tasks, onDone }: { cells: string[]; col
             <StripView cells={cells} cols={cols} bars={bars} ok={ok} bad={bad} onCell={task ? cell : undefined} />
             {task && <>
                 <Title>{task.q}</Title>
-                {task.tap.length > 1 && <div className="text-sm font-black text-[#8A99A3]">Найдено {ok.length} из {task.tap.length}</div>}
+                {task.tap.length > 1 && <div className="text-lg font-black text-[#8A99A3]">Найдено {ok.length} из {task.tap.length}</div>}
                 {!complete && bad.length > 0 && <Note ok={false}><MathText>{task.why}</MathText></Note>}
             </>}
         </div>
@@ -421,11 +428,11 @@ export const UnitsPlay = ({ groups, picks, note, onDone }: { groups: Unit[]; pic
 
     return (
         <div ref={ref} className="w-full flex flex-col items-center gap-3">
-            {note && <div className="text-sm font-black text-[#8A99A3]">{note}</div>}
+            {note && <div className="text-lg font-black text-[#8A99A3]">{note}</div>}
             <div className="w-full max-w-[350px] flex flex-col gap-2">
                 {groups.slice(0, shown).map((g, i) => (
                     <div key={i} className="flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-1.5" style={{ borderColor: '#2C3A41' }}>
-                        <span className="text-[13px] font-black" style={{ color: g.c }}>{g.name}: {g.n}</span>
+                        <span className="text-lg font-black" style={{ color: g.c }}>{g.name}: {g.n}</span>
                         {g.block ? (
                             <motion.button type="button" disabled={!pick} onClick={() => tap(i, 0)} initial={{ scale: 0 }} animate={{ scale: got.includes(`${i}:0`) ? [1, 1.08, 1] : 1 }} transition={{ duration: 0.4 }}
                                 className="min-h-[56px] w-full rounded-lg text-lg font-black text-[#10181C]" style={{ background: g.c, boxShadow: got.includes(`${i}:0`) ? '0 0 0 4px #F2F7FB' : undefined, opacity: bad.includes(i) ? 0.3 : 1 }}>{g.n} штук</motion.button>
@@ -448,7 +455,7 @@ export const UnitsPlay = ({ groups, picks, note, onDone }: { groups: Unit[]; pic
                 : <Grow key={shown} label={next.add ?? `Добавь: ${next.name}`} onClick={() => setShown(shown + 1)} />)}
             {pick && <>
                 <Title>{pick.q}</Title>
-                {oneByOne && <div className="text-sm font-black text-[#8A99A3]">Найдено {got.length} из {need}</div>}
+                {oneByOne && <div className="text-lg font-black text-[#8A99A3]">Найдено {got.length} из {need}</div>}
                 {complete ? <Note ok>Есть!</Note> : bad.length > 0 && <Note ok={false}><MathText>{pick.why}</MathText></Note>}
             </>}
         </div>

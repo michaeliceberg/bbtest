@@ -12,11 +12,11 @@ const pop = { type: 'spring', stiffness: 380, damping: 14 } as const
 
 // коробки с подписью и числом: аудитории, страны, команды, мишени
 export const Boxes = ({ items }: { items: { name: string; n: string; c?: string; dim?: boolean }[] }) => (
-    <div className="grid w-full max-w-[340px] gap-1.5" style={{ gridTemplateColumns: `repeat(${items.length > 4 ? 3 : items.length}, minmax(0, 1fr))` }}>
+    <div className="grid w-full max-w-[340px] gap-1.5" style={{ gridTemplateColumns: `repeat(${items.length > 4 ? 3 : items.length === 4 ? 2 : items.length}, minmax(0, 1fr))` }}>
         {items.map((it, i) => (
             <motion.div key={i} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: it.dim ? 0.35 : 1, scale: 1 }} transition={{ ...pop, delay: i * 0.12 }}
                 className="flex min-h-[64px] flex-col items-center justify-center rounded-xl border-2 px-1 py-1" style={{ borderColor: it.c ?? P.grey, background: '#1B262C' }}>
-                <span className="text-center text-[11px] font-black uppercase leading-tight text-[#8A99A3]">{it.name}</span>
+                <span className="text-center text-[15px] font-black uppercase leading-tight text-[#8A99A3]">{it.name}</span>
                 <span className="text-2xl font-black" style={{ color: it.c ?? INK }}>{it.n}</span>
             </motion.div>
         ))}
@@ -33,7 +33,7 @@ export const Dots = ({ groups, cols = 10 }: { groups: { n: number; c: string; na
                 {all.map((c, i) => <motion.span key={i} className="rounded-full" style={{ width: size, height: size, background: c }} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...pop, delay: i * 0.012 }} />)}
             </div>
             <div className="flex flex-wrap justify-center gap-x-3 gap-y-1">
-                {groups.map((g, i) => g.name && <span key={i} className="flex items-center gap-1 text-sm font-black text-[#F2F7FB]"><span className="inline-block h-3 w-3 rounded-full" style={{ background: g.c }} />{g.name}</span>)}
+                {groups.map((g, i) => g.name && <span key={i} className="flex items-center gap-1.5 text-lg font-black text-[#F2F7FB]"><span className="inline-block h-3 w-3 rounded-full" style={{ background: g.c }} />{g.name}</span>)}
             </div>
         </div>
     )
@@ -47,7 +47,7 @@ export const Bar = ({ parts, total = '1' }: { parts: { w: number; top: string; n
                 <motion.div key={i} className="flex flex-col items-center" style={{ flex: p.w }} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...pop, delay: i * 0.25 }}>
                     <span className="text-xl font-black" style={{ color: p.c }}>{p.top}</span>
                     <span className="h-7 w-full rounded-md" style={{ background: p.c }} />
-                    <span className="mt-1 text-center text-[12px] font-black leading-tight text-[#B9C7CF]">{p.name}</span>
+                    <span className="mt-1 text-center text-base font-black leading-tight text-[#B9C7CF]">{p.name}</span>
                 </motion.div>
             ))}
         </div>
@@ -100,8 +100,8 @@ export const Venn = ({ left = '', mid = '', right = '', out = '' }: { left?: str
             <rect x={4} y={4} width={332} height={202} rx={14} fill="none" stroke="#3A464E" strokeWidth={2} />
             <circle cx={130} cy={100} r={78} fill={P.blue} opacity={0.25} stroke={P.blue} strokeWidth={3} />
             <circle cx={210} cy={100} r={78} fill={P.orange} opacity={0.25} stroke={P.orange} strokeWidth={3} />
-            <text x={84} y={24} textAnchor="middle" fontSize={13} fontWeight={900} fill={P.blue}>кончился в 1-м</text>
-            <text x={258} y={24} textAnchor="middle" fontSize={13} fontWeight={900} fill={P.orange}>кончился во 2-м</text>
+            <text x={84} y={24} textAnchor="middle" fontSize={16} fontWeight={900} fill={P.blue}>кончился в 1-м</text>
+            <text x={258} y={24} textAnchor="middle" fontSize={16} fontWeight={900} fill={P.orange}>кончился во 2-м</text>
             {txt(90, 100, left, INK)}
             {txt(170, 100, mid, INK)}
             {txt(250, 100, right, INK)}
@@ -118,10 +118,10 @@ export const Tree = ({ a = '', b = '', c = '', d = '', hot }: { a?: string; b?: 
             {t !== null && <text x={(x1 + x2) / 2} y={(y1 + y2) / 2} textAnchor="middle" dominantBaseline="central" fontSize={17} fontWeight={900} fill={INK} stroke="#161F23" strokeWidth={6} paintOrder="stroke">{t || '?'}</text>}
         </g>
     )
-    const node = (x: number, y: number, t: string, col: string, dim?: boolean) => (
+    const node = (x: number, y: number, t: string, col: string, dim?: boolean, w = 78) => (
         <g opacity={dim ? 0.3 : 1}>
-            <rect x={x - 38} y={y - 14} width={76} height={28} rx={8} fill="#1B262C" stroke={col} strokeWidth={2.5} />
-            <text x={x} y={y + 1} textAnchor="middle" dominantBaseline="central" fontSize={t.length > 8 ? 11 : 13} fontWeight={900} fill={INK}>{t}</text>
+            <rect x={x - w / 2} y={y - 17} width={w} height={34} rx={8} fill="#1B262C" stroke={col} strokeWidth={2.5} />
+            <text x={x} y={y + 1} textAnchor="middle" dominantBaseline="central" fontSize={16} fontWeight={900} fill={INK}>{t}</text>
         </g>
     )
     return (
@@ -129,8 +129,8 @@ export const Tree = ({ a = '', b = '', c = '', d = '', hot }: { a?: string; b?: 
             {edge(170, 24, 90, 108, a, P.orange)}{edge(170, 24, 250, 108, b, P.blue)}
             {edge(90, 108, 46, 194, c, P.orange)}{edge(90, 108, 128, 194, null, '#3A464E')}
             {edge(250, 108, 212, 194, d, P.blue)}{edge(250, 108, 294, 194, null, '#3A464E')}
-            {node(170, 22, 'батарейка', P.grey)}
-            {node(90, 108, 'неисправна', P.orange)}{node(250, 108, 'исправна', P.blue)}
+            {node(170, 22, 'батарейка', P.grey, false, 100)}
+            {node(90, 108, 'неисправна', P.orange, false, 112)}{node(250, 108, 'исправна', P.blue, false, 112)}
             {node(46, 196, 'брак', P.purple)}{node(128, 196, 'прошла', P.grey, hot)}
             {node(212, 196, 'брак', P.purple)}{node(294, 196, 'прошла', P.grey, hot)}
         </svg>
