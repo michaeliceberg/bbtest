@@ -7,6 +7,7 @@ import { CoursePickerButton, CoursePickerSheet } from '@/components/course-picke
 import { Button } from './ui/button'
 import Link from 'next/link'
 import { TransitionLink } from '@/utils/TransitionLink'
+import { useHangarOpenStore } from '@/store/use-hangar-open-store'
 import { useTrainerNavStore } from '@/store/use-trainer-nav-store'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
@@ -164,6 +165,20 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
     </Button>
   )
 
+  // Уже в задачнике (ЕГЭ Математика): нажатие «Задачник / Ангар» открывает ангар (плитка ангара на /learn даёт открывалку).
+  const openHangar = useHangarOpenStore((s) => s.open)
+  const reopensHangar = (item: (typeof navItems)[number]) => item.href === '/learn' && pathname === '/learn' && !!openHangar
+  const hangarButton = (item: (typeof navItems)[number]) => (
+    <Button key={item.href} type="button" variant={cozy ? 'sidebar' : 'sidebarOutline'}
+      className={cn(navButtonClass(true), catAlert === 'raid' && 'animate-nav-alarm')}
+      style={catAlert === 'raid' ? { ...navButtonStyle(true), background: '#6B1717', borderColor: '#E5534B' } : navButtonStyle(true)}
+      // сначала закрываем мобильный сайдбар, потом открываем ангар
+      onClick={() => { onAfterCourseChange?.(); window.setTimeout(() => openHangar?.(), onAfterCourseChange ? 250 : 0) }}>
+      {navIconEl(item, true)}
+      <span className="text-sm text-[#F2F7FB]" style={navText}>{item.label}</span>
+    </Button>
+  )
+
   const handleCourseChange = (courseId: number) => {
     if (courseId === displayedCourseId) {
       setIsCoursesOpen(false)
@@ -231,6 +246,7 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
               </div>
             )
             if (reopensTrainerNav(item)) return trainerNavButton(item)
+            if (reopensHangar(item)) return hangarButton(item)
             return (
               <TransitionLink key={item.href} href={item.href}>
                 <Button variant={cozy ? 'sidebar' : isActive ? 'sidebarOutline' : 'sidebar'} className={navButtonClass(isActive)} style={navButtonStyle(isActive)}>
@@ -279,6 +295,7 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
             </div>
           )
           if (reopensTrainerNav(item)) return trainerNavButton(item)
+          if (reopensHangar(item)) return hangarButton(item)
           return (
             <TransitionLink key={item.href} href={item.href}>
               <Button variant={cozy ? 'sidebar' : isActive ? 'sidebarOutline' : 'sidebar'}

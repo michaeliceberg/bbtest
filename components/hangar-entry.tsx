@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation'
 import { openLearnUnit } from '@/components/learn-unit-fold'
 import { createPortal } from 'react-dom'
 import { Warehouse } from 'lucide-react'
+import { useHangarOpenStore } from '@/store/use-hangar-open-store'
 import { RepairIcon } from '@/components/repair-icon'
 import { HangarScene, type SceneItem } from '@/components/hangar-scene'
 import type { LayoutOverrides } from '@/lib/hangarModel'
@@ -31,6 +32,12 @@ export function HangarEntry({ items, layout, catStage = 0, catFridgeFixed = fals
         if (id) setTimeout(() => openLearnUnit(id), 60)
         else router.push(`/learn?task=${num}`)
     }
+    // сайдбар на /learn: нажатие «Задачник / Ангар» открывает ангар
+    const setHangarOpener = useHangarOpenStore((st) => st.setOpen)
+    useEffect(() => {
+        setHangarOpener(() => setOpen(true))
+        return () => setHangarOpener(null)
+    }, [setHangarOpener])
     const [mounted, setMounted] = useState(false)
     useEffect(() => setMounted(true), [])
     const fixed = items.filter((i) => i.state === 'fixed').length

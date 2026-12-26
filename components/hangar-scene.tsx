@@ -13,7 +13,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
-import { Check, Dumbbell, Lock, Star, LogOut, Rocket, Wrench, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, Dumbbell, Lock, Star, LogOut, Rocket, Wrench, X } from 'lucide-react'
 import { motion } from 'framer-motion'
 import type { CatFoodStock } from '@/lib/catFood'
 import { RepairIcon } from '@/components/repair-icon'
@@ -37,7 +37,7 @@ import { pickHangarJoke } from '@/lib/hangarJokes'
 import Confetti from 'react-confetti'
 import { ProgressCorners } from '@/components/hangar-progress-corners'
 import { pickShortJoke, ZN_RUBRIC_TITLE, znSource, type ZnJoke } from '@/lib/zaNauku'
-import { taskOfSlot } from '@/lib/egeNumbers'
+import { taskOfSlot, EGE_TASK_SHORT } from '@/lib/egeNumbers'
 
 export type SceneItem = {
     num: number; title: string; state: 'broken' | 'ready' | 'fixed'; progress: number; href: string | null
@@ -78,6 +78,14 @@ const TIME_TINT: Record<Time, string> = {
 }
 const timeOf = (h: number): Time => (h >= 7 && h < 18 ? 'day' : h >= 18 && h < 21 ? 'evening' : 'night')
 
+
+/** Ярлычок с названием темы под значком номера (вариант A со страницы /test-hangar-labels). */
+function NameChip({ n }: { n: number }) {
+    const name = EGE_TASK_SHORT[taskOfSlot(n)]
+    if (!name) return null
+    return <span className="pointer-events-none absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#0F171B]/85 px-1.5 py-[1px] text-[clamp(7px,1.9cqw,10px)] font-black leading-tight text-[#F2F7FB] shadow-[0_2px_6px_rgba(0,0,0,.5)]">{name}</span>
+}
+
 // Значок задания — жёлтая плашка с номером (как номер задания на карточке юнита /trainer), без ключика и подложки.
 // Раздел решён — плашка подпрыгивает. Наводишь или жмёшь — предмет, который починится, подсвечивается;
 // по нажатию — окошко «Перейти в задачник».
@@ -95,6 +103,7 @@ function KeyBadge({ x, y, n, ready, active, locked = false, label, progress, onH
                 {taskOfSlot(n)}
                 {label?.split(' ').map((w) => <span key={w} className="mt-0.5 block text-[clamp(8px,1.8cqw,10px)] leading-[1.05]">{w}</span>)}
             </button>
+            <NameChip n={n} />
         </span>
     )
 }
@@ -123,6 +132,7 @@ function DoneBadge({ x, y, n, progress, active, onHover, onOpen }: { x: number; 
                     boxShadow: active ? '0 2px 0 #4E8B22, 0 0 0 2px #F1FFE4, 0 0 10px 2px rgba(155,225,93,.85)' : '0 2px 0 #4E8B22, 0 2px 6px rgba(0,0,0,.45)' }}>
                 {taskOfSlot(n)}
             </button>
+            <NameChip n={n} />
         </span>
     )
 }
@@ -710,7 +720,10 @@ export function HangarScene({ items: itemsProp, layout, onFix, time: forcedTime,
                     <div className="flex items-start gap-2">
                         {/* под брезентом предмет не показываем; круг — чтобы тёмные предметы читались на тёмной плашке */}
                         <ItemBadge size={48} pic={panelItem.locked ? hangarTarpPic(panelItem.num) : hangarItemPic(panelItem.num, panelItem.state === 'fixed')} />
-                        <span className="min-w-0 flex-1 text-lg font-black leading-tight text-[#F2F7FB]">Раздел {taskOfSlot(panelItem.num)} — {panelItem.title}</span>
+                        <span className="flex min-w-0 flex-1 items-center gap-2">
+                            <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-[8px] px-1.5 text-lg font-black" style={{ background: 'linear-gradient(180deg,#FFE58A,#F2C35B)', color: '#3A2A08', boxShadow: '0 3px 0 #B8862E' }}>{taskOfSlot(panelItem.num)}</span>
+                            <span className="min-w-0 text-lg font-black leading-tight text-[#F2F7FB]">{panelItem.title}</span>
+                        </span>
                         <button type="button" aria-label="Закрыть" onClick={() => setOpenNum(null)} className="-mr-1 -mt-1 rounded-lg p-1 text-[#9AA7B0] hover:text-white"><X className="h-5 w-5" /></button>
                     </div>
                     <p className="mt-2 text-base font-bold leading-snug text-[#E8D9B8]">{panelItem.canUnveil ? 'Тренажёр взят, боец! Тяни брезент, посмотрим, что там' : panelItem.locked ? 'Под брезентом что-то спрятано… Пройди тренажёр и узнаешь, что там' : panelJoke}</p>
@@ -876,48 +889,38 @@ function TaskSteps({ item, fixLabel, pending, onFix, onGo, onUnveil }: { item: S
     const lessonsDone = trainers.reduce((s, t) => s + t.doneLessons, 0)
     const lessonsTotal = trainers.reduce((s, t) => s + t.totalLessons, 0)
     const tasks = item.tasks ?? { solved: 0, target: 0 }
-    const fixed = item.state === 'fixed'
     const trainerOk = trainers.length === 0 || tDone >= trainers.length
-    const tasksOk = item.state !== 'broken'
-    const btn = 'flex w-full items-center justify-center gap-1 rounded-xl border-b-4 px-1.5 py-2 text-center text-[13px] font-black leading-tight active:border-b-0'
-    const step = (n: number, active: boolean, done: boolean) =>
-        `relative flex min-w-0 flex-1 flex-col gap-1.5 rounded-xl border-2 p-2 ${done ? 'border-[#3D8A55] bg-[#163322]/60' : active ? 'border-[#F2C35B] bg-[#2A2410]/70' : 'border-[#2A363C] bg-[#0F171B]/70'}`
-    // «① Тренажёры 1/3» — одной строкой, если помещается
-    const head = (n: number, title: string, done: boolean, count: string) => (
-        <span className="flex min-w-0 flex-wrap items-center gap-x-1 text-sm font-black text-[#C9D3D9]">
-            <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] ${done ? 'bg-[#3D8A55] text-white' : 'bg-[#26333B] text-[#C9D3D9]'}`}>
-                {done ? <Check className="h-3 w-3" strokeWidth={3.5} /> : n}
-            </span>
-            <span className="whitespace-nowrap">{title}</span>
-            {/* на узком телефоне двузначный счётчик («16/18») переносится строкой ниже, а не обрезает название */}
-            <span className="ml-auto shrink-0 text-[#F2F7FB]">{count}</span>
-        </span>
-    )
+    const btn = 'flex w-full items-center justify-center gap-1.5 rounded-xl border-b-4 px-2 py-2.5 text-center text-[14px] font-black leading-tight active:border-b-0'
+    const solved = Math.min(tasks.solved, tasks.target)
+    // вариант 3 со страницы /test-hangar-panel: два кольца, между ними стрелка
     const goTasks = (
         <Link href={`/learn?task=${taskOfSlot(item.num)}`} onClick={(e) => { if (onGo) { e.preventDefault(); onGo() } }}
-            className={`${btn.replace("gap-1", "gap-2")} text-[#0F171B]`} style={{ background: '#53ADEF', borderBottomColor: '#3A85BC' }}>
-            Го к задачам<TaskChain filled={tasks.target > 0 ? Math.round((Math.min(tasks.solved, tasks.target) / tasks.target) * 3) : 0} />
+            className={`${btn} text-[#0F171B]`} style={{ background: '#53ADEF', borderBottomColor: '#3A85BC' }}>
+            <BookOpen className="h-4 w-4 shrink-0" />В задачник
         </Link>
     )
     return (
         <>
-        <div className="mt-3 flex gap-1.5">
+        <div className="mt-4 flex items-start justify-center gap-2">
             {trainers.length > 0 && (
-                <div className={step(1, !trainerOk, trainerOk)}>
-                    {head(1, 'Тренажёры', trainerOk, `${lessonsDone}/${lessonsTotal}`)}
+                <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
+                    <ProgressRing p={lessonsTotal > 0 ? lessonsDone / lessonsTotal : 0} color="#78C93C" done={trainerOk}>{lessonsDone}/{lessonsTotal}</ProgressRing>
+                    <span className="text-sm font-black text-[#C9D3D9]">Тренажёры</span>
                     {nextTrainer && (
                         <Link href={`/trainer?topic=${encodeURIComponent(nextTrainer.title)}`}
-                            className={`${btn} mt-auto text-[#16240C]`} style={{ background: '#78C93C', borderBottomColor: '#60A12F' }}>
-                            <Dumbbell className="h-4 w-4 shrink-0" />{trainerOk ? 'Повторить' : 'Пройти'}
+                            className={`${btn} text-[#16240C]`} style={{ background: '#78C93C', borderBottomColor: '#60A12F' }}>
+                            <Dumbbell className="h-4 w-4 shrink-0" />{trainerOk ? 'Повторить' : lessonsDone > 0 ? 'Продолжить' : 'Пройти'}
                         </Link>
                     )}
                 </div>
             )}
-            <div className={step(2, trainerOk && !tasksOk, tasksOk)}>
-                {head(trainers.length > 0 ? 2 : 1, 'Задачи', tasksOk, tasks.target > 0 ? `${Math.min(tasks.solved, tasks.target)}/${tasks.target}` : '—')}
+            {trainers.length > 0 && <ArrowRight className="mt-8 h-6 w-6 shrink-0 text-[#5C6B73]" aria-hidden />}
+            <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
+                <ProgressRing p={tasks.target > 0 ? solved / tasks.target : 0} color="#53ADEF" done={tasks.target > 0 && solved >= tasks.target}>{tasks.target > 0 ? `${solved}/${tasks.target}` : '—'}</ProgressRing>
+                <span className="text-sm font-black text-[#C9D3D9]">Задачи</span>
                 {item.canUnveil ? (
                     // прыгает обёртка: у самой кнопки transform занят нажатием
-                    <span className="mt-auto animate-bounce">
+                    <span className="w-full animate-bounce">
                         <button type="button" disabled={pending} onClick={onUnveil} className={`${btn} text-[#3A2A08]`}
                             style={{ background: 'linear-gradient(180deg,#FFE58A,#F2C35B)', borderBottomColor: '#B8862E' }}>
                             Снять брезент!
@@ -925,25 +928,22 @@ function TaskSteps({ item, fixLabel, pending, onFix, onGo, onUnveil }: { item: S
                     </span>
                 ) : item.locked ? (
                     // брезент откроется после тренажёра: здесь нажимать нечего, действие — зелёная кнопка «Пройти» слева
-                    <span aria-disabled className="mt-auto flex w-full cursor-not-allowed items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-[13px] font-black leading-tight text-[#6B7A83]" style={{ background: '#1B252A' }}>
-                        <Lock className="h-3.5 w-3.5 shrink-0" />Снять брезент
+                    <span aria-disabled className="flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-center text-[14px] font-black leading-tight text-[#6B7A83]" style={{ background: '#1B252A' }}>
+                        <Lock className="h-4 w-4 shrink-0" />Закрыто
                     </span>
-                ) : <span className="mt-auto">{goTasks}</span>}
+                ) : goTasks}
             </div>
         </div>
-        {item.canUnveil ? null : item.locked ? (
-            <p className="mt-2 text-sm font-bold leading-snug text-[#F2C35B]">
-                🔒 Чтобы снять брезент и открыть задачи — {trainers.length > 1 ? 'пройди хотя бы 1 урок в каждом тренажёре' : 'пройди хотя бы 1 урок тренажёра'}
-            </p>
-        ) : item.state === 'broken' && (
-            <p className="mt-2 text-xs font-bold text-[#8A98A0]">
-                Чтобы починить: {trainers.length > 0 ? 'тренажёры на серебро' : ''}{trainers.length > 0 && tasks.target > 0 ? ' и ' : ''}{tasks.target > 0 ? `${tasks.target} задач` : ''}
+        {item.locked && !item.canUnveil && (
+            <p className="mt-3 flex items-start gap-1.5 text-sm font-bold leading-snug text-[#F2C35B]">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>Чтобы снять брезент и открыть задачи — {trainers.length > 1 ? 'пройди хотя бы 1 урок в каждом тренажёре' : 'пройди хотя бы 1 урок тренажёра'}</span>
             </p>
         )}
         {/* раздел решён — появляется кнопка починить */}
         {item.state === 'ready' && (
             <button type="button" disabled={pending} onClick={onFix}
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border-b-4 px-3 py-2.5 text-sm font-black text-[#151F24] active:border-b-0 disabled:opacity-60"
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-b-4 px-3 py-2.5 text-sm font-black text-[#151F24] active:border-b-0 disabled:opacity-60"
                 style={{ background: 'linear-gradient(180deg,#FFD84D,#F2C35B)', borderBottomColor: '#B8862E' }}>
                 <Wrench className="h-4 w-4 shrink-0" />{fixLabel}
             </button>
@@ -952,17 +952,17 @@ function TaskSteps({ item, fixLabel, pending, onFix, onGo, onUnveil }: { item: S
     )
 }
 
-// Цепочка кружочков, как уроки в задачнике: сколько залито — столько задач до починки уже решено (из трёх частей).
-function TaskChain({ filled }: { filled: number }) {
+/** Кольцо прогресса: дуга дорисовывается (pathLength), внутри — «сделано/всего». */
+function ProgressRing({ p, color, done, children }: { p: number; color: string; done: boolean; children: ReactNode }) {
+    const size = 92, r = size / 2 - 7
     return (
-        <span className="flex shrink-0 items-center" aria-hidden>
-            {[0, 1, 2].map((k) => (
-                <span key={k} className="flex items-center">
-                    {k > 0 && <span className="h-1 w-2.5" style={{ background: k <= filled ? '#F2F7FB' : '#1F4F72' }} />}
-                    <span className="h-5 w-5 rounded-full border-2 border-b-[3px]"
-                        style={k < filled ? { background: '#F2F7FB', borderColor: '#F2F7FB', borderBottomColor: '#9FB4C2' } : { background: '#2F6E9C', borderColor: '#1F4F72', borderBottomColor: '#173C57' }} />
-                </span>
-            ))}
+        <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+            <svg width={size} height={size} className="-rotate-90" aria-hidden>
+                <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#0A1013" strokeWidth={9} />
+                <motion.circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={done ? '#9BE15D' : color} strokeWidth={9} strokeLinecap="round"
+                    initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(0.001, Math.min(1, p)) }} transition={{ duration: 0.9, ease: 'easeOut' }} />
+            </svg>
+            <span className="absolute inset-0 flex items-center justify-center text-xl font-black text-[#F2F7FB]">{children}</span>
         </span>
     )
 }
