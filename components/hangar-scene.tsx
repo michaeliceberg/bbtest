@@ -86,13 +86,13 @@ function KeyBadge({ x, y, n, ready, active, locked = false, label, progress, onH
         <span className="absolute -translate-x-1/2 -translate-y-[12px]" style={{ left: pct(x), top: pct(y), zIndex: 1150 }}>
             {/* прогресс раздела: четыре уголка на тёмной подложке-уголком (components/hangar-progress-corners.tsx) */}
             {progress !== undefined && <ProgressCorners p={progress} />}
-            <button type="button" aria-label={`Задание №${n}`}
+            <button type="button" aria-label={`Задание №${taskOfSlot(n)}`}
                 onMouseEnter={() => onHover(n)} onMouseLeave={() => onHover(null)} onFocus={() => onHover(n)} onBlur={() => onHover(null)}
                 onClick={() => onOpen(n)}
                 className={`relative flex min-h-[clamp(18px,4.4cqw,27px)] min-w-[clamp(18px,4.4cqw,27px)] flex-col items-center justify-center rounded-[7px] px-1 text-[clamp(11px,2.7cqw,15px)] font-black leading-none transition-transform active:scale-90 ${label ? 'py-1' : ''} ${ready ? 'animate-bounce' : ''}`}
                 style={{ background: 'linear-gradient(180deg,#FFE58A,#F2C35B)', color: '#3A2A08',
                     boxShadow: active ? '0 2px 0 #B8862E, 0 0 0 2px #FFF4C2, 0 0 10px 2px rgba(242,195,91,.8)' : '0 2px 0 #B8862E, 0 2px 6px rgba(0,0,0,.45)' }}>
-                {n}
+                {taskOfSlot(n)}
                 {label?.split(' ').map((w) => <span key={w} className="mt-0.5 block text-[clamp(8px,1.8cqw,10px)] leading-[1.05]">{w}</span>)}
             </button>
         </span>
@@ -116,12 +116,12 @@ function DoneBadge({ x, y, n, progress, active, onHover, onOpen }: { x: number; 
     return (
         <span className="absolute -translate-x-1/2 -translate-y-[12px]" style={{ left: pct(x), top: pct(y), zIndex: 1150 }}>
             <ProgressCorners p={progress} />
-            <button type="button" aria-label={`Раздел ${n} — открыть`} onClick={() => onOpen(n)}
+            <button type="button" aria-label={`Раздел ${taskOfSlot(n)} — открыть`} onClick={() => onOpen(n)}
                 onMouseEnter={() => onHover(n)} onMouseLeave={() => onHover(null)} onFocus={() => onHover(n)} onBlur={() => onHover(null)}
                 className="relative flex min-h-[clamp(18px,4.4cqw,27px)] min-w-[clamp(18px,4.4cqw,27px)] items-center justify-center rounded-[7px] px-1 text-[clamp(11px,2.7cqw,15px)] font-black leading-none transition-transform active:scale-90"
                 style={{ background: 'linear-gradient(180deg,#B5EC80,#78C93C)', color: '#142A08',
                     boxShadow: active ? '0 2px 0 #4E8B22, 0 0 0 2px #F1FFE4, 0 0 10px 2px rgba(155,225,93,.85)' : '0 2px 0 #4E8B22, 0 2px 6px rgba(0,0,0,.45)' }}>
-                {n}
+                {taskOfSlot(n)}
             </button>
         </span>
     )

@@ -1,4 +1,5 @@
 'use client'
+import { taskOfSlot } from '@/lib/egeNumbers'
 import type { MiceEventView } from '@/components/hangar-mice'
 import type { CatFoodStock } from '@/lib/catFood'
 
@@ -22,7 +23,8 @@ export function HangarEntry({ items, layout, catStage = 0, catFridgeFixed = fals
     const [open, setOpen] = useState(openOnLoad)
     const router = useRouter()
     // «Перейти в раздел N»: мы уже в задачнике — закрываем окно ангара и раскрываем раздел этого задания
-    const goTask = (num: number) => {
+    const goTask = (slot: number) => {
+        const num = taskOfSlot(slot) // в ангаре num — id предмета, в задачнике — номер задания
         setOpen(false)
         const node = document.querySelector<HTMLElement>(`[data-learn-task-num="${num}"]`)
         const id = Number(node?.dataset.learnUnitId)
@@ -56,7 +58,7 @@ export function HangarEntry({ items, layout, catStage = 0, catFridgeFixed = fals
                         <Warehouse className="h-4 w-4" strokeWidth={2.6} />В ангар
                     </button>
                     <span className="flex items-center gap-1 rounded-md bg-[#0F171B]/80 px-1.5 py-0.5 text-[11px] font-black text-[#C9D3D9]" title="Починено">
-                        {catStage === 1 ? 'Кто-то мяучит!' : ready ? 'Есть что починить!' : <><RepairIcon className="h-3.5 w-3.5 text-[#F2C35B]" />{fixed}/20</>}
+                        {catStage === 1 ? 'Кто-то мяучит!' : ready ? 'Есть что починить!' : <><RepairIcon className="h-3.5 w-3.5 text-[#F2C35B]" />{fixed}/{items.length}</>}
                     </span>
                 </div>
             </div>
