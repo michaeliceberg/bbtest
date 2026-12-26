@@ -105,7 +105,7 @@ export const Venn = ({ left = '', mid = '', right = '', out = '' }: { left?: str
             {txt(90, 100, left, INK)}
             {txt(170, 100, mid, INK)}
             {txt(250, 100, right, INK)}
-            {txt(170, 192, out, P.green)}
+            {txt(170, 192, out && `не кончился нигде: ${out}`, P.green)}
         </svg>
     )
 }
@@ -121,7 +121,7 @@ export const Tree = ({ a = '', b = '', c = '', d = '', hot }: { a?: string; b?: 
     const node = (x: number, y: number, t: string, col: string, dim?: boolean) => (
         <g opacity={dim ? 0.3 : 1}>
             <rect x={x - 38} y={y - 14} width={76} height={28} rx={8} fill="#1B262C" stroke={col} strokeWidth={2.5} />
-            <text x={x} y={y + 1} textAnchor="middle" dominantBaseline="central" fontSize={13} fontWeight={900} fill={INK}>{t}</text>
+            <text x={x} y={y + 1} textAnchor="middle" dominantBaseline="central" fontSize={t.length > 8 ? 11 : 13} fontWeight={900} fill={INK}>{t}</text>
         </g>
     )
     return (
@@ -130,7 +130,7 @@ export const Tree = ({ a = '', b = '', c = '', d = '', hot }: { a?: string; b?: 
             {edge(90, 108, 46, 194, c, P.orange)}{edge(90, 108, 128, 194, null, '#3A464E')}
             {edge(250, 108, 212, 194, d, P.blue)}{edge(250, 108, 294, 194, null, '#3A464E')}
             {node(170, 22, 'батарейка', P.grey)}
-            {node(90, 108, 'плохая', P.orange)}{node(250, 108, 'хорошая', P.blue)}
+            {node(90, 108, 'неисправна', P.orange)}{node(250, 108, 'исправна', P.blue)}
             {node(46, 196, 'брак', P.purple)}{node(128, 196, 'прошла', P.grey, hot)}
             {node(212, 196, 'брак', P.purple)}{node(294, 196, 'прошла', P.grey, hot)}
         </svg>

@@ -48,7 +48,9 @@ const Grow = ({ label, onClick }: { label: string; onClick: () => void }) => (
 const Ask = ({ quiz, onDone }: { quiz: Quiz; onDone: () => void }) => <div className="w-full flex flex-col items-center"><ChoiceGame rounds={[rd(quiz.q, quiz.options, quiz.hint)]} onDone={onDone} /></div>
 
 // ===== Дерево =====
-export type Br = { s: string; c: string; p?: string; ask?: boolean }
+// s — короткий ключ исхода, label — что ученик видит на кружке (слово или значок)
+export type Br = { s: string; c: string; label?: React.ReactNode; p?: string; ask?: boolean }
+type LegendItem = { b: Br; t: string }
 export type TreeSpec = { depth: number; kids: (path: Br[]) => Br[]; name?: string }
 
 type TNode = { path: Br[]; key: string; x: number; d: number; leaf: boolean }
@@ -78,12 +80,12 @@ const STEP = 64
 const yOf = (d: number) => 20 + d * STEP
 
 type Mark = 'ok' | 'bad' | 'sel' | undefined
-const TreeView = ({ spec, shown = spec.depth, mark, onLeaf, hideP }: { spec: TreeSpec; shown?: number; mark?: (key: string) => Mark; onLeaf?: (key: string) => void; hideP?: boolean }) => {
+const TreeView = ({ spec, shown = spec.depth, mark, onLeaf, hideP, legend }: { spec: TreeSpec; shown?: number; mark?: (key: string) => Mark; onLeaf?: (key: string) => void; hideP?: boolean; legend?: LegendItem[] }) => {
     const { nodes, gap } = layout(spec)
     const H = yOf(shown) + 24
     const vis = nodes.filter((n) => n.d <= shown)
     const lit = (key: string) => vis.some((n) => n.leaf && n.key.startsWith(key) && (mark?.(n.key) === 'ok' || mark?.(n.key) === 'sel'))
-    return (
+    const tree = (
         <div className="relative w-full max-w-[340px] select-none" style={{ aspectRatio: `340 / ${H}` }}>
             <svg viewBox={`0 0 340 ${H}`} className="absolute inset-0 h-full w-full">
                 {vis.filter((n) => n.d > 0).map((n) => {
@@ -99,35 +101,47 @@ const TreeView = ({ spec, shown = spec.depth, mark, onLeaf, hideP }: { spec: Tre
             {vis.map((n) => {
                 const b = n.path[n.d - 1]
                 const m = n.leaf ? mark?.(n.key) : undefined
-                const text = b?.s ?? spec.name ?? '•'
+                const text = b?.label ?? b?.s ?? spec.name ?? '•'
+                const len = typeof text === 'string' ? text.length : 1
+                const tight = n.d > 0 && gap < 50
                 const tap = n.leaf && shown === spec.depth || n.leaf && n.d < shown ? onLeaf : undefined
                 const bg = m === 'ok' ? GREEN : m === 'bad' ? RED : b?.c ?? '#5B6B73'
                 return (
                     <motion.button key={n.key || 'root'} type="button" disabled={!tap || m === 'ok' || m === 'sel' || m === 'bad'} onClick={() => tap?.(n.key)}
                         initial={{ scale: 0, x: '-50%', y: '-50%' }} animate={{ scale: m === 'ok' || m === 'sel' ? [1, 1.35, 1] : 1, x: '-50%', y: '-50%' }} transition={{ duration: 0.4, delay: m ? 0 : 0.25 }}
                         className="absolute flex items-center justify-center rounded-full font-black text-[#10181C]"
-                        style={{ left: `${(n.x / 340) * 100}%`, top: `${(yOf(n.d) / H) * 100}%`, height: 30, minWidth: 30, padding: text.length > 1 ? '0 8px' : 0, fontSize: text.length > 1 ? 13 : 15, background: n.d === 0 ? '#2C3A41' : bg, color: n.d === 0 ? '#F2F7FB' : '#10181C', boxShadow: m === 'sel' ? '0 0 0 3px #F2F7FB' : tap && !m ? '0 0 0 3px #A568F0' : undefined }}>
+                        style={{ left: `${(n.x / 340) * 100}%`, top: `${(yOf(n.d) / H) * 100}%`, height: 30, minWidth: 30, padding: len > 1 ? (tight ? '0 4px' : '0 8px') : 0, fontSize: len > 1 ? (tight ? 11 : 13) : 15, background: n.d === 0 ? '#2C3A41' : bg, color: n.d === 0 ? '#F2F7FB' : '#10181C', boxShadow: m === 'sel' ? '0 0 0 3px #F2F7FB' : tap && !m ? '0 0 0 3px #A568F0' : undefined }}>
                         {text}
                     </motion.button>
                 )
             })}
         </div>
     )
+    return legend ? <div className="flex w-full flex-col items-center gap-2"><Legend items={legend} />{tree}</div> : tree
 }
 export { TreeView }
 
-export const Word = ({ word, size = 24 }: { word: Br[]; size?: number }) => (
-    <span className="inline-flex gap-[3px]">
-        {word.map((b, i) => <span key={i} className="inline-flex items-center justify-center rounded-full font-black text-[#10181C]" style={{ height: size, minWidth: size, padding: b.s.length > 1 ? '0 6px' : 0, fontSize: size * 0.52, background: b.c }}>{b.s}</span>)}
+export const Word = ({ word, size = 24, col }: { word: Br[]; size?: number; col?: boolean }) => (
+    <span className={`inline-flex gap-[3px] ${col ? 'flex-col items-center' : ''}`}>
+        {word.map((b, i) => {
+            const text = b.label ?? b.s
+            return <span key={i} className="inline-flex items-center justify-center rounded-full font-black text-[#10181C]" style={{ height: size, minWidth: size, padding: typeof text === 'string' && text.length > 1 ? '0 6px' : 0, fontSize: size * 0.52, background: b.c }}>{text}</span>
+        })}
     </span>
 )
+export const Legend = ({ items }: { items: LegendItem[] }) => (
+    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">{items.map((l) => <span key={l.t} className="flex items-center gap-1.5 text-sm font-black text-[#B9C7CF]"><Word word={[l.b]} size={22} />{l.t}</span>)}</div>
+)
 // все исходы списком с номерами
-export const Outcomes = ({ spec, ok }: { spec: TreeSpec; ok?: (key: string) => boolean }) => (
+export const Outcomes = ({ spec, ok, legend }: { spec: TreeSpec; ok?: (key: string) => boolean; legend?: LegendItem[] }) => (
+    <div className="flex w-full flex-col items-center gap-2">
+    {legend && <Legend items={legend} />}
     <div className="grid w-full max-w-[340px] grid-cols-2 gap-1.5">
         {layout(spec).leaves.map((l, i) => {
             const on = ok?.(l.map((b) => b.s).join(''))
             return <span key={i} className="flex items-center gap-2 rounded-lg border-2 px-2 py-1" style={{ borderColor: on ? GREEN : '#2C3A41' }}><span className="w-4 text-xs font-black text-[#8A99A3]">{i + 1}</span><Word word={l} size={22} /></span>
         })}
+    </div>
     </div>
 )
 
@@ -181,7 +195,7 @@ export const TreePlay = ({ spec, grow, after = [], legend, write, picks, onDone 
 
     return (
         <div ref={ref} className="w-full flex flex-col items-center gap-3">
-            {legend && <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">{legend.map((l) => <span key={l.t} className="flex items-center gap-1.5 text-sm font-black text-[#B9C7CF]"><Word word={[l.b]} size={22} />{l.t}</span>)}</div>}
+            {legend && <Legend items={legend} />}
             <TreeView spec={spec} shown={level} mark={mark} onLeaf={writing || pick ? leaf : undefined} hideP={hideP} />
             {level > 0 && !end && <Count n={writing ? written.length : count} label={writing ? `Записано из ${keys.length}:` : 'Исходов:'} />}
             {!!why && !writing && !end && <motion.div key={why} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="text-center text-base font-black leading-snug text-[#B9C7CF]">
@@ -215,7 +229,7 @@ export type GridTask =
     | { k: 'cells'; q: string; answers: [number, number][]; why: string }
     | { k: 'cross'; q: string; row: number; col: number }
     | { k: 'value'; quiz: Quiz; cell: [number, number]; v: string }
-export type GridSpec = { rows: React.ReactNode[]; cols: React.ReactNode[]; cell: (i: number, j: number) => React.ReactNode; top: string; side: string }
+export type GridSpec = { rows: React.ReactNode[]; cols: React.ReactNode[]; cell: (i: number, j: number) => React.ReactNode; top: string; side: string; sideW?: number }
 const at = (i: number, j: number) => `${i}:${j}`
 
 export const GridView = ({ spec, filled, off = [], ok = [], bad = [], values = {}, onRow, onCol, onCell, hot }: {
@@ -224,7 +238,7 @@ export const GridView = ({ spec, filled, off = [], ok = [], bad = [], values = {
 }) => (
     <div className="w-full max-w-[350px] flex flex-col gap-1">
         <div className="text-center text-[11px] font-black uppercase tracking-wide text-[#8A99A3]">{spec.top}</div>
-        <div className="grid w-full gap-[3px]" style={{ gridTemplateColumns: `${spec.cols.length > 3 ? '40px' : '84px'} repeat(${spec.cols.length}, minmax(0, 1fr))` }}>
+        <div className="grid w-full gap-[3px]" style={{ gridTemplateColumns: `${spec.sideW ?? (spec.cols.length > 3 ? 40 : 84)}px repeat(${spec.cols.length}, minmax(0, 1fr))` }}>
             <span className="flex items-end justify-center text-center text-[9px] font-black uppercase leading-tight text-[#8A99A3]">{spec.side}</span>
             {spec.cols.map((c, j) => <button key={j} type="button" disabled={!onCol} onClick={() => onCol?.(j)} className="flex min-h-[38px] items-center justify-center rounded-md bg-[#2C3A41] px-0.5 text-center text-[13px] font-black leading-tight text-[#F2F7FB]" style={{ boxShadow: onCol ? 'inset 0 0 0 2px #A568F0' : undefined }}>{c}</button>)}
             {spec.rows.map((r, i) => [
