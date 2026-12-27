@@ -1,10 +1,11 @@
 'use client'
 // Стартовая страница задачника «ЕГЭ Математика» (/learn без ?task): плашка котика (нажатие — в ангар), «Продолжить»
-// и карточки заданий 1–19 с двумя объёмными кнопками «Теория» (тренажёр) и «Практика» (задачник) и кольцом прогресса.
-// Выбор пользователя 2026-12-27 на /test-ege-nav3: иконки мечи + гантель, кнопка почти впритык к кольцу.
-import { useEffect, useState } from 'react'
+// и карточки заданий 1–19 с кнопками «Теория» (тренажёр) и «Задачи» (задачник), прогресс — рамка вокруг кнопки.
+// Выбор пользователя 2026-12-28 (/test-ege-nav5, /test-ege-nav6): приглушённые цвета 50%, ровный список, выезд карточек,
+// открытки и идущий кот между карточками, метка «Сейчас» (рамка и кот с фразой) и автоскролл к ней.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
+import { motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
 import { ChevronRight, Check, Dumbbell, Lock, Play, Swords } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { GGEGE_PALETTE, LOCKED_BUTTON_BOTTOM_COLOR, LOCKED_BUTTON_COLOR } from '@/src/constants/lessonButtonColors'
@@ -31,64 +32,202 @@ const MOOD: Record<CatMood, { img: string | null; text: string; color: string }>
 
 const stripNum = (t: string) => t.replace(/^\d+\.\s*/, '')
 
-/** Объёмная круглая кнопка: плитка с тёмной нижней гранью (при нажатии грань исчезает, высота не меняется), вокруг кольцо прогресса. */
-function Round3D({ p, color, I, label, href, disabled }: { p: number; color: { button: string; bottom: string }; I: LucideIcon; label: string; href: string | null; disabled?: boolean }) {
+/** Приглушение цвета (выбор пользователя 2026-12-28: насыщенность 50%): множим S в HSL, чуть темним. */
+function mute(hex: string, k = 0.5, dark = 0): string {
+    const n = parseInt(hex.slice(1), 16)
+    const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b)
+    let h = 0, sat = 0
+    const l = (mx + mn) / 2
+    if (mx !== mn) {
+        const d = mx - mn
+        sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)
+        h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4
+        h *= 60
+    }
+    return `hsl(${h.toFixed(0)} ${(sat * k * 100).toFixed(0)}% ${(Math.max(0, l - dark) * 100).toFixed(0)}%)`
+}
+const MG = { button: mute(GGEGE_PALETTE.green.button, 0.5, 0.02), bottom: mute(GGEGE_PALETTE.green.bottom, 0.5, 0.02) }
+const MB = { button: mute(GGEGE_PALETTE.blue.button, 0.5, 0.02), bottom: mute(GGEGE_PALETTE.blue.bottom, 0.5, 0.02) }
+const GOLD = '#E0BE55'
+
+/** Кнопка со словом; прогресс — рамка вокруг неё: серая дорожка и цветная дуга от верхней середины по часовой. Размер рамки измеряем.
+ *  Нажатие — тёмная нижняя грань исчезает, высота не меняется. */
+function FramedBtn({ p, color, word, href, locked, pulse }: { p: number; color: { button: string; bottom: string }; word: string; href: string | null; locked?: boolean; pulse?: boolean }) {
+    const ref = useRef<HTMLSpanElement>(null)
+    const [s, setS] = useState({ w: 0, h: 0 })
+    useLayoutEffect(() => {
+        const el = ref.current
+        if (!el) return
+        const ro = new ResizeObserver(() => setS({ w: el.offsetWidth, h: el.offsetHeight }))
+        ro.observe(el)
+        setS({ w: el.offsetWidth, h: el.offsetHeight })
+        return () => ro.disconnect()
+    }, [])
+    const disabled = !href || !!locked
     const done = !disabled && p >= 1
-    const size = 56, ring = 4, r = size / 2 - ring / 2, inner = 46
+    const sw = 3, pad = 3 + sw
+    const W = s.w + pad * 2, H = s.h + pad * 2
+    const r = 16 + pad - 8
+    const x0 = sw / 2, y0 = sw / 2, w = W - sw, h = H - sw
+    const d = `M ${x0 + w / 2} ${y0} H ${x0 + w - r} A ${r} ${r} 0 0 1 ${x0 + w} ${y0 + r} V ${y0 + h - r} A ${r} ${r} 0 0 1 ${x0 + w - r} ${y0 + h} H ${x0 + r} A ${r} ${r} 0 0 1 ${x0} ${y0 + h - r} V ${y0 + r} A ${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`
     const c = disabled ? { button: LOCKED_BUTTON_COLOR, bottom: LOCKED_BUTTON_BOTTOM_COLOR } : color
-    const body = (
+    const face = (
+        <span ref={ref} className="relative flex items-center justify-center gap-1.5 rounded-xl border-b-4 px-3 py-2 font-black group-active:border-b-0"
+            style={{ background: disabled ? c.button : `linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 50%), ${c.button}`, borderBottomColor: c.bottom, color: disabled ? '#72838D' : '#fff' }}>
+            {done ? <Check className="h-5 w-5" strokeWidth={4} /> : locked && <Lock className="h-4 w-4" />}
+            <span className="text-sm leading-tight">{word}</span>
+        </span>
+    )
+    const inner = (
         <>
-            <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
-                <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#26333B" strokeWidth={ring} />
-                {!disabled && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={done ? '#FFD84D' : c.button} strokeWidth={ring} strokeLinecap="round" pathLength={1} strokeDasharray={`${Math.max(0.001, Math.min(1, p))} 1`} />}
-            </svg>
-            <span className="relative flex items-center justify-center rounded-full border-b-[5px] text-white group-active:border-b-0"
-                style={{ width: inner, height: inner, background: disabled ? c.button : `radial-gradient(circle at 35% 25%, rgba(255,255,255,.35), rgba(255,255,255,0) 45%), ${c.button}`, borderBottomColor: c.bottom, color: disabled ? '#72838D' : '#fff' }}>
-                {done ? <Check className="h-6 w-6" strokeWidth={4} /> : <I className="h-6 w-6" strokeWidth={2.6} />}
-            </span>
+            {s.w > 0 && !disabled && (
+                <svg width={W} height={H} className="pointer-events-none absolute left-0 top-0" aria-hidden>
+                    <path d={d} fill="none" stroke="#26333B" strokeWidth={sw} />
+                    <path d={d} fill="none" stroke={done ? GOLD : c.button} strokeWidth={sw} strokeLinecap="round" pathLength={1} strokeDasharray={`${Math.max(0.001, Math.min(1, p))} 1`} />
+                </svg>
+            )}
+            {face}
         </>
     )
-    const cls = 'group relative flex shrink-0 items-center justify-center'
-    if (!href || disabled) return <span aria-label={label} aria-disabled className={cls} style={{ width: size, height: size }}>{body}</span>
-    return <Link href={href} aria-label={label} className={cls} style={{ width: size, height: size }}>{body}</Link>
+    const cls = 'group relative inline-flex'
+    const style = { padding: pad }
+    return (
+        <motion.span className="inline-flex" animate={pulse ? { scale: [1, 1.07, 1] } : { scale: 1 }} transition={pulse ? { duration: 1.3, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}>
+            {disabled ? <span aria-disabled className={cls} style={style}>{inner}</span> : <Link href={href} className={cls} style={style}>{inner}</Link>}
+        </motion.span>
+    )
 }
 
 const Num = ({ n }: { n: number }) => (
-    <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-[8px] px-1.5 text-lg font-black" style={{ background: 'linear-gradient(180deg,#FFE58A,#F2C35B)', color: '#3A2A08', boxShadow: '0 2px 0 #B8862E' }}>{n}</span>
+    <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-[7px] px-1 text-base font-black" style={{ background: `linear-gradient(180deg,${mute('#FFE58A')},${mute('#F2C35B')})`, color: '#3A2A08', boxShadow: `0 2px 0 ${mute('#B8862E')}` }}>{n}</span>
 )
 
-function Row({ it }: { it: HomeItem }) {
+/** Следующий шаг: какое задание и что именно (теория или задачи). */
+export type NextStep = { n: number; kind: 't' | 'z'; phrase: string }
+
+const PHRASES = {
+    tNew: ['Начни здесь теорию', 'Загляни сюда в теорию', 'Качаем теорию отсюда'],
+    tGo: ['Дожми здесь теорию', 'Теория ждёт, ты почти там'],
+    zNew: ['Пора тут практику', 'Время решать задачи', 'Разомни мозги здесь'],
+    zGo: ['Добей эти задачи', 'Ещё чуть-чуть задач'],
+}
+
+/** Что делать дальше. Берём задание, где остановился ученик (cont), иначе первое незаконченное; теория, пока она меньше половины, потом задачи. */
+export function pickNextStep(items: HomeItem[], contTask: number | null): NextStep | null {
+    const info = (it: HomeItem) => {
+        const tr = it.trainers ?? []
+        const tT = tr.reduce((x, t) => x + t.totalLessons, 0)
+        const tD = tr.reduce((x, t) => x + t.doneLessons, 0)
+        const full = it.tasks?.full ?? 0
+        const solved = Math.min(it.tasks?.solved ?? 0, full)
+        const tp = tT > 0 ? tD / tT : 1, zp = full > 0 ? solved / full : 1
+        const tOpen = tT > 0 && tp < 1
+        const zOpen = full > 0 && zp < 1 && !it.locked
+        return { n: taskOfSlot(it.num), tp, zp, tOpen, zOpen }
+    }
+    const all = items.map(info).sort((a, b) => a.n - b.n)
+    const open = all.filter((x) => x.tOpen || x.zOpen)
+    const x = open.find((o) => o.n === contTask) ?? open[0]
+    if (!x) return null
+    const kind: 't' | 'z' = x.tOpen && (x.tp < 0.5 || !x.zOpen) ? 't' : 'z'
+    const p = kind === 't' ? x.tp : x.zp
+    const list = kind === 't' ? (p > 0 ? PHRASES.tGo : PHRASES.tNew) : (p > 0 ? PHRASES.zGo : PHRASES.zNew)
+    return { n: x.n, kind, phrase: list[x.n % list.length] }
+}
+
+function Row({ it, next, enterFrom }: { it: HomeItem; next: NextStep | null; enterFrom: -1 | 1 }) {
     const n = taskOfSlot(it.num)
     const trainers = it.trainers ?? []
     const tDone = trainers.reduce((s, t) => s + t.doneLessons, 0)
     const tTotal = trainers.reduce((s, t) => s + t.totalLessons, 0)
-    const next = trainers.find((t) => t.percent < 50) ?? trainers[0]
+    const nextTr = trainers.find((t) => t.percent < 50) ?? trainers[0]
     const full = it.tasks?.full ?? 0
     const solved = Math.min(it.tasks?.solved ?? 0, full)
+    const isCur = next?.n === n
     return (
-        <div className="flex items-center gap-2.5 rounded-xl border-2 border-[#2A363C] bg-[#1B252A] p-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-                <Num n={n} />
-                <span className="min-w-0 text-[15px] font-black leading-tight text-[#F2F7FB]">{stripNum(it.title)}</span>
+        <motion.div className={isCur ? 'pt-14' : ''} data-next-step={isCur ? '' : undefined}
+            initial={{ x: enterFrom * 50, opacity: 0 }} whileInView={{ x: 0, opacity: 1 }} viewport={{ once: true, amount: 0.3 }} transition={{ type: 'spring', stiffness: 170, damping: 18 }}>
+            <div className="relative">
+                {isCur && next && (
+                    <motion.div className="absolute bottom-full right-2 z-10 -mb-1 flex items-end gap-1" animate={{ y: [0, -3, 0] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}>
+                        <span className="mb-3 rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold" style={{ borderColor: GOLD, background: '#1B252A', color: GOLD }}>{next.phrase}</span>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/hangar/life/cat-meow.webp" alt="" width={46} draggable={false} />
+                    </motion.div>
+                )}
+                <motion.div className="relative flex items-center rounded-xl border-2 bg-[#1B252A] py-1 pl-2 pr-1.5" style={{ borderColor: isCur ? GOLD : '#2A363C' }}
+                    animate={isCur ? { scale: [1, 1.02, 1] } : { scale: 1 }} transition={isCur ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}>
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                        <Num n={n} />
+                        <span className="min-w-0 text-sm font-black leading-tight text-[#F2F7FB]" style={{ overflowWrap: 'anywhere' }}>{stripNum(it.title)}</span>
+                    </div>
+                    <FramedBtn p={tTotal > 0 ? tDone / tTotal : 0} color={MG} word="Теория" href={nextTr ? `/trainer?topic=${encodeURIComponent(nextTr.title)}` : null} pulse={isCur && next?.kind === 't'} />
+                    <FramedBtn p={full > 0 ? solved / full : 0} color={MB} word="Задачи" href={full > 0 ? `/learn?task=${n}` : null} locked={it.locked} pulse={isCur && next?.kind === 'z'} />
+                </motion.div>
             </div>
-            <Round3D p={tTotal > 0 ? tDone / tTotal : 0} color={GGEGE_PALETTE.green} I={Dumbbell} label={`Теория, задание ${n}`}
-                href={next ? `/trainer?topic=${encodeURIComponent(next.title)}` : null} disabled={trainers.length === 0} />
-            <Round3D p={full > 0 ? solved / full : 0} color={GGEGE_PALETTE.blue} I={it.locked ? Lock : Swords} label={`Практика, задание ${n}`}
-                href={full > 0 ? `/learn?task=${n}` : null} disabled={full === 0} />
+        </motion.div>
+    )
+}
+
+const ART = [
+    { img: '/hangar/life/cat-sourcream.webp', w: 62, say: 'Сметанка за разбор' },
+    { img: '/hangar/life/cat-milk.webp', w: 46, say: 'Молочко за три задачи' },
+    { img: '/hangar/life/cat-fish.webp', w: 84, say: 'Рыбка ждёт на 19-м' },
+    { img: '/hangar/life/mouse-peek.webp', w: 84, say: 'Мышь подглядывает' },
+    { img: '/hangar/life/cat-sleep.webp', w: 78, say: 'Тсс, кот спит' },
+    { img: '/hangar/life/cat-bowl.webp', w: 80, say: 'Миска пока пустая' },
+]
+
+/** Артефакт выезжает сбоку, как открытка (пружина, наклон). Только transform и opacity. */
+function SlideArt({ i, side }: { i: number; side: 'l' | 'r' }) {
+    const a = ART[i % ART.length]
+    const dir = side === 'l' ? -1 : 1
+    return (
+        <motion.div className={`relative flex h-[76px] items-center ${side === 'l' ? 'flex-row' : 'flex-row-reverse'}`} initial="hide" whileInView="show" viewport={{ once: false, amount: 0.6 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <motion.img src={a.img} alt="" width={a.w} draggable={false} className="shrink-0 select-none"
+                variants={{ hide: { x: dir * 160, rotate: dir * 18, opacity: 0 }, show: { x: 0, rotate: dir * -4, opacity: 1 } }}
+                transition={{ type: 'spring', stiffness: 150, damping: 12 }} />
+            <motion.div className="mx-3 rounded-xl border-2 border-[#2A363C] bg-[#1B252A] px-3 py-1.5 text-sm font-extrabold text-[#C9D4DA]"
+                variants={{ hide: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { delay: 0.35, duration: 0.3 } } }}>{a.say}</motion.div>
+        </motion.div>
+    )
+}
+
+/** Кот идёт поперёк меню: положение привязано к прокрутке, кадры шагов меняются сами. */
+function WalkCat({ flip }: { flip: boolean }) {
+    const ref = useRef<HTMLDivElement>(null)
+    const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
+    const x = useTransform(scrollYProgress, [0.1, 0.9], flip ? ['calc(100% - 64px)', '0%'] : ['0%', 'calc(100% - 64px)'])
+    const [f, setF] = useState(0)
+    useMotionValueEvent(scrollYProgress, 'change', (v) => setF(Math.floor(v * 22) % 3))
+    return (
+        <div ref={ref} className="relative h-[60px]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <motion.img src={`/hangar/life/cat-walk-${f + 1}.webp`} alt="" width={64} draggable={false} className="absolute left-0 top-0 select-none" style={{ x, scaleX: flip ? -1 : 1 }} />
+            <div className="absolute inset-x-2 bottom-1 h-[2px] rounded-full bg-[#26333B]" />
         </div>
     )
 }
 
-function Group({ title, items }: { title: string; items: HomeItem[] }) {
+/** Список заданий: каждые три карточки — «открытка» (сметана, молоко…) или идущий кот; прямо над «Сейчас» вставку не ставим. */
+function Group({ title, items, next, offset }: { title: string; items: HomeItem[]; next: NextStep | null; offset: number }) {
     if (items.length === 0) return null
+    const out: React.ReactNode[] = []
+    items.forEach((it, i) => {
+        out.push(<Row key={it.num} it={it} next={next} enterFrom={(offset + i) % 2 === 0 ? -1 : 1} />)
+        const g = offset + i + 1
+        const after = items[i + 1]
+        if (g % 3 === 0 && after && taskOfSlot(after.num) !== next?.n) {
+            const j = Math.floor(g / 3) - 1
+            out.push(j % 2 === 1 ? <WalkCat key={`w${g}`} flip={j % 4 === 3} /> : <SlideArt key={`s${g}`} i={Math.floor(j / 2)} side={j % 4 === 0 ? 'r' : 'l'} />)
+        }
+    })
     return (
         <section>
-            <div className="mb-1.5 flex items-end gap-2.5 px-2.5">
-                <p className="flex-1 text-sm font-black text-[#F2C35B]">{title}</p>
-                <span className="w-14 text-center text-sm font-black text-[#9EE8B0]">Теория</span>
-                <span className="w-14 text-center text-sm font-black text-[#8EC9F5]">Практика</span>
-            </div>
-            <div className="space-y-2">{items.map((it) => <Row key={it.num} it={it} />)}</div>
+            <div className="mb-1.5 px-2.5"><p className="text-sm font-black text-[#F2C35B]">{title}</p></div>
+            <div className="space-y-2">{out}</div>
         </section>
     )
 }
@@ -149,6 +288,19 @@ export function EgeHome({ items, mood, cont, top, mid, hideList, topicGroups }: 
     const m = MOOD[mood]
     const fixed = items.filter((i) => i.state === 'fixed').length
     const sorted = [...items].sort((a, b) => taskOfSlot(a.num) - taskOfSlot(b.num))
+    const contTask = (() => { const m = cont?.href.match(/task=(\d+)/); return m ? Number(m[1]) : null })()
+    const next = pickNextStep(items, contTask)
+    const base = sorted.filter((i) => taskOfSlot(i.num) <= 12)
+    // как «последний активный урок» в тренажёре: один раз плавно подводим «Сейчас» к центру, если ученик ещё не листал
+    useEffect(() => {
+        if (byTopic || !next) return
+        const t = setTimeout(() => {
+            if (window.scrollY > 60) return
+            document.querySelector('[data-next-step]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }, 900)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [next?.n, next?.kind])
     return (
         <div className="space-y-3 pb-6">
             {top}
@@ -183,16 +335,16 @@ export function EgeHome({ items, mood, cont, top, mid, hideList, topicGroups }: 
                 // оба вида лежат друг на друге в одной ячейке: высота страницы не меняется и ничего не прыгает, меняется только прозрачность
                 <div className="grid">
                     <div className="space-y-3 transition-[opacity,transform] duration-300" style={{ gridArea: '1 / 1', opacity: byTopic ? 0 : 1, transform: byTopic ? 'translateY(8px)' : 'none', visibility: byTopic ? 'hidden' : 'visible' }} aria-hidden={byTopic}>
-                        <Group title="Базовая часть" items={sorted.filter((i) => taskOfSlot(i.num) <= 12)} />
-                        <Group title="Вторая часть" items={sorted.filter((i) => taskOfSlot(i.num) > 12)} />
+                        <Group title="Базовая часть" items={base} next={next} offset={0} />
+                        <Group title="Вторая часть" items={sorted.filter((i) => taskOfSlot(i.num) > 12)} next={next} offset={base.length} />
                     </div>
                     <div className="transition-[opacity,transform] duration-300" style={{ gridArea: '1 / 1', opacity: byTopic ? 1 : 0, transform: byTopic ? 'none' : 'translateY(8px)', visibility: byTopic ? 'visible' : 'hidden', alignSelf: 'start' }} aria-hidden={!byTopic}>
                         <TopicList groups={topicGroups} />
                     </div>
                 </div>
             ) : (<>
-            {!hideList && <Group title="Базовая часть" items={sorted.filter((i) => taskOfSlot(i.num) <= 12)} />}
-            {!hideList && <Group title="Вторая часть" items={sorted.filter((i) => taskOfSlot(i.num) > 12)} />}
+            {!hideList && <Group title="Базовая часть" items={base} next={next} offset={0} />}
+            {!hideList && <Group title="Вторая часть" items={sorted.filter((i) => taskOfSlot(i.num) > 12)} next={next} offset={base.length} />}
             </>)}
         </div>
     )
