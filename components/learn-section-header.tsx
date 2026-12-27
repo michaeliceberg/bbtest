@@ -1,6 +1,6 @@
 // components/learn-section-header.tsx
 //
-// Экран раздела задачника (/learn?task=N, ЕГЭ Математика): «← В ангар», предмет этого задания и сколько задач решено.
+// Экран раздела задачника (/learn?task=N, ЕГЭ Математика): «← Все задания», предмет этого задания и сколько задач решено.
 // Тренажёры здесь не дублируем: они стоят первыми кружками дорожки (components/trainer-path-stops.tsx).
 
 import Link from 'next/link'
@@ -20,7 +20,7 @@ export function LearnSectionHeader({ num, title, pic, tasks, trainers, fixed = f
     return (
         <div>
             <Link href="/learn" className="inline-flex items-center gap-1.5 rounded-xl border-2 border-b-4 border-[#2A363C] bg-[#151F23] px-3 py-1.5 text-sm font-black text-[#C9D3D9] active:border-b-2">
-                <ArrowLeft className="h-4 w-4" />В ангар
+                <ArrowLeft className="h-4 w-4" />Все задания
             </Link>
             <div className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-[#2A363C] bg-[#151F23] p-3">
                 <ItemBadge pic={pic} />
