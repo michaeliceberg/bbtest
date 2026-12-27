@@ -44,6 +44,7 @@ import { LevelCard } from '@/components/level-card';
 import { HangarInline } from '@/components/hangar-entry';
 import { EgeHome, type CatMood } from '@/components/ege-home';
 import { catAlertOf } from '@/lib/catMice';
+import { getTrainerTopics } from '@/lib/egeTopics';
 import { EGE_TASK_SHORT } from '@/lib/egeNumbers';
 import { StreakChip } from '@/components/streak-chip';
 import { SetBar } from '@/components/set-bar';
@@ -387,6 +388,7 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
     ? await Promise.all([getEgeMap(userId, 'math_profile').then((m) => getHangarItems(userId, m, trainerKeys)), getHangarLayout(), hasAchievement(userId, 'schrodinger'), getCatStatus(userId)])
     : [null, null, false, null]
   // Три экрана задачника ЕГЭ Математики: раздел (?task=N), ангар (?hangar=1 / ?unveil=N) и стартовая страница с карточками заданий
+  const topicGroups = hangarItems && !taskNum && !searchParams?.hangar && !searchParams?.unveil ? await getTrainerTopics(userId, activeCourseId).catch(() => []) : []
   const onSectionScreen = !!hangarItems && !!taskNum && hangarItems.some((h) => taskOfSlot(h.num) === taskNum)
   const onHangarScreen = !!hangarItems && !onSectionScreen && !!(searchParams?.hangar || searchParams?.unveil)
   const onHomeScreen = !!hangarItems && !onSectionScreen && !onHangarScreen
@@ -395,7 +397,7 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
     if (!lastTouchedLessonId) return null
     const u = unitsWithFormattedLessons.find((x) => x.lessons?.some((l: { id: number }) => l.id === lastTouchedLessonId))
     const n = u ? unitNum(u.title) : null
-    return n ? { href: `/learn?task=${n}`, label: `Продолжить: №${n}, ${EGE_TASK_SHORT[n] ?? ''}`.replace(/, $/, '') } : null
+    return n ? { href: `/learn?task=${n}`, label: `Продолжить: №${n}`, sub: EGE_TASK_SHORT[n] } : null
   })()
 
   // Раскрыт только один раздел: по умолчанию — где решали последним, иначе первый открытый непройденный.
@@ -521,7 +523,7 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
               const item = taskNum ? hangarItems.find((h) => taskOfSlot(h.num) === taskNum) : null
               if (!item && onHomeScreen) return (
                 <>
-                  <EgeHome items={hangarItems} mood={catMood} cont={continueTask}
+                  <EgeHome items={hangarItems} mood={catMood} cont={continueTask} topicGroups={topicGroups}
                     top={<div className='flex flex-wrap items-center gap-2'><StreakChip streak={currentStreak} hasExtendedToday={hasExtendedStreakToday} freezes={userProgress.streakFreezes} />{ballometer && <BallometerChip d={ballometer} className='h-8 bg-[#151F23]/90' />}</div>} />
                   <div className={levelCase ? 'mt-4' : undefined}>
                     <LevelCard xp={currentXp} lvlLottieCount={getLvlLottieCount()} levelCase={levelCase} onlyWhenCase />
