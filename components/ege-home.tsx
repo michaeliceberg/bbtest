@@ -90,7 +90,7 @@ function Group({ title, items }: { title: string; items: HomeItem[] }) {
     )
 }
 
-export function EgeHome({ items, mood, cont, top }: { items: HomeItem[]; mood: CatMood; cont: { href: string; label: string } | null; top?: React.ReactNode }) {
+export function EgeHome({ items, mood, cont, top, mid, hideList }: { items: HomeItem[]; mood: CatMood; cont: { href: string; label: string } | null; top?: React.ReactNode; mid?: React.ReactNode; hideList?: boolean }) {
     const m = MOOD[mood]
     const fixed = items.filter((i) => i.state === 'fixed').length
     const sorted = [...items].sort((a, b) => taskOfSlot(a.num) - taskOfSlot(b.num))
@@ -108,13 +108,14 @@ export function EgeHome({ items, mood, cont, top }: { items: HomeItem[]; mood: C
                 </span>
                 <ChevronRight className="h-5 w-5 shrink-0 text-[#7E8F99]" />
             </Link>
-            {cont && (
+            {mid}
+            {!mid && cont && (
                 <Link href={cont.href} className="flex w-full items-center justify-center gap-2 rounded-xl border-b-4 border-[#60A12F] bg-[#78C93C] py-2.5 text-[15px] font-black text-[#16240C] active:border-b-0">
                     <Play className="h-4 w-4" fill="currentColor" />{cont.label}
                 </Link>
             )}
-            <Group title="Базовая часть" items={sorted.filter((i) => taskOfSlot(i.num) <= 12)} />
-            <Group title="Вторая часть" items={sorted.filter((i) => taskOfSlot(i.num) > 12)} />
+            {!hideList && <Group title="Базовая часть" items={sorted.filter((i) => taskOfSlot(i.num) <= 12)} />}
+            {!hideList && <Group title="Вторая часть" items={sorted.filter((i) => taskOfSlot(i.num) > 12)} />}
         </div>
     )
 }
