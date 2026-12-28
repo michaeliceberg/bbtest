@@ -4,11 +4,13 @@
 // Тренажёры здесь не дублируем: они стоят первыми кружками дорожки (components/trainer-path-stops.tsx).
 
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { ArrowLeft, ChevronRight, ListChecks, Star } from 'lucide-react'
 import { OpenNavButton } from '@/components/open-nav-button'
 
-export function LearnSectionHeader({ num, title, pic, tasks, trainers, fixed = false, accent, accentBottom }: {
-    num: number; title: string; pic: string
+export function LearnSectionHeader({ num, title, art, tasks, trainers, fixed = false, accent, accentBottom }: {
+    num: number; title: string
+    art?: ReactNode // анимация темы (TopicBannerArt) в окошке справа; нет анимации — окошка нет (картинки ангара сюда не ставим: у 14–19 это детали ракеты)
     accent?: string // цвет раздела, тот же, что у кружков уроков и кнопки «Пройти»
     accentBottom?: string
     tasks?: { solved: number; target: number; full?: number }
@@ -31,10 +33,7 @@ export function LearnSectionHeader({ num, title, pic, tasks, trainers, fixed = f
                         <h2 className="flex items-center gap-1 break-words text-xl font-bold leading-tight tracking-tight">{title}<ChevronRight className="h-5 w-5 shrink-0 opacity-80" /></h2>
                         <p className="mt-1 text-sm text-white/80">ЕГЭ {num}</p>
                     </div>
-                    <span className="relative flex h-[84px] w-[132px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black/30 ring-2 ring-white/15">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={pic} alt="" aria-hidden draggable={false} className="h-full w-full object-contain p-1.5" />
-                    </span>
+                    {art && <span className="relative block h-[84px] w-[132px] shrink-0 overflow-hidden rounded-xl bg-black/30 ring-2 ring-white/15">{art}</span>}
                 </div>
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     {/* до починки — сколько задач нужно, чтобы починить; после — путь к золоту (весь раздел + тренажёры на золото) */}
