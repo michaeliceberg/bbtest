@@ -1450,3 +1450,15 @@ body {
 @keyframes mark-breath { 0%, 100% { background-color: var(--mk); } 50% { background-color: color-mix(in srgb, var(--mk) 55%, #1B262C); } }
 .mark-breath { animation: mark-breath 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mark-breath { animation: none; } }
+
+/* Переливающийся ползунок тоггла «Темы | ЕГЭ» (components/ege-home.tsx): широкая градиентная лента едет через transform,
+   поверх бегут блики и поднимаются звёздочки/искры. Только transform и opacity. */
+@keyframes tg-flow { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+@keyframes tg-sweep { 0%, 55% { transform: translateX(-130%) skewX(-20deg); } 100% { transform: translateX(330%) skewX(-20deg); } }
+@keyframes tg-rise { 0% { transform: translateY(6px) scale(0) rotate(0deg); opacity: 0; } 25% { opacity: 1; transform: translateY(-2px) scale(1) rotate(30deg); } 100% { transform: translateY(-30px) scale(.2) rotate(120deg); opacity: 0; } }
+@keyframes tg-drift { 0% { transform: translate(0, 0) scale(0); opacity: 0; } 20% { opacity: 1; transform: translate(4px, -4px) scale(1); } 100% { transform: translate(18px, -26px) scale(.1); opacity: 0; } }
+.tg-flow { animation: tg-flow 3.2s linear infinite; will-change: transform; }
+.tg-sweep { animation: tg-sweep 2.8s ease-in-out infinite; will-change: transform; }
+.tg-rise { animation: tg-rise 2.2s ease-out infinite; will-change: transform, opacity; }
+.tg-drift { animation: tg-drift 2.4s ease-out infinite; will-change: transform, opacity; }
+@media (prefers-reduced-motion: reduce) { .tg-flow, .tg-sweep, .tg-rise, .tg-drift { animation: none !important; } }

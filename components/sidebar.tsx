@@ -79,12 +79,12 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
   const navIcon = (isActive: boolean) => (cozy ? { color: isActive ? '#E2C7A5' : COZY.textSoft } : undefined)
   const pathname = usePathname()
   const router = useRouter()
-  // Клик по логотипу: сначала играет выстрел (AnimatedLogo), потом переход в тренажёр
+  // Клик по логотипу: сначала играет выстрел (AnimatedLogo), потом переход на главную задачника (/learn, с 2026-12-28 главная страница)
   const homeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const goHome = () => {
     if (homeTimer.current) return
-    router.prefetch('/trainer')
-    homeTimer.current = setTimeout(() => { homeTimer.current = null; router.push('/trainer') }, 900)
+    router.prefetch('/learn')
+    homeTimer.current = setTimeout(() => { homeTimer.current = null; router.push('/learn') }, 900)
   }
   const { data: session } = useSession()
   const [isCoursesOpen, setIsCoursesOpen] = useState(false)
