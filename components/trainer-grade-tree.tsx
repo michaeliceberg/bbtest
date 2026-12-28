@@ -16,7 +16,7 @@ import { COZY, COZY_WOOD_TILE, type UiTheme } from '@/lib/cozyTheme';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Egg, Shield, Sword, Crown, Gift, Dumbbell, Footprints, Rocket, Flame, Target, Trophy, Pencil, Lock, ChevronDown, ChevronRight, BookOpen, Baby, Swords } from 'lucide-react';
+import { Egg, Shield, Sword, Crown, Gift, Dumbbell, Footprints, Rocket, Flame, Target, Trophy, Pencil, Lock, ChevronDown, ChevronRight, BookOpen, Baby, Swords, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { TrainerStageLink } from './trainer-stage-link';
@@ -208,6 +208,16 @@ const EgePartPill = ({ part, dim }: { part?: number | null; dim?: boolean }) => 
         </div>
     )
 }
+
+// Плашка «Реальный ЕГЭ 2026»: разбор реального задания прошлых экзаменов (t_lessons.badge)
+export const REAL_EXAM_BADGE = 'Реальный ЕГЭ 2026'
+const RealExamPill = ({ dim }: { dim?: boolean }) => (
+    <div className={cn("shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-[3px] rounded-full border text-[11px] font-black uppercase tracking-[0.06em] leading-none", dim && "opacity-40")}
+        style={{ borderColor: '#F2C35B99', backgroundColor: '#F2C35B26', color: '#F2C35B' }}>
+        <Star className="w-3.5 h-3.5" />
+        <span>{REAL_EXAM_BADGE}</span>
+    </div>
+)
 
 export type SkillTopic = {
     id: number;
@@ -723,6 +733,7 @@ export const StagePath = ({
                                             <span className="relative" style={{ color: unlocked ? '#412402' : '#8A8466' }}>Урок</span>
                                         </div>
                                         <EgePartPill part={s.egePart} dim={!unlocked} />
+                                        {s.badge === REAL_EXAM_BADGE && <RealExamPill dim={!unlocked} />}
                                         <MapLessonShare lessonId={s.id} lessonTitle={s.title} paid={s.proLocked} />
                                     </div>
                                 )}

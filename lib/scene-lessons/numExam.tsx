@@ -1,0 +1,392 @@
+'use client'
+
+// ЕГЭ 19, задача с реального экзамена (sdamgia 701582): двузначные числа и две операции над цифрами.
+// Идея: обе операции всегда меняют число на одно и то же (+15 и −18), поэтому вся задача про «пакеты».
+// Игры: OpsLab (что делает каждая операция), ChipBuild (все изменения кратны 3), Balance (качели: 6 синих = 5 оранжевых),
+// PackLab (числа раскладываются на пакеты по 11), PackMin (наименьшие числа в пакете).
+
+import { useEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
+import type { Part, Scene } from '@/components/geometry/scene-engine'
+import { dessert } from './logHelpers'
+import type { SceneLesson } from './types'
+import { modernize } from './numModern'
+import { minSumTable } from './numCheck'
+import { card, cardOnly, q, recap } from './numTasks'
+import { withPointBanners } from './numStrip'
+import { line } from './numEstimate'
+import { C_BAD, C_BLUE, C_OK, C_ORANGE, ack, calc, choice, cr, draft } from './numKit'
+import { playJustClick } from '@/lib/sound'
+
+const INK = '#10181C'
+const PANEL = '#161F23'
+const EDGE = '#3A464E'
+
+const useDoneOnce = (cond: boolean, ms: number, done: () => void) => {
+    const fired = useRef(false)
+    useEffect(() => {
+        if (!cond || fired.current) return
+        fired.current = true
+        const t = setTimeout(done, ms)
+        return () => clearTimeout(t)
+    }, [cond]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+const sgn = (v: number) => (v > 0 ? `+${v}` : `−${Math.abs(v)}`)
+// первая операция: десятки +2, единицы −5; вторая: десятки −2, единицы +2
+const OPS = [
+    { id: 1, name: 'Первая операция', rule: 'десятки +2, единицы −5', dt: 2, du: -5, col: C_BLUE, nums: [47, 28, 15] },
+    { id: 2, name: 'Вторая операция', rule: 'десятки −2, единицы +2', dt: -2, du: 2, col: C_ORANGE, nums: [82, 53, 30] },
+]
+const applyOp = (x: number, dt: number, du: number) => (Math.floor(x / 10) + dt) * 10 + (x % 10) + du
+
+// ===== Что делает каждая операция: нажимаем число, видим цифры и итоговое изменение =====
+const OpRow = ({ x, dt, du, col, stage, onTap }: { x: number; dt: number; du: number; col: string; stage: number; onTap: () => void }) => {
+    const t = Math.floor(x / 10), u = x % 10
+    const y = applyOp(x, dt, du)
+    return (
+        <button type="button" onClick={onTap} disabled={stage > 0}
+            className="w-full rounded-xl border-2 border-b-4 px-3 py-2 text-left font-black text-[#F2F7FB] active:border-b-0 disabled:opacity-100"
+            style={{ borderColor: stage === 3 ? col : EDGE, background: stage === 3 ? `${col}1a` : PANEL, transition: 'background .4s, border-color .4s' }}>
+            <div className="flex items-center justify-center gap-3 text-4xl">
+                <span>{x}</span>
+                <span className="text-2xl text-[#6E8591]">→</span>
+                {stage >= 2 ? <motion.span initial={{ opacity: 0, scale: 1.5 }} animate={{ opacity: 1, scale: 1 }} style={{ color: col }}>{y}</motion.span> : <span className="text-[#6E8591]">?</span>}
+            </div>
+            {stage >= 1 && (
+                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="mt-1 grid grid-cols-2 gap-2 text-center text-lg text-[#C7D2DA]">
+                    <span>десятки {t} → {t + dt} <b style={{ color: col }}>({sgn(dt)})</b></span>
+                    <span>единицы {u} → {u + du} <b style={{ color: col }}>({sgn(du)})</b></span>
+                </motion.div>
+            )}
+            {stage >= 3 && (
+                <motion.div initial={{ opacity: 0, scale: 1.4 }} animate={{ opacity: 1, scale: 1 }} className="mt-1 text-center text-2xl" style={{ color: col }}>
+                    {y} − {x} = {sgn(y - x)}
+                </motion.div>
+            )}
+        </button>
+    )
+}
+const OpsLab = ({ done }: { done: () => void }) => {
+    const [st, setSt] = useState<Record<number, number>>({})
+    const tap = (x: number) => {
+        if (st[x]) return
+        playJustClick()
+        setSt((p) => ({ ...p, [x]: 1 }))
+        setTimeout(() => setSt((p) => ({ ...p, [x]: 2 })), 900)
+        setTimeout(() => setSt((p) => ({ ...p, [x]: 3 })), 1900)
+    }
+    const all = OPS.every((o) => o.nums.every((x) => st[x] === 3))
+    useDoneOnce(all, 1500, done)
+    return (
+        <div className="flex w-full max-w-[380px] flex-col gap-2">
+            {OPS.map((o) => (
+                <div key={o.id} className="flex flex-col gap-1.5">
+                    <div className="text-center text-xl font-black" style={{ color: o.col }}>{o.name}: {o.rule}</div>
+                    {o.nums.map((x) => <OpRow key={x} x={x} dt={o.dt} du={o.du} col={o.col} stage={st[x] ?? 0} onTap={() => tap(x)} />)}
+                </div>
+            ))}
+        </div>
+    )
+}
+export const opsLab = (): Part => ({ t: 'custom', keep: true, render: (done) => <OpsLab done={done} /> })
+
+// ===== Все изменения кратны 3: набираем сумму изменений кнопками +15 и −18 =====
+const ChipBuild = ({ target, done }: { target: number; done: () => void }) => {
+    const [hist, setHist] = useState<number[]>([])
+    const total = hist.reduce((a, b) => a + b, 0)
+    const add = (v: number) => { playJustClick(); setHist((h) => [...h, v]) }
+    useDoneOnce(hist.length >= 6, 1600, done)
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-2">
+            <div className="text-center text-xl font-black text-[#F2F7FB]">Набери общее изменение {sgn(target)}</div>
+            <div className="grid w-full grid-cols-2 gap-2">
+                <button type="button" onClick={() => add(15)} className="rounded-xl border-2 border-b-4 py-2 text-3xl font-black active:border-b-0" style={{ borderColor: C_BLUE, background: `${C_BLUE}22`, color: C_BLUE }}>+15</button>
+                <button type="button" onClick={() => add(-18)} className="rounded-xl border-2 border-b-4 py-2 text-3xl font-black active:border-b-0" style={{ borderColor: C_ORANGE, background: `${C_ORANGE}22`, color: C_ORANGE }}>−18</button>
+            </div>
+            <div className="flex min-h-[40px] w-full flex-wrap justify-center gap-1">
+                {hist.map((v, i) => (
+                    <motion.span key={i} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14 }}
+                        className="rounded-lg px-2 py-0.5 text-lg font-black" style={{ background: v > 0 ? C_BLUE : C_ORANGE, color: INK }}>{sgn(v)}</motion.span>
+                ))}
+            </div>
+            <div className="text-center text-xl font-black text-[#C7D2DA]">Общее изменение</div>
+            <motion.div key={total} initial={{ scale: 1.3 }} animate={{ scale: 1 }} className="text-5xl font-black text-[#F2F7FB]">{total === 0 ? '0' : sgn(total)}</motion.div>
+            {hist.length > 0 && (
+                <motion.div key={`k${total}`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="text-center text-3xl font-black" style={{ color: C_OK }}>
+                    {total === 0 ? '0' : sgn(total)} = 3 · {total / 3 === 0 ? '0' : total / 3 > 0 ? total / 3 : `(−${Math.abs(total / 3)})`}
+                </motion.div>
+            )}
+        </div>
+    )
+}
+export const chipBuild = (target: number): Part => ({ t: 'custom', keep: true, render: (done) => <ChipBuild target={target} done={done} /> })
+
+// ===== Качели: синие по 15 слева, оранжевые по 18 справа — найди равновесие =====
+const Tokens = ({ n, col }: { n: number; col: string }) => (
+    <div className="flex min-h-[64px] w-[150px] flex-wrap content-start justify-center gap-1">
+        {Array.from({ length: n }).map((_, i) => (
+            <motion.span key={i} initial={{ opacity: 0, y: -14, scale: 0.5 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14 }}
+                className="h-[26px] w-[26px] rounded-md" style={{ background: col }} />
+        ))}
+    </div>
+)
+const Balance = ({ done }: { done: () => void }) => {
+    const [a, setA] = useState(0)
+    const [b, setB] = useState(0)
+    const L = 15 * a, R = 18 * b
+    const deg = Math.max(-12, Math.min(12, (R - L) / 8))
+    const ok = a > 0 && L === R
+    useDoneOnce(ok, 2200, done)
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-2">
+            <div className="text-center text-xl font-black text-[#F2F7FB]">Уравновесь чаши: прибавки слева, уменьшения справа</div>
+            <div className="relative h-[34px] w-full">
+                <motion.div className="absolute left-4 right-4 top-3 h-2 rounded-full" style={{ background: ok ? C_OK : '#6E8591' }} animate={{ rotate: deg }} transition={{ type: 'spring', stiffness: 120, damping: 12 }} />
+            </div>
+            <div className="flex w-full justify-between">
+                <motion.div className="flex flex-col items-center rounded-xl border-2 p-1" style={{ borderColor: C_BLUE, background: PANEL }} animate={{ y: -deg * 1.4 }}>
+                    <Tokens n={a} col={C_BLUE} />
+                    <div className="text-xl font-black" style={{ color: C_BLUE }}>15 · {a} = {L}</div>
+                </motion.div>
+                <motion.div className="flex flex-col items-center rounded-xl border-2 p-1" style={{ borderColor: C_ORANGE, background: PANEL }} animate={{ y: deg * 1.4 }}>
+                    <Tokens n={b} col={C_ORANGE} />
+                    <div className="text-xl font-black" style={{ color: C_ORANGE }}>18 · {b} = {R}</div>
+                </motion.div>
+            </div>
+            <div className="grid w-full grid-cols-2 gap-2">
+                <button type="button" disabled={ok || a >= 12} onClick={() => { playJustClick(); setA(a + 1) }} className="rounded-xl border-2 border-b-4 py-2 text-2xl font-black active:border-b-0" style={{ borderColor: C_BLUE, background: `${C_BLUE}22`, color: C_BLUE }}>+15</button>
+                <button type="button" disabled={ok || b >= 12} onClick={() => { playJustClick(); setB(b + 1) }} className="rounded-xl border-2 border-b-4 py-2 text-2xl font-black active:border-b-0" style={{ borderColor: C_ORANGE, background: `${C_ORANGE}22`, color: C_ORANGE }}>−18</button>
+            </div>
+            {ok
+                ? <motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} className="text-center text-2xl font-black" style={{ color: C_OK }}>Равновесие: {a} по 15 и {b} по 18</motion.div>
+                : <button type="button" onClick={() => { setA(0); setB(0) }} className="text-lg font-black text-[#6E8591] underline">Начать заново</button>}
+        </div>
+    )
+}
+export const balance = (): Part => ({ t: 'custom', keep: true, render: (done) => <Balance done={done} /> })
+
+// ===== Пакеты по 11: 6 синих и 5 оранжевых; лишние числа не уравновешены =====
+const Dot = ({ col, bad }: { col: string; bad?: boolean }) => (
+    <span className="h-[26px] w-[26px] rounded-md" style={{ background: bad ? 'transparent' : col, border: bad ? `2px dashed ${C_BAD}` : undefined }} />
+)
+const PackLab = ({ options, done }: { options: number[]; done: () => void }) => {
+    const [m, setM] = useState<number | null>(null)
+    const [seen, setSeen] = useState<number[]>([])
+    const pick = (v: number) => { playJustClick(); setM(v); setSeen((s) => (s.includes(v) ? s : [...s, v])) }
+    useDoneOnce(options.every((o) => seen.includes(o)), 1600, done)
+    const packs = m === null ? 0 : Math.floor(m / 11)
+    const rest = m === null ? 0 : m % 11
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-2">
+            <div className="text-center text-xl font-black text-[#F2F7FB]">Сколько чисел на доске?</div>
+            <div className="grid w-full gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
+                {options.map((o) => (
+                    <button key={o} type="button" onClick={() => pick(o)} className="rounded-xl border-2 border-b-4 py-2 text-3xl font-black active:border-b-0"
+                        style={{ borderColor: m === o ? C_OK : EDGE, background: m === o ? `${C_OK}22` : PANEL, color: '#F2F7FB' }}>{o}</button>
+                ))}
+            </div>
+            <div className="flex items-center gap-3 text-lg font-black">
+                <span className="inline-flex items-center gap-1" style={{ color: C_BLUE }}><Dot col={C_BLUE} /> 15</span>
+                <span className="inline-flex items-center gap-1" style={{ color: C_ORANGE }}><Dot col={C_ORANGE} /> −18</span>
+                <span className="inline-flex items-center gap-1" style={{ color: C_BAD }}><Dot col={C_BAD} bad /> без пары</span>
+            </div>
+            <div key={m ?? 'none'} className="flex min-h-[40px] w-full flex-col items-center gap-1.5">
+                {Array.from({ length: packs }).map((_, p) => (
+                    <motion.div key={p} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: p * 0.18 }} className="flex gap-[3px]">
+                        {Array.from({ length: 6 }).map((__, i) => <Dot key={i} col={C_BLUE} />)}
+                        {Array.from({ length: 5 }).map((__, i) => <Dot key={i} col={C_ORANGE} />)}
+                    </motion.div>
+                ))}
+                {rest > 0 && (
+                    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: packs * 0.18 }} className="flex gap-[3px]">
+                        {Array.from({ length: rest }).map((__, i) => <Dot key={i} col={C_BAD} bad />)}
+                    </motion.div>
+                )}
+            </div>
+            {m !== null && (
+                <motion.div key={`v${m}`} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} className="text-center text-2xl font-black" style={{ color: rest === 0 ? C_OK : C_BAD }}>
+                    {rest === 0 ? `${packs} ${packs === 1 ? 'пакет' : packs < 5 ? 'пакета' : 'пакетов'}, лишних нет` : `${packs} ${packs === 1 ? 'пакет' : packs < 5 ? 'пакета' : 'пакетов'} и ${rest} без пары`}
+                </motion.div>
+            )}
+        </div>
+    )
+}
+export const packLab = (options: number[]): Part => ({ t: 'custom', keep: true, render: (done) => <PackLab options={options} done={done} /> })
+
+// ===== Наименьшие числа пакета: 6 штук по 15 и 5 штук по 30 =====
+const PackMin = ({ done }: { done: () => void }) => {
+    const [step, setStep] = useState(0)
+    useEffect(() => {
+        const ts = [setTimeout(() => setStep(1), 400), setTimeout(() => setStep(2), 1700), setTimeout(() => setStep(3), 3000)]
+        return () => ts.forEach(clearTimeout)
+    }, [])
+    useDoneOnce(step >= 3, 1500, done)
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-2">
+            {step >= 1 && (
+                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex w-full flex-col items-center gap-1">
+                    <div className="text-lg font-black" style={{ color: C_BLUE }}>6 чисел с первой операцией</div>
+                    <div className="flex gap-1.5">{Array.from({ length: 6 }).map((_, i) => <span key={i} className="flex h-[46px] w-[50px] items-center justify-center rounded-lg text-xl font-black" style={{ background: C_BLUE, color: INK }}>15</span>)}</div>
+                    <div className="text-xl font-black" style={{ color: C_BLUE }}>6 · 15 = 90</div>
+                </motion.div>
+            )}
+            {step >= 2 && (
+                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex w-full flex-col items-center gap-1">
+                    <div className="text-lg font-black" style={{ color: C_ORANGE }}>5 чисел со второй операцией</div>
+                    <div className="flex gap-1.5">{Array.from({ length: 5 }).map((_, i) => <span key={i} className="flex h-[46px] w-[50px] items-center justify-center rounded-lg text-xl font-black" style={{ background: C_ORANGE, color: INK }}>30</span>)}</div>
+                    <div className="text-xl font-black" style={{ color: C_ORANGE }}>5 · 30 = 150</div>
+                </motion.div>
+            )}
+            {step >= 3 && (
+                <motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} className="text-center text-3xl font-black text-[#F2F7FB]">90 + 150 = 240</motion.div>
+            )}
+        </div>
+    )
+}
+export const packMin = (): Part => ({ t: 'custom', keep: true, render: (done) => <PackMin done={done} /> })
+
+// ===== Условие и сцены =====
+const T = 'На доске написано некоторое количество {{a|двузначных натуральных чисел}}, среди которых могут быть одинаковые. С каждым из этих чисел проделывают одну из двух операций: либо {{b|увеличивают цифру десятков на 2 и уменьшают цифру единиц на 5}}, либо {{c|уменьшают цифру десятков на 2 и увеличивают цифру единиц на 2}}. {{d|Все числа, получившиеся в результате, оказались двузначными натуральными.}}\nа) {{p1|Может ли сумма исходных чисел оказаться на 128 меньше суммы получившихся чисел?}}\nб) {{p2|Может ли количество чисел на доске равняться 25, если сумма исходных чисел равна сумме получившихся?}}\nв) {{p3|Какое наибольшее количество чисел может быть написано на доске, если сумма исходных чисел равна сумме получившихся и меньше 1198?}}'
+const PB = 'б) {{p2|Может ли количество чисел на доске равняться 25, если сумма исходных чисел равна сумме получившихся?}}'
+const PA = 'а) {{p1|Может ли сумма исходных чисел оказаться на 128 меньше суммы получившихся чисел?}}'
+const PC = 'в) {{p3|Какое наибольшее количество чисел может быть написано на доске, если сумма исходных чисел равна сумме получившихся и меньше 1198?}}'
+
+const SC: Scene[] = [
+    {
+        title: 'Условие', next: 'Две операции понятны', parts: [
+            card(T, [
+                q('b', 'Что получится из числа 47 после первой операции: десятки плюс 2, единицы минус 5?', ['62', '69', '25'], '4 + 2 = 6 десятков, 7 − 5 = 2 единицы'),
+                q('d', 'Каким должно быть число после операции?', ['Двузначным', 'Трёхзначным', 'Однозначным'], 'Десятки не больше 9 и не ноль, единицы от 0 до 9'),
+            ], 'Условие есть'),
+        ],
+    },
+    {
+        title: 'Что делают операции', next: 'Знаю: +15 и −18', parts: [
+            opsLab(),
+            calc('\\text{изменение первой операции} = 20 - 5 = +15', true),
+            calc('\\text{изменение второй операции} = -20 + 2 = -18', true),
+            choice(cr('Двойка в разряде десятков меняет число на 20. А на сколько меняет число минус 5 в разряде единиц?', ['На −5', 'На −50', 'На +5'], 'Единицы весят по одному')),
+            draft(['1-я операция: +15', '2-я операция: −18']),
+            ack('Понял: любое число меняется на +15 или на −18'),
+        ],
+    },
+    {
+        title: 'Пункт а): все изменения кратны 3', next: 'Проверим пункт а)', parts: [
+            cardOnly(PA),
+            choice(cr('Сумма получившихся чисел на 128 больше суммы исходных. Чему равно общее изменение суммы?', ['+128', '−128', '+15'], 'Результат − исходные = 128')),
+            chipBuild(128),
+            choice(
+                cr('Число 15 делится на 3, число 18 тоже. Делится ли на 3 общее изменение, сложенное из таких частей?', ['Да, всегда', 'Нет', 'Только иногда'], 'Из кусков, кратных 3, складывается кратное 3'),
+                cr('Делится ли число 128 на 3?', ['Нет, остаток 2', 'Да', 'Да, 128 = 3 · 43'], '3 · 42 = 126'),
+            ),
+            calc('\\text{остаток от деления 128 на 3} = 128 - 3 \\cdot 42 = 2', true),
+            choice(cr('Может ли сумма исходных чисел оказаться на 128 меньше суммы получившихся?', ['Нет', 'Да'], 'Общее изменение кратно 3, а 128 нет')),
+            ack('Пункт а): нет, 128 не кратно 3'),
+        ],
+    },
+    {
+        title: 'Равные суммы: качели', next: 'Пакет из 11 чисел', parts: [
+            draft(['1-я операция: +15', '2-я операция: −18', 'суммы равны: прибавки = уменьшения']),
+            line('Суммы равны: сколько прибавили,\nстолько и убавили'),
+            balance(),
+            line('Синих 6 и оранжевых 5:\nэто пакет из 11 чисел'),
+            calc('\\text{прибавка пакета} = 6 \\cdot 15 = 90', true),
+            calc('\\text{уменьшение пакета} = 5 \\cdot 18 = 90', true),
+            choice(cr('Сколько чисел входит в один уравновешенный пакет: 6 с первой операцией и 5 со второй?', ['11', '6', '30'], '6 + 5')),
+            ack('Понял: уравновешенный набор — пакеты по 11 чисел'),
+        ],
+    },
+    {
+        title: 'Пункт б): 25 чисел', next: 'Проверим счётом', parts: [
+            draft(['1-я операция: +15', '2-я операция: −18', 'пакет: 6 + 5 = 11 чисел']),
+            cardOnly(PB),
+            packLab([25, 33, 44]),
+            choice(
+                cr('Сколько полных пакетов по 11 чисел получится из 25 чисел?', ['2', '3', '1'], '11 + 11 = 22, ещё 11 уже не влезет'),
+                cr('Сколько чисел остаётся без пары?', ['3', '2', '0'], '25 − 22'),
+            ),
+            calc('\\text{25 чисел} = 11 \\cdot 2 + 3', true),
+            choice(cr('Могут ли суммы совпасть, если 3 числа остались без пары?', ['Нет', 'Да'], 'Пакеты уравновешены только целиком')),
+            ack('Пункт б) почти ясен: проверим счётом'),
+        ],
+    },
+    {
+        title: 'Пункт б): проверка счётом', next: 'Пункт б): нет', parts: [
+            cardOnly(PB),
+            choice(
+                cr('Пусть с [[n|b]] числами сделали первую операцию. Сколько чисел получили вторую, если всего 25?', ['25 − n', 'n − 25', '25 · n'], 'Всего 25, из них n уже заняты'),
+                cr('На сколько всего выросла сумма из-за первой операции?', ['15 · n', '15 + n', '15 − n'], 'Каждое из n чисел выросло на 15'),
+                cr('На сколько всего уменьшилась сумма из-за второй операции?', ['18 · (25 − n)', '18 − n', '18 · n'], 'Каждое из 25 − n чисел уменьшилось на 18'),
+            ),
+            calc('\\text{суммы равны: } 15 \\cdot n = 18 \\cdot (25 - n)', true),
+            calc('\\text{делим обе части на 3: } 5 \\cdot n = 6 \\cdot (25 - n)', true),
+            calc('\\text{раскрываем скобки: } 11 \\cdot n = 6 \\cdot 25 = 150', true),
+            choice(cr('Чему равен остаток от деления 150 на 11?', ['7', '0', '5'], '11 · 13 = 143')),
+            choice(cr('Может ли [[n|b]] быть целым числом, если 11 · n = 150?', ['Нет', 'Да'], '150 не делится на 11 без остатка')),
+            ack('Пункт б): нет, 25 чисел не получится'),
+        ],
+    },
+    {
+        title: 'Пункт в): сколько пакетов', next: 'Числа кратны 11', parts: [
+            draft(['1-я операция: +15', '2-я операция: −18', 'пакет: 6 + 5 = 11 чисел']),
+            cardOnly(PC),
+            calc('\\text{всего чисел} = 11 \\cdot k,\\ \\text{пакетов } k \\text{ штук}', true),
+            choice(
+                cr('Раз суммы равны, на доске только целые пакеты. Сколько чисел может быть на доске?', ['Кратно 11', 'Любое', 'Кратно 6'], 'Пакет — это 11 чисел'),
+                cr('Сколько чисел с первой операцией в одном пакете?', ['6', '5', '11'], 'Синие в пакете'),
+                cr('Сколько чисел с первой операцией в 4 пакетах?', ['24', '20', '44'], '6 · 4'),
+                cr('Сколько чисел со второй операцией в 4 пакетах?', ['20', '24', '44'], '5 · 4'),
+            ),
+            ack('Понял: чисел 11, 22, 33, 44, 55…'),
+        ],
+    },
+    {
+        title: 'Пункт в): наименьшие числа', next: 'Один пакет весит не меньше 240', parts: [
+            draft(['1-я операция: +15', '2-я операция: −18', 'пакет: 6 + 5 = 11 чисел', 'сумма меньше 1198']),
+            choice(
+                cr('Для первой операции в единицах нужна цифра не меньше 5, а в десятках хотя бы 1. Какое наименьшее число подходит?', ['15', '10', '5'], 'Единицы 5, десятки 1'),
+                cr('Для второй операции десятки уменьшаются на 2 и должны остаться не нулём. Какое наименьшее число подходит?', ['30', '12', '10'], 'Десятки не меньше 3: 3 − 2 = 1'),
+            ),
+            packMin(),
+            calc('\\text{наименьшая сумма одного пакета} = 6 \\cdot 15 + 5 \\cdot 30 = 90 + 150 = 240', true),
+            ack('Понял: в пакете сумма исходных не меньше 240'),
+        ],
+    },
+    {
+        title: 'Пункт в): сколько пакетов влезет', next: 'Проверим пункт в)', parts: [
+            draft(['пакет: 6 + 5 = 11 чисел', 'пакет весит не меньше 240', 'сумма меньше 1198']),
+            minSumTable(1198, [1, 2, 3, 4, 5].map((k) => ({ label: `${k} ${k === 1 ? 'пакет' : k < 5 ? 'пакета' : 'пакетов'}, ${11 * k} ${k === 5 ? 'чисел' : 'числа'}`, min: 240 * k })), 'сумма меньше'),
+            choice(cr('Какое наибольшее число пакетов подходит, если сумма исходных чисел меньше 1198?', ['4', '5', '3'], '5 пакетов дают не меньше 1200')),
+            calc('\\text{наибольшее число чисел} = 11 \\cdot 4 = 44', true),
+            ack('Дальше проверим, что для 44 есть пример'),
+        ],
+    },
+    {
+        title: 'Пункт в): пример для 44', next: 'Пункт в): 44', parts: [
+            draft(['пакет: 6 + 5 = 11 чисел', '4 пакета: 24 + 20 = 44 числа', 'сумма меньше 1198']),
+            choice(
+                cr('Возьмём 24 числа 15 с первой операцией и 20 чисел 30 со второй. Чему равна сумма исходных?', ['960', '600', '360'], '24 · 15 = 360, 20 · 30 = 600'),
+            ),
+            calc('\\text{исходные числа} = 24 \\cdot 15 + 20 \\cdot 30 = 360 + 600 = 960', true),
+            calc('\\text{получились числа} = 24 \\cdot 30 + 20 \\cdot 12 = 720 + 240 = 960', true),
+            choice(cr('Суммы равны, и 960 меньше 1198. Подходит ли пример?', ['Да', 'Нет'], '960 < 1198')),
+            ack('Ответ в): 44'),
+        ],
+    },
+    recap([
+        ['Первая операция даёт +15, вторая −18', 'Понял, +15 и −18'],
+        ['а) все изменения кратны 3, а 128 нет', 'Понял, а) нет'],
+        ['Равные суммы: пакет из 6 и 5 чисел, всего 11', 'Понял, пакет 11'],
+        ['б) 25 = 11 · 2 + 3: три числа без пары', 'Понял, б) нет'],
+        ['в) пакет весит не меньше 240, пакетов не больше 4', 'Понял, в) 44'],
+    ]),
+]
+
+export const TASK_EXAM_2026: SceneLesson = {
+    question: 'ЕГЭ 19, задача: две операции над цифрами',
+    mascot: 'Пакеты',
+    last: 'Задача разобрана',
+    scenes: withPointBanners(modernize(SC)),
+    trials: [dessert('Пакеты собраны, суммы равны. Что на душе?', ['Шесть синих и пять оранжевых, а настроение радужное', 'Сорок четыре причины улыбаться', 'Плюс пятнадцать к уверенности, минус восемнадцать к страху', 'Пакет из одиннадцати чисел и ни одной слезы'])],
+}
