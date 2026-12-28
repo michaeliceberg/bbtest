@@ -19,6 +19,7 @@ export async function getTrainerTopics(userId: string, courseId: number): Promis
         FROM t_units u
         JOIN t_courses c ON c.id = u.t_course_id
         WHERE c.course_id = ${courseId} AND u.hidden = false
+          AND u.id NOT IN (1, 2, 3, 32) -- старые заготовки курса М9: «unit swipe», «Архив: тригонометрия», Sin Cos, дубль Виеты
         ORDER BY c.id, u."order", u.id`)) as unknown as Row[]
     const groups: TopicGroup[] = []
     for (const r of rows) {

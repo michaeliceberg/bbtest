@@ -263,7 +263,7 @@ function ToggleFx({ byTopic }: { byTopic: boolean }) {
 function ModeToggle({ byTopic, onChange }: { byTopic: boolean; onChange: (b: boolean) => void }) {
     const c = byTopic ? TG_GREEN : TG_BLUE
     const label = (on: boolean, text: string, I: LucideIcon) => (
-        <button type="button" aria-pressed={on} onClick={() => onChange(text === 'Темы')}
+        <button type="button" aria-pressed={on} onClick={() => onChange(text === 'По темам')}
             className="relative z-10 flex flex-1 items-center justify-center gap-1.5 py-2.5 text-[15px] font-black transition-colors duration-200" style={{ color: on ? '#0F1A0B' : '#9AA7B0', textShadow: on ? '0 1px 0 rgba(255,255,255,.35)' : 'none' }}>
             <I className="h-4 w-4" strokeWidth={2.8} />{text}
         </button>
@@ -277,23 +277,25 @@ function ModeToggle({ byTopic, onChange }: { byTopic: boolean; onChange: (b: boo
                 style={{ boxShadow: `0 0 14px 2px ${c.glow}` }}>
                 <ToggleFx byTopic={byTopic} />
             </motion.span>
-            {label(byTopic, 'Темы', Dumbbell)}
+            {label(byTopic, 'По темам', Dumbbell)}
             {label(!byTopic, 'ЕГЭ', Swords)}
         </div>
     )
 }
 
-/** Цвет полосы процента: серый, бронза, синий, зелёный, золото (приглушённые). */
-const pctColor = (p: number) => (p >= 100 ? '#E0BE55' : p >= 66 ? '#7DB35B' : p >= 33 ? '#6C9FC9' : p > 0 ? '#B98F63' : '#3A474E')
+/** Цвета и пороги — те же, что у медалей тренажёра (`medalFor` в nav-sheet-ui): бронза от первого шага, серебро с 50%, золото на 100%. */
+const MEDAL_COLORS = { bronze: '#B9784F', silver: '#3F9FE0', gold: '#F0A818' }
+const pctColor = (p: number) => (p >= 100 ? MEDAL_COLORS.gold : p >= 50 ? MEDAL_COLORS.silver : p > 0 ? MEDAL_COLORS.bronze : '#3A474E')
 
-/** Три звезды-медали (выбор пользователя 2026-12-28): заполняются сначала левая (33%), потом правая (66%), и только потом большая центральная (100%). Под карточкой тонкая полоса процента. */
+/** Три звезды-медали: левая бронзовая (начато), правая серебряная (больше половины), большая центральная золотая (всё пройдено). Под карточкой тонкая полоса процента того же цвета. */
 function TopicStars({ p }: { p: number }) {
-    const on = [p >= 33, p >= 100, p >= 66] // левая, центр, правая
+    const on = [p > 0, p >= 100, p >= 50] // левая, центр, правая
+    const col = [MEDAL_COLORS.bronze, MEDAL_COLORS.gold, MEDAL_COLORS.silver]
     const size = ['h-5 w-5', 'h-8 w-8', 'h-[26px] w-[26px]']
     return (
         <span className="flex shrink-0 items-end gap-0.5" aria-label={`${p}%`}>
             {[0, 1, 2].map((i) => (
-                <Star key={i} className={size[i]} strokeWidth={2} style={{ color: on[i] ? '#E0BE55' : '#34434B', fill: on[i] ? '#E0BE55' : 'transparent', marginBottom: i === 1 ? 4 : 0 }} />
+                <Star key={i} className={size[i]} strokeWidth={2} style={{ color: on[i] ? col[i] : '#34434B', fill: on[i] ? col[i] : 'transparent', marginBottom: i === 1 ? 4 : 0 }} />
             ))}
         </span>
     )
@@ -302,6 +304,7 @@ function TopicStars({ p }: { p: number }) {
 function TopicList({ groups }: { groups: TopicGroup[] }) {
     return (
         <div className="space-y-4">
+            <p className="px-1 text-lg font-black text-[#F2F7FB]">Теория по темам</p>
             {groups.map((g) => (
                 <section key={g.title}>
                     <div className="mb-1.5 px-2.5"><p className="text-sm font-black text-[#F2C35B]">{g.title}</p></div>

@@ -273,6 +273,24 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
     unitChallengeStats.set(unit.id, { total, completed });
   }
 
+  // «Продолжить» зовёт к следующему уроку: если последний тронутый урок уже пройден целиком,
+  // плашка переезжает на следующий за ним в этом же разделе (он открыт и ещё не пройден).
+  // Снаружи нужен только для плашки; ScrollToLesson и «Продолжить: №N» берут исходный урок.
+  let continueLessonId: number | null = lastTouchedLessonId;
+  if (lastTouchedLessonId) {
+    for (const unit of unitsWithProgress) {
+      const ls = unit.lessons || [];
+      const i = ls.findIndex((l) => l.id === lastTouchedLessonId);
+      if (i < 0) continue;
+      const done = (l: (typeof ls)[number]) => (l.challenges || []).length > 0 && (l.challenges || []).every((c) => completedChallengeIds.has(c.id));
+      if (done(ls[i])) {
+        const nxt = ls.slice(i + 1).find((l) => !done(l));
+        if (nxt) continueLessonId = nxt.id;
+      }
+      break;
+    }
+  }
+
   const unitsWithFormattedLessons = unitsWithProgress.map(unit => ({
     ...unit,
     lessons: unit.lessons?.map(lesson => ({
@@ -431,7 +449,7 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
       needMoreLessons={unit.needMoreLessons}
       isNextUnitUnlocked={unit.isNextUnitUnlocked}
       isAdmin={isAdmin}
-      lastTouchedLessonId={lastTouchedLessonId}
+      lastTouchedLessonId={continueLessonId}
       belowBanner={(() => { const n = unitNum(unit.title); return showTrainerChips && n && trainerKeys[n] ? <TrainerKeyChips num={n} keys={trainerKeys[n]} accent={getUnitButtonColor(index)} /> : null })()}
     />
   )
@@ -444,7 +462,7 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
           ? <ScrollToLesson lessonId={taskUnit.lessons?.[0]?.id ?? null} always />
           : focusUnit
           ? <ScrollToLesson lessonId={focusScrollLessonId} always />
-          : <ScrollToLesson lessonId={lastTouchedLessonId} />}
+          : <ScrollToLesson lessonId={continueLessonId} />}
       </Suspense>
       <div className='flex flex-row-reverse gap-[48px] px-6'>
         {/* экран ангара: правой колонки нет — ангар на всю ширину (серия и Сетометр в углу ангара) */}
@@ -545,7 +563,7 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
               const locked = !!item.locked && !isAdmin
               return (
                 <>
-                  <LearnSectionHeader num={taskOfSlot(item.num)} title={item.title} pic={item.locked ? hangarTarpPic(item.num) : hangarItemPic(item.num, item.state === 'fixed')} tasks={item.tasks} trainers={item.trainers ?? []} fixed={item.state === 'fixed'} accent={getUnitButtonColor(Math.max(idx, 0)).button} />
+                  <LearnSectionHeader num={taskOfSlot(item.num)} title={item.title} pic={item.locked ? hangarTarpPic(item.num) : hangarItemPic(item.num, item.state === 'fixed')} tasks={item.tasks} trainers={item.trainers ?? []} fixed={item.state === 'fixed'} accent={getUnitButtonColor(Math.max(idx, 0)).button} accentBottom={getUnitButtonColor(Math.max(idx, 0)).bottom} />
                   {/* Тренажёры — первые кружки дорожки; уроки ниже заперты, пока ни одна тема не начата */}
                   {/* Тренажёры отсюда убраны (2026-12-28): теория открывается кнопкой «Теория» на главной. Остаётся только вход для закрытого раздела. */}
                   {locked && trainerKeys[taskOfSlot(item.num)]?.length > 0 && (() => {
