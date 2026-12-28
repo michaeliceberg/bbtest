@@ -1,6 +1,7 @@
 // app/learn/unit-banner.tsx
 
 import { Flame, Lock } from 'lucide-react';
+import { OpenNavButton } from '@/components/open-nav-button';
 import { getUnitButtonColor } from '@/src/constants/lessonButtonColors';
 
 type Props = {
@@ -67,8 +68,8 @@ export const UnitBanner = ({
 
     // Открытый юнит
     return (
-        <div data-unit-banner
-            className="relative mb-6 md:mb-8 overflow-hidden rounded-2xl p-4 md:p-6 text-white"
+        <OpenNavButton data-unit-banner="true"
+            className="relative mb-6 block md:mb-8 overflow-hidden rounded-2xl p-4 md:p-6 text-white"
             style={{
                 background: `linear-gradient(135deg, ${colors.button}, ${colors.bottom})`,
             }}
@@ -85,7 +86,7 @@ export const UnitBanner = ({
             <p className="text-white/80 text-sm md:text-base mt-1 break-words">
                 {description}
             </p>
-        </div>
+        </OpenNavButton>
     );
 };
 

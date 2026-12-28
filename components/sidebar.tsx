@@ -173,7 +173,12 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
       className={cn(navButtonClass(true), catAlert === 'raid' && 'animate-nav-alarm')}
       style={catAlert === 'raid' ? { ...navButtonStyle(true), background: '#6B1717', borderColor: '#E5534B' } : navButtonStyle(true)}
       // сначала закрываем мобильный сайдбар, потом открываем ангар
-      onClick={() => { onAfterCourseChange?.(); window.setTimeout(() => openHangar?.(), onAfterCourseChange ? 250 : 0) }}>
+      onClick={() => {
+        onAfterCourseChange?.()
+        // из раздела (/learn?task=N) «Задачник» ведёт на главную со списком всех разделов; с самой главной открывает ангар
+        if (window.location.search.includes('task=')) { router.push('/learn'); return }
+        window.setTimeout(() => openHangar?.(), onAfterCourseChange ? 250 : 0)
+      }}>
       {navIconEl(item, true)}
       <span className="text-sm text-[#F2F7FB]" style={navText}>{item.label}</span>
     </Button>

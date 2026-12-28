@@ -4,7 +4,8 @@
 // Тренажёры здесь не дублируем: они стоят первыми кружками дорожки (components/trainer-path-stops.tsx).
 
 import Link from 'next/link'
-import { ArrowLeft, ListChecks, Star } from 'lucide-react'
+import { ArrowLeft, ChevronRight, ListChecks, Star } from 'lucide-react'
+import { OpenNavButton } from '@/components/open-nav-button'
 
 export function LearnSectionHeader({ num, title, pic, tasks, trainers, fixed = false, accent, accentBottom }: {
     num: number; title: string; pic: string
@@ -23,11 +24,11 @@ export function LearnSectionHeader({ num, title, pic, tasks, trainers, fixed = f
                 <ArrowLeft className="h-4 w-4" />Все задания
             </Link>
             {/* баннер раздела — как баннер темы в тренажёре: цветная плитка с тёмной нижней гранью, справа окошко с предметом */}
-            <div className="mt-3 overflow-hidden rounded-2xl border-b-[6px] px-4 pb-3.5 pt-4 text-white"
+            <OpenNavButton className="mt-3 block overflow-hidden rounded-2xl border-b-[6px] px-4 pb-3.5 pt-4 text-white active:border-b-0"
                 style={{ background: `linear-gradient(135deg, ${accent ?? '#1CB0F6'}, ${accentBottom ?? '#1899D6'})`, borderBottomColor: accentBottom ?? '#1899D6' }}>
                 <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                        <h2 className="break-words text-xl font-bold leading-tight tracking-tight">{title}</h2>
+                        <h2 className="flex items-center gap-1 break-words text-xl font-bold leading-tight tracking-tight">{title}<ChevronRight className="h-5 w-5 shrink-0 opacity-80" /></h2>
                         <p className="mt-1 text-sm text-white/80">ЕГЭ {num}</p>
                     </div>
                     <span className="relative flex h-[84px] w-[132px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black/30 ring-2 ring-white/15">
@@ -47,7 +48,7 @@ export function LearnSectionHeader({ num, title, pic, tasks, trainers, fixed = f
                         </span>
                     )}
                 </div>
-            </div>
+            </OpenNavButton>
         </div>
     )
 }
