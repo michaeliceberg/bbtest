@@ -184,6 +184,19 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
     </Button>
   )
 
+  // На /learn?task=N (раздел) TransitionLink не переходит: путь тот же, а он сравнивает только путь. Ведём на главную сами.
+  const leavesSection = (item: (typeof navItems)[number]) => item.href === '/learn' && pathname === '/learn'
+  const homeButton = (item: (typeof navItems)[number], isActive: boolean) => (
+    <Button key={item.href} type="button" variant={cozy ? 'sidebar' : isActive ? 'sidebarOutline' : 'sidebar'} className={navButtonClass(isActive)} style={navButtonStyle(isActive)}
+      onClick={() => {
+        onAfterCourseChange?.()
+        if (window.location.search) router.push('/learn')
+      }}>
+      {navIconEl(item, isActive)}
+      <span className="text-sm text-[#F2F7FB]" style={navText}>{item.label}</span>
+    </Button>
+  )
+
   const handleCourseChange = (courseId: number) => {
     if (courseId === displayedCourseId) {
       setIsCoursesOpen(false)
@@ -252,6 +265,7 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
             )
             if (reopensTrainerNav(item)) return trainerNavButton(item)
             if (reopensHangar(item)) return hangarButton(item)
+            if (leavesSection(item)) return homeButton(item, isActive)
             return (
               <TransitionLink key={item.href} href={item.href}>
                 <Button variant={cozy ? 'sidebar' : isActive ? 'sidebarOutline' : 'sidebar'} className={navButtonClass(isActive)} style={navButtonStyle(isActive)}>
@@ -301,6 +315,7 @@ export const Sidebar = ({ courses = [], activeCourseId = null, className, userNa
           )
           if (reopensTrainerNav(item)) return trainerNavButton(item)
           if (reopensHangar(item)) return hangarButton(item)
+          if (leavesSection(item)) return homeButton(item, isActive)
           return (
             <TransitionLink key={item.href} href={item.href}>
               <Button variant={cozy ? 'sidebar' : isActive ? 'sidebarOutline' : 'sidebar'}
