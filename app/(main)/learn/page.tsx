@@ -516,6 +516,7 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
             units={unitsWithFormattedLessons.flatMap((unit, index) => {
               const n = unitNum(unit.title)
               if (!n || !hangarItems.some((h) => taskOfSlot(h.num) === n)) return []
+              if (unitsWithFormattedLessons.findIndex((u) => unitNum(u.title) === n) !== index) return [] // второй юнит раздела (домашка) — без своего пункта
               const stats = unitChallengeStats.get(unit.id)
               const percent = stats && stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0
               return [{ id: unit.id, title: unit.title, unitIndex: index, percent, isUnlocked: true, isCompleted: percent === 100, section: egeSectionOf(activeCourse.title, unit.title), href: `/learn?task=${n}` }]
@@ -579,6 +580,13 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
                       {locked && !item.canUnveil && <p className='mt-5 flex items-center justify-center gap-1.5 text-xs font-black text-[#C9D3D9]'><Lock className='h-3.5 w-3.5' />Задачи откроются после тренажёра</p>}
                       {/* Баннер раздела (data-unit-banner) здесь дублирует шапку с предметом — прячем (unit.tsx не трогаем). */}
                       <div aria-hidden={locked} className={`mt-4 [&_[data-unit-banner]]:hidden ${locked ? 'pointer-events-none opacity-35' : ''}`}>{renderUnit(unit, idx, false)}</div>
+                      {/* Соседние юниты того же задания (например «19. Домашка…») — отдельными блоками под основным */}
+                      {unitsWithFormattedLessons.map((u2, i2) => (i2 !== idx && unitNum(u2.title) === taskOfSlot(item.num)) ? (
+                        <div key={u2.id} aria-hidden={locked} className={`mt-6 [&_[data-unit-banner]]:hidden ${locked ? 'pointer-events-none opacity-35' : ''}`}>
+                          <p className='mb-2 text-center text-sm font-black uppercase tracking-wide text-[#9AA7B0]'>{u2.title.replace(/^\d+\.\s*/, '')}</p>
+                          {renderUnit(u2, i2, false)}
+                        </div>
+                      ) : null)}
                     </>
                   ) : (
                     <p className='mt-4 text-center text-sm font-bold text-[#9AA7B0]'>Задачи к этому заданию скоро появятся</p>
