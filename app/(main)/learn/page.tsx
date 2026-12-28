@@ -61,7 +61,6 @@ import { isLearnUnlocked } from '@/lib/learn-unlock';
 import { CourseProgressStrip } from '@/components/course-progress-strip';
 import { LearnUnitFold } from '@/components/learn-unit-fold';
 import { TrainerKeyChips } from '@/components/trainer-key-chips';
-import { TrainerPathStops } from '@/components/trainer-path-stops';
 import { Lock } from 'lucide-react';
 import { getTrainerKeysByTask } from '@/lib/egeTrainerLinks';
 import { taskOfSlot } from '@/lib/egeNumbers'
@@ -548,7 +547,11 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
                 <>
                   <LearnSectionHeader num={taskOfSlot(item.num)} title={item.title} pic={item.locked ? hangarTarpPic(item.num) : hangarItemPic(item.num, item.state === 'fixed')} tasks={item.tasks} trainers={item.trainers ?? []} fixed={item.state === 'fixed'} accent={getUnitButtonColor(Math.max(idx, 0)).button} />
                   {/* Тренажёры — первые кружки дорожки; уроки ниже заперты, пока ни одна тема не начата */}
-                  {trainerKeys[taskOfSlot(item.num)] && <TrainerPathStops num={taskOfSlot(item.num)} keys={trainerKeys[taskOfSlot(item.num)]} accent={getUnitButtonColor(Math.max(idx, 0))} />}
+                  {/* Тренажёры отсюда убраны (2026-12-28): теория открывается кнопкой «Теория» на главной. Остаётся только вход для закрытого раздела. */}
+                  {locked && trainerKeys[taskOfSlot(item.num)]?.length > 0 && (() => {
+                    const ks = trainerKeys[taskOfSlot(item.num)]; const k = ks.find((x) => x.percent < 50) ?? ks[0]
+                    return <Link href={`/t-lesson/${k.nextLessonId}?back=${taskOfSlot(item.num)}`} className='mx-auto mt-5 block w-fit rounded-xl border-b-4 px-4 py-2 text-sm font-black text-[#10181C] active:border-b-0' style={{ background: '#78C93C', borderBottomColor: '#60A12F' }}>Начни с теории</Link>
+                  })()}
                   {unit ? (
                     <>
                       {locked && item.canUnveil && (

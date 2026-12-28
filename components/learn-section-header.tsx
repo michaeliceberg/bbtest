@@ -25,7 +25,7 @@ export function LearnSectionHeader({ num, title, pic, tasks, trainers, fixed = f
             <div className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-[#2A363C] bg-[#151F23] p-3">
                 <ItemBadge pic={pic} />
                 <div className="min-w-0 flex-1">
-                    <p className="text-xs font-black uppercase tracking-wide" style={{ color: accent ?? '#53ADEF' }}>Задание {num}</p>
+                    <p className="text-xs font-black uppercase tracking-wide" style={{ color: accent ?? '#53ADEF' }}>ЕГЭ {num}</p>
                     <p className="truncate text-lg font-black text-[#F2F7FB]">{title}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         {/* до починки — сколько задач нужно, чтобы починить; после — путь к золоту (весь раздел + тренажёры на золото) */}

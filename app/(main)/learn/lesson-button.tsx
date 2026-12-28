@@ -251,16 +251,19 @@ export const LessonButton = ({
     if (isLessonCompleted) {
         return (
             <TransitionLink href={href}>
-                <div id={`lesson-${id}`} className="relative flex flex-1" style={{
+                <div id={`lesson-${id}`} className="group relative flex flex-1" style={{
                     right: `calc(-20px + ${rightPosition})`,
                     marginTop: isFirst ? 28 : 24,
                 }}>
                     {zigzagMascotSide && <LessonZigzagMascot side={zigzagMascotSide} />}
                     <div className="h-[102px] w-[102px] relative">
                         {isLastTouched && <ContinueBadge color={unitColor.button} />}
-                        <div className="h-[70px] w-[70px] rounded-full flex items-center justify-center shadow-lg" style={{ background: `linear-gradient(135deg, ${unitColor.button}, ${unitColor.bottom})` }}>
-                            <Crown className="h-8 w-8 text-white" />
-                        </div>
+                        {/* решённый урок: та же объёмная кнопка, что и у остальных (нижняя грань исчезает при нажатии), кольцо прогресса замкнуто */}
+                        <CircularProgressbarWithChildren value={100} styles={{ path: { stroke: unitColor.button }, trail: { stroke: LOCKED_BUTTON_COLOR } }}>
+                            <div className="relative flex h-[70px] w-[70px] items-center justify-center rounded-full border-b-8 group-active:border-b-0" style={{ backgroundColor: unitColor.button, borderColor: unitColor.bottom }}>
+                                <Crown className="h-8 w-8 text-white" />
+                            </div>
+                        </CircularProgressbarWithChildren>
                     </div>
                     <div className="pt-8 ml-4 max-w-[150px] sm:max-w-[220px]">
                         <p className="text-[#F2F7FB] font-medium">{title}</p>
