@@ -78,3 +78,9 @@ export function TopicBannerArt({ title, egeTasks }: { title: string; egeTasks?: 
     return task ? <div className="flex h-full items-center"><HangarTopicArt task={task} /></div> : null
 }
 export function hasBannerArt(title: string, egeTasks?: number[]) { return /вероятн|монет|кост|кубик/i.test(title) || isNumberTheory(title, egeTasks) || topicArtTask(egeTasks) != null }
+
+/** Окошко с анимацией темы для серверной страницы раздела (hasBannerArt нельзя вызывать из серверного компонента: он в клиентском модуле). */
+export function SectionBannerArt({ title, egeTasks }: { title: string; egeTasks?: number[] }) {
+    if (!hasBannerArt(title, egeTasks)) return null
+    return <span className="relative block h-[84px] w-[132px] shrink-0 overflow-hidden rounded-xl bg-black/30 ring-2 ring-white/15"><TopicBannerArt title={title} egeTasks={egeTasks} /></span>
+}

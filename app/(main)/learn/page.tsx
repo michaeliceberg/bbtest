@@ -48,7 +48,7 @@ import { getTrainerTopics } from '@/lib/egeTopics';
 import { EGE_TASK_SHORT } from '@/lib/egeNumbers';
 import { StreakChip } from '@/components/streak-chip';
 import { SetBar } from '@/components/set-bar';
-import { TopicBannerArt, hasBannerArt } from '@/components/topic-banner-art';
+import { SectionBannerArt } from '@/components/topic-banner-art';
 import { LearnSectionHeader } from '@/components/learn-section-header';
 import { getHangarItems } from '@/lib/hangar';
 import { getEgeMap } from '@/lib/egeMap';
@@ -564,7 +564,7 @@ const LearnPage = async ({ searchParams }: { searchParams?: { task?: string; han
               const locked = !!item.locked && !isAdmin
               return (
                 <>
-                  <LearnSectionHeader num={taskOfSlot(item.num)} title={item.title} art={hasBannerArt(item.title, [taskOfSlot(item.num)]) ? <TopicBannerArt title={item.title} egeTasks={[taskOfSlot(item.num)]} /> : null} tasks={item.tasks} trainers={item.trainers ?? []} fixed={item.state === 'fixed'} accent={getUnitButtonColor(Math.max(idx, 0)).button} accentBottom={getUnitButtonColor(Math.max(idx, 0)).bottom} />
+                  <LearnSectionHeader num={taskOfSlot(item.num)} title={item.title} art={<SectionBannerArt title={item.title} egeTasks={[taskOfSlot(item.num)]} />} tasks={item.tasks} trainers={item.trainers ?? []} fixed={item.state === 'fixed'} accent={getUnitButtonColor(Math.max(idx, 0)).button} accentBottom={getUnitButtonColor(Math.max(idx, 0)).bottom} />
                   {/* Тренажёры — первые кружки дорожки; уроки ниже заперты, пока ни одна тема не начата */}
                   {/* Тренажёры отсюда убраны (2026-12-28): теория открывается кнопкой «Теория» на главной. Остаётся только вход для закрытого раздела. */}
                   {locked && trainerKeys[taskOfSlot(item.num)]?.length > 0 && (() => {

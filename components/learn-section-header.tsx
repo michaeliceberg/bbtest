@@ -33,7 +33,7 @@ export function LearnSectionHeader({ num, title, art, tasks, trainers, fixed = f
                         <h2 className="flex items-center gap-1 break-words text-xl font-bold leading-tight tracking-tight">{title}<ChevronRight className="h-5 w-5 shrink-0 opacity-80" /></h2>
                         <p className="mt-1 text-sm text-white/80">ЕГЭ {num}</p>
                     </div>
-                    {art && <span className="relative block h-[84px] w-[132px] shrink-0 overflow-hidden rounded-xl bg-black/30 ring-2 ring-white/15">{art}</span>}
+                    {art}
                 </div>
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     {/* до починки — сколько задач нужно, чтобы починить; после — путь к золоту (весь раздел + тренажёры на золото) */}
