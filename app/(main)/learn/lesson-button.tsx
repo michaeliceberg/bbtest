@@ -96,6 +96,15 @@ type Props = {
     topicGlyph?: string | null;
 }
 
+const REAL_EXAM_RE = /^Реальный ЕГЭ 2026:\s*/;
+function RealExamTag({ dim = false }: { dim?: boolean }) {
+    return (
+        <span className="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-black" style={{ background: dim ? '#F2C35B22' : '#F2C35B33', color: dim ? '#9A8450' : '#F2C35B', border: `1.5px solid ${dim ? '#F2C35B33' : '#F2C35B80'}` }}>
+            <Star className="h-3 w-3" fill="currentColor" />Реальный ЕГЭ 2026
+        </span>
+    );
+}
+
 export const LessonButton = ({
     id,
     unitIndex,
@@ -103,7 +112,7 @@ export const LessonButton = ({
     totalCount,
     locked,
     current,
-    title,
+    title: rawTitle,
     lessonStat,
     missedCIds,
     dailyMissedCIds = [],
@@ -175,6 +184,9 @@ export const LessonButton = ({
     const isLessonCompleted = completed || isMasteryCompleted;
     const unitColor = getUnitButtonColor(unitIndex);
 
+    // «Реальный ЕГЭ 2026: …» — задание с настоящего экзамена: золотая плашка, в названии префикса нет
+    const isRealExam = REAL_EXAM_RE.test(rawTitle);
+    const title = rawTitle.replace(REAL_EXAM_RE, '');
     const Icon = title.slice(-1) === '3' ? Skull 
         : title.slice(-1) === '4' ? Cake 
         : isLast ? Crown 
@@ -236,7 +248,7 @@ export const LessonButton = ({
                     </div>
                 </div>
                 <div className="pt-8 ml-4 max-w-[150px] sm:max-w-[220px]">
-                    <p className="text-gray-400 text-sm font-medium">{title}</p>
+                    <p className="text-gray-400 text-sm font-medium">{title}</p>{isRealExam && <RealExamTag dim />}
                     {needMore > 0 && (
                         <p className="text-xs text-gray-400 mt-1">
                             🔒 Решите {needMore} задач в предыдущем уроке
@@ -266,7 +278,7 @@ export const LessonButton = ({
                         </CircularProgressbarWithChildren>
                     </div>
                     <div className="pt-8 ml-4 max-w-[150px] sm:max-w-[220px]">
-                        <p className="text-[#F2F7FB] font-medium">{title}</p>
+                        <p className="text-[#F2F7FB] font-medium">{title}</p>{isRealExam && <RealExamTag />}
                         <p className="text-xs text-green-500 mt-1">Решено · можно ещё раз</p>
                     </div>
                 </div>
@@ -372,6 +384,7 @@ export const LessonButton = ({
                     >
                         {title}
                     </h1>
+                    {isRealExam && <div className="mt-2"><RealExamTag /></div>}
 
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                         {currentLessonStat[0]?.done[1] > 0 && (
