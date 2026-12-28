@@ -6,7 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
-import { ChevronRight, Check, Dumbbell, Lock, Play, Swords } from 'lucide-react'
+import { ChevronRight, Check, Dumbbell, Lock, Play, Star, Swords } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { GGEGE_PALETTE, LOCKED_BUTTON_BOTTOM_COLOR, LOCKED_BUTTON_COLOR } from '@/src/constants/lessonButtonColors'
 import { taskOfSlot } from '@/lib/egeNumbers'
@@ -234,13 +234,37 @@ function Group({ title, items, next, offset }: { title: string; items: HomeItem[
 
 const MODE_KEY = 'learn-home-mode'
 
-/** Переключатель «Темы | ЕГЭ»: ползунок едет с разгоном и затуханием (пружина), в пути чуть растягивается. Цвета как у кнопок: тренажёр зелёный, практика синяя. */
+const TG_GREEN = { a: '#4E8F2A', b: '#8BD64F', c: '#D7FFA0', edge: '#3F7A22', glow: 'rgba(139,214,79,.55)', star: '#F4FFD0' }
+const TG_BLUE = { a: '#2F6FB5', b: '#5FB2FF', c: '#C6E8FF', edge: '#295E99', glow: 'rgba(95,178,255,.55)', star: '#E6F5FF' }
+const TgStar = ({ s, c }: { s: number; c: string }) => <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden><path d="M12 1 14.6 9.4 23 12 14.6 14.6 12 23 9.4 14.6 1 12 9.4 9.4Z" fill={c} /></svg>
+const TgDiamond = ({ s, c }: { s: number; c: string }) => <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden><path d="M12 1 21 12 12 23 3 12Z" fill={c} /></svg>
+
+/** Переливы ползунка (выбор пользователя 2026-12-28, вариант Г): лента, блик, взлетающие звёздочки (синие: ромбики). Только transform и opacity, классы tg-* в globals.css. */
+function ToggleFx({ byTopic }: { byTopic: boolean }) {
+    const c = byTopic ? TG_GREEN : TG_BLUE
+    return (
+        <>
+            <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[11px]">
+                <span className="tg-flow absolute inset-y-0 left-0 block w-[200%]" style={{ background: `linear-gradient(110deg, ${c.a}, ${c.b}, ${c.c}, ${c.b}, ${c.a}, ${c.b}, ${c.c}, ${c.b}, ${c.a})` }} />
+                <span className="tg-sweep absolute inset-y-0 left-0 block w-[30%]" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent)' }} />
+            </span>
+            <span aria-hidden className="pointer-events-none absolute inset-0">
+                {[12, 28, 44, 60, 76, 90].map((x, i) => (
+                    <span key={i} className="tg-rise absolute bottom-1" style={{ left: `${x}%`, animationDelay: `${i * 0.37}s`, animationDuration: `${1.9 + (i % 3) * 0.4}s` }}>
+                        {byTopic ? <TgStar s={i % 2 ? 9 : 12} c={c.star} /> : <TgDiamond s={i % 2 ? 7 : 9} c={c.star} />}
+                    </span>
+                ))}
+            </span>
+        </>
+    )
+}
+
+/** Переключатель «Темы | ЕГЭ»: ползунок едет с разгоном и затуханием (пружина), в пути чуть растягивается; зелёный со звёздочками — тренажёр, синий с искрами — практика. */
 function ModeToggle({ byTopic, onChange }: { byTopic: boolean; onChange: (b: boolean) => void }) {
-    const G = GGEGE_PALETTE.green, B = GGEGE_PALETTE.blue
-    const c = byTopic ? G : B
+    const c = byTopic ? TG_GREEN : TG_BLUE
     const label = (on: boolean, text: string, I: LucideIcon) => (
         <button type="button" aria-pressed={on} onClick={() => onChange(text === 'Темы')}
-            className="relative z-10 flex flex-1 items-center justify-center gap-1.5 py-2.5 text-[15px] font-black transition-colors duration-200" style={{ color: on ? '#10181C' : '#9AA7B0' }}>
+            className="relative z-10 flex flex-1 items-center justify-center gap-1.5 py-2.5 text-[15px] font-black transition-colors duration-200" style={{ color: on ? '#0F1A0B' : '#9AA7B0', textShadow: on ? '0 1px 0 rgba(255,255,255,.35)' : 'none' }}>
             <I className="h-4 w-4" strokeWidth={2.8} />{text}
         </button>
     )
@@ -248,15 +272,32 @@ function ModeToggle({ byTopic, onChange }: { byTopic: boolean; onChange: (b: boo
         <div role="group" aria-label="Вид списка" className="relative flex flex-1 rounded-2xl bg-[#0E1518] p-1" style={{ boxShadow: 'inset 0 0 0 1.5px #2A363C' }}>
             <motion.span aria-hidden className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-[11px] border-b-4"
                 initial={false}
-                animate={{ x: byTopic ? '0%' : '100%', scaleX: [1, 1.22, 1], scaleY: [1, 0.9, 1], backgroundColor: c.button, borderBottomColor: c.bottom }}
-                transition={{ x: { type: 'spring', stiffness: 380, damping: 24, mass: 0.9 }, scaleX: { duration: 0.45, ease: 'easeInOut' }, scaleY: { duration: 0.45, ease: 'easeInOut' }, backgroundColor: { duration: 0.3 }, borderBottomColor: { duration: 0.3 } }} />
+                animate={{ x: byTopic ? '0%' : '100%', scaleX: [1, 1.22, 1], scaleY: [1, 0.9, 1], borderBottomColor: c.edge }}
+                transition={{ x: { type: 'spring', stiffness: 380, damping: 24, mass: 0.9 }, scaleX: { duration: 0.45, ease: 'easeInOut' }, scaleY: { duration: 0.45, ease: 'easeInOut' }, borderBottomColor: { duration: 0.3 } }}
+                style={{ boxShadow: `0 0 14px 2px ${c.glow}` }}>
+                <ToggleFx byTopic={byTopic} />
+            </motion.span>
             {label(byTopic, 'Темы', Dumbbell)}
             {label(!byTopic, 'ЕГЭ', Swords)}
         </div>
     )
 }
 
-const medalColor = (p: number) => (p >= 100 ? '#FFD84D' : p >= 50 ? '#C9D3D9' : p > 0 ? '#C8895A' : '#3A474E')
+/** Цвет полосы процента: серый, бронза, синий, зелёный, золото (приглушённые). */
+const pctColor = (p: number) => (p >= 100 ? '#E0BE55' : p >= 66 ? '#7DB35B' : p >= 33 ? '#6C9FC9' : p > 0 ? '#B98F63' : '#3A474E')
+
+/** Три звезды-медали (выбор пользователя 2026-12-28): заполняются сначала левая (33%), потом правая (66%), и только потом большая центральная (100%). Под карточкой тонкая полоса процента. */
+function TopicStars({ p }: { p: number }) {
+    const on = [p >= 33, p >= 100, p >= 66] // левая, центр, правая
+    const size = ['h-5 w-5', 'h-8 w-8', 'h-[26px] w-[26px]']
+    return (
+        <span className="flex shrink-0 items-end gap-0.5" aria-label={`${p}%`}>
+            {[0, 1, 2].map((i) => (
+                <Star key={i} className={size[i]} strokeWidth={2} style={{ color: on[i] ? '#E0BE55' : '#34434B', fill: on[i] ? '#E0BE55' : 'transparent', marginBottom: i === 1 ? 4 : 0 }} />
+            ))}
+        </span>
+    )
+}
 
 function TopicList({ groups }: { groups: TopicGroup[] }) {
     return (
@@ -266,12 +307,13 @@ function TopicList({ groups }: { groups: TopicGroup[] }) {
                     <div className="mb-1.5 px-2.5"><p className="text-sm font-black text-[#F2C35B]">{g.title}</p></div>
                     <div className="space-y-2">
                         {g.topics.map((t) => (
-                            <Link key={t.id} href={`/trainer?topic=${encodeURIComponent(t.title)}`} className="flex items-center gap-2.5 rounded-xl border-2 border-[#2A363C] bg-[#1B252A] p-2 text-left active:scale-[.99]">
-                                <span className="min-w-0 flex-1 pl-1"><span className="block text-[15px] font-black leading-tight text-[#F2F7FB]">{t.title}</span><span className="mt-0.5 block text-xs font-bold text-[#9AA7B0]">{t.doneLessons} из {t.totalLessons} уроков</span></span>
-                                <span className="flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-b-4 px-1 text-[#10181C]" style={{ background: medalColor(t.percent), borderBottomColor: 'rgba(0,0,0,.35)' }}>
-                                    {t.percent >= 100 ? <Check className="h-5 w-5" strokeWidth={4} /> : <span className="text-[12px] font-black">{t.percent}%</span>}
+                            <Link key={t.id} href={`/trainer?topic=${encodeURIComponent(t.title)}`} className="block overflow-hidden rounded-xl border-2 border-[#2A363C] bg-[#1B252A] text-left active:scale-[.99]">
+                                <span className="flex items-center gap-2.5 p-2">
+                                    <span className="min-w-0 flex-1 pl-1"><span className="block text-[15px] font-black leading-tight text-[#F2F7FB]">{t.title}</span><span className="mt-0.5 block text-xs font-bold text-[#9AA7B0]">{t.doneLessons} из {t.totalLessons} уроков</span></span>
+                                    <TopicStars p={t.percent} />
+                                    <ChevronRight className="h-5 w-5 shrink-0 text-[#7E8F99]" />
                                 </span>
-                                <ChevronRight className="h-5 w-5 shrink-0 text-[#7E8F99]" />
+                                <span className="block h-1.5 w-full bg-[#26333B]"><span className="block h-full" style={{ width: `${Math.min(100, t.percent)}%`, background: pctColor(t.percent) }} /></span>
                             </Link>
                         ))}
                     </div>

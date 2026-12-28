@@ -40,6 +40,7 @@ import { useTrainerNavStore } from '@/store/use-trainer-nav-store';
 import { NAV_SHEET_CLASS, NAV_ITEM_PRESS, NavMedal } from '@/components/nav-sheet-ui';
 import { EgeTrailMenu, MenuModeToggle } from '@/components/ege-trail-menu';
 import { UnitEgeKey } from '@/components/ege-task-grid';
+import { TopicBannerArt, hasBannerArt } from '@/components/topic-banner-art';
 import { UnitSheetCoursePicker, type PickerCourse } from '@/components/unit-sheet-course-picker';
 import { useParallaxThemeStore, themeForSection } from '@/store/use-parallax-theme-store';
 
@@ -1171,17 +1172,42 @@ const TrainerGradeTreeInner = ({ topics, isAdmin = false, theme = 'metal', onlyA
                                     style={{ background: `linear-gradient(135deg, ${accentIn.button}, ${accentIn.bottom})`, borderBottomColor: accentIn.bottom }}
                                     aria-label="Выбрать юнит"
                                 >
-                                    <div className="flex items-center justify-between gap-3">
-                                        <h2 className="text-xl font-bold tracking-tight break-words">{bannerTitle}</h2>
-                                        <span className="flex items-center gap-2 flex-shrink-0">
-                                            {examStage ? (rank && <span className="text-sm font-black px-2 py-0.5 rounded-full bg-black/25">{rank.title}</span>)
-                                                : <span className="-my-3 -mr-1"><NavMedal percent={topic.percentage} size={80} onColor /></span>}
-                                            <ChevronDown className="w-5 h-5 -rotate-90 opacity-80" />
-                                        </span>
-                                    </div>
-                                    {unitNumber != null && <p className="text-white/80 text-sm mt-1">Тема {unitNumber}</p>}
-                                    {egeBlock && <p className="mt-1 text-sm font-black uppercase tracking-wide">Вторая часть: проценты и кредиты</p>}
-                                    {!cozy && topic.egeTasks && topic.egeTasks.length > 0 && <div className="mt-1.5"><UnitEgeKey tasks={topic.egeTasks} /></div>}
+                                    {(() => {
+                                        const art = !examStage && hasBannerArt(topic.title, topic.egeTasks)
+                                        const keyEl = !cozy && topic.egeTasks && topic.egeTasks.length > 0 ? <UnitEgeKey tasks={topic.egeTasks} /> : null
+                                        if (art) return (
+                                            <>
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div className="min-w-0 flex-1">
+                                                        <h2 className="text-xl font-bold tracking-tight break-words">{bannerTitle}</h2>
+                                                        {unitNumber != null && <p className="text-white/80 text-sm mt-1">Тема {unitNumber}</p>}
+                                                        {egeBlock && <p className="mt-1 text-sm font-black uppercase tracking-wide">Вторая часть: проценты и кредиты</p>}
+                                                    </div>
+                                                    {/* визитка темы: анимация из урока в окошке справа (выбор пользователя 2026-12-28) */}
+                                                    <span className="h-[84px] w-[132px] shrink-0 overflow-hidden rounded-xl bg-black/30 ring-2 ring-white/15"><TopicBannerArt title={topic.title} egeTasks={topic.egeTasks} /></span>
+                                                </div>
+                                                <div className="mt-2 flex items-end justify-between gap-2">
+                                                    <span className="min-w-0">{keyEl}</span>
+                                                    <span className="-mb-1 -mr-1 flex shrink-0 items-center"><NavMedal percent={topic.percentage} size={44} onColor /><ChevronDown className="w-5 h-5 -rotate-90 opacity-80" /></span>
+                                                </div>
+                                            </>
+                                        )
+                                        return (
+                                            <>
+                                                <div className="flex items-center justify-between gap-3">
+                                                    <h2 className="text-xl font-bold tracking-tight break-words">{bannerTitle}</h2>
+                                                    <span className="flex items-center gap-2 flex-shrink-0">
+                                                        {examStage ? (rank && <span className="text-sm font-black px-2 py-0.5 rounded-full bg-black/25">{rank.title}</span>)
+                                                            : <span className="-my-3 -mr-1"><NavMedal percent={topic.percentage} size={80} onColor /></span>}
+                                                        <ChevronDown className="w-5 h-5 -rotate-90 opacity-80" />
+                                                    </span>
+                                                </div>
+                                                {unitNumber != null && <p className="text-white/80 text-sm mt-1">Тема {unitNumber}</p>}
+                                                {egeBlock && <p className="mt-1 text-sm font-black uppercase tracking-wide">Вторая часть: проценты и кредиты</p>}
+                                                {keyEl && <div className="mt-1.5">{keyEl}</div>}
+                                            </>
+                                        )
+                                    })()}
                                 </button>
                             );
                         })()}
