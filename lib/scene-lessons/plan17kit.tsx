@@ -3,7 +3,7 @@
 // Общие помощники разборов ЕГЭ 17: «мини-упражнение куда смотреть», подгонка мировых координат чертежа под экран.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
+import { EgeTaskCard, SkipReadButton, readWords } from '@/components/geometry/ege-task-card'
 import { ChoiceGame, type ChoiceRound, type Scene } from '@/components/geometry/scene-engine'
 import { BAD, choice, deck, Fig, line, pause, upd, type DStep, type FSpec, type P2 } from './planKit'
 
@@ -86,19 +86,21 @@ const wordMs = (w: string) => 60 + 11 * w.length + (/[.:;]$/.test(w) ? 300 : /,$
 const P17Condition = ({ text, onDone }: { text: string; onDone: () => void }) => {
     const words = useMemo(() => readWords(text), [text])
     const [lit, setLit] = useState(0)
+    const [over, setOver] = useState(false)
+    const ts = useRef<ReturnType<typeof setTimeout>[]>([])
     useEffect(() => {
-        const ts: ReturnType<typeof setTimeout>[] = []
         let t = 700
         words.forEach(({ word, key, last }, i) => {
-            ts.push(setTimeout(() => setLit(i + 1), t))
+            ts.current.push(setTimeout(() => setLit(i + 1), t))
             t += wordMs(word)
             if (key && last) t += 350
         })
-        ts.push(setTimeout(onDone, t + 400))
-        return () => ts.forEach(clearTimeout)
+        ts.current.push(setTimeout(() => { setOver(true); onDone() }, t + 400))
+        return () => ts.current.forEach(clearTimeout)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
-    return <EgeTaskCard num={17} text={text} lit={lit} focus={[]} bounce />
+    const skip = () => { ts.current.forEach(clearTimeout); setLit(words.length); setOver(true); onDone() }
+    return <><EgeTaskCard num={17} text={text} lit={lit} focus={[]} bounce />{!over && <SkipReadButton onSkip={skip} />}</>
 }
 
 export const condScene = (n: number): Scene => ({

@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
-import { EgeTaskCard, readWords } from '@/components/geometry/ege-task-card'
+import { EgeTaskCard, SkipReadButton, readWords } from '@/components/geometry/ege-task-card'
 import { EMPTY_GIVEN, FlightLayer, GivenCell, slotRect, useFlights, wordRect, type GivenItem, type GivenState } from '@/components/geometry/given-panel'
 import { AckButton, BuildGame, CalcLine, ChoiceGame, FormulaCard, TypedLine, type ChoiceRound, type Part } from '@/components/geometry/scene-engine'
 import { MathText } from '@/components/geometry/plain-math'
@@ -357,9 +357,20 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
     const [qStage, setQStage] = useState(0)
     const [total, setTotal] = useState(false)
     const [qFocus, setQFocus] = useState(false)   // считаем q: всё остальное бледное, кроме ячейки r
+    const [over, setOver] = useState(false)
+    const timers = useRef<ReturnType<typeof setTimeout>[]>([])
     const { ref, flights, fly } = useFlights()
+    // «Пропустить чтение»: всё условие светлое, маркеры на местах, «Дано» заполнено
+    const skip = () => {
+        timers.current.forEach(clearTimeout)
+        setLit(INTRO_WORDS.length)
+        setMarks(Array.from(new Set(INTRO_WORDS.flatMap((w) => (w.key ? [w.key] : [])))))
+        setG({ a: { box: true, sym: true, val: true }, n: { box: true, sym: true, val: true }, r: { box: true, sym: true, val: true }, q: { box: true, sym: true, val: true } })
+        setQStage(5); setTotal(true); setQFocus(false); setOver(true)
+        onDone()
+    }
     useEffect(() => {
-        const ts: ReturnType<typeof setTimeout>[] = []
+        const ts = timers.current
         let t = 800
         const at = (f: () => void) => ts.push(setTimeout(f, t))
         const set = (k: string, p: Partial<GivenState>) => setG((m) => ({ ...m, [k]: { ...m[k], ...p } }))
@@ -404,7 +415,7 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
             t += 600
         })
         t += 500
-        at(onDone)
+        at(() => { setOver(true); onDone() })
         return () => ts.forEach(clearTimeout)
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
     return (
@@ -412,6 +423,7 @@ export const TaskIntro = ({ onDone }: { onDone: () => void }) => {
             <div className={DIM_T} style={qFocus ? DIM : undefined}><EgeTaskCard num={16} title="Задача про кредит" compact text={ALL_TEXT} lit={lit} focus={marks} markColors={MARK_COLORS} /></div>
             <GivenPanel g={g} qStage={qStage} total={total} qFocus={qFocus} />
             <FlightLayer flights={flights} />
+            {!over && <SkipReadButton onSkip={skip} />}
         </div>
     )
 }

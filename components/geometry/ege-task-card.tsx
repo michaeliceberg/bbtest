@@ -11,6 +11,7 @@
 
 import { motion } from 'framer-motion'
 import { useState } from 'react'
+import { ChevronsRight } from 'lucide-react'
 import { MathText } from '@/components/geometry/plain-math'
 import { Typewriter } from '@/components/geometry/Typewriter'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
@@ -29,6 +30,16 @@ export const withStickers = (t: string): React.ReactNode => t.split(STK_RE).map(
     if (m) return <span key={i} className="rounded-[3px] px-[5px] font-black" style={{ background: STK[m[2]] ?? STK.b, color: MARK_INK }}>{m[1]}</span>
     return part ? <MathText key={i}>{part}</MathText> : null
 })
+
+// Кнопка «Пропустить чтение» под условием: читать длинное условие по буквам или словам не всем хочется.
+export function SkipReadButton({ onSkip }: { onSkip: () => void }) {
+    return (
+        <button type="button" onClick={onSkip}
+            className="mx-auto mt-3 flex items-center gap-1.5 rounded-xl border-2 border-b-4 border-[#3A464E] bg-[#1B262C] px-4 py-2 text-base font-black text-[#C9D3D9] active:border-b-2 active:translate-y-[2px]">
+            Пропустить чтение<ChevronsRight className="h-5 w-5" />
+        </button>
+    )
+}
 
 export type EgeFocusMode = 'marker' | 'dim'
 
@@ -116,6 +127,7 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                     })}
                 </div>
             </div>
+            {typing && <SkipReadButton onSkip={() => { setTyping(false); onTyped?.() }} />}
         </motion.div>
     )
 }
