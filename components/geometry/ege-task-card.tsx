@@ -110,12 +110,11 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                             )
                         }
                         return (
-                            <span key={i} className="relative transition-opacity duration-500" style={{ opacity: dim ? 0.22 : 1, color: on && focusMode === 'marker' ? MARK_INK : undefined, fontWeight: on ? 700 : undefined }}>
-                                {on && focusMode === 'marker' && (
-                                    <motion.span key={String(s.key)} aria-hidden className="absolute -inset-x-1 inset-y-0 -z-0 rounded-[3px]"
-                                        style={{ background: (s.key && markColors?.[s.key]) || MARKER, transformOrigin: 'left' }}
-                                        initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.5, ease: 'easeOut' }} />
-                                )}
+                            <span key={i} className="relative transition-[opacity,background-color] duration-500 rounded-[3px]"
+                                style={{ opacity: dim ? 0.22 : 1, color: on && focusMode === 'marker' ? MARK_INK : undefined, fontWeight: on ? 700 : undefined,
+                                    // маркер — фон самого куска: на двух строках это два ровных прямоугольника, а не полоска у первой буквы
+                                    backgroundColor: on && focusMode === 'marker' ? MARKER : 'transparent', padding: on && focusMode === 'marker' ? '0 3px' : undefined,
+                                    boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>
                                 {on && focusMode === 'dim' ? (
                                     <motion.span key={String(s.key)} className="relative inline-block"
                                         initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 12 }}>

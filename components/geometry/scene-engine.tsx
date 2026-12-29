@@ -226,7 +226,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
                 {view ?? <L>{done && filled ? filled : round.prompt}</L>}
             </motion.div>
             </>)}
-            {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.pair ? 'grid-cols-2 !gap-2' : round.row ? 'grid-cols-4 !gap-2' : round.small ? 'grid-cols-3 !gap-2' : round.big3 ? 'grid-cols-3 !gap-2' : round.compact ? 'grid-cols-1' : round.options.length === 2 || round.options.length === 4 || long ? 'grid-cols-2' : 'grid-cols-3')}>
+            {showOpts && order && <div key={`o${r}`} className={cn('drop-in-options grid gap-3 w-full', round.pair ? 'grid-cols-2 !gap-2' : round.row ? 'grid-cols-4 !gap-2' : round.small ? 'grid-cols-3 !gap-2' : round.big3 ? 'grid-cols-3 !gap-2' : round.compact || (long && round.options.length === 3) ? 'grid-cols-1' : round.options.length === 2 || round.options.length === 4 || long ? 'grid-cols-2' : 'grid-cols-3')}>
                 {order.map((o) => {
                     const isWrong = wrong.includes(o), isRight = done && o === picked
                     return (
