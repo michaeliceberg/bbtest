@@ -48,24 +48,47 @@ const Media = ({ def, className }: { def: FrontDef; className?: string }) =>
         // eslint-disable-next-line @next/next/no-img-element
         : <img src={def.src} alt="" draggable={false} className={className} />
 
-// Один экземпляр на экране: родитель меняет key при каждом запуске. onDone — через ~3 с.
-export const EpicBoom = ({ boom, front, sound, onDone }: { boom: BoomDef; front: FrontDef; sound?: string; onDone: () => void }) => {
+export type BoomTiming = 'boomFirst' | 'together' | 'charFirst' | 'charTremble'
+export const TIMINGS: { id: BoomTiming; title: string }[] = [
+    { id: 'boomFirst', title: 'Сначала взрыв' },
+    { id: 'together', title: 'Вместе' },
+    { id: 'charFirst', title: 'Сначала персонаж' },
+    { id: 'charTremble', title: 'Персонаж дрожит, потом взрыв' },
+]
+// секунды: когда вылетает персонаж, когда начинается взрыв
+const T: Record<BoomTiming, { char: number; boom: number }> = {
+    boomFirst: { char: 0.5, boom: 0 },
+    together: { char: 0, boom: 0 },
+    charFirst: { char: 0, boom: 1.1 },
+    charTremble: { char: 0, boom: 2.2 },
+}
+const BOOM_LEN = 3.3
+
+// Один экземпляр на экране: родитель меняет key при каждом запуске. onDone — когда всё отыграло.
+export const EpicBoom = ({ boom, front, sound, timing = 'boomFirst', onDone }: { boom: BoomDef; front: FrontDef; sound?: string; timing?: BoomTiming; onDone: () => void }) => {
     const bg = useRef<HTMLVideoElement>(null)
+    const { char, boom: bt } = T[timing]
+    const total = bt + BOOM_LEN
     useEffect(() => {
         const s = sound ?? boom.sound
-        if (s) playSound(s)
-        bg.current?.play().catch(() => {})
-        const t = setTimeout(onDone, 3300)
-        return () => clearTimeout(t)
-    }, [boom, sound, onDone])
+        const t1 = setTimeout(() => { if (s) playSound(s); bg.current?.play().catch(() => {}) }, bt * 1000)
+        const t2 = setTimeout(onDone, total * 1000)
+        return () => { clearTimeout(t1); clearTimeout(t2) }
+    }, [boom, sound, onDone, bt, total])
+    const fadeIn = Math.min(0.3, total) / total
+    const tremble = timing === 'charTremble'
     return (
-        <motion.div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black pointer-events-none"
-            initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: 3.3, times: [0, 0.08, 0.82, 1] }}>
-            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-            <video ref={bg} src={boom.src} muted playsInline disablePictureInPicture preload="auto" className="absolute inset-0 w-full h-full object-cover" />
+        <motion.div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden pointer-events-none"
+            initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: total, times: [0, fadeIn, 1 - 0.6 / total, 1] }}>
+            <div className="absolute inset-0 bg-black/70" />
+            <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.12, delay: bt }}>
+                {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+                <video ref={bg} src={boom.src} muted playsInline disablePictureInPicture preload="auto" className="w-full h-full object-cover" />
+            </motion.div>
             <motion.div className="relative" initial={{ scale: 0, y: 60 }} animate={{ scale: 1, y: 0 }}
-                transition={{ type: 'spring', stiffness: 260, damping: 13, delay: 0.5 }}>
-                <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 1.2, delay: 1.2 }}>
+                transition={{ type: 'spring', stiffness: 260, damping: 13, delay: char }}>
+                <motion.div animate={tremble ? { x: [0, -5, 5, -6, 6, -4, 4, 0], y: 0, scale: [1, 1.05, 1] } : { y: [0, -8, 0] }}
+                    transition={tremble ? { duration: 0.35, repeat: Infinity, delay: 0.9 } : { repeat: Infinity, duration: 1.2, delay: 1.2 }}>
                     <Media def={front} className="w-36 h-36 object-contain rounded-2xl drop-shadow-[0_6px_10px_rgba(0,0,0,0.5)]" />
                 </motion.div>
             </motion.div>

@@ -2,7 +2,7 @@
 
 // Тестовая страница: «эпичный взрыв» на верный ответ и эмоции на неверный. Без входа в аккаунт.
 import { useCallback, useState } from 'react'
-import { BOOMS, FRONTS, WRONGS, EpicBoom, WrongEmotion } from '@/components/epic-boom'
+import { BOOMS, FRONTS, WRONGS, TIMINGS, EpicBoom, WrongEmotion, type BoomTiming } from '@/components/epic-boom'
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
 const chip = (on: boolean) => `rounded-xl border-b-4 px-3 py-2 text-sm font-black active:border-b-0 ${on ? 'border-[#6B3FB8] bg-[#A06BFF] text-white' : 'border-[#0B1114] bg-[#243239] text-[#C9D3D9]'}`
@@ -12,6 +12,7 @@ export default function Page() {
     const [boom, setBoom] = useState(BOOMS[0].id)
     const [front, setFront] = useState(FRONTS[0].id)
     const [wrong, setWrong] = useState(WRONGS[0].id)
+    const [timing, setTiming] = useState<BoomTiming>('boomFirst')
     const [chance, setChance] = useState(20)
     const [run, setRun] = useState<{ n: number; kind: 'right' | 'wrong'; boom: string; front: string } | null>(null)
     const [log, setLog] = useState<string[]>([])
@@ -35,6 +36,8 @@ export default function Page() {
                 {tab === 'right' ? (<>
                     <h2 className="mt-4 font-black">Взрыв на заднем плане</h2>
                     <div className="mt-2 flex flex-wrap gap-2">{BOOMS.map((x) => <button key={x.id} className={chip(boom === x.id)} onClick={() => setBoom(x.id)}>{x.title}</button>)}</div>
+                    <h2 className="mt-4 font-black">Тайминг</h2>
+                    <div className="mt-2 flex flex-wrap gap-2">{TIMINGS.map((x) => <button key={x.id} className={chip(timing === x.id)} onClick={() => setTiming(x.id)}>{x.title}</button>)}</div>
                     <h2 className="mt-4 font-black">Персонаж на переднем плане</h2>
                     <div className="mt-2 flex flex-wrap gap-2">{FRONTS.map((x) => <button key={x.id} className={chip(front === x.id)} onClick={() => setFront(x.id)}>{x.title}</button>)}</div>
                     <button className="mt-5 w-full rounded-2xl border-b-4 border-[#2E8F2E] bg-[#58CC02] py-3 text-lg font-black text-[#10230A] active:border-b-0" onClick={() => fire('right', boom, front)}>Верный ответ</button>
@@ -63,7 +66,7 @@ export default function Page() {
                 </>)}
             </div>
             {run && (run.kind === 'right'
-                ? <EpicBoom key={run.n} boom={b} front={fr} onDone={done} />
+                ? <EpicBoom key={run.n} boom={b} front={fr} timing={timing} onDone={done} />
                 : <WrongEmotion key={run.n} def={fr} onDone={done} />)}
         </div>
     )
