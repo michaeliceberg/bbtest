@@ -148,47 +148,88 @@ const ColumnLab = ({ opId, done }: { opId: 1 | 2; done: () => void }) => {
 }
 export const columnLab = (opId: 1 | 2): Part => ({ t: 'custom', keep: true, render: (done) => <ColumnLab opId={opId} done={done} /> })
 
-// ===== Когда операцию можно сделать: проверяем каждую цифру по очереди =====
-const LIMITS = [
-    // [операция, колонка, можно ли цифру, причина]
-    { op: 1, t: (d: number) => d >= 1 && d + 2 <= 9, u: (d: number) => d - 5 >= 0, tWhy: 'десятки +2: не больше 7', uWhy: 'единицы −5: не меньше 5' },
-    { op: 2, t: (d: number) => d - 2 >= 1, u: (d: number) => d + 2 <= 9, tWhy: 'десятки −2: не меньше 3', uWhy: 'единицы +2: не больше 7' },
+// ===== Когда операцию можно сделать: «вычеркни, что нельзя» и «выбери, что можно» =====
+// колонка: цифры пула, как считаем результат, подходит ли цифра и почему нет
+type Pool = { label: string; digits: number[]; d: number; okDigit: (x: number) => boolean; why: (x: number) => string; rule: string }
+const tensOk = (x: number) => x >= 1 && x <= 9
+const POOLS: { op: number; mode: 'out' | 'in'; pools: Pool[] }[] = [
+    { op: 1, mode: 'out', pools: [
+        { label: 'Десятки +2', digits: [1, 2, 3, 4, 5, 6, 7, 8, 9], d: 2, okDigit: (x) => tensOk(x + 2), why: (x) => `${x} + 2 = ${x + 2}: уже не цифра`, rule: 'не больше 7' },
+        { label: 'Единицы −5', digits: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], d: -5, okDigit: (x) => x - 5 >= 0, why: (x) => `${x} − 5 = −${5 - x}: меньше нуля`, rule: 'не меньше 5' },
+    ] },
+    { op: 2, mode: 'in', pools: [
+        { label: 'Десятки −2', digits: [1, 2, 3, 4, 5, 6, 7, 8, 9], d: -2, okDigit: (x) => x - 2 >= 1, why: (x) => `${x} − 2 = ${x - 2}: число перестанет быть двузначным`, rule: 'не меньше 3' },
+        { label: 'Единицы +2', digits: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], d: 2, okDigit: (x) => x + 2 <= 9, why: (x) => `${x} + 2 = ${x + 2}: уже не цифра`, rule: 'не больше 7' },
+    ] },
 ]
-const DigitStrip = ({ label, digits, ok, why, col, run }: { label: string; digits: number[]; ok: (d: number) => boolean; why: string; col: string; run: boolean }) => (
-    <div className="flex w-full flex-col items-center gap-1">
-        <div className="text-xl font-black text-[#F2F7FB]">{label}: <span style={{ color: col }}>{why}</span></div>
-        <div className="flex w-full justify-center gap-1">
-            {digits.map((d, i) => {
-                const good = ok(d)
-                return (
-                    <motion.div key={d} initial={false} animate={run ? { scale: [1, 1.35, 1], opacity: good ? 1 : 0.45 } : { scale: 1, opacity: 1 }} transition={{ delay: run ? 0.35 * i : 0, duration: 0.45 }}
-                        className="flex h-11 flex-1 items-center justify-center rounded-lg text-2xl font-black"
-                        style={{ background: run ? (good ? C_OK : '#3A2024') : PANEL, color: run ? (good ? INK : C_BAD) : '#F2F7FB', border: `2px solid ${run ? (good ? C_OK : C_BAD) : EDGE}`, transition: `background .3s ${0.35 * i}s, color .3s ${0.35 * i}s, border-color .3s ${0.35 * i}s` }}>
-                        {d}
-                    </motion.div>
-                )
-            })}
+const PoolStrip = ({ pool, mode, col, onDone }: { pool: Pool; mode: 'out' | 'in'; col: string; onDone: () => void }) => {
+    const [mark, setMark] = useState<Record<number, boolean>>({})   // true — цифра разобрана верно
+    const [flash, setFlash] = useState<{ d: number; n: number } | null>(null)
+    const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
+    // цель: в режиме «out» разобрать все неподходящие, в режиме «in» — все подходящие
+    const targets = pool.digits.filter((x) => (mode === 'out' ? !pool.okDigit(x) : pool.okDigit(x)))
+    const finished = targets.every((x) => mark[x])
+    useDoneOnce(finished, 1400, onDone)
+    const tap = (x: number) => {
+        if (finished || mark[x]) return
+        playJustClick()
+        const isTarget = targets.includes(x)
+        if (isTarget) {
+            setMark((m) => ({ ...m, [x]: true }))
+            setMsg({ ok: true, text: mode === 'out' ? pool.why(x) : `${x} ${pool.d > 0 ? '+' : '−'} ${Math.abs(pool.d)} = ${x + pool.d}: подходит` })
+        } else {
+            setFlash({ d: x, n: Date.now() })
+            setMsg({ ok: false, text: mode === 'out' ? `С ${x} всё хорошо: ${x} ${pool.d > 0 ? '+' : '−'} ${Math.abs(pool.d)} = ${x + pool.d}` : pool.why(x) })
+        }
+    }
+    return (
+        <div className="flex w-full flex-col items-center gap-1.5">
+            <div className="text-xl font-black text-[#F2F7FB]">{pool.label}</div>
+            <div className="flex w-full justify-center gap-1">
+                {pool.digits.map((x) => {
+                    const done = !!mark[x]
+                    const bad = flash?.d === x
+                    const out = done && mode === 'out'
+                    const chosen = done && mode === 'in'
+                    // когда пул разобран, оставшиеся цифры показываем итогом: подходящие зелёные, неподходящие бледные
+                    const rest = finished && !done
+                    const good = pool.okDigit(x)
+                    return (
+                        <motion.button key={`${x}-${bad ? flash!.n : 0}`} type="button" onClick={() => tap(x)}
+                            initial={false} animate={bad ? { x: [0, -5, 5, -5, 5, 0] } : done ? { scale: [1, 1.3, 1] } : { x: 0, scale: 1 }} transition={{ duration: 0.45 }}
+                            className="relative flex h-12 flex-1 items-center justify-center rounded-lg border-2 border-b-4 text-2xl font-black active:border-b-0"
+                            style={{
+                                background: chosen || (rest && good) ? C_OK : out || (rest && !good) ? '#2A1A1D' : bad ? '#3A2024' : PANEL,
+                                color: chosen || (rest && good) ? INK : out || (rest && !good) ? '#7A4A50' : bad ? C_BAD : '#F2F7FB',
+                                borderColor: chosen || (rest && good) ? C_OK : out || (rest && !good) ? '#5A2E34' : bad ? C_BAD : EDGE,
+                            }}>
+                            {x}
+                            {(out || (rest && !good)) && <span className="absolute inset-x-1 top-1/2 h-[3px] -rotate-12 rounded bg-[#E0525E]" />}
+                        </motion.button>
+                    )
+                })}
+            </div>
+            <div className="flex min-h-[28px] items-center text-center text-lg font-bold" style={{ color: finished ? col : msg?.ok ? '#C7D2DA' : C_BAD }}>
+                {finished ? `Можно: ${pool.rule}` : msg?.text ?? ' '}
+            </div>
         </div>
-    </div>
-)
+    )
+}
 const LimitLab = ({ done }: { done: () => void }) => {
-    const [run, setRun] = useState<Record<number, boolean>>({})
-    const go = (i: number) => { if (run[i]) return; playJustClick(); setRun((r) => ({ ...r, [i]: true })) }
-    useDoneOnce(run[0] && run[1], 4200, done)
+    const [fin, setFin] = useState<Record<string, boolean>>({})
+    const ok = (k: string) => () => setFin((f) => ({ ...f, [k]: true }))
+    const all = POOLS.every((g, gi) => g.pools.every((_, pi) => fin[`${gi}${pi}`]))
+    useDoneOnce(all, 1200, done)
     return (
         <div className="flex w-full max-w-[380px] flex-col gap-3">
-            {LIMITS.map((l, i) => {
-                const o = OPS[i]
+            {POOLS.map((g, gi) => {
+                const o = OPS[g.op - 1]
+                const open = gi === 0 || (fin['00'] && fin['01'])
                 return (
-                    <div key={l.op} className="flex flex-col gap-2 rounded-2xl border-2 p-2.5" style={{ borderColor: EDGE, background: PANEL }}>
+                    <div key={g.op} className="flex flex-col gap-2 rounded-2xl border-2 p-2.5" style={{ borderColor: open ? o.col : EDGE, background: PANEL, opacity: open ? 1 : 0.35, transition: 'opacity .4s' }}>
                         <div className="text-center text-2xl font-black" style={{ color: o.col }}>{o.name}</div>
-                        <DigitStrip label="Десятки" digits={[1, 2, 3, 4, 5, 6, 7, 8, 9]} ok={l.t} why={l.tWhy.split(': ')[1]} col={o.col} run={!!run[i]} />
-                        <DigitStrip label="Единицы" digits={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]} ok={l.u} why={l.uWhy.split(': ')[1]} col={o.col} run={!!run[i]} />
-                        {!run[i] && (
-                            <button type="button" onClick={() => go(i)} className="rounded-xl border-2 border-b-4 py-2 text-xl font-black active:border-b-0" style={{ borderColor: o.col, background: `${o.col}22`, color: o.col }}>
-                                Проверить цифры
-                            </button>
-                        )}
+                        <div className="text-center text-xl font-black text-[#F2F7FB]">{g.mode === 'out' ? 'Вычеркни цифры, которые нельзя' : 'Выбери цифры, которые можно'}</div>
+                        {open && g.pools.map((pl, pi) => <PoolStrip key={pi} pool={pl} mode={g.mode} col={o.col} onDone={ok(`${gi}${pi}`)} />)}
                     </div>
                 )
             })}
@@ -382,7 +423,7 @@ const SC: Scene[] = [
     {
         title: 'Когда операцию можно сделать', next: 'Понял: цифры не выходят за 0 и 9', parts: [
             limitLab(),
-            line('Десятки: от 1 до 9, единицы: от 0 до 9. Операция не должна выбить цифру за эти границы'),
+            line('Цифра десятков остаётся от 1 до 9, единиц — от 0 до 9. Что вылезло за границы — вычёркиваем'),
         ],
     },
     {
