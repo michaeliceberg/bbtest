@@ -83,22 +83,26 @@ const Column = ({ rows, result, style, n, size = 40 }: { rows: Row[]; result: Ro
     </div>
 )
 
+const Picker = ({ style, setStyle }: { style: StyleId; setStyle: (s: StyleId) => void }) => (
+    <div className="sticky top-0 z-10 -mx-3 mt-3 bg-[#0F171A]/95 px-3 py-2">
+        <div className="flex gap-1.5">
+            {STYLES.map(s => (
+                <button key={s.id} onClick={() => setStyle(s.id)}
+                    className={`flex-1 rounded-lg border-2 border-b-4 py-1.5 text-lg font-extrabold active:border-b-2 ${style === s.id ? 'border-[#84D8FF] bg-[#1B2A33]' : 'border-[#2B3A42] bg-[#161F23] text-[#8A97A0]'}`}>
+                    {s.name[0]}
+                </button>
+            ))}
+        </div>
+        <div className="mt-1 text-sm text-[#8A97A0]">{STYLES.find(s => s.id === style)?.name}: {STYLES.find(s => s.id === style)?.hint}</div>
+    </div>
+)
+
 export default function Page() {
     const [style, setStyle] = useState<StyleId>('bar')
     return (
         <div className="min-h-screen bg-[#0F171A] px-3 pb-24 pt-4 text-[#F2F7FB]">
             <h1 className="text-2xl font-extrabold">Многозначные числа и столбик</h1>
-            <p className="mt-1 text-base text-[#8A97A0]">Сколько черт, столько цифр. Выбери стиль, он применится к столбикам ниже.</p>
-
-            <div className="mt-4 grid grid-cols-2 gap-2">
-                {STYLES.map(s => (
-                    <button key={s.id} onClick={() => setStyle(s.id)}
-                        className={`rounded-xl border-2 border-b-4 px-2 py-2 text-left text-sm font-bold active:border-b-2 ${style === s.id ? 'border-[#84D8FF] bg-[#1B2A33]' : 'border-[#2B3A42] bg-[#161F23]'}`}>
-                        {s.name}
-                        <span className="mt-0.5 block text-xs font-normal text-[#8A97A0]">{s.hint}</span>
-                    </button>
-                ))}
-            </div>
+            <p className="mt-1 text-base text-[#8A97A0]">Сколько черт, столько цифр. В разделах 2–5 переключатель стиля стоит прямо над примерами и остаётся на экране при прокрутке.</p>
 
             <h2 className="mt-8 text-xl font-extrabold">1. Все стили: пустые и с цифрами</h2>
             <div className="mt-3 space-y-4">
@@ -122,11 +126,13 @@ export default function Page() {
             </div>
 
             <h2 className="mt-8 text-xl font-extrabold">2. В тексте и в условии</h2>
+            <Picker style={style} setStyle={setStyle} />
             <div className="mt-3 rounded-2xl bg-[#161F23] p-3 text-2xl font-bold leading-[2.6rem]">
                 Возьмём двузначное число <Num n={2} style={style} size={26} gap={3} />, а потом трёхзначное <Num n={3} style={style} size={26} gap={3} />.
             </div>
 
             <h2 className="mt-8 text-xl font-extrabold">3. Сложение в столбик</h2>
+            <Picker style={style} setStyle={setStyle} />
             <p className="mt-1 text-base text-[#8A97A0]">Прибавляем снизу двузначное число. Разряды стоят строго друг под другом.</p>
             <div className="mt-3 flex flex-wrap gap-4">
                 <Column style={style} n={2} rows={[{ digits: '47' }, { sign: '+', digits: '25', color: P.blue.button }]} result={{ digits: '72' }} />
@@ -138,6 +144,7 @@ export default function Page() {
             </div>
 
             <h2 className="mt-8 text-xl font-extrabold">4. Вычитание в столбик</h2>
+            <Picker style={style} setStyle={setStyle} />
             <p className="mt-1 text-base text-[#8A97A0]">Отнимаем однозначное: оно стоит под единицами, десятки остаются пустыми.</p>
             <div className="mt-3 flex flex-wrap gap-4">
                 <Column style={style} n={2} rows={[{ digits: '82' }, { sign: '−', digits: '5', color: P.raspberry.button }]} result={{ digits: '77' }} />
@@ -145,6 +152,7 @@ export default function Page() {
             </div>
 
             <h2 className="mt-8 text-xl font-extrabold">5. Операции из урока: +2 над десятками, −5 над единицами</h2>
+            <Picker style={style} setStyle={setStyle} />
             <p className="mt-1 text-base text-[#8A97A0]">Каждая цифра получает свою операцию в своём разряде, итог под чертой.</p>
             <div className="mt-3">
                 <div className="inline-flex flex-col items-end gap-1 rounded-2xl bg-[#161F23] p-4">
