@@ -146,8 +146,8 @@ const OptBody = ({ o }: { o: string }) => {
     const m = /^#cells:(\d)$/.exec(o)
     if (!m) return <L>{o}</L>
     return (
-        <span className="flex items-center justify-center gap-1.5 py-1.5" aria-label={`${m[1]} цифр`}>
-            {Array.from({ length: Number(m[1]) }, (_, i) => <span key={i} className="h-10 w-8 rounded-md border-2 border-b-[5px] border-current" />)}
+        <span className="flex items-center justify-center gap-2 py-4" aria-label={`${m[1]} цифр`}>
+            {Array.from({ length: Number(m[1]) }, (_, i) => <span key={i} className="h-[5px] w-9 rounded-full bg-current" />)}
         </span>
     )
 }

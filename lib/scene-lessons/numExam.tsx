@@ -18,6 +18,7 @@ import { withPointBanners } from './numStrip'
 import { line } from './numEstimate'
 import { C_BAD, C_BLUE, C_OK, C_ORANGE, ack, calc, choice, cr, draft } from './numKit'
 import { playJustClick } from '@/lib/sound'
+import { BarCell } from '@/components/geometry/digit-bars'
 
 const INK = '#10181C'
 const PANEL = '#161F23'
@@ -94,10 +95,9 @@ export const opsLab = (): Part => ({ t: 'custom', keep: true, render: (done) => 
 
 // ===== Операции «в столбик»: колонки десятков и единиц, цифра меняется на глазах =====
 // одна картинка «в столбик»: было → знак операции → стало; ничего не стираем, всё остаётся на экране
-const Cell = ({ children, on, col, dashed }: { children?: React.ReactNode; on?: boolean; col?: string; dashed?: boolean }) => (
-    <div className="flex h-[72px] flex-1 items-center justify-center rounded-2xl border-2 text-6xl font-black"
-        style={{ borderColor: on && col ? col : EDGE, borderStyle: dashed ? 'dashed' : 'solid', background: on && col ? `${col}14` : PANEL, color: on && col ? col : '#F2F7FB', transition: 'background .4s, border-color .4s' }}>
-        {children}
+const Cell = ({ children, on, col }: { children?: React.ReactNode; on?: boolean; col?: string; dashed?: boolean }) => (
+    <div className="flex flex-1 justify-center">
+        <BarCell size={60} color={on && col ? col : undefined} barColor={on && col ? col : undefined}>{children}</BarCell>
     </div>
 )
 const ColumnRow = ({ x, dt, du, col, stage, onTap }: { x: number; dt: number; du: number; col: string; stage: number; onTap: () => void }) => {
@@ -423,9 +423,7 @@ const OpTile = ({ label, val, color, hot }: { label: string; val?: string; color
                     className="rounded-lg px-2 text-2xl font-black text-[#10181C]" style={{ background: color }}>{val}</motion.span>
             )}
         </div>
-        <div className="flex h-14 w-14 items-center justify-center rounded-lg border-2 border-dashed text-3xl font-black text-[#8A99A3]" style={{ borderColor: val ? color : '#6D5BD0', borderBottomWidth: 5 }}>
-            <span className="animate-slot-label">?</span>
-        </div>
+        <BarCell size={44} barColor={val ? color : undefined} />
         <div className="text-base font-bold text-[#B8C4CC]">{label}</div>
     </div>
 )
