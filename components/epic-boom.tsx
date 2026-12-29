@@ -79,7 +79,9 @@ const BOOM_LEN = 3.3
 export const preloadBoomSounds = () => SOUNDS.forEach((x) => preloadSound(x.src))
 
 // Один экземпляр на экране: родитель меняет key при каждом запуске. onDone — когда всё отыграло.
-export const EpicBoom = ({ boom, front, sound, shiftMs = 0, timing = 'boomFirst', onDone }: { boom: BoomDef; front: FrontDef; sound?: SoundDef | null; shiftMs?: number; timing?: BoomTiming; onDone: () => void }) => {
+// Ручная поправка (выбор пользователя 2026-12-30): звук на 200 мс раньше расчётного
+export const SOUND_SHIFT_MS = -200
+export const EpicBoom = ({ boom, front, sound, shiftMs = SOUND_SHIFT_MS, timing = 'boomFirst', onDone }: { boom: BoomDef; front: FrontDef; sound?: SoundDef | null; shiftMs?: number; timing?: BoomTiming; onDone: () => void }) => {
     const bg = useRef<HTMLVideoElement>(null)
     const { char, boom: bt } = T[timing]
     // Звук должен достичь пика ровно в момент удара в ролике: задержка звука = удар - пик (+ ручной сдвиг).

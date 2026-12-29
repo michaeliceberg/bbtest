@@ -2,7 +2,7 @@
 
 // Тестовая страница: «эпичный взрыв» на верный ответ и эмоции на неверный. Без входа в аккаунт.
 import { useCallback, useEffect, useState } from 'react'
-import { BOOMS, FRONTS, WRONGS, TIMINGS, SOUNDS, preloadBoomSounds, EpicBoom, WrongEmotion, type BoomTiming } from '@/components/epic-boom'
+import { BOOMS, FRONTS, WRONGS, TIMINGS, SOUNDS, SOUND_SHIFT_MS, preloadBoomSounds, EpicBoom, WrongEmotion, type BoomTiming } from '@/components/epic-boom'
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
 const chip = (on: boolean) => `rounded-xl border-b-4 px-3 py-2 text-sm font-black active:border-b-0 ${on ? 'border-[#6B3FB8] bg-[#A06BFF] text-white' : 'border-[#0B1114] bg-[#243239] text-[#C9D3D9]'}`
@@ -14,7 +14,7 @@ export default function Page() {
     const [wrong, setWrong] = useState(WRONGS[0].id)
     const [timing, setTiming] = useState<BoomTiming>('boomFirst')
     const [snd, setSnd] = useState<string>('rand')
-    const [shift, setShift] = useState(0)
+    const [shift, setShift] = useState(SOUND_SHIFT_MS)
     useEffect(() => { preloadBoomSounds() }, [])
     const [chance, setChance] = useState(20)
     const [run, setRun] = useState<{ n: number; kind: 'right' | 'wrong'; boom: string; front: string; snd: string } | null>(null)
