@@ -84,11 +84,11 @@ const Column = ({ rows, result, style, n, size = 40 }: { rows: Row[]; result: Ro
 )
 
 const Picker = ({ style, setStyle }: { style: StyleId; setStyle: (s: StyleId) => void }) => (
-    <div className="sticky top-0 z-10 -mx-3 mt-3 bg-[#0F171A]/95 px-3 py-2">
-        <div className="flex gap-1.5">
+    <div className="sticky top-0 z-10 mt-3 w-full max-w-full overflow-hidden bg-[#0F171A] py-2">
+        <div className="grid grid-cols-6 gap-1">
             {STYLES.map(s => (
                 <button key={s.id} onClick={() => setStyle(s.id)}
-                    className={`flex-1 rounded-lg border-2 border-b-4 py-1.5 text-lg font-extrabold active:border-b-2 ${style === s.id ? 'border-[#84D8FF] bg-[#1B2A33]' : 'border-[#2B3A42] bg-[#161F23] text-[#8A97A0]'}`}>
+                    className={`min-w-0 rounded-lg border-2 border-b-4 py-1.5 text-lg font-extrabold active:border-b-2 ${style === s.id ? 'border-[#84D8FF] bg-[#1B2A33]' : 'border-[#2B3A42] bg-[#161F23] text-[#8A97A0]'}`}>
                     {s.name[0]}
                 </button>
             ))}
@@ -100,7 +100,7 @@ const Picker = ({ style, setStyle }: { style: StyleId; setStyle: (s: StyleId) =>
 export default function Page() {
     const [style, setStyle] = useState<StyleId>('bar')
     return (
-        <div className="min-h-screen bg-[#0F171A] px-3 pb-24 pt-4 text-[#F2F7FB]">
+        <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#0F171A] px-3 pb-24 pt-4 text-[#F2F7FB]">
             <h1 className="text-2xl font-extrabold">Многозначные числа и столбик</h1>
             <p className="mt-1 text-base text-[#8A97A0]">Сколько черт, столько цифр. В разделах 2–5 переключатель стиля стоит прямо над примерами и остаётся на экране при прокрутке.</p>
 
