@@ -17,6 +17,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { reportGagaAnswer } from '@/components/gaga-buddy'
+import { EpicBoomLayer, maybeEpicBoom } from '@/components/epic-boom'
 
 const RIGHT_COUNT = 21
 const WRONG_COUNT = 39
@@ -58,6 +59,8 @@ export const showAnswerMeme = (correct: boolean, opts?: { force?: boolean; x?: n
     if (correct) playRightClick()
     // Примерно раз в 4–6 ответов вместо мема выезжает наставник Га-Га (components/gaga-buddy.tsx)
     if (!opts?.force && reportGagaAnswer(correct)) return
+    // Редко (4%) вместо мема — «эпичный взрыв» с милым персонажем (components/epic-boom.tsx)
+    if (correct && !opts?.force && maybeEpicBoom()) return
     if (correct && !opts?.force && Math.random() >= RIGHT_CHANCE) return
     const fire = (x: number, y: number) => window.dispatchEvent(new CustomEvent(EVENT, {
         detail: { correct, x, y, src: pickSrc(correct) },
@@ -140,6 +143,7 @@ export const AnswerMemeLayer = () => {
     if (!mounted) return null
     return createPortal(
         <>
+            <EpicBoomLayer />
             {bursts.map((b) => (
                 <BurstView key={b.id} b={b} onDone={() => setBursts((list) => list.filter((x) => x.id !== b.id))} />
             ))}

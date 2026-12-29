@@ -5,7 +5,7 @@
 // Неверный: короткая сочувствующая реакция (малыш/котики) по центру.
 // Расширение: добавить строку в BOOMS / FRONTS / WRONGS; звук — поле sound (mp3/m4a в public, через lib/sound.ts).
 
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { playSound, preloadSound } from '@/lib/sound'
 
@@ -18,7 +18,8 @@ export const SOUNDS: SoundDef[] = [
     { id: 's2', title: 'Звук 2', src: '/boom/explosion-2.m4a', peak: 0.03 },
     { id: 's3', title: 'Звук 3', src: '/boom/explosion-3.m4a', peak: 0.2 },
 ]
-export type FrontDef = { id: string; title: string; kind: 'img' | 'video'; src: string }
+// crop: 'head' — увеличенная голова гуся, нижняя часть (ножки, свитер) обрезана
+export type FrontDef = { id: string; title: string; kind: 'img' | 'video'; src: string; crop?: 'head' }
 
 export const BOOMS: BoomDef[] = [
     { id: 'boom1', title: 'Огненный гриб', src: '/boom/boom1.mp4', hit: 0.4 },
@@ -36,7 +37,7 @@ export const FRONTS: FrontDef[] = [
     { id: 'cat-white', title: 'Белый котик', kind: 'img', src: '/boom/front6.webp' },
     { id: 'raccoon', title: 'Енот', kind: 'video', src: '/boom/front-raccoon.mp4' },
     { id: 'baby', title: 'Малыш улыбается', kind: 'video', src: '/boom/front-smile.mp4' },
-    { id: 'miguel', title: 'Мигель (скин гуся)', kind: 'img', src: '/miguel/miguel-base.webp' },
+    { id: 'goose', title: 'Гусь (образ ученика)', kind: 'img', src: '/api/avatar/o-3', crop: 'head' },
 ]
 export const WRONGS: FrontDef[] = [
     { id: 'baby', title: 'Малыш хмурится', kind: 'video', src: '/boom/wrong-baby.mp4' },
@@ -50,7 +51,10 @@ export const WRONGS: FrontDef[] = [
 ]
 
 const Media = ({ def, className }: { def: FrontDef; className?: string }) =>
-    def.kind === 'video'
+    def.crop === 'head'
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <div className="w-44 h-44 overflow-hidden rounded-3xl border-4 border-white/80 shadow-[0_6px_14px_rgba(0,0,0,0.5)]"><img src={def.src} alt="" draggable={false} className="w-full h-full object-cover" style={{ transform: 'scale(1.9)', transformOrigin: '48% 27%' }} /></div>
+        : def.kind === 'video'
         // eslint-disable-next-line jsx-a11y/media-has-caption
         ? <video src={def.src} autoPlay muted loop playsInline disablePictureInPicture className={className} />
         // eslint-disable-next-line @next/next/no-img-element
@@ -124,4 +128,46 @@ export const WrongEmotion = ({ def, sound, onDone }: { def: FrontDef; sound?: st
             <Media def={def} className="w-44 h-44 object-cover rounded-3xl border-4 border-[#3A464E]" />
         </motion.div>
     )
+}
+
+// ---- Боевое подключение ----
+// Слой стоит рядом с AnswerMemeLayer. Эффект запускает maybeEpicBoom() (редкий случай на верный ответ)
+// или showEpicBoom() (финал длинной цепочки). Одновременно только один.
+const EVENT = 'epic-boom'
+export const EPIC_BOOM_CHANCE = 0.04
+let busy = false
+let myAvatar: string | null | undefined
+const loadAvatar = async () => {
+    if (myAvatar !== undefined) return myAvatar
+    try { myAvatar = await (await import('@/actions/my-avatar')).getMyAvatarSrc() } catch { myAvatar = null }
+    return myAvatar
+}
+export const showEpicBoom = () => { if (typeof window !== 'undefined' && !busy) window.dispatchEvent(new CustomEvent(EVENT)) }
+export const maybeEpicBoom = (chance = EPIC_BOOM_CHANCE): boolean => {
+    if (typeof window === 'undefined' || busy || Math.random() >= chance) return false
+    showEpicBoom()
+    return true
+}
+const pickOne = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
+type Run = { n: number; boom: BoomDef; front: FrontDef; sound: SoundDef }
+
+export const EpicBoomLayer = () => {
+    const [run, setRun] = useState<Run | null>(null)
+    useEffect(() => {
+        let n = 0
+        const on = async () => {
+            if (busy) return
+            busy = true
+            const pool = FRONTS.filter((f) => f.id !== 'goose')
+            const av = await loadAvatar()
+            // гусь ученика — один из персонажей в общем «рандоме»
+            const front = av && Math.random() < 1 / (pool.length + 1) ? { ...FRONTS.find((f) => f.id === 'goose')!, src: av } : pickOne(pool)
+            preloadBoomSounds()
+            setRun({ n: ++n, boom: pickOne(BOOMS), front, sound: pickOne(SOUNDS) })
+        }
+        window.addEventListener(EVENT, on)
+        return () => window.removeEventListener(EVENT, on)
+    }, [])
+    const done = useCallback(() => { busy = false; setRun(null) }, [])
+    return run ? <EpicBoom key={run.n} boom={run.boom} front={run.front} sound={run.sound} onDone={done} /> : null
 }
