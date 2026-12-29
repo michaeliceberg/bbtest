@@ -91,6 +91,112 @@ const OpsLab = ({ done }: { done: () => void }) => {
 }
 export const opsLab = (): Part => ({ t: 'custom', keep: true, render: (done) => <OpsLab done={done} /> })
 
+// ===== Операции «в столбик»: колонки десятков и единиц, цифра меняется на глазах =====
+const DigitCol = ({ label, from, d, col, stage, at }: { label: string; from: number; d: number; col: string; stage: number; at: number }) => {
+    const on = stage >= at
+    return (
+        <div className="flex flex-1 flex-col items-center gap-1">
+            <div className="text-lg font-black text-[#9AA7B0]">{label}</div>
+            <div className="relative flex h-[120px] w-full items-center justify-center rounded-2xl border-2" style={{ borderColor: on ? col : EDGE, background: on ? `${col}14` : PANEL, transition: 'background .4s, border-color .4s' }}>
+                {on && (
+                    <motion.div key="badge" initial={{ y: -46, opacity: 0, scale: 1.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 12 }}
+                        className="absolute top-1.5 rounded-lg px-3 py-0.5 text-xl font-black leading-none" style={{ background: col, color: INK }}>{sgn(d)}</motion.div>
+                )}
+                <motion.span key={on ? 'new' : 'old'} initial={on ? { y: d > 0 ? 40 : -40, opacity: 0, scale: 1.3 } : false} animate={{ y: 0, opacity: 1, scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 13, delay: 0.25 }} className="mt-5 text-7xl font-black" style={{ color: on ? col : '#F2F7FB' }}>
+                    {on ? from + d : from}
+                </motion.span>
+            </div>
+        </div>
+    )
+}
+const ColumnRow = ({ x, dt, du, col, stage, onTap }: { x: number; dt: number; du: number; col: string; stage: number; onTap: () => void }) => {
+    const t = Math.floor(x / 10), u = x % 10
+    return (
+        <button type="button" onClick={onTap} disabled={stage > 0} className="w-full rounded-2xl border-2 border-b-4 p-3 active:border-b-0 disabled:opacity-100"
+            style={{ borderColor: stage >= 3 ? col : EDGE, background: PANEL }}>
+            <div className="flex items-start gap-3">
+                <DigitCol label="десятки" from={t} d={dt} col={col} stage={stage} at={1} />
+                <DigitCol label="единицы" from={u} d={du} col={col} stage={stage} at={2} />
+            </div>
+            <div className="mt-2 flex h-9 items-center justify-center text-3xl font-black text-[#F2F7FB]">
+                {stage === 0 && <span className="text-xl text-[#9AA7B0]">Нажми на число {x}</span>}
+                {stage >= 1 && stage < 3 && <span className="text-[#9AA7B0]">{x} → ?</span>}
+                {stage >= 3 && <motion.span initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ color: col }}>{x} → {applyOp(x, dt, du)}: {sgn(applyOp(x, dt, du) - x)}</motion.span>}
+            </div>
+        </button>
+    )
+}
+const ColumnLab = ({ opId, done }: { opId: 1 | 2; done: () => void }) => {
+    const o = OPS[opId - 1]
+    const [st, setSt] = useState<Record<number, number>>({})
+    const tap = (x: number) => {
+        if (st[x]) return
+        playJustClick()
+        setSt((p) => ({ ...p, [x]: 1 }))
+        setTimeout(() => setSt((p) => ({ ...p, [x]: 2 })), 1300)
+        setTimeout(() => setSt((p) => ({ ...p, [x]: 3 })), 2600)
+    }
+    const all = o.nums.slice(0, 2).every((x) => st[x] === 3)
+    useDoneOnce(all, 1400, done)
+    return (
+        <div className="flex w-full max-w-[380px] flex-col gap-2">
+            <div className="text-center text-2xl font-black" style={{ color: o.col }}>{o.name}: {o.rule}</div>
+            {o.nums.slice(0, 2).map((x) => <ColumnRow key={x} x={x} dt={o.dt} du={o.du} col={o.col} stage={st[x] ?? 0} onTap={() => tap(x)} />)}
+        </div>
+    )
+}
+export const columnLab = (opId: 1 | 2): Part => ({ t: 'custom', keep: true, render: (done) => <ColumnLab opId={opId} done={done} /> })
+
+// ===== Когда операцию можно сделать: проверяем каждую цифру по очереди =====
+const LIMITS = [
+    // [операция, колонка, можно ли цифру, причина]
+    { op: 1, t: (d: number) => d >= 1 && d + 2 <= 9, u: (d: number) => d - 5 >= 0, tWhy: 'десятки +2: не больше 7', uWhy: 'единицы −5: не меньше 5' },
+    { op: 2, t: (d: number) => d - 2 >= 1, u: (d: number) => d + 2 <= 9, tWhy: 'десятки −2: не меньше 3', uWhy: 'единицы +2: не больше 7' },
+]
+const DigitStrip = ({ label, digits, ok, why, col, run }: { label: string; digits: number[]; ok: (d: number) => boolean; why: string; col: string; run: boolean }) => (
+    <div className="flex w-full flex-col items-center gap-1">
+        <div className="text-xl font-black text-[#F2F7FB]">{label}: <span style={{ color: col }}>{why}</span></div>
+        <div className="flex w-full justify-center gap-1">
+            {digits.map((d, i) => {
+                const good = ok(d)
+                return (
+                    <motion.div key={d} initial={false} animate={run ? { scale: [1, 1.35, 1], opacity: good ? 1 : 0.45 } : { scale: 1, opacity: 1 }} transition={{ delay: run ? 0.35 * i : 0, duration: 0.45 }}
+                        className="flex h-11 flex-1 items-center justify-center rounded-lg text-2xl font-black"
+                        style={{ background: run ? (good ? C_OK : '#3A2024') : PANEL, color: run ? (good ? INK : C_BAD) : '#F2F7FB', border: `2px solid ${run ? (good ? C_OK : C_BAD) : EDGE}`, transition: `background .3s ${0.35 * i}s, color .3s ${0.35 * i}s, border-color .3s ${0.35 * i}s` }}>
+                        {d}
+                    </motion.div>
+                )
+            })}
+        </div>
+    </div>
+)
+const LimitLab = ({ done }: { done: () => void }) => {
+    const [run, setRun] = useState<Record<number, boolean>>({})
+    const go = (i: number) => { if (run[i]) return; playJustClick(); setRun((r) => ({ ...r, [i]: true })) }
+    useDoneOnce(run[0] && run[1], 4200, done)
+    return (
+        <div className="flex w-full max-w-[380px] flex-col gap-3">
+            {LIMITS.map((l, i) => {
+                const o = OPS[i]
+                return (
+                    <div key={l.op} className="flex flex-col gap-2 rounded-2xl border-2 p-2.5" style={{ borderColor: EDGE, background: PANEL }}>
+                        <div className="text-center text-2xl font-black" style={{ color: o.col }}>{o.name}</div>
+                        <DigitStrip label="Десятки" digits={[1, 2, 3, 4, 5, 6, 7, 8, 9]} ok={l.t} why={l.tWhy.split(': ')[1]} col={o.col} run={!!run[i]} />
+                        <DigitStrip label="Единицы" digits={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]} ok={l.u} why={l.uWhy.split(': ')[1]} col={o.col} run={!!run[i]} />
+                        {!run[i] && (
+                            <button type="button" onClick={() => go(i)} className="rounded-xl border-2 border-b-4 py-2 text-xl font-black active:border-b-0" style={{ borderColor: o.col, background: `${o.col}22`, color: o.col }}>
+                                Проверить цифры
+                            </button>
+                        )}
+                    </div>
+                )
+            })}
+        </div>
+    )
+}
+export const limitLab = (): Part => ({ t: 'custom', keep: true, render: (done) => <LimitLab done={done} /> })
+
 // ===== Все изменения кратны 3: набираем сумму изменений кнопками +15 и −18 =====
 const ChipBuild = ({ target, done }: { target: number; done: () => void }) => {
     const [hist, setHist] = useState<number[]>([])
@@ -256,19 +362,27 @@ const SC: Scene[] = [
     {
         title: 'Условие', next: 'Две операции понятны', parts: [
             card(T, [
-                q('b', 'Что получится из числа 47 после первой операции: десятки плюс 2, единицы минус 5?', ['62', '69', '25'], '4 + 2 = 6 десятков, 7 − 5 = 2 единицы'),
+                q('b', 'Что первая операция делает с цифрой десятков?', ['Прибавляет 2', 'Вычитает 2', 'Прибавляет 5'], 'Увеличивают цифру десятков на 2'),
+                q('c', 'Что вторая операция делает с цифрой единиц?', ['Прибавляет 2', 'Вычитает 5', 'Вычитает 2'], 'Увеличивают цифру единиц на 2'),
                 q('d', 'Каким должно быть число после операции?', ['Двузначным', 'Трёхзначным', 'Однозначным'], 'Десятки не больше 9 и не ноль, единицы от 0 до 9'),
             ], 'Условие есть'),
         ],
     },
     {
         title: 'Что делают операции', next: 'Знаю: +15 и −18', parts: [
-            opsLab(),
+            columnLab(1),
+            columnLab(2),
             calc('\\text{изменение первой операции} = 20 - 5 = +15', true),
             calc('\\text{изменение второй операции} = -20 + 2 = -18', true),
             choice(cr('Двойка в разряде десятков меняет число на 20. А на сколько меняет число минус 5 в разряде единиц?', ['На −5', 'На −50', 'На +5'], 'Единицы весят по одному')),
             draft(['1-я операция: +15', '2-я операция: −18']),
             ack('Понял: любое число меняется на +15 или на −18'),
+        ],
+    },
+    {
+        title: 'Когда операцию можно сделать', next: 'Понял: цифры не выходят за 0 и 9', parts: [
+            limitLab(),
+            line('Десятки: от 1 до 9, единицы: от 0 до 9. Операция не должна выбить цифру за эти границы'),
         ],
     },
     {
