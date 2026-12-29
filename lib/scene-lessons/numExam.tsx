@@ -93,37 +93,37 @@ const OpsLab = ({ done }: { done: () => void }) => {
 export const opsLab = (): Part => ({ t: 'custom', keep: true, render: (done) => <OpsLab done={done} /> })
 
 // ===== Операции «в столбик»: колонки десятков и единиц, цифра меняется на глазах =====
-const DigitCol = ({ label, from, d, col, stage, at }: { label: string; from: number; d: number; col: string; stage: number; at: number }) => {
-    const on = stage >= at
-    return (
-        <div className="flex flex-1 flex-col items-center gap-1">
-            <div className="text-lg font-black text-[#9AA7B0]">{label}</div>
-            <div className="relative flex h-[120px] w-full items-center justify-center rounded-2xl border-2" style={{ borderColor: on ? col : EDGE, background: on ? `${col}14` : PANEL, transition: 'background .4s, border-color .4s' }}>
-                {on && (
-                    <motion.div key="badge" initial={{ y: -46, opacity: 0, scale: 1.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 12 }}
-                        className="absolute top-1.5 rounded-lg px-3 py-0.5 text-xl font-black leading-none" style={{ background: col, color: INK }}>{sgn(d)}</motion.div>
-                )}
-                <motion.span key={on ? 'new' : 'old'} initial={on ? { y: d > 0 ? 40 : -40, opacity: 0, scale: 1.3 } : false} animate={{ y: 0, opacity: 1, scale: 1 }}
-                    transition={{ type: 'spring', stiffness: 320, damping: 13, delay: 0.25 }} className="mt-5 text-7xl font-black" style={{ color: on ? col : '#F2F7FB' }}>
-                    {on ? from + d : from}
-                </motion.span>
-            </div>
-        </div>
-    )
-}
+// одна картинка «в столбик»: было → знак операции → стало; ничего не стираем, всё остаётся на экране
+const Cell = ({ children, on, col, dashed }: { children?: React.ReactNode; on?: boolean; col?: string; dashed?: boolean }) => (
+    <div className="flex h-[72px] flex-1 items-center justify-center rounded-2xl border-2 text-6xl font-black"
+        style={{ borderColor: on && col ? col : EDGE, borderStyle: dashed ? 'dashed' : 'solid', background: on && col ? `${col}14` : PANEL, color: on && col ? col : '#F2F7FB', transition: 'background .4s, border-color .4s' }}>
+        {children}
+    </div>
+)
 const ColumnRow = ({ x, dt, du, col, stage, onTap }: { x: number; dt: number; du: number; col: string; stage: number; onTap: () => void }) => {
     const t = Math.floor(x / 10), u = x % 10
+    const pop = { initial: { y: -30, opacity: 0, scale: 1.5 }, animate: { y: 0, opacity: 1, scale: 1 }, transition: { type: 'spring' as const, stiffness: 300, damping: 12 } }
     return (
         <button type="button" onClick={onTap} disabled={stage > 0} className="w-full rounded-2xl border-2 border-b-4 p-3 active:border-b-0 disabled:opacity-100"
             style={{ borderColor: stage >= 3 ? col : EDGE, background: PANEL }}>
-            <div className="flex items-start gap-3">
-                <DigitCol label="десятки" from={t} d={dt} col={col} stage={stage} at={1} />
-                <DigitCol label="единицы" from={u} d={du} col={col} stage={stage} at={2} />
+            <div className="flex gap-3 pb-1 text-lg font-black text-[#9AA7B0]"><span className="flex-1 text-center">десятки</span><span className="flex-1 text-center">единицы</span></div>
+            <div className="flex gap-3"><Cell>{t}</Cell><Cell>{u}</Cell></div>
+            <div className="my-1.5 flex h-10 gap-3">
+                {stage >= 1 ? (
+                    <>
+                        <div className="flex flex-1 items-center justify-center"><motion.span {...pop} className="rounded-lg px-4 py-0.5 text-3xl font-black" style={{ background: col, color: INK }}>{sgn(dt)}</motion.span></div>
+                        <div className="flex flex-1 items-center justify-center"><motion.span {...pop} transition={{ ...pop.transition, delay: 0.35 }} className="rounded-lg px-4 py-0.5 text-3xl font-black" style={{ background: col, color: INK }}>{sgn(du)}</motion.span></div>
+                    </>
+                ) : <div className="flex flex-1 items-center justify-center text-xl text-[#9AA7B0]">Нажми на число {x}</div>}
             </div>
-            <div className="mt-2 flex h-9 items-center justify-center text-3xl font-black text-[#F2F7FB]">
-                {stage === 0 && <span className="text-xl text-[#9AA7B0]">Нажми на число {x}</span>}
-                {stage >= 1 && stage < 3 && <span className="text-[#9AA7B0]">{x} → ?</span>}
-                {stage >= 3 && <motion.span initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ color: col }}>{x} → {applyOp(x, dt, du)}: {sgn(applyOp(x, dt, du) - x)}</motion.span>}
+            <div className="mb-1.5 h-[3px] rounded-full bg-[#4A5862]" />
+            <div className="flex gap-3">
+                {stage >= 2 ? (
+                    <>
+                        <Cell on col={col}><motion.span {...pop}>{t + dt}</motion.span></Cell>
+                        <Cell on col={col}><motion.span {...pop} transition={{ ...pop.transition, delay: 0.35 }}>{u + du}</motion.span></Cell>
+                    </>
+                ) : (<><Cell dashed /><Cell dashed /></>)}
             </div>
         </button>
     )
@@ -456,13 +456,13 @@ const SC: Scene[] = [
                 { ...q('b2', 'Что первая операция делает с цифрой единиц?', ['−5', '+5', '−2'], 'Уменьшают цифру единиц на 5'), fact: '1-я: единицы −5' },
                 { ...q('c', 'Что вторая операция делает с цифрой десятков?', ['−2', '+2', '−5'], 'Уменьшают цифру десятков на 2'), fact: '2-я: десятки −2' },
                 { ...q('c2', 'Что вторая операция делает с цифрой единиц?', ['+2', '−2', '+5'], 'Увеличивают цифру единиц на 2'), fact: '2-я: единицы +2' },
-                { ...q('d', 'Каким должно быть число после операции?', ['Двузначным', 'Трёхзначным', 'Однозначным'], 'Десятки не больше 9 и не ноль, единицы от 0 до 9'), fact: 'Результат двузначный' },
+                { ...q('d', 'Каким должно быть число после операции?', ['#cells:2', '#cells:3', '#cells:1'], 'Было две цифры: десятки и единицы. Так и остаётся'), fact: 'Результат двузначный' },
             ], 'Условие есть'), padOf: (items: string[], hot: number[]) => <OpsBoard items={items} hot={hot} />, padAlways: true } as Part,
         ],
     },
     {
         title: 'Что делают операции', next: 'Знаю: +15 и −18', parts: [
-            pad(['1-я: десятки +2', '1-я: единицы −5', '2-я: десятки −2', '2-я: единицы +2', 'Результат двузначный']),
+            pad(['1-я: десятки +2, единицы −5', '2-я: десятки −2, единицы +2', 'Результат двузначный']),
             columnLab(1),
             columnLab(2),
             calc('\\text{изменение первой операции} = 20 - 5 = +15', true),
@@ -474,13 +474,14 @@ const SC: Scene[] = [
     },
     {
         title: 'Когда операцию можно сделать', next: 'Понял: цифры не выходят за 0 и 9', parts: [
-            pad(['1-я: десятки +2', '1-я: единицы −5', '2-я: десятки −2', '2-я: единицы +2', 'Результат двузначный']),
+            pad(['1-я: десятки +2, единицы −5', '2-я: десятки −2, единицы +2', 'Результат двузначный']),
             limitLab(),
             line('Цифра десятков остаётся от 1 до 9, единиц — от 0 до 9. Что вылезло за границы — вычёркиваем'),
         ],
     },
     {
         title: 'Пункт а): все изменения кратны 3', next: 'Проверим пункт а)', parts: [
+            draft(['1-я операция: +15', '2-я операция: −18']),
             cardOnly(PA),
             choice(cr('Сумма получившихся чисел на 128 больше суммы исходных. Чему равно общее изменение суммы?', ['+128', '−128', '+15'], 'Результат − исходные = 128')),
             chipBuild(128),
@@ -521,6 +522,7 @@ const SC: Scene[] = [
     },
     {
         title: 'Пункт б): проверка счётом', next: 'Пункт б): нет', parts: [
+            draft(['1-я операция: +15', '2-я операция: −18', 'всего 25 чисел']),
             cardOnly(PB),
             choice(
                 cr('Пусть с [[n|b]] числами сделали первую операцию. Сколько чисел получили вторую, если всего 25?', ['25 − n', 'n − 25', '25 · n'], 'Всего 25, из них n уже заняты'),

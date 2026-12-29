@@ -141,6 +141,16 @@ export const fillAnswer = (prompt: string, correct: string): string | null => {
     return hit ? out : null
 }
 
+// вариант «#cells:N» — N клеточек-разрядов в ряд (однозначное, двузначное, трёхзначное рисуем, а не пишем)
+const OptBody = ({ o }: { o: string }) => {
+    const m = /^#cells:(\d)$/.exec(o)
+    if (!m) return <L>{o}</L>
+    return (
+        <span className="flex items-center justify-center gap-1.5 py-1.5" aria-label={`${m[1]} цифр`}>
+            {Array.from({ length: Number(m[1]) }, (_, i) => <span key={i} className="h-10 w-8 rounded-md border-2 border-b-[5px] border-current" />)}
+        </span>
+    )
+}
 export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, optionsDelay = 0, difficulty = false }: { rounds: ChoiceRound[]; onDone: () => void; onRound?: (r: number) => void; onPick?: (r: number, rect?: DOMRect) => void; optionsDelay?: number; difficulty?: boolean }) => {
     const plain = usePlainMath()
     const [r, setR] = useState(0)
@@ -235,7 +245,7 @@ export const ChoiceGame = ({ rounds, onDone, onRound, onPick: onCorrectPick, opt
                                 isRight ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]'
                                     : isWrong ? 'border-[#DC605B] bg-[#DC605B22] text-[#DC605B]'
                                         : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB] hover:border-[#4A90D9]')}>
-                            <L>{o}</L>
+                            <OptBody o={o} />
                         </button>
                     )
                 })}
