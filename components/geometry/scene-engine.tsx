@@ -51,7 +51,7 @@ export type Part =
     | { t: 'custom'; label?: string; plain?: boolean; keep?: boolean; hold?: boolean; render: (done: () => void) => React.ReactNode }
     | { t: 'ack'; label: string }
     // quiz — вопросы прямо под условием; focus у вопроса — какой кусок {{ключ|…}} условия подсветить сейчас
-    | { t: 'ege'; num?: number; text: string; quiz?: (ChoiceRound & { focus?: string })[]; focusMode?: EgeFocusMode; start?: string }
+    | { t: 'ege'; num?: number; text: string; quiz?: (ChoiceRound & { focus?: string; fact?: string })[]; focusMode?: EgeFocusMode; start?: string; padOf?: (items: string[], hot: number[]) => React.ReactNode; padAlways?: boolean }
 export type Scene = { title: string; next: string; parts: Part[] }
 
 const L = ({ children }: { children: string }) => <MathText>{children}</MathText>
@@ -422,7 +422,9 @@ export const SystemGame = ({ prompt, rows, chips, slots, sameRows = [], any = []
 // пауза → в условии подсвечивается нужный кусок → падают варианты.
 const FOCUS_DELAY = 900
 const OPTIONS_DELAY = 1900
-const EgeQuiz = ({ num, text, quiz, focusMode, start, onDone }: { num?: number; text: string; quiz: (ChoiceRound & { focus?: string })[]; focusMode?: EgeFocusMode; start?: string; onDone: () => void }) => {
+const EgeQuiz = ({ num, text, quiz, focusMode, start, padOf, padAlways, onDone }: { num?: number; text: string; quiz: (ChoiceRound & { focus?: string; fact?: string })[]; focusMode?: EgeFocusMode; start?: string; padOf?: (items: string[], hot: number[]) => React.ReactNode; padAlways?: boolean; onDone: () => void }) => {
+    // шпаргалка растёт с каждым верным ответом: ответили на вопрос про условие — факт сразу лёг в неё
+    const [facts, setFacts] = useState<string[]>([])
     const [phase, setPhase] = useState<'typing' | 'button' | 'quiz' | 'done'>('typing')
     const [r, setR] = useState(0)
     const [focusOn, setFocusOn] = useState(false)
@@ -436,9 +438,10 @@ const EgeQuiz = ({ num, text, quiz, focusMode, start, onDone }: { num?: number; 
         <>
             <EgeTaskCard num={num} text={text} typed focus={phase === 'quiz' && focusOn ? quiz[r]?.focus : null} focusMode={focusMode}
                 onTyped={() => setPhase(start ? 'button' : 'quiz')} />
+            {padOf && (padAlways ? phase !== 'typing' : facts.length > 0) && <div className="w-full">{padOf(facts, [facts.length - 1])}</div>}
             {phase === 'button' && start && <AckButton label={start} onDone={() => setPhase('quiz')} />}
             {(phase === 'quiz' || phase === 'done') && (
-                <ChoiceGame rounds={quiz} onRound={setR} optionsDelay={OPTIONS_DELAY} onDone={() => { setPhase('done'); onDone() }} />
+                <ChoiceGame rounds={quiz} onRound={setR} onPick={(i) => { const f = quiz[i]?.fact; if (f) setFacts((a) => (a.includes(f) ? a : [...a, f])) }} optionsDelay={OPTIONS_DELAY} onDone={() => { setPhase('done'); onDone() }} />
             )}
         </>
     )
@@ -510,7 +513,7 @@ export const SceneRunner = ({ parts, onSettled }: { parts: Part[]; onSettled?: (
                     case 'custom': return <Fragment key={i}>{p.render(d)}</Fragment>
                     case 'ack': return i === reached ? <AckButton key={i} label={p.label} onDone={d} /> : null
                     case 'ege': return p.quiz
-                        ? <Fragment key={i}><EgeQuiz num={p.num} text={p.text} quiz={p.quiz} focusMode={p.focusMode} start={p.start} onDone={d} /></Fragment>
+                        ? <Fragment key={i}><EgeQuiz num={p.num} text={p.text} quiz={p.quiz} focusMode={p.focusMode} start={p.start} padOf={p.padOf} padAlways={p.padAlways} onDone={d} /></Fragment>
                         : <Fragment key={i}><EgeTaskCard num={p.num} text={p.text.replace(/\{\{[^|}]+\|((?:[^{}]|\{[^{}]*\})+?)\}\}/g, '$1')} />{i === reached && <After ms={1400} onDone={d} />}</Fragment>
                 } })()
                 if (!node) return null

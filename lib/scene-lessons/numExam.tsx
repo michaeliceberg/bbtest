@@ -13,6 +13,7 @@ import type { SceneLesson } from './types'
 import { modernize } from './numModern'
 import { minSumTable } from './numCheck'
 import { card, cardOnly, q, recap } from './numTasks'
+import { pad } from './numDiv'
 import { withPointBanners } from './numStrip'
 import { line } from './numEstimate'
 import { C_BAD, C_BLUE, C_OK, C_ORANGE, ack, calc, choice, cr, draft } from './numKit'
@@ -393,8 +394,56 @@ const PackMin = ({ done }: { done: () => void }) => {
 }
 export const packMin = (): Part => ({ t: 'custom', keep: true, render: (done) => <PackMin done={done} /> })
 
+
+// ===== Доска условия: двузначное число = две плитки-разряда; над каждой — знак операции =====
+const OP_COLORS = [C_BLUE, C_ORANGE]
+function parseFact(f: string): { op: number; col: 0 | 1; val: string } | null {
+    const m = /^([12])-я: (десятки|единицы) (\S+)$/.exec(f)
+    return m ? { op: Number(m[1]) - 1, col: m[2] === 'десятки' ? 0 : 1, val: m[3] } : null
+}
+const OpTile = ({ label, val, color, hot }: { label: string; val?: string; color: string; hot: boolean }) => (
+    <div className="flex flex-col items-center gap-1">
+        <div className="relative flex h-9 w-14 items-end justify-center">
+            {val && (
+                <motion.span key={val} initial={{ opacity: 0, y: -26, scale: 0.5 }}
+                    animate={hot ? { opacity: 1, y: [0, -5, 0], scale: 1 } : { opacity: 1, y: 0, scale: 1 }}
+                    transition={hot ? { y: { duration: 0.75, repeat: Infinity, ease: 'easeInOut' }, default: { type: 'spring', stiffness: 380, damping: 13 } } : { type: 'spring', stiffness: 380, damping: 13 }}
+                    className="rounded-lg px-2 text-2xl font-black text-[#10181C]" style={{ background: color }}>{val}</motion.span>
+            )}
+        </div>
+        <div className="flex h-14 w-14 items-center justify-center rounded-lg border-2 border-dashed text-3xl font-black text-[#8A99A3]" style={{ borderColor: val ? color : '#6D5BD0', borderBottomWidth: 5 }}>
+            <span className="animate-slot-label">?</span>
+        </div>
+        <div className="text-base font-bold text-[#B8C4CC]">{label}</div>
+    </div>
+)
+const OpsBoard = ({ items, hot }: { items: string[]; hot: number[] }) => {
+    const facts = items.map(parseFact)
+    const val = (op: number, col: number) => facts.find((f) => f && f.op === op && f.col === col)?.val
+    const isHot = (op: number, col: number) => hot.some((h) => facts[h] && facts[h]!.op === op && facts[h]!.col === col)
+    return (
+        <div className="w-full">
+            <div className="grid grid-cols-2 gap-3">
+                {[0, 1].map((op) => (
+                    <div key={op} className="flex flex-col items-center gap-1 rounded-2xl border-2 border-[#2C3A41] bg-[#1B262C] px-2 py-2">
+                        <div className="text-base font-black" style={{ color: OP_COLORS[op] }}>{op + 1}-я операция</div>
+                        <div className="flex gap-3">
+                            <OpTile label="десятки" val={val(op, 0)} color={OP_COLORS[op]} hot={isHot(op, 0)} />
+                            <OpTile label="единицы" val={val(op, 1)} color={OP_COLORS[op]} hot={isHot(op, 1)} />
+                        </div>
+                    </div>
+                ))}
+            </div>
+            {items.includes('Результат двузначный') && (
+                <motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 13 }}
+                    className="mt-2 text-center text-lg font-black text-[#F2F7FB]">после операции снова две цифры</motion.div>
+            )}
+        </div>
+    )
+}
+
 // ===== Условие и сцены =====
-const T = 'На доске написано некоторое количество {{a|двузначных натуральных чисел}}, среди которых могут быть одинаковые. С каждым из этих чисел проделывают одну из двух операций: либо {{b|увеличивают цифру десятков на 2 и уменьшают цифру единиц на 5}}, либо {{c|уменьшают цифру десятков на 2 и увеличивают цифру единиц на 2}}. {{d|Все числа, получившиеся в результате, оказались двузначными натуральными.}}\nа) {{p1|Может ли сумма исходных чисел оказаться на 128 меньше суммы получившихся чисел?}}\nб) {{p2|Может ли количество чисел на доске равняться 25, если сумма исходных чисел равна сумме получившихся?}}\nв) {{p3|Какое наибольшее количество чисел может быть написано на доске, если сумма исходных чисел равна сумме получившихся и меньше 1198?}}'
+const T = 'На доске написано некоторое количество {{a|двузначных натуральных чисел}}, среди которых могут быть одинаковые. С каждым из этих чисел проделывают одну из двух операций: либо {{b|увеличивают цифру десятков на 2}} и {{b2|уменьшают цифру единиц на 5}}, либо {{c|уменьшают цифру десятков на 2}} и {{c2|увеличивают цифру единиц на 2}}. {{d|Все числа, получившиеся в результате, оказались двузначными натуральными.}}\nа) {{p1|Может ли сумма исходных чисел оказаться на 128 меньше суммы получившихся чисел?}}\nб) {{p2|Может ли количество чисел на доске равняться 25, если сумма исходных чисел равна сумме получившихся?}}\nв) {{p3|Какое наибольшее количество чисел может быть написано на доске, если сумма исходных чисел равна сумме получившихся и меньше 1198?}}'
 const PB = 'б) {{p2|Может ли количество чисел на доске равняться 25, если сумма исходных чисел равна сумме получившихся?}}'
 const PA = 'а) {{p1|Может ли сумма исходных чисел оказаться на 128 меньше суммы получившихся чисел?}}'
 const PC = 'в) {{p3|Какое наибольшее количество чисел может быть написано на доске, если сумма исходных чисел равна сумме получившихся и меньше 1198?}}'
@@ -402,15 +451,18 @@ const PC = 'в) {{p3|Какое наибольшее количество чис
 const SC: Scene[] = [
     {
         title: 'Условие', next: 'Две операции понятны', parts: [
-            card(T, [
-                q('b', 'Что первая операция делает с цифрой десятков?', ['+2', '−2', '+5'], 'Увеличивают цифру десятков на 2'),
-                q('c', 'Что вторая операция делает с цифрой единиц?', ['+2', '−5', '−2'], 'Увеличивают цифру единиц на 2'),
-                q('d', 'Каким должно быть число после операции?', ['Двузначным', 'Трёхзначным', 'Однозначным'], 'Десятки не больше 9 и не ноль, единицы от 0 до 9'),
-            ], 'Условие есть'),
+            { ...card(T, [
+                { ...q('b', 'Что первая операция делает с цифрой десятков?', ['+2', '−2', '+5'], 'Увеличивают цифру десятков на 2'), fact: '1-я: десятки +2' },
+                { ...q('b2', 'Что первая операция делает с цифрой единиц?', ['−5', '+5', '−2'], 'Уменьшают цифру единиц на 5'), fact: '1-я: единицы −5' },
+                { ...q('c', 'Что вторая операция делает с цифрой десятков?', ['−2', '+2', '−5'], 'Уменьшают цифру десятков на 2'), fact: '2-я: десятки −2' },
+                { ...q('c2', 'Что вторая операция делает с цифрой единиц?', ['+2', '−2', '+5'], 'Увеличивают цифру единиц на 2'), fact: '2-я: единицы +2' },
+                { ...q('d', 'Каким должно быть число после операции?', ['Двузначным', 'Трёхзначным', 'Однозначным'], 'Десятки не больше 9 и не ноль, единицы от 0 до 9'), fact: 'Результат двузначный' },
+            ], 'Условие есть'), padOf: (items: string[], hot: number[]) => <OpsBoard items={items} hot={hot} />, padAlways: true } as Part,
         ],
     },
     {
         title: 'Что делают операции', next: 'Знаю: +15 и −18', parts: [
+            pad(['1-я: десятки +2', '1-я: единицы −5', '2-я: десятки −2', '2-я: единицы +2', 'Результат двузначный']),
             columnLab(1),
             columnLab(2),
             calc('\\text{изменение первой операции} = 20 - 5 = +15', true),
@@ -422,6 +474,7 @@ const SC: Scene[] = [
     },
     {
         title: 'Когда операцию можно сделать', next: 'Понял: цифры не выходят за 0 и 9', parts: [
+            pad(['1-я: десятки +2', '1-я: единицы −5', '2-я: десятки −2', '2-я: единицы +2', 'Результат двузначный']),
             limitLab(),
             line('Цифра десятков остаётся от 1 до 9, единиц — от 0 до 9. Что вылезло за границы — вычёркиваем'),
         ],

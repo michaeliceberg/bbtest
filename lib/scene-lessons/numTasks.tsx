@@ -8,7 +8,7 @@ import type { Part, Scene } from '@/components/geometry/scene-engine'
 import { dessert } from './logHelpers'
 import type { SceneLesson } from './types'
 import { withStickers } from '@/components/geometry/ege-task-card'
-import { bigEq, divTable, pad, pickDivisors, remDemo, remRows, remStrip, sqRem, uq } from './numDiv'
+import { Pad, bigEq, divTable, pad, pickDivisors, remDemo, remRows, remStrip, sqRem, uq } from './numDiv'
 import { checkTable, minSumMultiples, minSumTable, pairs45Table } from './numCheck'
 import { withPointBanners, boxesLab, ladder, scanRows, oddCards, overlapStrip, pairSums } from './numStrip'
 import { EST_3DIGIT, bannerPart, estimateGame, line } from './numEstimate'
@@ -16,7 +16,7 @@ import { FactorGame, MinFill, MoveLab, ack, calc, choice, cr, draft, factor, gam
 
 type EgeQuiz = NonNullable<Extract<Part, { t: 'ege' }>['quiz']>
 export const q = (focus: string | undefined, prompt: string, options: string[], hint: string): EgeQuiz[number] => ({ focus, prompt, options, correct: options[0], hint, view: prompt.includes('[[') ? withStickers(prompt) : undefined })
-export const card = (text: string, quiz: EgeQuiz, start?: string): Part => ({ t: 'ege', num: 19, text, quiz, start })
+export const card = (text: string, quiz: EgeQuiz, start?: string): Part => ({ t: 'ege', num: 19, text, quiz, start, padOf: quiz.some((x) => (x as { fact?: string }).fact) ? (items, hot) => <Pad items={items} hot={hot} /> : undefined })
 export const factorKeep = (n: number, primes?: number[]): Part => ({ t: 'custom', keep: true, render: (done) => <FactorGame n={n} onDone={done} primes={primes} hideResult /> })
 export const cardOnly = (text: string): Part => ({ t: 'ege', num: 19, text })
 export const recap = (rows: [string, string][]): Scene => ({
