@@ -125,6 +125,18 @@ const ColumnRow = ({ x, dt, du, col, stage, onTap }: { x: number; dt: number; du
                     </>
                 ) : (<><Cell dashed /><Cell dashed /></>)}
             </div>
+            {stage >= 3 && (
+                <>
+                    <div className="mt-2 flex h-10 gap-3">
+                        <div className="flex flex-1 items-center justify-center"><motion.span {...pop} className="text-3xl font-black" style={{ color: col }}>{sgn(dt * 10)}</motion.span></div>
+                        <div className="flex flex-1 items-center justify-center"><motion.span {...pop} transition={{ ...pop.transition, delay: 0.2 }} className="text-3xl font-black" style={{ color: col }}>{sgn(du)}</motion.span></div>
+                    </div>
+                    <motion.div initial={{ opacity: 0, scale: 1.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.6, type: 'spring', stiffness: 300, damping: 13 }}
+                        className="mt-1 whitespace-nowrap text-center text-2xl font-black text-[#F2F7FB]">
+                        Изменение: <span style={{ color: col }}>{sgn(dt * 10)} {du < 0 ? '−' : '+'} {Math.abs(du)} = {sgn(dt * 10 + du)}</span>
+                    </motion.div>
+                </>
+            )}
         </button>
     )
 }
@@ -136,14 +148,14 @@ const ColumnLab = ({ opId, done }: { opId: 1 | 2; done: () => void }) => {
         playJustClick()
         setSt((p) => ({ ...p, [x]: 1 }))
         setTimeout(() => setSt((p) => ({ ...p, [x]: 2 })), 1300)
-        setTimeout(() => setSt((p) => ({ ...p, [x]: 3 })), 2600)
+        setTimeout(() => setSt((p) => ({ ...p, [x]: 3 })), 3000)
     }
-    const all = o.nums.slice(0, 2).every((x) => st[x] === 3)
+    const all = o.nums.slice(0, 1).every((x) => st[x] === 3)
     useDoneOnce(all, 1400, done)
     return (
         <div className="flex w-full max-w-[380px] flex-col gap-2">
             <div className="text-center text-2xl font-black" style={{ color: o.col }}>{o.name}: {o.rule}</div>
-            {o.nums.slice(0, 2).map((x) => <ColumnRow key={x} x={x} dt={o.dt} du={o.du} col={o.col} stage={st[x] ?? 0} onTap={() => tap(x)} />)}
+            {o.nums.slice(0, 1).map((x) => <ColumnRow key={x} x={x} dt={o.dt} du={o.du} col={o.col} stage={st[x] ?? 0} onTap={() => tap(x)} />)}
         </div>
     )
 }
@@ -158,7 +170,7 @@ const POOLS: { op: number; mode: 'out' | 'in'; pools: Pool[] }[] = [
         { label: 'Десятки +2', digits: [1, 2, 3, 4, 5, 6, 7, 8, 9], d: 2, okDigit: (x) => tensOk(x + 2), why: (x) => `${x} + 2 = ${x + 2}: уже не цифра`, rule: 'не больше 7' },
         { label: 'Единицы −5', digits: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], d: -5, okDigit: (x) => x - 5 >= 0, why: (x) => `${x} − 5 = −${5 - x}: меньше нуля`, rule: 'не меньше 5' },
     ] },
-    { op: 2, mode: 'in', pools: [
+    { op: 2, mode: 'out', pools: [
         { label: 'Десятки −2', digits: [1, 2, 3, 4, 5, 6, 7, 8, 9], d: -2, okDigit: (x) => x - 2 >= 1, why: (x) => `${x} − 2 = ${x - 2}: число перестанет быть двузначным`, rule: 'не меньше 3' },
         { label: 'Единицы +2', digits: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], d: 2, okDigit: (x) => x + 2 <= 9, why: (x) => `${x} + 2 = ${x + 2}: уже не цифра`, rule: 'не больше 7' },
     ] },
@@ -229,7 +241,7 @@ const LimitLab = ({ done }: { done: () => void }) => {
                 return (
                     <div key={g.op} className="flex flex-col gap-2 rounded-2xl border-2 p-2.5" style={{ borderColor: open ? o.col : EDGE, background: PANEL, opacity: open ? 1 : 0.35, transition: 'opacity .4s' }}>
                         <div className="text-center text-2xl font-black" style={{ color: o.col }}>{o.name}</div>
-                        <div className="text-center text-xl font-black text-[#F2F7FB]">{g.mode === 'out' ? 'Вычеркни цифры, которые нельзя' : 'Выбери цифры, которые можно'}</div>
+                        <div className="text-center text-xl font-black text-[#F2F7FB]">Вычеркни цифры, которые нельзя</div>
                         {open && g.pools.map((pl, pi) => <PoolStrip key={pi} pool={pl} mode={g.mode} col={o.col} onDone={ok(`${gi}${pi}`)} />)}
                     </div>
                 )
@@ -465,9 +477,6 @@ const SC: Scene[] = [
             pad(['1-я: десятки +2, единицы −5', '2-я: десятки −2, единицы +2', 'Результат двузначный']),
             columnLab(1),
             columnLab(2),
-            calc('\\text{изменение первой операции} = 20 - 5 = +15', true),
-            calc('\\text{изменение второй операции} = -20 + 2 = -18', true),
-            choice(cr('Двойка в разряде десятков меняет число на 20. А на сколько меняет число минус 5 в разряде единиц?', ['На −5', 'На −50', 'На +5'], 'Единицы весят по одному')),
             draft(['1-я операция: +15', '2-я операция: −18']),
             ack('Понял: любое число меняется на +15 или на −18'),
         ],
