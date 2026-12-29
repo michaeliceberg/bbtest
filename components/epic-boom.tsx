@@ -7,17 +7,25 @@
 
 import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { playSound } from '@/lib/sound'
+import { playSound, preloadSound } from '@/lib/sound'
 
-export type BoomDef = { id: string; title: string; src: string; sound?: string }
+// hit — секунда ролика, на которой вспышка/удар (найдена по скачку яркости кадров)
+export type BoomDef = { id: string; title: string; src: string; hit: number }
+// peak — секунда звука, на которой пик громкости (после обрезки тишины в начале)
+export type SoundDef = { id: string; title: string; src: string; peak: number }
+export const SOUNDS: SoundDef[] = [
+    { id: 's1', title: 'Звук 1', src: '/boom/explosion-1.m4a', peak: 0.16 },
+    { id: 's2', title: 'Звук 2', src: '/boom/explosion-2.m4a', peak: 0.03 },
+    { id: 's3', title: 'Звук 3', src: '/boom/explosion-3.m4a', peak: 0.2 },
+]
 export type FrontDef = { id: string; title: string; kind: 'img' | 'video'; src: string }
 
 export const BOOMS: BoomDef[] = [
-    { id: 'boom1', title: 'Огненный гриб', src: '/boom/boom1.mp4' },
-    { id: 'boom2', title: 'Жёлтая вспышка', src: '/boom/boom2.mp4' },
-    { id: 'boom3', title: 'Взрыв и хомяк', src: '/boom/boom3.mp4' },
-    { id: 'boom4', title: 'Атомный гриб в пустыне', src: '/boom/boom4.mp4' },
-    { id: 'boom5', title: 'Гигантский гриб', src: '/boom/boom5.mp4' },
+    { id: 'boom1', title: 'Огненный гриб', src: '/boom/boom1.mp4', hit: 0.4 },
+    { id: 'boom2', title: 'Жёлтая вспышка', src: '/boom/boom2.mp4', hit: 0.7 },
+    { id: 'boom3', title: 'Взрыв и хомяк', src: '/boom/boom3.mp4', hit: 0.25 },
+    { id: 'boom4', title: 'Атомный гриб в пустыне', src: '/boom/boom4.mp4', hit: 0.3 },
+    { id: 'boom5', title: 'Гигантский гриб', src: '/boom/boom5.mp4', hit: 0 },
 ]
 export const FRONTS: FrontDef[] = [
     { id: 'jerry', title: 'Джерри', kind: 'img', src: '/boom/front1.webp' },
@@ -64,24 +72,31 @@ const T: Record<BoomTiming, { char: number; boom: number }> = {
 }
 const BOOM_LEN = 3.3
 
+export const preloadBoomSounds = () => SOUNDS.forEach((x) => preloadSound(x.src))
+
 // Один экземпляр на экране: родитель меняет key при каждом запуске. onDone — когда всё отыграло.
-export const EpicBoom = ({ boom, front, sound, timing = 'boomFirst', onDone }: { boom: BoomDef; front: FrontDef; sound?: string; timing?: BoomTiming; onDone: () => void }) => {
+export const EpicBoom = ({ boom, front, sound, shiftMs = 0, timing = 'boomFirst', onDone }: { boom: BoomDef; front: FrontDef; sound?: SoundDef | null; shiftMs?: number; timing?: BoomTiming; onDone: () => void }) => {
     const bg = useRef<HTMLVideoElement>(null)
     const { char, boom: bt } = T[timing]
-    const total = bt + BOOM_LEN
+    // Звук должен достичь пика ровно в момент удара в ролике: задержка звука = удар - пик (+ ручной сдвиг).
+    // Если она отрицательная, звук идёт сразу, а ролик ждёт.
+    const d = sound ? boom.hit - sound.peak + shiftMs / 1000 : 0
+    const videoAt = bt + Math.max(0, -d)
+    const soundAt = bt + Math.max(0, d)
+    const total = videoAt + BOOM_LEN
     useEffect(() => {
-        const s = sound ?? boom.sound
-        const t1 = setTimeout(() => { if (s) playSound(s); bg.current?.play().catch(() => {}) }, bt * 1000)
+        const t0 = setTimeout(() => { bg.current?.play().catch(() => {}) }, videoAt * 1000)
+        const t1 = sound ? setTimeout(() => playSound(sound.src), soundAt * 1000) : undefined
         const t2 = setTimeout(onDone, total * 1000)
-        return () => { clearTimeout(t1); clearTimeout(t2) }
-    }, [boom, sound, onDone, bt, total])
+        return () => { clearTimeout(t0); if (t1) clearTimeout(t1); clearTimeout(t2) }
+    }, [sound, onDone, videoAt, soundAt, total])
     const fadeIn = Math.min(0.3, total) / total
     const tremble = timing === 'charTremble'
     return (
         <motion.div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden pointer-events-none"
             initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: total, times: [0, fadeIn, 1 - 0.6 / total, 1] }}>
             <div className="absolute inset-0 bg-black/70" />
-            <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.12, delay: bt }}>
+            <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.12, delay: videoAt }}>
                 {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
                 <video ref={bg} src={boom.src} muted playsInline disablePictureInPicture preload="auto" className="w-full h-full object-cover" />
             </motion.div>

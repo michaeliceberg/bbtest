@@ -1,8 +1,8 @@
 'use client'
 
 // Тестовая страница: «эпичный взрыв» на верный ответ и эмоции на неверный. Без входа в аккаунт.
-import { useCallback, useState } from 'react'
-import { BOOMS, FRONTS, WRONGS, TIMINGS, EpicBoom, WrongEmotion, type BoomTiming } from '@/components/epic-boom'
+import { useCallback, useEffect, useState } from 'react'
+import { BOOMS, FRONTS, WRONGS, TIMINGS, SOUNDS, preloadBoomSounds, EpicBoom, WrongEmotion, type BoomTiming } from '@/components/epic-boom'
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
 const chip = (on: boolean) => `rounded-xl border-b-4 px-3 py-2 text-sm font-black active:border-b-0 ${on ? 'border-[#6B3FB8] bg-[#A06BFF] text-white' : 'border-[#0B1114] bg-[#243239] text-[#C9D3D9]'}`
@@ -13,11 +13,14 @@ export default function Page() {
     const [front, setFront] = useState(FRONTS[0].id)
     const [wrong, setWrong] = useState(WRONGS[0].id)
     const [timing, setTiming] = useState<BoomTiming>('boomFirst')
+    const [snd, setSnd] = useState<string>('rand')
+    const [shift, setShift] = useState(0)
+    useEffect(() => { preloadBoomSounds() }, [])
     const [chance, setChance] = useState(20)
-    const [run, setRun] = useState<{ n: number; kind: 'right' | 'wrong'; boom: string; front: string } | null>(null)
+    const [run, setRun] = useState<{ n: number; kind: 'right' | 'wrong'; boom: string; front: string; snd: string } | null>(null)
     const [log, setLog] = useState<string[]>([])
     const done = useCallback(() => setRun(null), [])
-    const fire = (kind: 'right' | 'wrong', b: string, f: string) => setRun((r) => ({ n: (r?.n ?? 0) + 1, kind, boom: b, front: f }))
+    const fire = (kind: 'right' | 'wrong', b: string, f: string) => setRun((r) => ({ n: (r?.n ?? 0) + 1, kind, boom: b, front: f, snd: snd === 'rand' ? pick(SOUNDS).id : snd }))
     const rare = () => {
         const hit = Math.random() * 100 < chance
         setLog((l) => [`${hit ? 'взрыв' : 'обычный ответ'} (шанс ${chance}%)`, ...l].slice(0, 6))
@@ -38,6 +41,15 @@ export default function Page() {
                     <div className="mt-2 flex flex-wrap gap-2">{BOOMS.map((x) => <button key={x.id} className={chip(boom === x.id)} onClick={() => setBoom(x.id)}>{x.title}</button>)}</div>
                     <h2 className="mt-4 font-black">Тайминг</h2>
                     <div className="mt-2 flex flex-wrap gap-2">{TIMINGS.map((x) => <button key={x.id} className={chip(timing === x.id)} onClick={() => setTiming(x.id)}>{x.title}</button>)}</div>
+                    <h2 className="mt-4 font-black">Звук взрыва</h2>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                        {[{ id: 'rand', title: 'Случайный' }, ...SOUNDS, { id: 'off', title: 'Без звука' }].map((x) => <button key={x.id} className={chip(snd === x.id)} onClick={() => setSnd(x.id)}>{x.title}</button>)}
+                    </div>
+                    <p className="mt-2 text-sm text-[#9AA7B0]">Пик звука сам совпадает с ударом в ролике. Сдвиг для ручной подстройки (плюс: звук позже):</p>
+                    <div className="mt-1 flex items-center gap-3">
+                        <input type="range" min={-400} max={400} step={10} value={shift} onChange={(e) => setShift(Number(e.target.value))} className="flex-1" />
+                        <span className="w-20 text-right font-black">{shift} мс</span>
+                    </div>
                     <h2 className="mt-4 font-black">Персонаж на переднем плане</h2>
                     <div className="mt-2 flex flex-wrap gap-2">{FRONTS.map((x) => <button key={x.id} className={chip(front === x.id)} onClick={() => setFront(x.id)}>{x.title}</button>)}</div>
                     <button className="mt-5 w-full rounded-2xl border-b-4 border-[#2E8F2E] bg-[#58CC02] py-3 text-lg font-black text-[#10230A] active:border-b-0" onClick={() => fire('right', boom, front)}>Верный ответ</button>
@@ -50,7 +62,7 @@ export default function Page() {
                     </div>
                     <button className="mt-2 w-full rounded-2xl border-b-4 border-[#0B1114] bg-[#243239] py-3 font-black active:border-b-0" onClick={rare}>Верный ответ в тренировке</button>
                     <ul className="mt-2 text-sm text-[#9AA7B0]">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>
-                    <p className="mt-4 text-xs text-[#9AA7B0]">Звук: пока без звука. Подключить: поле sound у взрыва в BOOMS (mp3 или m4a из public).</p>
+                    
                 </>) : (<>
                     <h2 className="mt-4 font-black">Эмоция на ошибку</h2>
                     <div className="mt-2 flex flex-wrap gap-2">{WRONGS.map((x) => <button key={x.id} className={chip(wrong === x.id)} onClick={() => setWrong(x.id)}>{x.title}</button>)}</div>
@@ -66,7 +78,7 @@ export default function Page() {
                 </>)}
             </div>
             {run && (run.kind === 'right'
-                ? <EpicBoom key={run.n} boom={b} front={fr} timing={timing} onDone={done} />
+                ? <EpicBoom key={run.n} boom={b} front={fr} timing={timing} sound={SOUNDS.find((x) => x.id === run.snd) ?? null} shiftMs={shift} onDone={done} />
                 : <WrongEmotion key={run.n} def={fr} onDone={done} />)}
         </div>
     )
