@@ -51,7 +51,7 @@ export type Part =
     | { t: 'custom'; label?: string; plain?: boolean; keep?: boolean; hold?: boolean; render: (done: () => void) => React.ReactNode }
     | { t: 'ack'; label: string }
     // quiz — вопросы прямо под условием; focus у вопроса — какой кусок {{ключ|…}} условия подсветить сейчас
-    | { t: 'ege'; num?: number; text: string; quiz?: (ChoiceRound & { focus?: string; fact?: string })[]; focusMode?: EgeFocusMode; start?: string; padOf?: (items: string[], hot: number[]) => React.ReactNode; padAlways?: boolean }
+    | { t: 'ege'; keep?: boolean; num?: number; text: string; quiz?: (ChoiceRound & { focus?: string; fact?: string })[]; focusMode?: EgeFocusMode; start?: string; padOf?: (items: string[], hot: number[]) => React.ReactNode; padAlways?: boolean }
 export type Scene = { title: string; next: string; parts: Part[] }
 
 const L = ({ children }: { children: string }) => <MathText>{children}</MathText>
@@ -528,7 +528,7 @@ export const SceneRunner = ({ parts, onSettled }: { parts: Part[]; onSettled?: (
                 } })()
                 if (!node) return null
                 // Всё, что было до последней нажатой кнопки-подтверждения, бледнеет: ребёнок смотрит только на новое.
-                return <div key={i} className="w-full flex flex-col items-center gap-4 transition-opacity duration-500 empty:hidden" style={{ opacity: i < dimBefore && !heldBright(i, p) && !((p.t === 'custom' && p.keep) || ((p.t === 'say' || p.t === 'calc') && p.keep && stillInGame(i))) ? 0.3 : 1 }}>{node}</div>
+                return <div key={i} className="w-full flex flex-col items-center gap-4 transition-opacity duration-500 empty:hidden" style={{ opacity: i < dimBefore && !heldBright(i, p) && !(((p.t === 'custom' || p.t === 'ege') && p.keep) || ((p.t === 'say' || p.t === 'calc') && p.keep && stillInGame(i))) ? 0.3 : 1 }}>{node}</div>
             })}
         </>
     )

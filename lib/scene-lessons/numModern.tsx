@@ -126,7 +126,8 @@ export const modernize = (scenes: Scene[]): Scene[] => {
             if (ackFact && p === ackFact) parts.push(pad(base, [0]))
             const d = DRAFT_LINES.get(p)
             if (d && d.lines.length <= 3) {
-                const facts = d.lines.map((l) => `$${l}$`)
+                // русский текст в формулу не кладём: в режиме формул пропадают пробелы («1-яоперация»)
+                const facts = d.lines.map((l) => (/[а-яё]/i.test(l) && !l.includes('\\') ? l : `$${l}$`))
                 local = [...local, ...facts.filter((f) => !local.includes(f))]
                 parts.push(pad(local, facts.map((f) => local.indexOf(f))))
                 if (isFirst) base = local
