@@ -30,7 +30,7 @@
 
 'use client'
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WalkProgress } from '@/store/use-walk-progress'
 import { showAnswerMeme, cancelPendingRightMeme } from '@/components/answer-meme-burst'
 import { motion } from 'framer-motion'
@@ -263,11 +263,35 @@ const PowerFromLog = ({ containerRef, onStep, onDone }: { containerRef: React.Re
     )
 }
 
-const DefinitionSequence = ({ onSettled }: { onSettled?: () => void }) => {
+// Пауза после ответа: ученик читает похвалу, и только потом идёт «Тогда…»
+const PRAISE_PAUSE_MS = 1800
+// куски строки «Тогда log₂8=» появляются по очереди
+const Appear = ({ i, children }: { i: number; children: React.ReactNode }) => (
+    <motion.span className="inline-block" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.45, duration: 0.3 }}>
+        {children}
+    </motion.span>
+)
+
+// sourceRef — вся первая сцена (тройка слетает из «2³=8» наверху); onWait отдаёт
+// наружу «продолжить» для кнопки «Ух ты!» внизу (null — кнопки нет).
+const DefinitionSequence = ({ sourceRef, onWait, onSettled }: {
+    sourceRef: React.RefObject<HTMLDivElement | null>; onWait: (resume: (() => void) | null) => void; onSettled?: () => void
+}) => {
+    // 0 похвала, 1 пишем «Тогда log₂8=», 2 летит тройка, 3 ждём «Ух ты!», 4 фраза, 5 собираем 2³=8
     const [phase, setPhase] = useState(0)
     const [focus, setFocus] = useState<DefFocus>(null)
     const [flown, setFlown] = useState(0) // сколько шагов сборки 2³=8 уже началось
     const containerRef = useRef<HTMLDivElement>(null)
+
+    useEffect(() => {
+        if (phase !== 0 && phase !== 1) return
+        const t = setTimeout(() => setPhase(phase + 1), phase === 0 ? PRAISE_PAUSE_MS : 2300)
+        return () => clearTimeout(t)
+    }, [phase])
+
+    // «повторить»/переход по карте посреди ожидания — кнопку убираем
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => () => onWait(null), [])
 
     // Сцена растёт через несколько внутренних фаз, пока внешний
     // useSceneFocus скроллит только на вход в шаг и на самый конец —
@@ -277,22 +301,39 @@ const DefinitionSequence = ({ onSettled }: { onSettled?: () => void }) => {
         containerRef.current?.scrollIntoView({ behavior: 'auto', block: 'nearest' })
     }, [phase])
 
+    // тройка долетела — пауза и кнопка
+    const landed = useRef<ReturnType<typeof setTimeout> | null>(null)
+    useEffect(() => () => { if (landed.current) clearTimeout(landed.current) }, [])
+    const handleThreeLanded = () => {
+        if (landed.current) return
+        landed.current = setTimeout(() => {
+            setPhase(3)
+            onWait(() => { onWait(null); setPhase(4) })
+        }, 600)
+    }
+
     return (
         <div ref={containerRef} className="relative w-full flex flex-col items-center gap-5 py-2">
-            <DiagramBlock onSettled={() => setTimeout(() => setPhase((p) => Math.max(p, 1)), DEFINE_PAUSE_MS)}>
+            {phase >= 1 && (
                 <FormulaRow>
-                    <Dim focus={focus}><Plain>Тогда</Plain></Dim>
+                    <Dim focus={focus}><Appear i={0}><Plain>Тогда</Plain></Appear></Dim>
                     <span className="inline-flex items-baseline whitespace-nowrap">
-                        <Dim focus={focus}><Plain>log</Plain></Dim>
-                        <sub className="ml-0.5"><Dim focus={focus} k="2" pale={flown >= 1}><span data-marker="base2"><Plain>2</Plain></span></Dim></sub>
-                        <span className="ml-1"><Dim focus={focus} k="8" pale={flown >= 4}><span data-marker="arg8" className="inline-block"><Plain>8</Plain></span></Dim></span>
-                        <Dim focus={focus}><Plain>=</Plain></Dim>
-                        <Dim focus={focus} pale={flown >= 2}><span data-marker="result3" className="inline-flex items-baseline ml-1"><Sticker value={3} color={RESULT_COLOR} /></span></Dim>
+                        <Dim focus={focus}><Appear i={1}><Plain>log</Plain></Appear></Dim>
+                        <sub className="ml-0.5"><Dim focus={focus} k="2" pale={flown >= 1}><Appear i={2}><span data-marker="base2"><Plain>2</Plain></span></Appear></Dim></sub>
+                        <span className="ml-1"><Dim focus={focus} k="8" pale={flown >= 4}><Appear i={2}><span data-marker="arg8" className="inline-block"><Plain>8</Plain></span></Appear></Dim></span>
+                        <Dim focus={focus}><Appear i={3}><Plain>=</Plain></Appear></Dim>
+                        <Dim focus={focus} pale={flown >= 2}>
+                            <span data-marker="result3" className="inline-flex items-baseline ml-1">
+                                {phase >= 2
+                                    ? <FlyFrom containerRef={sourceRef} fromMarker="topexp3" onLand={handleThreeLanded}><Plain>3</Plain></FlyFrom>
+                                    : <span className="invisible">3</span>}
+                            </span>
+                        </Dim>
                     </span>
                 </FormulaRow>
-            </DiagramBlock>
-            {phase >= 1 && <DegreeSentence onFocus={setFocus} onDone={() => setPhase(2)} />}
-            {phase >= 2 && <PowerFromLog containerRef={containerRef} onStep={setFlown} onDone={() => onSettled?.()} />}
+            )}
+            {phase >= 4 && <DegreeSentence onFocus={setFocus} onDone={() => setPhase(5)} />}
+            {phase >= 5 && <PowerFromLog containerRef={containerRef} onStep={setFlown} onDone={() => onSettled?.()} />}
         </div>
     )
 }
@@ -581,6 +622,11 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     // молнии «КОМБО»: задания подряд с первой попытки (вводное «2³=?» не считаем)
     const registerCombo = useWalkthroughCombo()
 
+    // первая сцена: ждём «Ух ты!» (колбэк «продолжить»)
+    const [defResume, setDefResume] = useState<(() => void) | null>(null)
+    const onDefWait = useCallback((resume: (() => void) | null) => setDefResume(() => resume), [])
+    const step0Ref = useRef<HTMLDivElement>(null)
+
     const [existIndex, setExistIndex] = useState(0)
     const [existAnswers, setExistAnswers] = useState<(boolean | null)[]>(Array(EXIST_ITEMS.length).fill(null))
     const [existChecked, setExistChecked] = useState(false)
@@ -709,7 +755,10 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     // "Повторить" — переигрывает анимацию ТЕКУЩЕЙ сцены заново, не трогая
     // состояние (в отличие от handleBack ниже) — та же пара useReplayNonces,
     // что уже используется для отката.
-    const handleReplay = () => bumpNonce(latestSceneKey)
+    const handleReplay = () => {
+        if (latestSceneKey === 'step-0') setStepReady(false)
+        bumpNonce(latestSceneKey)
+    }
 
     // "Назад" — реальный откат состояния на предыдущую сцену (см.
     // type-logwalk.tsx для подробного комментария). Шаги 0-4 — мини-квизы
@@ -769,9 +818,10 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                 {startStep === 0 && (
                 <SceneWrapper key="step-0" innerRef={sceneRef('step-0')} active={isSceneActive('step-0')}>
                     <Fragment key={`step-0-${nonceFor('step-0')}`}>
+                        <div ref={step0Ref} className="w-full flex flex-col gap-4">
                         <DiagramBlock>
                             <FormulaRow>
-                                <PowerExpr base={<Plain>2</Plain>} exp={<Plain>3</Plain>} />
+                                <PowerExpr base={<Plain>2</Plain>} exp={<span data-marker="topexp3" className="inline-block"><Plain>3</Plain></span>} />
                                 <Plain>=</Plain>
                                 {quizAnswers[0] === null ? <QuestionMark /> : <PickedValue value={quizAnswers[0]} isCorrect={quizAnswers[0] === DEFINE_CORRECT} />}
                             </FormulaRow>
@@ -799,9 +849,10 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                             <>
                                 <FeedbackBanner correct seed={quizAnswers[0]} />
                                 {confettiFor === 'step-0' && <LocalAnswerConfetti />}
-                                <DefinitionSequence onSettled={() => setStepReady(true)} />
+                                <DefinitionSequence sourceRef={step0Ref} onWait={onDefWait} onSettled={() => setStepReady(true)} />
                             </>
                         )}
+                        </div>
                     </Fragment>
                 </SceneWrapper>
                 )}
@@ -961,9 +1012,15 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                     <div className="w-full flex items-center gap-2">
                         <ReplayButton onClick={handleReplay} disabled={advancing} />
                         <BackButton onClick={handleBack} disabled={advancing || !canGoBack} />
-                        <button type="button" onClick={handleIntroNext} disabled={!stepReady || advancing} className={walkthroughButtonClass(stepReady && !advancing)} style={walkthroughButtonStyle(stepReady && !advancing)}>
-                            {step === 0 ? 'Понял, логарифм — это степень' : step === 5 ? 'Понял, минусы нельзя' : step === 6 ? 'Понял, единицу нельзя' : introNextLabel}
-                        </button>
+                        {step === 0 && defResume ? (
+                            <button type="button" onClick={defResume} className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)}>
+                                Ух ты!
+                            </button>
+                        ) : (step !== 0 || stepReady) && (
+                            <button type="button" onClick={handleIntroNext} disabled={!stepReady || advancing} className={walkthroughButtonClass(stepReady && !advancing)} style={walkthroughButtonStyle(stepReady && !advancing)}>
+                                {step === 0 ? 'Понял, логарифм — это степень' : step === 5 ? 'Понял, минусы нельзя' : step === 6 ? 'Понял, единицу нельзя' : introNextLabel}
+                            </button>
+                        )}
                     </div>
                 )
             ) : existChecked ? (
