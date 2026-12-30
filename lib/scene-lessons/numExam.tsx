@@ -105,13 +105,15 @@ const Sign = ({ c, on, col }: { c: string; on: boolean; col: string }) => (
     <span className="inline-flex w-9 items-end justify-center font-black" style={{ height: COL_S * 1.15, fontSize: COL_S * 0.8, lineHeight: 1, color: col, opacity: on ? 1 : 0 }}>{c}</span>
 )
 const Note = ({ children, col }: { children?: React.ReactNode; col: string }) => (
-    <span className="ml-2 flex w-20 items-end pb-1 text-xl font-black leading-tight" style={{ color: col, minHeight: COL_S * 1.15 }}>{children}</span>
+    <span className="ml-2 flex w-20 items-end pb-1 text-3xl font-black leading-tight" style={{ color: col, minHeight: COL_S * 1.15 }}>{children}</span>
+)
+const PlainCol = ({ children, col }: { children?: React.ReactNode; col: string }) => (
+    <span className="inline-flex items-end justify-center font-extrabold tabular-nums" style={{ width: Math.round(COL_S * 0.9), height: COL_S * 1.15, fontSize: COL_S, lineHeight: 1, color: col }}>{children}</span>
 )
 const ColumnRow = ({ x, dt, du, col, stage, onTap }: { x: number; dt: number; du: number; col: string; stage: number; onTap: () => void }) => {
     const t = Math.floor(x / 10), u = x % 10
     const pop = { initial: { y: -30, opacity: 0, scale: 1.5 }, animate: { y: 0, opacity: 1, scale: 1 }, transition: { type: 'spring' as const, stiffness: 300, damping: 12 } }
     const S = COL_S
-    const tensTxt = dt < 0 ? String(-dt) : String(dt)
     return (
         <button type="button" onClick={onTap} disabled={stage > 0} className="w-full rounded-2xl border-2 border-b-4 p-3 active:border-b-0 disabled:opacity-100"
             style={{ borderColor: stage >= 5 ? col : EDGE, background: PANEL }}>
@@ -120,30 +122,22 @@ const ColumnRow = ({ x, dt, du, col, stage, onTap }: { x: number; dt: number; du
                     <BarCell size={S}>{t}</BarCell><BarCell size={S}>{u}</BarCell><Note col={col} /></div>
                 {stage >= 1 ? (
                     <div className="flex items-end"><Sign c={sgn(dt)[0]} on col={col} />
-                        <BarCell size={S} color={col} barColor={col}><motion.span {...pop}>{tensTxt}</motion.span></BarCell>
-                        <BarCell size={S} color={col} barColor={col}>{stage >= 2 && <motion.span {...pop}>0</motion.span>}</BarCell>
-                        <Note col={col}>{stage >= 2 ? <motion.span {...pop}>{sgn(dt * 10)}</motion.span> : <span className="text-base">десятки</span>}</Note></div>
+                        <PlainCol col={col}><motion.span {...pop}>{Math.abs(dt)}</motion.span></PlainCol>
+                        <PlainCol col={col}>{stage >= 2 && <motion.span {...pop}>0</motion.span>}</PlainCol><Note col={col} /></div>
                 ) : <div className="py-6 text-xl text-[#9AA7B0]">Нажми на число {x}</div>}
                 {stage >= 3 && (
                     <div className="flex items-end"><Sign c={du < 0 ? '−' : '+'} on col={col} />
-                        <BarCell size={S}>{''}</BarCell>
-                        <BarCell size={S} color={col} barColor={col}><motion.span {...pop}>{Math.abs(du)}</motion.span></BarCell>
-                        <Note col={col}><motion.span {...pop}>{sgn(du)}</motion.span></Note></div>
+                        <PlainCol col={col} />
+                        <PlainCol col={col}><motion.span {...pop}>{Math.abs(du)}</motion.span></PlainCol><Note col={col} /></div>
                 )}
                 <div className="my-1 h-[3px] w-[85%] rounded-full bg-[#F2F7FB]" />
-                <div className="flex items-end"><Sign c="" on={false} col={col} />
+                <div className="flex items-end"><Sign c={stage >= 4 ? '=' : ''} on col={col} />
                     {stage >= 4 ? (
                         <><BarCell size={S} color={col} barColor={col}><motion.span {...pop}>{t + dt}</motion.span></BarCell>
                             <BarCell size={S} color={col} barColor={col}><motion.span {...pop} transition={{ ...pop.transition, delay: 0.3 }}>{u + du}</motion.span></BarCell></>
                     ) : (<><BarCell size={S} /><BarCell size={S} /></>)}
-                    <Note col={col} /></div>
+                    <Note col={col}>{stage >= 5 && <motion.span {...pop}>{sgn(dt * 10 + du)}</motion.span>}</Note></div>
             </div>
-            {stage >= 5 && (
-                <motion.div initial={{ opacity: 0, scale: 1.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 13 }}
-                    className="mt-2 whitespace-nowrap text-center text-2xl font-black text-[#F2F7FB]">
-                    Изменение: <span style={{ color: col }}>{sgn(dt * 10)} {du < 0 ? '−' : '+'} {Math.abs(du)} = {sgn(dt * 10 + du)}</span>
-                </motion.div>
-            )}
         </button>
     )
 }
