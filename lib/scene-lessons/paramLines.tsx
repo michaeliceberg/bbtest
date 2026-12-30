@@ -4,10 +4,16 @@
 // Урок «Двигаем прямую»: y = a, y = 2x + a. Урок «Крутим прямую»: y = ax, y = ax + 2, y = a(x − 2), y = a(x + 2) + 2.
 // Ученик сам тянет ползунок и смотрит, как меняется картинка (общий стенд — paramKit.tsx).
 
+import { useEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
 import type { Part, Scene } from '@/components/geometry/scene-engine'
 import { ChoiceGame, type ChoiceRound } from '@/components/geometry/scene-engine'
 import { dessert } from './logHelpers'
-import { ParamGame, type ParamGameProps } from './paramKit'
+import { HIT, num, PARAM, ParamGame, type ParamGameProps } from './paramKit'
+import { Axes, Label, Point } from './line'
+import { HandUnderline } from '@/components/geometry/plot-kit'
+import { playJustClick } from '@/lib/sound'
+import { MathText } from '@/components/geometry/plain-math'
 import type { SceneLesson } from './types'
 
 const game = (label: string, p: Omit<ParamGameProps, 'onDone'>): Part => ({ t: 'custom', label, render: (done) => <ParamGame {...p} onDone={done} /> })
@@ -22,42 +28,83 @@ const parabHits = (a: number) => {
     const s = Math.sqrt(d)
     return [{ x: (2 - s) / 2, y: a }, { x: (2 + s) / 2, y: a }]
 }
-const WIN1: ParamGameProps['win'] = { x: [-4, 4], y: [-5, 5] }
+const WIN1: ParamGameProps['win'] = { x: [-4, 4], y: [-4, 4] }
+// У параболы интересна только нижняя часть: окно опущено, верх оси не показываем
+const WIN_PAR: ParamGameProps['win'] = { x: [-3, 5], y: [-6, 2] }
+
+// Картинка к вопросу: парабола и (если спрашиваем про неё) прямая на нужной высоте
+const Pic = ({ a, max = 250 }: { a?: number; max?: number }) => (
+    <Axes big win={WIN_PAR} max={max} curves={[{ f: parab }]} lines={a === undefined ? [] : [{ k: 0, b: a, color: PARAM }]} />
+)
+const Line = ({ k, b, max = 240 }: { k: number; b: number; max?: number }) => <Axes big win={WIN1} max={max} lines={[{ k, b, color: PARAM }]} />
+
+// Нажми на точки пересечения: над каждой появляется решение x
+const Roots = ({ onDone }: { onDone: () => void }) => {
+    const [found, setFound] = useState<number[]>([])
+    const tap = (x: number) => {
+        playJustClick()
+        setFound((f) => (f.includes(x) ? f : [...f, x]))
+    }
+    const doneRef = useRef(onDone)
+    doneRef.current = onDone
+    useEffect(() => {
+        if (found.length < 2) return
+        const t = setTimeout(() => doneRef.current(), 1400)
+        return () => clearTimeout(t)
+    }, [found.length])
+    return (
+        <div className="w-full flex flex-col items-center gap-3">
+            <div className="text-2xl font-black text-[#F2F7FB] text-center"><MathText>{'$x^2 - 2x - 3 = 0$'}</MathText></div>
+            <div className="text-xl font-black text-[#F2F7FB] text-center">Нажми на <HandUnderline c={PARAM}>точки пересечения</HandUnderline></div>
+            <Axes big win={WIN_PAR} max={345} curves={[{ f: parab }]} lines={[{ k: 0, b: 0, color: PARAM }]}>{({ X, Y }) => (
+                <>
+                    {[-1, 3].map((x) => (
+                        <g key={x} onClick={() => tap(x)} style={{ cursor: 'pointer' }}>
+                            {!found.includes(x) && <motion.circle cx={X(x)} cy={Y(0)} r={18} fill="none" stroke={HIT} strokeWidth={4}
+                                animate={{ scale: [1, 1.5, 1], opacity: [1, 0.3, 1] }} transition={{ duration: 1.3, repeat: Infinity }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />}
+                            <Point x={X(x)} y={Y(0)} color={HIT} />
+                            <circle cx={X(x)} cy={Y(0)} r={28} fill="transparent" />
+                            {found.includes(x) && <Label x={X(x)} y={Y(0) - 34} text={`x = ${num(x)}`} color={HIT} anchor="middle" />}
+                        </g>
+                    ))}
+                </>
+            )}</Axes>
+            <div className="min-h-[32px] text-xl font-black text-[#F2F7FB] text-center">{found.length === 2 && 'Два решения: −1 и 3'}</div>
+        </div>
+    )
+}
 
 const SLIDE_SCENES: Scene[] = [
     {
         title: 'Что такое параметр', next: 'Параметр — высота прямой', parts: [
             game('Ползунок', {
-                win: WIN1, range: [-4, 4], step: 1, init: 1, letter: true, intro: [1, 3, -2], max: 250, eq: (c) => <>y = {c}</>, line: (a) => ({ k: 0, b: a }),
+                win: WIN1, range: [-3, 3], step: 1, init: 1, letter: true, intro: [1, 3, -2], eq: (c) => <>y = {c}</>, line: (a) => ({ k: 0, b: a }),
                 goals: [
                     { text: 'Подними прямую: a = 3', ok: (a) => a === 3, note: 'Высота 3: прямая выше оси x', target: { x: 0, y: 3 } },
                     { text: 'Опусти прямую: a = −2', ok: (a) => a === -2, note: 'Минус — ниже оси x', target: { x: 0, y: -2 } },
                     { text: 'Положи прямую на ось x', ok: (a) => a === 0, note: 'Ноль — прямая лежит на оси' },
                 ],
             }),
-            { t: 'remember', title: 'ЗАПОМНИ', lines: ['$a = 3$: прямая $y = 3$', 'Меняем $a$, и прямая едет вверх или вниз'] },
-            { t: 'ack', label: 'Понял, это высота' },
         ],
     },
     {
         title: 'Считаем пересечения', next: 'Пересечения — это решения', parts: [
             { t: 'say', text: 'Теперь на пути стоит парабола', keep: true },
-            { t: 'say', text: 'Считаем зелёные точки: сколько раз прямая её режет' },
             game('Ползунок и парабола', {
-                win: WIN1, range: [-5, 4], step: 1, init: -5, letter: true, max: 250, eq: (c) => <>y = {c}</>, line: (a) => ({ k: 0, b: a }),
+                win: WIN_PAR, range: [-6, 1], step: 1, init: -6, letter: true, eq: (c) => <>y = {c}</>, line: (a) => ({ k: 0, b: a }),
                 curves: [{ f: parab }], dots: parabHits,
                 info: (a) => `Точек пересечения: ${parabHits(a).length}`,
                 goals: [
-                    { text: 'Сделай ровно 2 точки', ok: (a) => parabHits(a).length === 2, note: 'Две точки: два решения' },
-                    { text: 'Сделай ровно 1 точку', ok: (a) => parabHits(a).length === 1, note: 'Только коснулась дна параболы' },
-                    { text: 'Сделай 0 точек', ok: (a) => parabHits(a).length === 0, note: 'Прямая под параболой: решений нет' },
+                    { text: 'Сделай 2 точки пересечения', ok: (a) => parabHits(a).length === 2, note: 'Прямая режет параболу дважды' },
+                    { text: 'Сделай 1 точку пересечения', ok: (a) => parabHits(a).length === 1, note: 'Прямая коснулась дна параболы' },
+                    { text: 'Убери все точки пересечения', ok: (a) => parabHits(a).length === 0, note: 'Прямая под параболой' },
                 ],
             }),
-            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Точка пересечения — это решение', 'Две точки — два решения', 'Касание дна — одно решение', 'Нет точек — нет решений'] },
+            { t: 'custom', label: 'Решения', render: (done) => <Roots onDone={done} /> },
             { t: 'ack', label: 'Понял, точки — это решения' },
             choice([
-                { prompt: 'Уравнение $x^2 - 2x - 3 = -10$. Сколько решений?', options: ['0', '1', '2'], correct: '0', hint: 'Высота −10 ниже дна параболы, а дно на −4', compact: true },
-                { prompt: 'Парабола спустилась, а прямая лежит на $-4$. Что дальше?', options: ['Считаем точки', 'Плачем', 'Закрываем тетрадь', 'Звоним репетитору'], correct: 'Считаем точки', hint: 'Прямая касается дна — одна точка, и это решение', compact: true },
+                { prompt: 'sol-5', view: <div className="w-full flex flex-col items-center gap-2"><div>Сколько <HandUnderline c={PARAM}>решений</HandUnderline> при a = −5?</div><Pic a={-5} /></div>, options: ['0', '1', '2'], correct: '0', hint: 'Есть ли хоть одна точка, где прямая и парабола встретились?', row: true },
+                { prompt: 'sol-4', view: <div className="w-full flex flex-col items-center gap-2"><div>Сколько <HandUnderline c={PARAM}>решений</HandUnderline> при a = −4?</div><Pic a={-4} /></div>, options: ['0', '1', '2'], correct: '1', hint: 'Прямая касается самого дна', row: true },
             ]),
         ],
     },
@@ -66,17 +113,15 @@ const SLIDE_SCENES: Scene[] = [
             { t: 'say', text: 'Добавим наклон: $y = 2x + a$', keep: true },
             { t: 'say', text: 'Смотри, где прямая режет ось y' },
             game('Ползунок и наклон', {
-                win: WIN1, range: [-4, 4], step: 1, init: 0, letter: true, max: 250, eq: (c) => <>y = 2x + {c}</>, line: (a) => ({ k: 2, b: a }),
+                win: WIN1, range: [-3, 3], step: 1, init: 0, letter: true, eq: (c) => <>y = 2x + {c}</>, line: (a) => ({ k: 2, b: a }),
                 goals: [
-                    { text: 'Проведи прямую через жёлтую точку', ok: (a) => a === 3, note: '2 · 1 + 3 = 5: точно в точку', target: { x: 1, y: 5 } },
+                    { text: 'Проведи прямую через жёлтую точку', ok: (a) => a === 2, note: '2 · 1 + 2 = 4: точно в точку', target: { x: 1, y: 4 } },
                     { text: 'Теперь через эту точку', ok: (a) => a === -1, note: '2 · (−1) − 1 = −3: попал', target: { x: -1, y: -3 } },
                     { text: 'Пусть прямая режет ось y в −2', ok: (a) => a === -2, note: 'Параметр — это и есть пересечение с осью y', target: { x: 0, y: -2 } },
                 ],
             }),
-            { t: 'remember', title: 'ЗАПОМНИ', lines: ['Наклон не меняется', 'Прямая едет параллельно сама себе', 'Параметр — где она режет ось y'] },
-            { t: 'ack', label: 'Понял, едет параллельно' },
             choice([
-                { prompt: '$y = 2x + 4$ и $y = 2x - 1$. Как они стоят?', options: ['Параллельно', 'Пересекаются', 'Совпадают'], correct: 'Параллельно', hint: 'Число перед x одинаковое — наклон одинаковый', compact: true },
+                { prompt: 'par', view: <div className="w-full flex flex-col items-center gap-2"><div><MathText>{'Это $y = 2x + a$.'}</MathText> Чему равно <HandUnderline c={PARAM}>a</HandUnderline>?</div><Line k={2} b={3} /></div>, options: ['3', '2', '−1'], correct: '3', hint: 'Где прямая режет ось y?', row: true },
             ]),
         ],
     },
@@ -88,13 +133,12 @@ export const PARAM_SLIDE: SceneLesson = {
     last: 'Прямые подчиняются',
     scenes: SLIDE_SCENES,
     trials: [
-        { tag: 'Высота', text: '$y = a$ — это какая прямая?', options: ['Горизонтальная', 'Вертикальная', 'Наклонная', 'Точка'], answer: 'Горизонтальная', hint: 'Она лежит ровно, как пол, а ползунок двигает её вверх и вниз' },
-        { tag: 'Высота', text: 'Где лежит прямая $y = -3$?', options: ['Ниже оси x', 'Выше оси x', 'На оси x', 'Левее оси y'], answer: 'Ниже оси x', hint: 'Минус — вниз от оси x' },
-        { tag: 'Касание', text: 'Вершина параболы $(1;\\,-4)$. При каком $a$ прямая $y = a$ касается дна?', options: ['$-4$', '$1$', '$4$', '$-1$'], answer: '$-4$', hint: 'Дно — это высота вершины, то есть y вершины' },
-        { tag: 'Решения', text: 'Дно параболы на высоте $-4$. Сколько решений при $a = -7$?', options: ['0', '1', '2', '3'], answer: '0', hint: 'Прямая ушла под дно: пересечений нет' },
-        { tag: 'Решения', text: 'Дно на высоте $-4$. Сколько решений при $a = 5$?', options: ['2', '0', '1', '4'], answer: '2', hint: 'Выше дна прямая режет обе ветки' },
-        { tag: 'Параллель', text: 'Прямая $y = 2x + 5$ режет ось y в точке…', options: ['$(0;\\,5)$', '$(5;\\,0)$', '$(0;\\,2)$', '$(2;\\,5)$'], answer: '$(0;\\,5)$', hint: 'При $x = 0$ остаётся только добавка 5' },
-        { tag: 'Параллель', text: 'Параметр в $y = 2x + a$ растёт. Что с наклоном?', options: ['Не меняется', 'Растёт', 'Падает', 'Прямая исчезает'], answer: 'Не меняется', hint: 'Двойка перед x стоит на месте, меняется только высота' },
+        { tag: 'Высота', text: 'Это $y = a$. Чему равно $a$?', figure: <Line k={0} b={2} />, options: ['$2$', '$-2$', '$0$'], answer: '$2$', hint: 'На какой высоте лежит прямая?' },
+        { tag: 'Высота', text: 'Это $y = a$. Чему равно $a$?', figure: <Line k={0} b={-3} />, options: ['$-3$', '$3$', '$0$'], answer: '$-3$', hint: 'Ниже оси x высота с минусом' },
+        { tag: 'Касание', text: 'При каком $a$ прямая $y = a$ касается параболы?', figure: <Pic />, options: ['$-4$', '$1$', '$-3$'], answer: '$-4$', hint: 'Найди высоту самого дна' },
+        { tag: 'Решения', text: 'Сколько решений на этой картинке?', figure: <Pic a={-3} />, options: ['0', '1', '2'], answer: '2', hint: 'Посчитай точки пересечения' },
+        { tag: 'Решения', text: 'Сколько решений на этой картинке?', figure: <Pic a={-6} />, options: ['0', '1', '2'], answer: '0', hint: 'Встречаются ли прямая и парабола?' },
+        { tag: 'Наклон', text: 'Это $y = 2x + a$. Чему равно $a$?', figure: <Line k={2} b={-2} />, options: ['$-2$', '$2$', '$1$'], answer: '$-2$', hint: 'Где прямая режет ось y?' },
         dessert('Что ты сейчас двигаешь?', ['Ползунок к сотке', 'Параметр в нужную сторону', 'Прямую к успеху', 'Мозг к ЕГЭ']),
     ],
 }

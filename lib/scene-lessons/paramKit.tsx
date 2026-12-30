@@ -60,7 +60,7 @@ export type ParamGameProps = {
     onDone: () => void
 }
 
-export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot, extra, dots, info, goals, letter, intro, max = 290, onDone }: ParamGameProps) => {
+export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot, extra, dots, info, goals, letter, intro, max = 345, onDone }: ParamGameProps) => {
     const [a, setA] = useState(init)
     const [r, setR] = useState(0)
     const [shown, setShown] = useState(0)      // сколько значений из вступления уже показано
@@ -103,7 +103,7 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
             {waiting ? (
                 <div className="w-full text-center text-2xl font-black text-[#F2F7FB]">
                     <ParamLetter /> — это <HandUnderline c={PARAM}>параметр</HandUnderline>
-                    <div className="text-lg mt-1">Число, которое мы меняем</div>
+                    <div className="text-lg mt-1">Число, которое может меняться</div>
                 </div>
             ) : (
                 <TrialDifficulty n={r + 1} total={goals.length}>
@@ -119,7 +119,7 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                     {started && <span className="flex items-center gap-2"><ParamLetter /> = <ParamChip v={a} /></span>}
                 </div>
             ) : <div className="text-3xl font-black text-[#F2F7FB] h-[44px]">{eq(<ParamChip v={a} />, a)}</div>}
-            <Axes win={win} max={Math.min(max, 340 * (win.x[1] - win.x[0]) / (win.y[1] - win.y[0]))} curves={cvs}>{({ X, Y }) => (
+            <Axes big win={win} max={Math.min(max, 370 * (win.x[1] - win.x[0]) / (win.y[1] - win.y[0]))} curves={cvs}>{({ X, Y }) => (
                 <>
                     {extra?.(a, { X, Y })}
                     {seg && started && (() => {
@@ -130,7 +130,7 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                             <motion.g initial={{ y: dy }} animate={{ y: dy }} transition={bounce}>
                                 <line x1={X(seg[0])} y1={y1} x2={X(seg[2])} y2={y2} stroke={DARK} strokeWidth={13} strokeLinecap="round" />
                                 <line x1={X(seg[0])} y1={y1} x2={X(seg[2])} y2={y2} stroke={PARAM} strokeWidth={6} strokeLinecap="round" />
-                                {letter && flat && <text x={X(seg[2]) - 30} y={y2 - 10} textAnchor="end" fontSize={20} fontWeight={900} fill={PARAM} stroke={DARK} strokeWidth={5} paintOrder="stroke">y = a</text>}
+                                {letter && flat && <text x={X(seg[2]) - 30} y={y2 - 10} textAnchor="end" fontSize={28} fontWeight={900} fill={PARAM} stroke={DARK} strokeWidth={7} paintOrder="stroke">y = {num(ln!.b)}</text>}
                             </motion.g>
                         )
                     })()}

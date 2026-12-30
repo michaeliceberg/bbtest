@@ -95,8 +95,8 @@ const SCENES: Scene[] = [
                 win: WIN_R, range: [-4, 4], step: 1, init: 3, eq: (c, a) => sgn(a, (v) => <>y = {v}</>, (v) => <>y = −{v}</>),
                 line: (a) => ({ k: 0, b: a }), curves: rhomb(2, 2), dots: hitsRh, info: (a) => `Точек пересечения: ${hitsRh(a).length}`,
                 goals: [
-                    { text: 'Сделай ровно 2 точки', ok: (a) => hitsRh(a).length === 2, note: 'Прямая режет две стороны' },
-                    { text: 'Сделай ровно 1 точку', ok: (a) => hitsRh(a).length === 1, note: 'Прямая точно в вершине: одна точка' },
+                    { text: 'Сделай 2 точки пересечения', ok: (a) => hitsRh(a).length === 2, note: 'Прямая режет две стороны' },
+                    { text: 'Сделай 1 точку пересечения', ok: (a) => hitsRh(a).length === 1, note: 'Прямая точно в вершине: одна точка' },
                     { text: 'Сделай 0 точек', ok: (a) => hitsRh(a).length === 0, note: 'Прямая мимо ромба' },
                 ],
             }),

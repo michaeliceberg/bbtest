@@ -51,7 +51,7 @@ export const tailScenes = (c: TailCfg): Scene[] => {
         line('Решений столько же, сколько общих точек', 1500),
         slide({
             range: c.slide.range, step: c.slide.step, init: c.slide.init, eq: c.slide.eq, build: (a) => c.at(a), info: (a) => `Общих точек: ${c.hits(a)}`,
-            goals: c.slide.counts.map((k) => ({ text: `Сделай ровно ${k} ${k === 1 ? 'общую точку' : k < 5 ? 'общие точки' : 'общих точек'}`, ok: (a: number) => c.hits(a) === k, note: (c.good ? c.good(k) : k === c.target) ? 'Именно столько нам и нужно' : 'Запомни, где число точек меняется' })),
+            goals: c.slide.counts.map((k) => ({ text: `Сделай ${k} ${k === 1 ? 'точку пересечения' : k > 1 && k < 5 ? 'точки пересечения' : 'точек пересечения'}`, ok: (a: number) => c.hits(a) === k, note: (c.good ? c.good(k) : k === c.target) ? 'Именно столько нам и нужно' : 'Запомни, где число точек меняется' })),
         }),
         ack('Понял, число точек меняется скачками'),
     ]

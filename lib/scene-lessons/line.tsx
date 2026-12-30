@@ -43,14 +43,14 @@ type Proj = { X: (x: number) => number; Y: (y: number) => number }
 // from/to — своя область у ветки (гиперболу нельзя вести через x = 0)
 export type Cv = { f: (x: number) => number; color?: string; from?: number; to?: number }
 // spotY — цвет, которым горит ось y; сетка и ось x при этом бледнеют
-export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, children }: { lines?: Ln[]; curves?: Cv[]; win?: Win; max?: number; spotY?: string; children?: (p: Proj) => React.ReactNode }) => {
+export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, big, children }: { lines?: Ln[]; curves?: Cv[]; win?: Win; max?: number; spotY?: string; big?: boolean; children?: (p: Proj) => React.ReactNode }) => {
     const clip = `ln${useId().replace(/:/g, '')}`
     const [x0, x1] = win.x, [y0, y1] = win.y
     const cols = x1 - x0, rows = y1 - y0
     const X = (x: number) => (x - x0) * S, Y = (y: number) => (y1 - y) * S
     const xs = Array.from({ length: cols + 1 }, (_, i) => x0 + i)
     const ys = Array.from({ length: rows + 1 }, (_, i) => y0 + i)
-    const tick = { fontSize: 19, fontWeight: 800, fill: '#8B98A1', stroke: DARK, strokeWidth: 6, strokeLinejoin: 'round' as const, paintOrder: 'stroke', style: FONT }
+    const tick = { fontSize: big ? 26 : 19, fontWeight: big ? 900 : 800, fill: big ? '#D5DEE4' : '#8B98A1', stroke: DARK, strokeWidth: 6, strokeLinejoin: 'round' as const, paintOrder: 'stroke', style: FONT }
     return (
         <svg viewBox={`-16 -16 ${cols * S + 32} ${rows * S + 32}`} className="w-full select-none overflow-visible" style={{ maxWidth: max }}>
             <defs><clipPath id={clip}><rect x={-4} y={-4} width={cols * S + 8} height={rows * S + 8} /></clipPath></defs>
@@ -84,10 +84,10 @@ export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, chi
             <g pointerEvents="none">
                 <g style={{ opacity: spotY ? 0.25 : 1, transition: 'opacity .5s' }}>
                     <text x={cols * S + 4} y={Y(0) - 12} textAnchor="end" {...tick}>x</text>
-                    {xs.filter((x) => x !== 0 && x > x0 && x < x1).map((x) => <text key={`x${x}`} x={X(x)} y={Y(0) + 22} textAnchor="middle" {...tick}>{num(x)}</text>)}
+                    {xs.filter((x) => x !== 0 && x > x0 && x < x1).map((x) => <text key={`x${x}`} x={X(x)} y={Y(0) + (big ? 28 : 22)} textAnchor="middle" {...tick}>{num(x)}</text>)}
                 </g>
                 <text x={X(0) + 12} y={4} {...tick} fill={spotY ?? tick.fill}>y</text>
-                {ys.filter((y) => y !== 0 && y > y0 && y < y1).map((y) => <text key={`y${y}`} x={X(0) - 17} y={Y(y) + 7} textAnchor="end" {...tick}>{num(y)}</text>)}
+                {ys.filter((y) => y !== 0 && y > y0 && y < y1).map((y) => <text key={`y${y}`} x={X(0) - (big ? 13 : 17)} y={Y(y) + (big ? 9 : 7)} textAnchor="end" {...tick}>{num(y)}</text>)}
             </g>
         </svg>
     )

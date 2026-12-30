@@ -94,8 +94,8 @@ const CIRCLE_SCENES: Scene[] = [
                 win: WIN_C, range: [-5, 5], step: 1, init: 4, eq: (c, a) => sgn(a, (v) => <>y = {v}</>, (v) => <>y = −{v}</>),
                 line: (a) => ({ k: 0, b: a }), curves: circle(0, 0, 3), dots: hitsFull, info: (a) => `Точек пересечения: ${hitsFull(a).length}`,
                 goals: [
-                    { text: 'Сделай ровно 2 точки', ok: (a) => hitsFull(a).length === 2, note: 'Прямая режет окружность дважды' },
-                    { text: 'Сделай ровно 1 точку', ok: (a) => hitsFull(a).length === 1, note: 'Касание: прямая на самой макушке или на дне' },
+                    { text: 'Сделай 2 точки пересечения', ok: (a) => hitsFull(a).length === 2, note: 'Прямая режет окружность дважды' },
+                    { text: 'Сделай 1 точку пересечения', ok: (a) => hitsFull(a).length === 1, note: 'Касание: прямая на самой макушке или на дне' },
                     { text: 'Сделай 0 точек', ok: (a) => hitsFull(a).length === 0, note: 'Прямая мимо окружности' },
                 ],
             }),
@@ -112,8 +112,8 @@ const CIRCLE_SCENES: Scene[] = [
                 eq: (c, a) => sgn(a, (v) => <>(x − {v})² + y² = 4</>, (v) => <>(x + {v})² + y² = 4</>),
                 curves: (a) => circle(a, 0, 2), pivot: (a) => ({ x: a, y: 0 }), dots: hitsAxis, info: (a) => `Точек на оси y: ${hitsAxis(a).length}`,
                 goals: [
-                    { text: 'Сделай ровно 2 точки', ok: (a) => hitsAxis(a).length === 2, note: 'Центр близко: окружность пересекает ось' },
-                    { text: 'Сделай ровно 1 точку', ok: (a) => hitsAxis(a).length === 1, note: 'Центр на расстоянии радиуса: касание' },
+                    { text: 'Сделай 2 точки пересечения', ok: (a) => hitsAxis(a).length === 2, note: 'Центр близко: окружность пересекает ось' },
+                    { text: 'Сделай 1 точку пересечения', ok: (a) => hitsAxis(a).length === 1, note: 'Центр на расстоянии радиуса: касание' },
                     { text: 'Сделай 0 точек', ok: (a) => hitsAxis(a).length === 0, note: 'Центр далеко: окружность не достаёт' },
                 ],
             }),
@@ -173,8 +173,8 @@ const HALF_SCENES: Scene[] = [
                 win: WIN_C, range: [-4, 4], step: 1, init: -1, eq: (c, a) => sgn(a, (v) => <>y = {v}</>, (v) => <>y = −{v}</>),
                 line: (a) => ({ k: 0, b: a }), curves: upper(0, 0, 3), dots: hitsHalf, info: (a) => `Точек пересечения: ${hitsHalf(a).length}`,
                 goals: [
-                    { text: 'Сделай ровно 2 точки', ok: (a) => hitsHalf(a).length === 2, note: 'Две точки только выше оси x и ниже макушки' },
-                    { text: 'Сделай ровно 1 точку', ok: (a) => hitsHalf(a).length === 1, note: 'Макушка — касание' },
+                    { text: 'Сделай 2 точки пересечения', ok: (a) => hitsHalf(a).length === 2, note: 'Две точки только выше оси x и ниже макушки' },
+                    { text: 'Сделай 1 точку пересечения', ok: (a) => hitsHalf(a).length === 1, note: 'Макушка — касание' },
                     { text: 'Опусти прямую под ось и получи 0 точек', ok: (a) => a < 0, note: 'У целой окружности здесь были бы две точки, а у полуокружности нет' },
                 ],
             }),

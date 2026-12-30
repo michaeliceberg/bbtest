@@ -37,7 +37,7 @@ const TANG_SCENES: Scene[] = [
                 win: WIN_T, range: [-16, 2], step: 1, init: -16, eq: (c, a) => sgn(a, (v) => <>y = 3x + {v}</>, (v) => <>y = 3x − {v}</>),
                 line: (a) => ({ k: 3, b: a }), curves: [{ f: (x) => x * x - 5 * x + 3 }], dots: tangHits, info: (a) => `Общих точек: ${tangCount(a)}`,
                 goals: [
-                    { text: 'Сделай ровно 2 общие точки', ok: (a) => tangCount(a) === 2, note: 'Прямая режет параболу' },
+                    { text: 'Сделай 2 точки пересечения', ok: (a) => tangCount(a) === 2, note: 'Прямая режет параболу' },
                     { text: 'Поймай ровно 1 общую точку', ok: (a) => tangCount(a) === 1, note: 'Одна точка — прямая только касается' },
                     { text: 'Убери общие точки', ok: (a) => tangCount(a) === 0, note: 'Прямая правее и ниже: пересечений нет' },
                 ],
