@@ -8,7 +8,7 @@ import { motion } from 'framer-motion'
 import { Note } from '@/components/geometry/scene-engine'
 import { TrialDifficulty } from '@/components/difficulty-badge'
 import { TrialCounter } from '@/components/trial-counter'
-import { bounce, DARK, GOLD, HandUnderline } from '@/components/geometry/plot-kit'
+import { bounce, DARK, FONT, GOLD, HandUnderline } from '@/components/geometry/plot-kit'
 import { playJustClick } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { GGEGE_PALETTE } from '@/src/constants/lessonButtonColors'
@@ -35,7 +35,35 @@ export const ParamChip = ({ v }: { v: number }) => (
 )
 
 // Сама буква-параметр: такая же фиолетовая плашка, чтобы связать «a» в уравнении и её значение
-const ParamLetter = () => <span className="inline-block rounded-[3px] px-[8px]" style={{ background: PARAM, color: DARK }}>a</span>
+export const ParamLetter = () => <span className="inline-block rounded-[3px] px-[8px]" style={{ background: PARAM, color: DARK }}>a</span>
+
+// Бегунок параметра a, как в Desmos: дорожка с делениями и числами, текущее число на шкале подпрыгивает.
+const KNOB = 34
+const ParamScale = ({ range, step, value, onChange, locked }: { range: [number, number]; step: number; value: number; onChange: (v: number) => void; locked: boolean }) => {
+    const ticks = Array.from({ length: Math.round((range[1] - range[0]) / step) + 1 }, (_, i) => range[0] + i * step)
+    const at = (v: number) => {
+        const p = (v - range[0]) / (range[1] - range[0])
+        return `calc(${p * 100}% + ${(0.5 - p) * KNOB}px)`
+    }
+    return (
+        <div className="relative h-[66px] w-full">
+            <div className="absolute left-0 right-0 top-[13px] h-[8px] rounded-full bg-[#37464F]" />
+            {ticks.map((t) => (
+                <div key={t} className="absolute top-[7px] -ml-[18px] flex w-[36px] flex-col items-center gap-3" style={{ left: at(t) }}>
+                    <span className="h-[20px] w-[3px] rounded-full bg-[#8B98A1]" />
+                    {t === value
+                        ? <motion.span key="on" className="rounded-[4px] px-[7px] text-xl font-black leading-7" style={{ background: PARAM, color: DARK }}
+                            initial={{ scale: 2, y: -6 }} animate={{ scale: 1.15, y: 0 }} transition={bounce}>{num(t)}</motion.span>
+                        : <span className="text-lg font-black leading-7 text-[#D5DEE4]">{num(t)}</span>}
+                </div>
+            ))}
+            <div className="absolute top-0 -ml-[17px] h-[34px] w-[34px] rounded-full border-4 border-[#10181C]" style={{ left: at(value), background: PARAM }} />
+            <input type="range" aria-label="a" min={range[0]} max={range[1]} step={step} value={value} disabled={locked}
+                onChange={(e) => { onChange(Number(e.target.value)); playJustClick() }}
+                className="absolute left-0 top-[-8px] h-[74px] w-full cursor-pointer appearance-none opacity-0 [&::-webkit-slider-thumb]:h-9 [&::-webkit-slider-thumb]:w-9 [&::-webkit-slider-thumb]:appearance-none" />
+        </div>
+    )
+}
 
 export type ParamGoal = { text: React.ReactNode; ok: (a: number) => boolean; note: string; target?: { x: number; y: number } }
 type Pt = { x: number; y: number }
@@ -54,34 +82,19 @@ export type ParamGameProps = {
     goals: ParamGoal[]
     // Показать, что a — параметр: в уравнении стоит буква, рядом «a = …», на подвижной прямой едет «y = a»
     letter?: boolean
-    // Вступление до ползунка: ученик кнопками меняет a, и прямая переезжает вслед за числом
-    intro?: number[]
+    // Панель под графиком, как в Desmos: уравнение, «a = …» и бегунок с числами; текущее значение прыгает,
+    // а там, где прямая режет ось y, это же число прыгает на оси
+    scale?: boolean
+    caption?: React.ReactNode    // строка над заданием («a — это параметр»)
     max?: number
     onDone: () => void
 }
 
-export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot, extra, dots, info, goals, letter, intro, max = 345, onDone }: ParamGameProps) => {
+export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot, extra, dots, info, goals, letter, scale, caption, max = 345, onDone }: ParamGameProps) => {
     const [a, setA] = useState(init)
     const [r, setR] = useState(0)
-    const [shown, setShown] = useState(0)      // сколько значений из вступления уже показано
-    const [lineA, setLineA] = useState(init)   // во вступлении прямая едет чуть позже числа: сначала смотрим на a
-    const inIntro = !!intro && shown <= intro.length - 1
     const goal = goals[r]
-    const done = !inIntro && goal.ok(a)
-    const [settled, setSettled] = useState(!intro)
-    useEffect(() => {
-        if (!intro) { setLineA(a); return }
-        if (settled) { setLineA(a); return }
-        const t = setTimeout(() => setLineA(a), 650)
-        return () => clearTimeout(t)
-    }, [a, intro, settled])
-    // после последнего значения даём рассмотреть картинку и только потом открываем ползунок
-    useEffect(() => {
-        if (!intro || shown < intro.length) return
-        const t = setTimeout(() => setSettled(true), 1600)
-        return () => clearTimeout(t)
-    }, [shown, intro])
-    const waiting = !!intro && !settled
+    const done = goal.ok(a)
     const doneRef = useRef(onDone)
     doneRef.current = onDone
     useEffect(() => {
@@ -91,8 +104,7 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [done])
-    const started = !intro || shown > 0
-    const ln = line?.(intro && !settled ? lineA : a)
+    const ln = line?.(a)
     const flat = !!ln && ln.k === 0
     const seg = ln ? clipLine(ln.k, ln.b, win) : null
     const pv = typeof pivot === 'function' ? pivot(a) : pivot
@@ -100,29 +112,29 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
     const pts = dots?.(a) ?? []
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            {waiting ? (
-                <div className="w-full text-center text-2xl font-black text-[#F2F7FB]">
-                    <ParamLetter /> — это <HandUnderline c={PARAM}>параметр</HandUnderline>
-                    <div className="text-lg mt-1">Число, которое может меняться</div>
-                </div>
-            ) : (
+            {caption && <div className="w-full text-center text-2xl font-black text-[#F2F7FB]">{caption}</div>}
                 <TrialDifficulty n={r + 1} total={goals.length}>
                     <TrialCounter n={r + 1} total={goals.length} />
                     <div className="w-full text-center text-xl font-black text-[#F2F7FB] pr-14">
                         <motion.div key={r} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}><HandUnderline c={PARAM}>{goal.text}</HandUnderline></motion.div>
                     </div>
-                </TrialDifficulty>
-            )}
-            {letter ? (
+            </TrialDifficulty>
+            {scale ? null : letter ? (
                 <div className="flex items-center justify-center gap-7 text-3xl font-black text-[#F2F7FB] h-[48px]">
                     <span>{eq(<ParamLetter />, a)}</span>
-                    {started && <span className="flex items-center gap-2"><ParamLetter /> = <ParamChip v={a} /></span>}
+                    {<span className="flex items-center gap-2"><ParamLetter /> = <ParamChip v={a} /></span>}
                 </div>
             ) : <div className="text-3xl font-black text-[#F2F7FB] h-[44px]">{eq(<ParamChip v={a} />, a)}</div>}
-            <Axes big win={win} max={Math.min(max, 370 * (win.x[1] - win.x[0]) / (win.y[1] - win.y[0]))} curves={cvs}>{({ X, Y }) => (
+            <Axes big win={win} max={Math.min(max, (scale ? 310 : 370) * (win.x[1] - win.x[0]) / (win.y[1] - win.y[0]))} curves={cvs}
+                over={scale && !dots && ln && ln.b >= win.y[0] && ln.b <= win.y[1] ? ({ X, Y }) => (
+                    <motion.g key={ln.b} initial={{ scale: 2.2 }} animate={{ scale: 1 }} transition={{ ...bounce, delay: 0.12 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
+                        <rect x={X(0) - 56} y={Y(ln.b) - 21} width={46} height={42} rx={7} fill={PARAM} stroke={DARK} strokeWidth={3} />
+                        <text x={X(0) - 33} y={Y(ln.b) + 1} textAnchor="middle" dominantBaseline="central" fontSize={32} fontWeight={900} fill={DARK} style={FONT}>{num(ln.b)}</text>
+                    </motion.g>
+                ) : undefined}>{({ X, Y }) => (
                 <>
                     {extra?.(a, { X, Y })}
-                    {seg && started && (() => {
+                    {seg && (() => {
                         // горизонталь рисуем на высоте 0 и сдвигаем transform-ом: переезд с отскоком
                         const dy = flat ? Y(ln!.b) - Y(0) : 0
                         const y1 = Y(seg[1]) - dy, y2 = Y(seg[3]) - dy
@@ -135,25 +147,25 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                         )
                     })()}
                     {pv && <Point x={X(pv.x)} y={Y(pv.y)} color="#F2F7FB" />}
-                    {goal.target && !waiting && <>
+                    {goal.target && <>
                         <motion.circle cx={X(goal.target.x)} cy={Y(goal.target.y)} r={13} fill="none" stroke={GOLD} strokeWidth={3}
                             animate={{ scale: [1, 1.6, 1], opacity: [1, 0.3, 1] }} transition={{ duration: 1.3, repeat: Infinity }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
                         <Point x={X(goal.target.x)} y={Y(goal.target.y)} color={GOLD} />
                     </>}
                     {pts.map((p, i) => <Point key={i} x={X(p.x)} y={Y(p.y)} color={HIT} />)}
+                    {scale && !dots && ln && ln.b >= win.y[0] && ln.b <= win.y[1] && <circle cx={X(0)} cy={Y(ln.b)} r={8} fill={PARAM} stroke={DARK} strokeWidth={3} />}
                 </>
             )}</Axes>
             <div className="min-h-[28px] text-lg font-black text-[#F2F7FB] text-center">{info?.(a)}</div>
-            {waiting ? (
-                <div className="min-h-[56px] flex items-center justify-center">
-                    {shown < intro!.length && lineA === a && (
-                        <button type="button" onClick={() => { setA(intro![shown]); setShown(shown + 1); playJustClick() }}
-                            className="rounded-2xl border-b-4 active:border-b-0 px-6 py-3 text-xl font-black"
-                            style={{ background: PARAM, borderColor: GGEGE_PALETTE.purple.bottom, color: DARK }}>
-                            {shown === 0 ? 'Пусть' : 'А теперь'} a = {num(intro![shown])}
-                        </button>
-                    )}
-                </div>
+            {scale ? (
+                <>
+                    <div className="w-full overflow-hidden rounded-xl border-2 border-[#37464F] bg-[#1B262C]">
+                        <div className="border-b-2 border-[#37464F] py-2 text-center text-3xl font-black text-[#F2F7FB]">{eq(<ParamLetter />, a)}</div>
+                        <div className="flex items-center justify-center gap-2 pt-2 text-3xl font-black text-[#F2F7FB]"><ParamLetter /> = <ParamChip v={a} /></div>
+                        <div className="px-4"><ParamScale range={range} step={step} value={a} onChange={setA} locked={done} /></div>
+                    </div>
+                    {done && <Note ok>{goal.note}</Note>}
+                </>
             ) : done ? <Note ok>{goal.note}</Note> : (
                 <div className="w-full max-w-[320px] flex items-center gap-3">
                     <span className="text-xl font-black" style={{ color: PARAM }}>{num(range[0])}</span>

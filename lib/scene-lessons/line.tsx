@@ -43,7 +43,7 @@ type Proj = { X: (x: number) => number; Y: (y: number) => number }
 // from/to — своя область у ветки (гиперболу нельзя вести через x = 0)
 export type Cv = { f: (x: number) => number; color?: string; from?: number; to?: number }
 // spotY — цвет, которым горит ось y; сетка и ось x при этом бледнеют
-export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, big, children }: { lines?: Ln[]; curves?: Cv[]; win?: Win; max?: number; spotY?: string; big?: boolean; children?: (p: Proj) => React.ReactNode }) => {
+export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, big, children, over }: { lines?: Ln[]; curves?: Cv[]; win?: Win; max?: number; spotY?: string; big?: boolean; children?: (p: Proj) => React.ReactNode; over?: (p: Proj) => React.ReactNode }) => {
     const clip = `ln${useId().replace(/:/g, '')}`
     const [x0, x1] = win.x, [y0, y1] = win.y
     const cols = x1 - x0, rows = y1 - y0
@@ -89,6 +89,7 @@ export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, big
                 <text x={X(0) + 12} y={4} {...tick} fill={spotY ?? tick.fill}>y</text>
                 {ys.filter((y) => y !== 0 && y > y0 && y < y1).map((y) => <text key={`y${y}`} x={X(0) - (big ? 13 : 17)} y={Y(y) + (big ? 9 : 7)} textAnchor="end" {...tick}>{num(y)}</text>)}
             </g>
+            {over && <g pointerEvents="none">{over({ X, Y })}</g>}
         </svg>
     )
 }
