@@ -95,7 +95,8 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                         <Typewriter text={segs.map((x) => x.text).join('').replace(/\$/g, '')} startDelay={700}
                             format={(t) => withStickers(t.replace(/(\[\[[^\]]*\]?|\[)$/, ''))}
                             onDone={() => { setTyping(false); onTyped?.() }} />
-                    ) : segs.map((s, i) => {
+                    ) : (() => {
+                    const renderSeg = (s: Seg, i: number) => {
                         const on = !!focus && s.key !== null && (Array.isArray(focus) ? focus.includes(s.key) : s.key === focus)
                         const dim = focusMode === 'dim' && !!focus && !on
                         // цветные маркеры (несколько сразу): фон самого текста, переносится по строкам вместе с ним
@@ -123,7 +124,23 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                                 ) : <span className="relative">{body(s.text, s.key)}</span>}
                             </span>
                         )
-                    })}
+                    }
+                    // вопрос пункта а) (№19) — в рамке-плашке (выбор пользователя 2026-12-30, вариант 9 страницы /test-question-underline)
+                    const flat = segs.map((x) => x.text).join('')
+                    const m = num === 19 ? /(^|\n)а\) / .exec(flat) : null
+                    if (!m) return segs.map(renderSeg)
+                    const cut = m.index + m[1].length, headEnd = m.index // перевод строки перед «а)» уходит: плашка и так с новой строки
+                    const head: React.ReactNode[] = [], tail: React.ReactNode[] = []
+                    let pos = 0
+                    segs.forEach((sg, i) => {
+                        const end = pos + sg.text.length
+                        const h = sg.text.slice(0, Math.max(0, headEnd - pos)), t = sg.text.slice(Math.max(0, cut - pos))
+                        if (h) head.push(renderSeg({ ...sg, text: h }, i))
+                        if (t && end > cut) tail.push(renderSeg({ ...sg, text: t }, i))
+                        pos = end
+                    })
+                    return (<>{head}<div className="mt-2 rounded-xl border-2 px-[10px] py-[6px]" style={{ borderColor: `${GGEGE_PALETTE.blue.button}66`, background: `${GGEGE_PALETTE.blue.button}2E` }}>{tail}</div></>)
+                    })()}
                 </div>
             </div>
             {typing && <SkipReadButton onSkip={() => { setTyping(false); onTyped?.() }} />}
