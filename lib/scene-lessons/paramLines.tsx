@@ -79,8 +79,8 @@ const SLIDE_SCENES: Scene[] = [
         title: 'Что такое параметр', next: 'Понял, a меняется', parts: [
             {
                 t: 'custom', label: 'Шкала a', render: (done) => (
-                    <ParamPlay win={WIN1} range={[-3, 3]} step={1} init={0} eq={(c) => <>y = x + {c}</>} line={(a) => ({ k: 1, b: a })} onDone={done}
-                        caption={<><ParamLetter /> — это <HandUnderline c={PARAM}>параметр</HandUnderline>: число, которое может меняться</>} />
+                    <ParamPlay win={WIN1} range={[-3, 3]} step={1} init={1} eq={(c) => <>y = x + {c}</>} line={(a) => ({ k: 1, b: a })} onDone={done}
+                        caption={<><ParamLetter /> — это <HandUnderline c={PARAM}>параметр</HandUnderline>: число, которое может меняться:</>} />
                 ),
             },
         ],

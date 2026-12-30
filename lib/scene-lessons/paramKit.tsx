@@ -39,28 +39,34 @@ export const ParamLetter = () => <span className="inline-block rounded-[3px] px-
 
 // Бегунок параметра a, как в Desmos: дорожка с делениями и числами, текущее число на шкале подпрыгивает.
 const KNOB = 34
-const ParamScale = ({ range, step, value, onChange, locked }: { range: [number, number]; step: number; value: number; onChange: (v: number) => void; locked: boolean }) => {
+const ParamScale = ({ range, step, value, onChange, locked, draw }: { range: [number, number]; step: number; value: number; onChange: (v: number) => void; locked: boolean; draw?: boolean }) => {
     const ticks = Array.from({ length: Math.round((range[1] - range[0]) / step) + 1 }, (_, i) => range[0] + i * step)
     const at = (v: number) => {
         const p = (v - range[0]) / (range[1] - range[0])
         return `calc(${p * 100}% + ${(0.5 - p) * KNOB}px)`
     }
     return (
-        <div className="relative h-[66px] w-full">
-            <div className="absolute left-0 right-0 top-[13px] h-[8px] rounded-full bg-[#37464F]" />
-            {ticks.map((t) => (
-                <div key={t} className="absolute top-[7px] -ml-[18px] flex w-[36px] flex-col items-center gap-3" style={{ left: at(t) }}>
-                    <span className="h-[20px] w-[3px] rounded-full bg-[#8B98A1]" />
-                    {t === value
-                        ? <motion.span key="on" className="rounded-[4px] px-[7px] text-xl font-black leading-7" style={{ background: PARAM, color: DARK }}
-                            initial={{ scale: 2, y: -6 }} animate={{ scale: 1.15, y: 0 }} transition={bounce}>{num(t)}</motion.span>
-                        : <span className="text-lg font-black leading-7 text-[#D5DEE4]">{num(t)}</span>}
-                </div>
-            ))}
-            <div className="absolute top-0 -ml-[17px] h-[34px] w-[34px] rounded-full border-4 border-[#10181C]" style={{ left: at(value), background: PARAM }} />
-            <input type="range" aria-label="a" min={range[0]} max={range[1]} step={step} value={value} disabled={locked}
-                onChange={(e) => { onChange(Number(e.target.value)); playJustClick() }}
-                className="absolute left-0 top-[-8px] h-[74px] w-full cursor-pointer appearance-none opacity-0 [&::-webkit-slider-thumb]:h-9 [&::-webkit-slider-thumb]:w-9 [&::-webkit-slider-thumb]:appearance-none" />
+        <div className="relative w-full pr-[34px]">
+            {/* дорожка со стрелкой выходит правее последнего числа: это ось a */}
+            <motion.div className="absolute left-0 right-0 top-[13px] h-[8px] origin-left" initial={{ scaleX: draw ? 0 : 1 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7 }}>
+                <div className="absolute left-0 right-[8px] h-full rounded-full bg-[#8B98A1]" />
+                <div className="absolute right-0 top-1/2 -mt-[10px] h-0 w-0 border-y-[10px] border-l-[16px] border-y-transparent border-l-[#8B98A1]" />
+            </motion.div>
+            <span className="absolute right-[2px] top-[24px] text-2xl font-black italic" style={{ color: PARAM }}>a</span>
+            <div className="relative h-[66px] w-full">
+                {ticks.map((t) => (
+                    <div key={t} className="absolute top-[7px] -ml-[18px] flex w-[36px] flex-col items-center gap-3" style={{ left: at(t) }}>
+                        <span className="h-[20px] w-[3px] rounded-full bg-[#D5DEE4]" />
+                        {t === value
+                            ? <span className="rounded-[4px] px-[7px] text-xl font-black leading-7" style={{ background: PARAM, color: DARK }}>{num(t)}</span>
+                            : <span className="text-lg font-black leading-7 text-[#D5DEE4]">{num(t)}</span>}
+                    </div>
+                ))}
+                <div className="absolute top-0 -ml-[17px] h-[34px] w-[34px] rounded-full border-4 border-[#10181C]" style={{ left: at(value), background: PARAM }} />
+                <input type="range" aria-label="a" min={range[0]} max={range[1]} step={step} value={value} disabled={locked}
+                    onChange={(e) => { onChange(Number(e.target.value)); playJustClick() }}
+                    className="absolute left-0 top-[-8px] h-[74px] w-full cursor-pointer appearance-none opacity-0 [&::-webkit-slider-thumb]:h-9 [&::-webkit-slider-thumb]:w-9 [&::-webkit-slider-thumb]:appearance-none" />
+            </div>
         </div>
     )
 }
@@ -80,6 +86,14 @@ export const ParamPlay = ({ win, range, step, init, eq, line, need = 10, caption
     eq: (chip: React.ReactNode) => React.ReactNode; line: (a: number) => { k: number; b: number }; onDone: () => void
 }) => {
     const [a, setA] = useState(init)
+    // 0 слова → 1 уравнение → 2 клетки → 3 оси → 4 прямая → 5 ось a → 6 «подвигай»
+    const [stage, setStage] = useState(0)
+    useEffect(() => {
+        const at = [1400, 2500, 3300, 4200, 5600, 6600]
+        const timers = at.map((ms, i) => setTimeout(() => setStage(i + 1), ms))
+        return () => timers.forEach(clearTimeout)
+    }, [])
+    const show = (n: number) => ({ opacity: stage >= n ? 1 : 0, transition: 'opacity .5s' })
     const moved = useRef(0)
     const finished = useRef(false)
     const change = (v: number) => {
@@ -91,20 +105,21 @@ export const ParamPlay = ({ win, range, step, init, eq, line, need = 10, caption
     const seg = clipLine(ln.k, ln.b, win)
     return (
         <div className="w-full flex flex-col items-center gap-2">
-            <div className="w-full text-center text-xl font-black leading-7 text-[#F2F7FB]">{caption}</div>
-            <div className="text-2xl font-black text-[#F2F7FB]">{eq(<ParamLetter />)}</div>
-            <Axes big win={win} max={300}
-                over={ln.b >= win.y[0] && ln.b <= win.y[1] ? ({ X, Y }) => <YMark x={X(0)} y={Y(ln.b)} v={ln.b} /> : undefined}>{({ X, Y }) => seg && (
+            <motion.div className="w-full text-center text-xl font-black leading-7 text-[#F2F7FB]" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>{caption}</motion.div>
+            <div className="text-2xl font-black text-[#F2F7FB]" style={show(1)}>{eq(<ParamLetter />)}</div>
+            <Axes big win={win} max={300} hideGrid={stage < 2} hideAxes={stage < 3}
+                over={stage >= 5 && ln.b >= win.y[0] && ln.b <= win.y[1] ? ({ X, Y }) => <YMark x={X(0)} y={Y(ln.b)} v={ln.b} /> : undefined}>{({ X, Y }) => stage >= 4 && seg && (
                 <>
-                    <line x1={X(seg[0])} y1={Y(seg[1])} x2={X(seg[2])} y2={Y(seg[3])} stroke={DARK} strokeWidth={13} strokeLinecap="round" />
-                    <line x1={X(seg[0])} y1={Y(seg[1])} x2={X(seg[2])} y2={Y(seg[3])} stroke={PARAM} strokeWidth={6} strokeLinecap="round" />
-                    <circle cx={X(0)} cy={Y(ln.b)} r={8} fill={PARAM} stroke={DARK} strokeWidth={3} />
+                    <motion.path d={`M${X(seg[0])} ${Y(seg[1])} L${X(seg[2])} ${Y(seg[3])}`} stroke={DARK} strokeWidth={13} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
+                    <motion.path d={`M${X(seg[0])} ${Y(seg[1])} L${X(seg[2])} ${Y(seg[3])}`} stroke={PARAM} strokeWidth={6} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
+                    {stage >= 5 && <circle cx={X(0)} cy={Y(ln.b)} r={8} fill={PARAM} stroke={DARK} strokeWidth={3} />}
                 </>
             )}</Axes>
-            <div className="w-full rounded-xl border-2 border-[#37464F] bg-[#1B262C] px-4 pt-2">
-                <div className="flex items-center justify-center gap-2 pb-1 text-xl font-black text-[#F2F7FB]"><ParamLetter /> = <ParamChip v={a} /></div>
-                <ParamScale range={range} step={step} value={a} onChange={change} locked={false} />
+            <div className="w-full rounded-xl border-2 border-[#37464F] bg-[#1B262C] px-3 pt-2" style={show(5)}>
+                <div className="flex items-center justify-center gap-2 pb-1 text-2xl font-black text-[#F2F7FB]"><ParamLetter /> = <ParamChip v={a} /></div>
+                <ParamScale key={stage >= 5 ? 'on' : 'off'} draw={stage >= 5} range={range} step={step} value={a} onChange={change} locked={stage < 6} />
             </div>
+            <div className="min-h-[28px] text-xl font-black text-[#F2F7FB]" style={show(6)}>Подвигай параметр <ParamLetter /></div>
         </div>
     )
 }

@@ -43,7 +43,8 @@ type Proj = { X: (x: number) => number; Y: (y: number) => number }
 // from/to — своя область у ветки (гиперболу нельзя вести через x = 0)
 export type Cv = { f: (x: number) => number; color?: string; from?: number; to?: number }
 // spotY — цвет, которым горит ось y; сетка и ось x при этом бледнеют
-export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, big, children, over }: { lines?: Ln[]; curves?: Cv[]; win?: Win; max?: number; spotY?: string; big?: boolean; children?: (p: Proj) => React.ReactNode; over?: (p: Proj) => React.ReactNode }) => {
+export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, big, children, over, hideGrid, hideAxes }: { lines?: Ln[]; curves?: Cv[]; win?: Win; max?: number; spotY?: string; big?: boolean; children?: (p: Proj) => React.ReactNode; over?: (p: Proj) => React.ReactNode; hideGrid?: boolean; hideAxes?: boolean }) => {
+    const axesFade = { opacity: hideAxes ? 0 : 1, transition: 'opacity .6s' }
     const clip = `ln${useId().replace(/:/g, '')}`
     const [x0, x1] = win.x, [y0, y1] = win.y
     const cols = x1 - x0, rows = y1 - y0
@@ -55,13 +56,19 @@ export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, big
         <svg viewBox={`-16 -16 ${cols * S + 32} ${rows * S + 32}`} className="w-full select-none overflow-visible" style={{ maxWidth: max }}>
             <defs><clipPath id={clip}><rect x={-4} y={-4} width={cols * S + 8} height={rows * S + 8} /></clipPath></defs>
             <g style={{ opacity: spotY ? 0.25 : 1, transition: 'opacity .5s' }}>
+            <g style={{ opacity: hideGrid ? 0 : 1, transition: 'opacity .6s' }}>
             {xs.map((x) => <line key={`v${x}`} x1={X(x)} y1={0} x2={X(x)} y2={rows * S} stroke="#2C3B44" strokeWidth={1.5} />)}
             {ys.map((y) => <line key={`h${y}`} x1={0} y1={Y(y)} x2={cols * S} y2={Y(y)} stroke="#2C3B44" strokeWidth={1.5} />)}
+            </g>
+            <g style={axesFade}>
             <line x1={0} y1={Y(0)} x2={cols * S + 10} y2={Y(0)} stroke="#8B98A1" strokeWidth={3} />
             <path d={`M ${cols * S + 10} ${Y(0)} l -10 -6 M ${cols * S + 10} ${Y(0)} l -10 6`} stroke="#8B98A1" strokeWidth={3} strokeLinecap="round" />
             </g>
+            </g>
+            <g style={axesFade}>
             <line x1={X(0)} y1={rows * S} x2={X(0)} y2={-10} stroke={spotY ?? '#8B98A1'} strokeWidth={spotY ? 7 : 3} />
             <path d={`M ${X(0)} -10 l -6 10 M ${X(0)} -10 l 6 10`} stroke={spotY ?? '#8B98A1'} strokeWidth={spotY ? 5 : 3} strokeLinecap="round" />
+            </g>
             <g clipPath={`url(#${clip})`}>
                 {lines.map((l, i) => {
                     const d = `M ${X(x0 - 2)} ${Y(l.k * (x0 - 2) + l.b)} L ${X(x1 + 2)} ${Y(l.k * (x1 + 2) + l.b)}`
@@ -81,7 +88,7 @@ export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, big
             </g>
             {children?.({ X, Y })}
             {/* подписи осей — последним слоем, поверх любых графиков и точек, с тёмной обводкой */}
-            <g pointerEvents="none">
+            <g pointerEvents="none" style={axesFade}>
                 <g style={{ opacity: spotY ? 0.25 : 1, transition: 'opacity .5s' }}>
                     <text x={cols * S + 4} y={Y(0) - 12} textAnchor="end" {...tick}>x</text>
                     {xs.filter((x) => x !== 0 && x > x0 && x < x1).map((x) => <text key={`x${x}`} x={X(x)} y={Y(0) + (big ? 28 : 22)} textAnchor="middle" {...tick}>{num(x)}</text>)}
