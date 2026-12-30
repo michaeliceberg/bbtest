@@ -643,6 +643,32 @@ const Example44 = ({ done }: { done: () => void }) => {
 }
 export const example44 = (): Part => ({ t: 'custom', keep: true, render: (done) => <Example44 done={done} /> })
 
+
+// ===== Один пакет: 6 синих + 5 оранжевых по очереди садятся в ряд, счётчик доходит до 11 =====
+const PackShow = ({ done }: { done: () => void }) => {
+    const [c, setC] = useState(0)
+    useEffect(() => {
+        if (c >= 11) return
+        const t = setTimeout(() => setC((v) => v + 1), c === 0 ? 500 : 280)
+        return () => clearTimeout(t)
+    }, [c])
+    useDoneOnce(c >= 11, 1600, done)
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-2">
+            <div className="flex gap-[3px]">
+                {Array.from({ length: 11 }).map((_, i) => (
+                    <span key={i} className="h-[30px] w-[30px] rounded-md" style={{ background: i < c ? (i < 6 ? C_BLUE : C_ORANGE) : 'transparent', border: i < c ? undefined : `2px dashed ${EDGE}`, transition: 'background .2s' }} />
+                ))}
+            </div>
+            <div className="flex w-full justify-between px-1 text-xl font-black"><span style={{ color: C_BLUE }}>6 с первой</span><span style={{ color: C_ORANGE }}>5 со второй</span></div>
+            <motion.div key={c} initial={{ scale: 1.25 }} animate={{ scale: 1 }} className="text-center text-4xl font-black" style={{ color: c >= 11 ? C_OK : '#F2F7FB' }}>
+                {c >= 11 ? 'Пакет: 11 чисел' : `${c}`}
+            </motion.div>
+        </div>
+    )
+}
+export const packShow = (): Part => ({ t: 'custom', keep: true, render: (done) => <PackShow done={done} /> })
+
 // ===== Доска условия: двузначное число = две плитки-разряда; над каждой — знак операции =====
 const OP_COLORS = [C_BLUE, C_ORANGE]
 function parseFact(f: string): { op: number; col: 0 | 1; val: string } | null {
@@ -722,7 +748,7 @@ const SC: Scene[] = [
         title: 'Пункт а): все изменения кратны 3', next: 'Проверим пункт а)', parts: [
             draft(['1-я операция: +15', '2-я операция: −18']),
             cardOnly(PA),
-            choice(cr('Сумма получившихся чисел на 128 больше суммы исходных. Чему равно общее изменение суммы?', ['+128', '+15', '−18'], 'Результат − исходные = 128')),
+            line('Сумма получившихся на 128 больше:\nобщее изменение +128'),
             chipBuild(128),
             line('15 = 3 · 5 и 18 = 3 · 6: любой набор делится на 3'),
             groups3(128),
@@ -738,7 +764,7 @@ const SC: Scene[] = [
             line('Синих 6 и оранжевых 5:\nэто пакет из 11 чисел'),
             calc('\\text{прибавка пакета} = 6 \\cdot 15 = 90', true),
             calc('\\text{уменьшение пакета} = 5 \\cdot 18 = 90', true),
-            choice(cr('Сколько чисел входит в один уравновешенный пакет: 6 с первой операцией и 5 со второй?', ['11', '6', '30'], '6 + 5')),
+            packShow(),
             ack('Понял: уравновешенный набор — пакеты по 11 чисел'),
         ],
     },
