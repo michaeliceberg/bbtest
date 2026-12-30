@@ -50,7 +50,7 @@ export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, chi
     const X = (x: number) => (x - x0) * S, Y = (y: number) => (y1 - y) * S
     const xs = Array.from({ length: cols + 1 }, (_, i) => x0 + i)
     const ys = Array.from({ length: rows + 1 }, (_, i) => y0 + i)
-    const tick = { fontSize: 19, fontWeight: 800, fill: '#8B98A1', style: FONT }
+    const tick = { fontSize: 19, fontWeight: 800, fill: '#8B98A1', stroke: DARK, strokeWidth: 6, strokeLinejoin: 'round' as const, paintOrder: 'stroke', style: FONT }
     return (
         <svg viewBox={`-16 -16 ${cols * S + 32} ${rows * S + 32}`} className="w-full select-none overflow-visible" style={{ maxWidth: max }}>
             <defs><clipPath id={clip}><rect x={-4} y={-4} width={cols * S + 8} height={rows * S + 8} /></clipPath></defs>
@@ -59,13 +59,9 @@ export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, chi
             {ys.map((y) => <line key={`h${y}`} x1={0} y1={Y(y)} x2={cols * S} y2={Y(y)} stroke="#2C3B44" strokeWidth={1.5} />)}
             <line x1={0} y1={Y(0)} x2={cols * S + 10} y2={Y(0)} stroke="#8B98A1" strokeWidth={3} />
             <path d={`M ${cols * S + 10} ${Y(0)} l -10 -6 M ${cols * S + 10} ${Y(0)} l -10 6`} stroke="#8B98A1" strokeWidth={3} strokeLinecap="round" />
-            <text x={cols * S + 4} y={Y(0) - 12} textAnchor="end" {...tick}>x</text>
-            {xs.filter((x) => x !== 0 && x > x0 && x < x1).map((x) => <text key={`x${x}`} x={X(x)} y={Y(0) + 22} textAnchor="middle" {...tick}>{num(x)}</text>)}
             </g>
             <line x1={X(0)} y1={rows * S} x2={X(0)} y2={-10} stroke={spotY ?? '#8B98A1'} strokeWidth={spotY ? 7 : 3} />
             <path d={`M ${X(0)} -10 l -6 10 M ${X(0)} -10 l 6 10`} stroke={spotY ?? '#8B98A1'} strokeWidth={spotY ? 5 : 3} strokeLinecap="round" />
-            <text x={X(0) + 12} y={4} {...tick} fill={spotY ?? tick.fill}>y</text>
-            {ys.filter((y) => y !== 0 && y > y0 && y < y1).map((y) => <text key={`y${y}`} x={X(0) - 17} y={Y(y) + 7} textAnchor="end" {...tick}>{num(y)}</text>)}
             <g clipPath={`url(#${clip})`}>
                 {lines.map((l, i) => {
                     const d = `M ${X(x0 - 2)} ${Y(l.k * (x0 - 2) + l.b)} L ${X(x1 + 2)} ${Y(l.k * (x1 + 2) + l.b)}`
@@ -84,6 +80,15 @@ export const Axes = ({ lines = [], curves = [], win = WIN, max = 280, spotY, chi
                 })}
             </g>
             {children?.({ X, Y })}
+            {/* подписи осей — последним слоем, поверх любых графиков и точек, с тёмной обводкой */}
+            <g pointerEvents="none">
+                <g style={{ opacity: spotY ? 0.25 : 1, transition: 'opacity .5s' }}>
+                    <text x={cols * S + 4} y={Y(0) - 12} textAnchor="end" {...tick}>x</text>
+                    {xs.filter((x) => x !== 0 && x > x0 && x < x1).map((x) => <text key={`x${x}`} x={X(x)} y={Y(0) + 22} textAnchor="middle" {...tick}>{num(x)}</text>)}
+                </g>
+                <text x={X(0) + 12} y={4} {...tick} fill={spotY ?? tick.fill}>y</text>
+                {ys.filter((y) => y !== 0 && y > y0 && y < y1).map((y) => <text key={`y${y}`} x={X(0) - 17} y={Y(y) + 7} textAnchor="end" {...tick}>{num(y)}</text>)}
+            </g>
         </svg>
     )
 }

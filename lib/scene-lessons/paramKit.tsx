@@ -130,7 +130,7 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                             <motion.g initial={{ y: dy }} animate={{ y: dy }} transition={bounce}>
                                 <line x1={X(seg[0])} y1={y1} x2={X(seg[2])} y2={y2} stroke={DARK} strokeWidth={13} strokeLinecap="round" />
                                 <line x1={X(seg[0])} y1={y1} x2={X(seg[2])} y2={y2} stroke={PARAM} strokeWidth={6} strokeLinecap="round" />
-                                {letter && flat && <text x={X(seg[2]) - 6} y={y2 - 10} textAnchor="end" fontSize={20} fontWeight={900} fill={PARAM} stroke={DARK} strokeWidth={5} paintOrder="stroke">y = a</text>}
+                                {letter && flat && <text x={X(seg[2]) - 30} y={y2 - 10} textAnchor="end" fontSize={20} fontWeight={900} fill={PARAM} stroke={DARK} strokeWidth={5} paintOrder="stroke">y = a</text>}
                             </motion.g>
                         )
                     })()}

@@ -104,7 +104,7 @@ const PFigPlot = ({ spec, onTap, max = 420 }: { spec: PSpec; onTap?: (id: string
     const H = Math.max(200, Math.min(380, Math.round((W * (y1 - y0)) / (x1 - x0))))
     const X = (x: number) => ((x - x0) / (x1 - x0)) * W, Y = (y: number) => ((y1 - y) / (y1 - y0)) * H
     const ax = Math.min(Math.max(Y(0), 0), H), ay = Math.min(Math.max(X(0), 0), W)
-    const tick = { fontSize: 15, fontWeight: 800, fill: '#8B98A1', style: FONT } as const
+    const tick = { fontSize: 15, fontWeight: 800, fill: '#8B98A1', stroke: DARK, strokeWidth: 5, strokeLinejoin: 'round', paintOrder: 'stroke', style: FONT } as const
     const tx = spec.tx ?? defTicks(x0, x1), ty = spec.ty ?? defTicks(y0, y1)
     const pale = (id: string) => spec.pale?.includes(id)
     const op = (id: string) => (pale(id) ? 0.18 : 1)
@@ -119,11 +119,8 @@ const PFigPlot = ({ spec, onTap, max = 420 }: { spec: PSpec; onTap?: (id: string
                 <path d={`M${W + 8} ${ax} l-9 -5 M${W + 8} ${ax} l-9 5`} stroke="#8B98A1" strokeWidth={2.5} strokeLinecap="round" fill="none" />
                 <line x1={ay} y1={H} x2={ay} y2={-8} stroke="#8B98A1" strokeWidth={2.5} />
                 <path d={`M${ay} -8 l-5 9 M${ay} -8 l5 9`} stroke="#8B98A1" strokeWidth={2.5} strokeLinecap="round" fill="none" />
-                <text x={W + 4} y={ax - 8} textAnchor="end" {...tick}>{spec.xlab ?? 'x'}</text>
-                <text x={ay + 9} y={4} {...tick}>{spec.ylab ?? 'y'}</text>
-                {tx.filter((v) => v > x0 && v < x1).map((v) => <g key={`x${v}`}><line x1={X(v)} y1={ax - 4} x2={X(v)} y2={ax + 4} stroke="#8B98A1" strokeWidth={2} /><text x={X(v)} y={ax + 19} textAnchor="middle" {...tick}>{nrm(v)}</text></g>)}
-                {ty.filter((v) => v > y0 && v < y1).map((v) => <g key={`y${v}`}><line x1={ay - 4} y1={Y(v)} x2={ay + 4} y2={Y(v)} stroke="#8B98A1" strokeWidth={2} /><text x={ay - 8} y={Y(v) + 5} textAnchor="end" {...tick}>{nrm(v)}</text></g>)}
-                <text x={ay - 8} y={ax + 19} textAnchor="end" {...tick}>0</text>
+                {tx.filter((v) => v > x0 && v < x1).map((v) => <line key={`x${v}`} x1={X(v)} y1={ax - 4} x2={X(v)} y2={ax + 4} stroke="#8B98A1" strokeWidth={2} />)}
+                {ty.filter((v) => v > y0 && v < y1).map((v) => <line key={`y${v}`} x1={ay - 4} y1={Y(v)} x2={ay + 4} y2={Y(v)} stroke="#8B98A1" strokeWidth={2} />)}
             </g>
             <g clipPath={`url(#${clip})`}>
                 {(spec.fills ?? []).map((f) => (
@@ -163,6 +160,14 @@ const PFigPlot = ({ spec, onTap, max = 420 }: { spec: PSpec; onTap?: (id: string
                     </g>
                 )
             })}
+            {/* цифры и буквы осей — поверх любых графиков и точек, с тёмной обводкой */}
+            <g pointerEvents="none">
+                <text x={W + 4} y={ax - 8} textAnchor="end" {...tick}>{spec.xlab ?? 'x'}</text>
+                <text x={ay + 9} y={4} {...tick}>{spec.ylab ?? 'y'}</text>
+                {tx.filter((v) => v > x0 && v < x1).map((v) => <text key={`x${v}`} x={X(v)} y={ax + 19} textAnchor="middle" {...tick}>{nrm(v)}</text>)}
+                {ty.filter((v) => v > y0 && v < y1).map((v) => <text key={`y${v}`} x={ay - 8} y={Y(v) + 5} textAnchor="end" {...tick}>{nrm(v)}</text>)}
+                <text x={ay - 8} y={ax + 19} textAnchor="end" {...tick}>0</text>
+            </g>
             {(spec.texts ?? []).map((t) => (
                 <motion.text key={t.id} x={X(t.x)} y={Y(t.y)} textAnchor={t.anchor ?? 'start'} fontSize={20} fontWeight={900} fill={t.c ?? PC.white} stroke={DARK} strokeWidth={5} paintOrder="stroke" style={{ ...FONT, opacity: op(t.id) }}
                     initial={{ opacity: 0, scale: 1.8 }} animate={{ opacity: op(t.id), scale: 1 }} transition={bounce}>{t.t}</motion.text>

@@ -24,7 +24,7 @@ export const NumLine = ({ nl, max = 420 }: { nl: NLSpec; max?: number }) => {
         <svg viewBox={`-10 0 ${W + 34} 112`} className="w-full select-none overflow-visible" style={{ maxWidth: max }}>
             <line x1={-4} y1={y} x2={W + 12} y2={y} stroke={NEUTRAL} strokeWidth={3} />
             <path d={`M${W + 12} ${y} l-9 -5 M${W + 12} ${y} l-9 5`} stroke={NEUTRAL} strokeWidth={3} strokeLinecap="round" fill="none" />
-            <text x={W + 18} y={y + 22} fill={NEUTRAL} fontSize={15} fontWeight={800} style={FONT}>a</text>
+            <text x={W + 18} y={y + 22} fill={NEUTRAL} fontSize={15} fontWeight={800} stroke={DARK} strokeWidth={5} paintOrder="stroke" style={FONT}>a</text>
             {nl.gaps.map((g, i) => g.n !== undefined && (
                 <motion.text key={`g${i}${g.n}`} x={gx(i)} y={y - 18} textAnchor="middle" fontSize={24} fontWeight={900} fill={g.c ?? '#F2F7FB'} stroke={DARK} strokeWidth={5} paintOrder="stroke" style={FONT}
                     initial={{ opacity: 0, scale: 2 }} animate={{ opacity: 1, scale: 1 }} transition={bounce}>{g.n}</motion.text>
@@ -34,7 +34,7 @@ export const NumLine = ({ nl, max = 420 }: { nl: NLSpec; max?: number }) => {
                 return (
                     <g key={`p${i}`}>
                         <circle cx={xp(i)} cy={y} r={9} fill={p.open ? DARK : c} stroke={p.open ? c : DARK} strokeWidth={p.open ? 4 : 3} />
-                        <text x={xp(i)} y={y + 34} textAnchor="middle" fontSize={20} fontWeight={900} fill={c} style={FONT}>{p.t}</text>
+                        <text x={xp(i)} y={y + 34} textAnchor="middle" fontSize={20} fontWeight={900} fill={c} stroke={DARK} strokeWidth={5} paintOrder="stroke" style={FONT}>{p.t}</text>
                         {p.n !== undefined && (
                             <motion.text key={p.n} x={xp(i)} y={y - 18} textAnchor="middle" fontSize={24} fontWeight={900} fill={c} stroke={DARK} strokeWidth={5} paintOrder="stroke" style={FONT}
                                 initial={{ opacity: 0, scale: 2 }} animate={{ opacity: 1, scale: 1 }} transition={bounce}>{p.n}</motion.text>
