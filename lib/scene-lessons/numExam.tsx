@@ -419,14 +419,15 @@ function parseFact(f: string): { op: number; col: 0 | 1; val: string } | null {
     const m = /^([12])-я: (десятки|единицы) (\S+)$/.exec(f)
     return m ? { op: Number(m[1]) - 1, col: m[2] === 'десятки' ? 0 : 1, val: m[3] } : null
 }
-const OpCell = ({ val, color, hot }: { val?: string; color: string; hot: boolean }) => (
+const OpCell = ({ val, color, hot, tens }: { val?: string; color: string; hot: boolean; tens?: boolean }) => (
     <div className="flex flex-col items-center">
         <div className="flex h-10 items-end justify-center">
             {val && (
                 <motion.span key={val} initial={{ opacity: 0, y: -26, scale: 0.5 }}
                     animate={hot ? { opacity: 1, y: [0, -5, 0], scale: 1 } : { opacity: 1, y: 0, scale: 1 }}
                     transition={hot ? { y: { duration: 0.75, repeat: Infinity, ease: 'easeInOut' }, default: { type: 'spring', stiffness: 380, damping: 13 } } : { type: 'spring', stiffness: 380, damping: 13 }}
-                    className="rounded-lg px-3 text-3xl font-black text-[#10181C]" style={{ background: color }}>{val}</motion.span>
+                    className="rounded-lg px-3 text-3xl font-black text-[#10181C]" style={{ background: color }}>{val}
+                    {tens && <motion.span key={`z${val}`} initial={{ opacity: 0, y: -20, scale: 1.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 320, damping: 12 }} className="inline-block">0</motion.span>}</motion.span>
             )}
         </div>
         <BarCell size={30} barColor={val ? color : undefined} />
@@ -444,7 +445,7 @@ const OpsBoard = ({ items, hot }: { items: string[]; hot: number[] }) => {
             {[0, 1].map((op) => (
                 <div key={op} className="mt-1 grid grid-cols-[64px_1fr_1fr] items-end gap-x-2">
                     <span className="pb-1 text-xl font-black" style={{ color: OP_COLORS[op] }}>{op + 1}-я</span>
-                    <OpCell val={val(op, 0)} color={OP_COLORS[op]} hot={isHot(op, 0)} />
+                    <OpCell val={val(op, 0)} color={OP_COLORS[op]} hot={isHot(op, 0)} tens />
                     <OpCell val={val(op, 1)} color={OP_COLORS[op]} hot={isHot(op, 1)} />
                 </div>
             ))}
