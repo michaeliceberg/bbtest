@@ -35,7 +35,7 @@
 
 'use client'
 
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WalkProgress } from '@/store/use-walk-progress'
 import { showAnswerMeme, cancelPendingRightMeme } from '@/components/answer-meme-burst'
 import { motion } from 'framer-motion'
@@ -237,17 +237,150 @@ const DEFINE_PAUSE_MS = 900
 // в FluxScene, type-faradaywalk.tsx).
 const ARROW_DRAW_MS = 1750
 
-// Мост "2³=8 → log₂8=3" — раскрывается СТРОГО последовательно (по прямой
-// просьбе пользователя, "а не пачкой"): "2³=8" → пауза → "Тогда log₂8=3"
-// → пауза → угловая стрелка от верхнего "3" к нижнему → пауза → итоговая
-// фраза-объяснение. Управляется локальным phase (0..3), а не внешним
-// step — тот же паттерн, что FluxScene в type-faradaywalk.tsx. Стикером
-// выделена ТОЛЬКО цифра 3 (степень сверху, результат снизу), не все три
-// числа сразу — угловая стрелка соединяет два "3" глазом, показывая, что
-// это одно и то же число.
-const DefinitionSequence = ({ onSettled }: { onSettled?: () => void }) => {
+// Мост "2³=8 → log₂8=3" — раскрывается СТРОГО последовательно: "2³=8" →
+// пауза → "Тогда log₂8=3" → пауза → угловая стрелка между двумя "3" →
+// пауза → фраза-объяснение (на «возвести 2» ярко горят только двойки, на
+// «получить 8» только восьмёрки) → из "log₂8=3" числа по очереди слетают
+// вниз и складываются в "2³=8". Только потом кнопка.
+type DefFocus = '2' | '8' | null
+
+// Всё, что не в фокусе, бледнеет; цифра в фокусе ещё и подрастает.
+// k — какая цифра внутри; без k это обычный кусок (текст, знак, блок).
+const Dim = ({ focus, k, children }: { focus: DefFocus; k?: '2' | '8'; children: React.ReactNode }) => (
+    <span
+        className={cn('transition-[opacity,transform] duration-300', k && 'inline-block')}
+        style={{ opacity: focus && focus !== k ? 0.18 : 1, transform: k && focus === k ? 'scale(1.3)' : undefined }}
+    >
+        {children}
+    </span>
+)
+
+const FOCUS_HOLD_MS = 1800
+
+// Фраза печатается двумя кусками, после каждого подсвечиваем свою цифру.
+const DegreeSentence = ({ focus, onFocus, onDone }: { focus: DefFocus; onFocus: (f: DefFocus) => void; onDone: () => void }) => {
+    // 0 печатаем первую часть, 1 горит 2, 2 печатаем вторую, 3 горит 8, 4 всё яркое
+    const [part, setPart] = useState(0)
+    useEffect(() => {
+        if (part !== 1 && part !== 3) return
+        // сначала дочитали (и «степень» встала на место), потом гасим остальное
+        const on = setTimeout(() => onFocus(part === 1 ? '2' : '8'), 600)
+        const off = setTimeout(() => { onFocus(null); setPart(part + 1) }, 600 + FOCUS_HOLD_MS)
+        return () => { clearTimeout(on); clearTimeout(off) }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [part])
+    useEffect(() => {
+        if (part !== 4) return
+        const t = setTimeout(onDone, DEFINE_PAUSE_MS)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [part])
+
+    return (
+        <div className="w-full text-base md:text-lg text-[#F2F7FB]">
+            {part === 0 ? (
+                <Typewriter text="То есть логарифм показывает степень, в которую надо возвести 2," onDone={() => setTimeout(() => setPart(1), 300)} />
+            ) : (
+                <>
+                    <Dim focus={focus}>То есть логарифм показывает <Sticker value="степень" color={RESULT_COLOR} />, в которую надо возвести </Dim>
+                    <Dim focus={focus} k="2">2</Dim>
+                    <Dim focus={focus}>,</Dim>
+                </>
+            )}
+            {part === 2 && <Typewriter text=" чтобы получить 8." onDone={() => setTimeout(() => setPart(3), 300)} />}
+            {part >= 3 && (
+                <>
+                    <Dim focus={focus}> чтобы получить </Dim>
+                    <Dim focus={focus} k="8">8</Dim>
+                    <Dim focus={focus}>.</Dim>
+                </>
+            )}
+        </div>
+    )
+}
+
+// Копия числа слетает из верхней записи на своё место: по x замедляясь, по y
+// разгоняясь (получается дуга). Оригинал наверху остаётся.
+const FlyFrom = ({ containerRef, fromMarker, onLand, children }: {
+    containerRef: React.RefObject<HTMLDivElement | null>; fromMarker: string; onLand: () => void; children: React.ReactNode
+}) => {
+    const slotRef = useRef<HTMLSpanElement>(null)
+    const [from, setFrom] = useState<{ x: number; y: number; scale: number } | null>(null)
+    useLayoutEffect(() => {
+        const src = containerRef.current?.querySelector<HTMLElement>(`[data-marker="${fromMarker}"]`)
+        const dst = slotRef.current
+        if (!src || !dst) return
+        const a = src.getBoundingClientRect()
+        const b = dst.getBoundingClientRect()
+        setFrom({
+            x: a.left + a.width / 2 - (b.left + b.width / 2),
+            y: a.top + a.height / 2 - (b.top + b.height / 2),
+            scale: b.height ? a.height / b.height : 1,
+        })
+    }, [containerRef, fromMarker])
+    return (
+        <span ref={slotRef} className="relative inline-block">
+            <span className="invisible">{children}</span>
+            {from && (
+                <motion.span
+                    className="absolute inset-0 inline-block"
+                    initial={{ x: from.x, y: from.y, scale: from.scale }}
+                    animate={{ x: 0, y: 0, scale: 1 }}
+                    transition={{ duration: 0.85, x: { duration: 0.85, ease: 'easeOut' }, y: { duration: 0.85, ease: 'easeIn' } }}
+                    onAnimationComplete={onLand}
+                >
+                    {children}
+                </motion.span>
+            )}
+        </span>
+    )
+}
+
+// "2³=8", собранное из log₂8=3: двойка → тройка в степень → "=" → восьмёрка.
+const PowerFromLog = ({ containerRef, onDone }: { containerRef: React.RefObject<HTMLDivElement | null>; onDone: () => void }) => {
+    // 1 летит 2, 2 летит 3, 3 пишем "=", 4 летит 8
+    const [n, setN] = useState(1)
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+    useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+    const later = (fn: () => void, ms = 400) => { timer.current = setTimeout(fn, ms) }
+    useEffect(() => {
+        if (n !== 3) return
+        const t = setTimeout(() => setN(4), 700)
+        return () => clearTimeout(t)
+    }, [n])
+
+    return (
+        <div className="w-full flex items-center justify-center gap-x-2 text-4xl font-extrabold text-[#F2F7FB] pt-5 pb-1">
+            <span className="inline-flex items-start">
+                <FlyFrom containerRef={containerRef} fromMarker="base2" onLand={() => later(() => setN((v) => Math.max(v, 2)))}>2</FlyFrom>
+                <span className="relative -top-3 ml-0.5 text-[0.7em] leading-none">
+                    {n >= 2
+                        ? <FlyFrom containerRef={containerRef} fromMarker="result3" onLand={() => later(() => setN((v) => Math.max(v, 3)))}>3</FlyFrom>
+                        : <span className="invisible">3</span>}
+                </span>
+            </span>
+            <motion.span
+                className="inline-block"
+                initial={{ opacity: 0, scale: 0.4 }}
+                animate={n >= 3 ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.4 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 16 }}
+            >
+                =
+            </motion.span>
+            {n >= 4
+                ? <FlyFrom containerRef={containerRef} fromMarker="arg8" onLand={() => later(onDone, 600)}>8</FlyFrom>
+                : <span className="invisible">8</span>}
+        </div>
+    )
+}
+
+const DefinitionSequence = ({ focus, onFocus, onSettled }: { focus: DefFocus; onFocus: (f: DefFocus) => void; onSettled?: () => void }) => {
     const [phase, setPhase] = useState(0)
     const containerRef = useRef<HTMLDivElement>(null)
+
+    // «повторить»/переход по карте посреди подсветки — не оставляем бледным
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => () => onFocus(null), [])
 
     useEffect(() => {
         if (phase !== 2) return
@@ -268,38 +401,34 @@ const DefinitionSequence = ({ onSettled }: { onSettled?: () => void }) => {
             <DiagramBlock onSettled={() => setTimeout(() => setPhase((p) => Math.max(p, 1)), DEFINE_PAUSE_MS)}>
                 <FormulaRow>
                     <span className="inline-flex items-baseline whitespace-nowrap">
-                        <Plain>2</Plain>
-                        <Exp><span data-marker="exp3"><Sticker value={3} color={RESULT_COLOR} /></span></Exp>
+                        <Dim focus={focus} k="2"><Plain>2</Plain></Dim>
+                        <Exp><Dim focus={focus}><span data-marker="exp3"><Sticker value={3} color={RESULT_COLOR} /></span></Dim></Exp>
                     </span>
-                    <Plain>=</Plain>
-                    <Plain>8</Plain>
+                    <Dim focus={focus}><Plain>=</Plain></Dim>
+                    <Dim focus={focus} k="8"><Plain>8</Plain></Dim>
                 </FormulaRow>
             </DiagramBlock>
             {phase >= 1 && (
                 <DiagramBlock onSettled={() => setTimeout(() => setPhase((p) => Math.max(p, 2)), DEFINE_PAUSE_MS)}>
                     <FormulaRow>
-                        <Plain>Тогда</Plain>
-                        <LogExpr
-                            base={<Plain>2</Plain>}
-                            arg={<Plain>8</Plain>}
-                            tail={<><Plain>=</Plain><span data-marker="result3" className="inline-flex items-baseline ml-1"><Sticker value={3} color={RESULT_COLOR} /></span></>}
-                        />
+                        <Dim focus={focus}><Plain>Тогда</Plain></Dim>
+                        <span className="inline-flex items-baseline whitespace-nowrap">
+                            <Dim focus={focus}><Plain>log</Plain></Dim>
+                            <sub className="ml-0.5"><Dim focus={focus} k="2"><span data-marker="base2"><Plain>2</Plain></span></Dim></sub>
+                            <span className="ml-1"><Dim focus={focus} k="8"><span data-marker="arg8" className="inline-block"><Plain>8</Plain></span></Dim></span>
+                            <Dim focus={focus}><Plain>=</Plain></Dim>
+                            <Dim focus={focus}><span data-marker="result3" className="inline-flex items-baseline ml-1"><Sticker value={3} color={RESULT_COLOR} /></span></Dim>
+                        </span>
                     </FormulaRow>
                 </DiagramBlock>
             )}
             {phase >= 2 && (
-                <DefinitionArrow containerRef={containerRef} fromMarker="exp3" toMarker="result3" color={RESULT_COLOR} />
+                <div className="absolute inset-0 pointer-events-none transition-opacity duration-300" style={{ opacity: focus ? 0.18 : 1 }}>
+                    <DefinitionArrow containerRef={containerRef} fromMarker="exp3" toMarker="result3" color={RESULT_COLOR} />
+                </div>
             )}
-            {phase >= 3 && (
-                <TypedLineWithSticker
-                    before="То есть логарифм показывает "
-                    stickerContent="степень"
-                    plainTextForTyping="степень"
-                    stickerColor={RESULT_COLOR}
-                    after=", в которую надо возвести 2, чтобы получить 8."
-                    onSettled={onSettled}
-                />
-            )}
+            {phase >= 3 && <DegreeSentence focus={focus} onFocus={onFocus} onDone={() => setPhase(4)} />}
+            {phase >= 4 && <PowerFromLog containerRef={containerRef} onDone={() => onSettled?.()} />}
         </div>
     )
 }
@@ -588,6 +717,9 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     // молнии «КОМБО»: задания подряд с первой попытки (вводное «2³=?» не считаем)
     const registerCombo = useWalkthroughCombo()
 
+    // какая цифра сейчас «в фокусе» в первой сцене (остальное бледное)
+    const [defFocus, setDefFocus] = useState<DefFocus>(null)
+
     const [existIndex, setExistIndex] = useState(0)
     const [existAnswers, setExistAnswers] = useState<(boolean | null)[]>(Array(EXIST_ITEMS.length).fill(null))
     const [existChecked, setExistChecked] = useState(false)
@@ -778,9 +910,9 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                     <Fragment key={`step-0-${nonceFor('step-0')}`}>
                         <DiagramBlock>
                             <FormulaRow>
-                                <PowerExpr base={<Plain>2</Plain>} exp={<Plain>3</Plain>} />
-                                <Plain>=</Plain>
-                                {quizAnswers[0] === null ? <QuestionMark /> : <PickedValue value={quizAnswers[0]} isCorrect={quizAnswers[0] === DEFINE_CORRECT} />}
+                                <PowerExpr base={<Dim focus={defFocus} k="2"><Plain>2</Plain></Dim>} exp={<Dim focus={defFocus}><Plain>3</Plain></Dim>} />
+                                <Dim focus={defFocus}><Plain>=</Plain></Dim>
+                                {quizAnswers[0] === null ? <QuestionMark /> : <Dim focus={defFocus} k="8"><PickedValue value={quizAnswers[0]} isCorrect={quizAnswers[0] === DEFINE_CORRECT} /></Dim>}
                             </FormulaRow>
                         </DiagramBlock>
                         {quizAnswers[0] === null && (
@@ -804,9 +936,11 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                         )}
                         {quizAnswers[0] !== null && (
                             <>
-                                <FeedbackBanner correct seed={quizAnswers[0]} />
+                                <div className="w-full transition-opacity duration-300" style={{ opacity: defFocus ? 0.18 : 1 }}>
+                                    <FeedbackBanner correct seed={quizAnswers[0]} />
+                                </div>
                                 {confettiFor === 'step-0' && <LocalAnswerConfetti />}
-                                <DefinitionSequence onSettled={() => setStepReady(true)} />
+                                <DefinitionSequence focus={defFocus} onFocus={setDefFocus} onSettled={() => setStepReady(true)} />
                             </>
                         )}
                     </Fragment>
@@ -969,7 +1103,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                         <ReplayButton onClick={handleReplay} disabled={advancing} />
                         <BackButton onClick={handleBack} disabled={advancing || !canGoBack} />
                         <button type="button" onClick={handleIntroNext} disabled={!stepReady || advancing} className={walkthroughButtonClass(stepReady && !advancing)} style={walkthroughButtonStyle(stepReady && !advancing)}>
-                            {step === 5 ? 'Понял, минусы нельзя' : step === 6 ? 'Понял, единицу нельзя' : introNextLabel}
+                            {step === 0 ? 'Понял, логарифм — это степень' : step === 5 ? 'Понял, минусы нельзя' : step === 6 ? 'Понял, единицу нельзя' : introNextLabel}
                         </button>
                     </div>
                 )
