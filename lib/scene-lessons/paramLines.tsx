@@ -26,18 +26,16 @@ const WIN1: ParamGameProps['win'] = { x: [-4, 4], y: [-5, 5] }
 
 const SLIDE_SCENES: Scene[] = [
     {
-        title: 'Параметр — число', next: 'Параметр — высота прямой', parts: [
-            { t: 'say', text: 'Параметр — это обычное число', keep: true },
-            { t: 'say', text: 'Мы его просто двигаем ползунком' },
+        title: 'Что такое параметр', next: 'Параметр — высота прямой', parts: [
             game('Ползунок', {
-                win: WIN1, range: [-4, 4], step: 1, init: 1, eq: (c) => <>y = {c}</>, line: (a) => ({ k: 0, b: a }),
+                win: WIN1, range: [-4, 4], step: 1, init: 1, letter: true, intro: [1, 3, -2], max: 250, eq: (c) => <>y = {c}</>, line: (a) => ({ k: 0, b: a }),
                 goals: [
-                    { text: 'Подними прямую на 3', ok: (a) => a === 3, note: 'Высота 3: прямая выше оси x', target: { x: 0, y: 3 } },
-                    { text: 'Опусти прямую на −2', ok: (a) => a === -2, note: 'Минус — ниже оси x', target: { x: 0, y: -2 } },
+                    { text: 'Подними прямую: a = 3', ok: (a) => a === 3, note: 'Высота 3: прямая выше оси x', target: { x: 0, y: 3 } },
+                    { text: 'Опусти прямую: a = −2', ok: (a) => a === -2, note: 'Минус — ниже оси x', target: { x: 0, y: -2 } },
                     { text: 'Положи прямую на ось x', ok: (a) => a === 0, note: 'Ноль — прямая лежит на оси' },
                 ],
             }),
-            { t: 'remember', title: 'ЗАПОМНИ', lines: ['$y = 3$ — горизонталь на высоте $3$', 'Ползунок двигает её вверх и вниз'] },
+            { t: 'remember', title: 'ЗАПОМНИ', lines: ['$a = 3$: прямая $y = 3$', 'Меняем $a$, и прямая едет вверх или вниз'] },
             { t: 'ack', label: 'Понял, это высота' },
         ],
     },
@@ -46,7 +44,7 @@ const SLIDE_SCENES: Scene[] = [
             { t: 'say', text: 'Теперь на пути стоит парабола', keep: true },
             { t: 'say', text: 'Считаем зелёные точки: сколько раз прямая её режет' },
             game('Ползунок и парабола', {
-                win: WIN1, range: [-5, 4], step: 1, init: -5, eq: (c) => <>y = {c}</>, line: (a) => ({ k: 0, b: a }),
+                win: WIN1, range: [-5, 4], step: 1, init: -5, letter: true, max: 250, eq: (c) => <>y = {c}</>, line: (a) => ({ k: 0, b: a }),
                 curves: [{ f: parab }], dots: parabHits,
                 info: (a) => `Точек пересечения: ${parabHits(a).length}`,
                 goals: [
@@ -68,7 +66,7 @@ const SLIDE_SCENES: Scene[] = [
             { t: 'say', text: 'Добавим наклон: $y = 2x + a$', keep: true },
             { t: 'say', text: 'Смотри, где прямая режет ось y' },
             game('Ползунок и наклон', {
-                win: WIN1, range: [-4, 4], step: 1, init: 0, eq: (c) => <>y = 2x + {c}</>, line: (a) => ({ k: 2, b: a }),
+                win: WIN1, range: [-4, 4], step: 1, init: 0, letter: true, max: 250, eq: (c) => <>y = 2x + {c}</>, line: (a) => ({ k: 2, b: a }),
                 goals: [
                     { text: 'Проведи прямую через жёлтую точку', ok: (a) => a === 3, note: '2 · 1 + 3 = 5: точно в точку', target: { x: 1, y: 5 } },
                     { text: 'Теперь через эту точку', ok: (a) => a === -1, note: '2 · (−1) − 1 = −3: попал', target: { x: -1, y: -3 } },

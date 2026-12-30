@@ -31,10 +31,13 @@ const clipLine = (k: number, b: number, win: Win): [number, number, number, numb
 
 export const ParamChip = ({ v }: { v: number }) => (
     <motion.span key={v} className="inline-block rounded-[3px] px-[8px]" style={{ background: PARAM, color: DARK }}
-        initial={{ scale: 1.5 }} animate={{ scale: 1 }} transition={bounce}>{num(v)}</motion.span>
+        initial={{ scale: 1.9, y: -14 }} animate={{ scale: 1, y: 0 }} transition={bounce}>{num(v)}</motion.span>
 )
 
-export type ParamGoal = { text: string; ok: (a: number) => boolean; note: string; target?: { x: number; y: number } }
+// Сама буква-параметр: такая же фиолетовая плашка, чтобы связать «a» в уравнении и её значение
+const ParamLetter = () => <span className="inline-block rounded-[3px] px-[8px]" style={{ background: PARAM, color: DARK }}>a</span>
+
+export type ParamGoal = { text: React.ReactNode; ok: (a: number) => boolean; note: string; target?: { x: number; y: number } }
 type Pt = { x: number; y: number }
 export type ParamGameProps = {
     win: Win
@@ -49,15 +52,36 @@ export type ParamGameProps = {
     dots?: (a: number) => { x: number; y: number }[]          // точки пересечения (зелёные)
     info?: (a: number) => React.ReactNode                     // строка под графиком («Точек пересечения: 2»)
     goals: ParamGoal[]
+    // Показать, что a — параметр: в уравнении стоит буква, рядом «a = …», на подвижной прямой едет «y = a»
+    letter?: boolean
+    // Вступление до ползунка: ученик кнопками меняет a, и прямая переезжает вслед за числом
+    intro?: number[]
     max?: number
     onDone: () => void
 }
 
-export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot, extra, dots, info, goals, max = 290, onDone }: ParamGameProps) => {
+export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot, extra, dots, info, goals, letter, intro, max = 290, onDone }: ParamGameProps) => {
     const [a, setA] = useState(init)
     const [r, setR] = useState(0)
+    const [shown, setShown] = useState(0)      // сколько значений из вступления уже показано
+    const [lineA, setLineA] = useState(init)   // во вступлении прямая едет чуть позже числа: сначала смотрим на a
+    const inIntro = !!intro && shown <= intro.length - 1
     const goal = goals[r]
-    const done = goal.ok(a)
+    const done = !inIntro && goal.ok(a)
+    const [settled, setSettled] = useState(!intro)
+    useEffect(() => {
+        if (!intro) { setLineA(a); return }
+        if (settled) { setLineA(a); return }
+        const t = setTimeout(() => setLineA(a), 650)
+        return () => clearTimeout(t)
+    }, [a, intro, settled])
+    // после последнего значения даём рассмотреть картинку и только потом открываем ползунок
+    useEffect(() => {
+        if (!intro || shown < intro.length) return
+        const t = setTimeout(() => setSettled(true), 1600)
+        return () => clearTimeout(t)
+    }, [shown, intro])
+    const waiting = !!intro && !settled
     const doneRef = useRef(onDone)
     doneRef.current = onDone
     useEffect(() => {
@@ -67,29 +91,51 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [done])
-    const ln = line?.(a)
+    const started = !intro || shown > 0
+    const ln = line?.(intro && !settled ? lineA : a)
+    const flat = !!ln && ln.k === 0
     const seg = ln ? clipLine(ln.k, ln.b, win) : null
     const pv = typeof pivot === 'function' ? pivot(a) : pivot
     const cvs = typeof curves === 'function' ? curves(a) : curves
     const pts = dots?.(a) ?? []
     return (
         <div className="w-full flex flex-col items-center gap-3">
-            <TrialDifficulty n={r + 1} total={goals.length}>
-                <TrialCounter n={r + 1} total={goals.length} />
-                <div className="w-full text-center text-xl font-black text-[#F2F7FB] pr-14">
-                    <motion.div key={r} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}><HandUnderline c={PARAM}>{goal.text}</HandUnderline></motion.div>
+            {waiting ? (
+                <div className="w-full text-center text-2xl font-black text-[#F2F7FB]">
+                    <ParamLetter /> — это <HandUnderline c={PARAM}>параметр</HandUnderline>
+                    <div className="text-lg mt-1">Число, которое мы меняем</div>
                 </div>
-            </TrialDifficulty>
-            <div className="text-3xl font-black text-[#F2F7FB] h-[44px]">{eq(<ParamChip v={a} />, a)}</div>
+            ) : (
+                <TrialDifficulty n={r + 1} total={goals.length}>
+                    <TrialCounter n={r + 1} total={goals.length} />
+                    <div className="w-full text-center text-xl font-black text-[#F2F7FB] pr-14">
+                        <motion.div key={r} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}><HandUnderline c={PARAM}>{goal.text}</HandUnderline></motion.div>
+                    </div>
+                </TrialDifficulty>
+            )}
+            {letter ? (
+                <div className="flex items-center justify-center gap-7 text-3xl font-black text-[#F2F7FB] h-[48px]">
+                    <span>{eq(<ParamLetter />, a)}</span>
+                    {started && <span className="flex items-center gap-2"><ParamLetter /> = <ParamChip v={a} /></span>}
+                </div>
+            ) : <div className="text-3xl font-black text-[#F2F7FB] h-[44px]">{eq(<ParamChip v={a} />, a)}</div>}
             <Axes win={win} max={Math.min(max, 340 * (win.x[1] - win.x[0]) / (win.y[1] - win.y[0]))} curves={cvs}>{({ X, Y }) => (
                 <>
                     {extra?.(a, { X, Y })}
-                    {seg && <>
-                        <line x1={X(seg[0])} y1={Y(seg[1])} x2={X(seg[2])} y2={Y(seg[3])} stroke={DARK} strokeWidth={13} strokeLinecap="round" />
-                        <line x1={X(seg[0])} y1={Y(seg[1])} x2={X(seg[2])} y2={Y(seg[3])} stroke={PARAM} strokeWidth={6} strokeLinecap="round" />
-                    </>}
+                    {seg && started && (() => {
+                        // горизонталь рисуем на высоте 0 и сдвигаем transform-ом: переезд с отскоком
+                        const dy = flat ? Y(ln!.b) - Y(0) : 0
+                        const y1 = Y(seg[1]) - dy, y2 = Y(seg[3]) - dy
+                        return (
+                            <motion.g initial={{ y: dy }} animate={{ y: dy }} transition={bounce}>
+                                <line x1={X(seg[0])} y1={y1} x2={X(seg[2])} y2={y2} stroke={DARK} strokeWidth={13} strokeLinecap="round" />
+                                <line x1={X(seg[0])} y1={y1} x2={X(seg[2])} y2={y2} stroke={PARAM} strokeWidth={6} strokeLinecap="round" />
+                                {letter && flat && <text x={X(seg[2]) - 6} y={y2 - 10} textAnchor="end" fontSize={20} fontWeight={900} fill={PARAM} stroke={DARK} strokeWidth={5} paintOrder="stroke">y = a</text>}
+                            </motion.g>
+                        )
+                    })()}
                     {pv && <Point x={X(pv.x)} y={Y(pv.y)} color="#F2F7FB" />}
-                    {goal.target && <>
+                    {goal.target && !waiting && <>
                         <motion.circle cx={X(goal.target.x)} cy={Y(goal.target.y)} r={13} fill="none" stroke={GOLD} strokeWidth={3}
                             animate={{ scale: [1, 1.6, 1], opacity: [1, 0.3, 1] }} transition={{ duration: 1.3, repeat: Infinity }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
                         <Point x={X(goal.target.x)} y={Y(goal.target.y)} color={GOLD} />
@@ -98,7 +144,17 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                 </>
             )}</Axes>
             <div className="min-h-[28px] text-lg font-black text-[#F2F7FB] text-center">{info?.(a)}</div>
-            {done ? <Note ok>{goal.note}</Note> : (
+            {waiting ? (
+                <div className="min-h-[56px] flex items-center justify-center">
+                    {shown < intro!.length && lineA === a && (
+                        <button type="button" onClick={() => { setA(intro![shown]); setShown(shown + 1); playJustClick() }}
+                            className="rounded-2xl border-b-4 active:border-b-0 px-6 py-3 text-xl font-black"
+                            style={{ background: PARAM, borderColor: GGEGE_PALETTE.purple.bottom, color: DARK }}>
+                            {shown === 0 ? 'Пусть' : 'А теперь'} a = {num(intro![shown])}
+                        </button>
+                    )}
+                </div>
+            ) : done ? <Note ok>{goal.note}</Note> : (
                 <div className="w-full max-w-[320px] flex items-center gap-3">
                     <span className="text-xl font-black" style={{ color: PARAM }}>{num(range[0])}</span>
                     <input type="range" min={range[0]} max={range[1]} step={step} value={a}
