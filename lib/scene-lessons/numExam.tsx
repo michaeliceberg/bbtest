@@ -669,6 +669,11 @@ function parseFact(f: string): { op: number; col: 0 | 1; val: string } | null {
     const m = /^([12])-я: (десятки|единицы) (\S+)$/.exec(f)
     return m ? { op: Number(m[1]) - 1, col: m[2] === 'десятки' ? 0 : 1, val: m[3] } : null
 }
+// итог операции: ученик сам отвечает «сколько в итоге», только тогда он появляется под чертой
+const parseTotal = (f: string): { op: number; val: string } | null => {
+    const m = /^([12])-я: итог (\S+)$/.exec(f)
+    return m ? { op: Number(m[1]) - 1, val: m[2] } : null
+}
 // «Было _ _»: сверху пустые черты, ниже слагаемые в столбик, под чертой общее изменение (по факту 1-я/2-я операция)
 const MC = 36
 const MCW = Math.round(MC * 0.9)
@@ -677,10 +682,8 @@ const PlainDigit = ({ children, color }: { children?: React.ReactNode; color: st
 )
 const POP = { initial: { y: -22, opacity: 0, scale: 1.6 }, animate: { y: 0, opacity: 1, scale: 1 }, transition: { type: 'spring' as const, stiffness: 340, damping: 12 } }
 const SgM = ({ c, col }: { c?: string; col: string }) => <span className="inline-flex w-7 items-end justify-center text-3xl font-black" style={{ height: MC * 1.15, color: col }}>{c ?? ''}</span>
-const MiniCol = ({ op, tens, units }: { op: number; tens?: string; units?: string }) => {
+const MiniCol = ({ op, tens, units, total }: { op: number; tens?: string; units?: string; total?: string }) => {
     const col = OP_COLORS[op]
-    const dt = tens ? (tens[0] === '−' ? -1 : 1) * Number(tens.slice(1)) : 0
-    const du = units ? (units[0] === '−' ? -1 : 1) * Number(units.slice(1)) : 0
     return (
         <div className="flex flex-col items-center rounded-2xl border-2 border-[#2C3A41] bg-[#1B262C] px-2 py-2">
             <div className="mb-1 text-lg font-black" style={{ color: col }}>{op + 1}-я операция</div>
@@ -695,7 +698,8 @@ const MiniCol = ({ op, tens, units }: { op: number; tens?: string; units?: strin
                 <div className="my-0.5 h-[3px] w-full rounded-full bg-[#F2F7FB]" />
                 <div className="flex items-end"><SgM c={tens && units ? '=' : ''} col={col} />
                     <span className="inline-flex h-[40px] items-end text-4xl font-black" style={{ color: col }}>
-                        {tens && units && <motion.span {...POP} transition={{ ...POP.transition, delay: 0.5 }}>{sgn(dt * 10 + du)}</motion.span>}
+                        {total ? <motion.span key={total} {...POP}>{total}</motion.span>
+                            : tens && units ? <span className="mb-1 h-[30px] w-[78px] rounded-lg border-2 border-dashed" style={{ borderColor: col }} /> : null}
                     </span></div>
             </div>
         </div>
@@ -704,12 +708,56 @@ const MiniCol = ({ op, tens, units }: { op: number; tens?: string; units?: strin
 const OpsBoard = ({ items }: { items: string[]; hot: number[] }) => {
     const facts = items.map(parseFact)
     const val = (op: number, col: number) => facts.find((f) => f && f.op === op && f.col === col)?.val
+    const total = (op: number) => items.map(parseTotal).find((f) => f && f.op === op)?.val
     return (
         <div className="mx-auto grid w-full max-w-[360px] grid-cols-2 gap-2">
-            {[0, 1].map((op) => <MiniCol key={op} op={op} tens={val(op, 0)} units={val(op, 1)} />)}
+            {[0, 1].map((op) => <MiniCol key={op} op={op} tens={val(op, 0)} units={val(op, 1)} total={total(op)} />)}
         </div>
     )
 }
+
+// ===== Что значит «сумма получившихся больше на …»: три настоящих числа на доске, считаем обе суммы =====
+const EX_OLD = [47, 56, 49], EX_OPS = [0, 1, 0]
+const exNew = EX_OLD.map((n, i) => n + (EX_OPS[i] === 0 ? 15 : -18))
+const EX_SUM_OLD = EX_OLD.reduce((a, b) => a + b, 0), EX_SUM_NEW = exNew.reduce((a, b) => a + b, 0)
+const NumTile = ({ n, col, delay }: { n: number; col: string; delay: number }) => (
+    <motion.span className="inline-flex h-14 w-[84px] items-center justify-center rounded-xl text-3xl font-black tabular-nums" style={{ background: PANEL, border: `2px solid ${col}`, color: col }}
+        initial={{ y: -20, opacity: 0, scale: 1.4 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay, type: 'spring', stiffness: 340, damping: 12 }}>{n}</motion.span>
+)
+const SumsExample = ({ done }: { done: () => void }) => {
+    const [st, setSt] = useState(0)
+    useEffect(() => {
+        if (st >= 4) return
+        const t = setTimeout(() => setSt((v) => v + 1), st === 0 ? 700 : 2300)
+        return () => clearTimeout(t)
+    }, [st])
+    useDoneOnce(st >= 4, 1800, done)
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-2">
+            <div className="text-2xl font-black text-white">Пример: три числа на доске</div>
+            {st >= 1 && <>
+                <div className="flex gap-2">{EX_OLD.map((n, i) => <NumTile key={n} n={n} col="#F2F7FB" delay={i * 0.25} />)}</div>
+                <motion.div className="text-center text-xl font-extrabold" initial={{ scale: 1.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 300, damping: 12 }}>
+                    <div className="text-center text-base text-[#8A97A0]">Сумма исходных</div>{EX_OLD.join(' + ')} = <span style={{ color: C_BLUE }}>{EX_SUM_OLD}</span>
+                </motion.div>
+            </>}
+            {st >= 2 && <div className="flex gap-2">{EX_OPS.map((o, i) => (
+                <motion.span key={i} className="w-[84px] text-center text-2xl font-black" style={{ color: o === 0 ? C_BLUE : C_ORANGE }}
+                    initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: i * 0.25, type: 'spring', stiffness: 320, damping: 12 }}>{o === 0 ? '+15' : '−18'}</motion.span>
+            ))}</div>}
+            {st >= 3 && <>
+                <div className="flex gap-2">{exNew.map((n, i) => <NumTile key={i} n={n} col={EX_OPS[i] === 0 ? C_BLUE : C_ORANGE} delay={i * 0.25} />)}</div>
+                <motion.div className="text-center text-xl font-extrabold" initial={{ scale: 1.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 300, damping: 12 }}>
+                    <div className="text-center text-base text-[#8A97A0]">Сумма получившихся</div>{exNew.join(' + ')} = <span style={{ color: C_ORANGE }}>{EX_SUM_NEW}</span>
+                </motion.div>
+            </>}
+            {st >= 4 && <motion.div className="mt-1 text-center text-2xl font-black text-white" initial={{ scale: 1.25, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 12 }}>
+                {EX_SUM_NEW} − {EX_SUM_OLD} = <span style={{ color: C_OK }}>{EX_SUM_NEW - EX_SUM_OLD}</span><div className="text-lg font-extrabold text-[#8A97A0]">получившиеся больше исходных на {EX_SUM_NEW - EX_SUM_OLD}</div>
+            </motion.div>}
+        </div>
+    )
+}
+export const sumsExample = (): Part => ({ t: 'custom', keep: true, render: (done) => <SumsExample done={done} /> })
 
 // ===== Условие и сцены =====
 const T = 'На доске написано некоторое количество {{a|двузначных натуральных чисел}}, среди которых могут быть одинаковые. С каждым из этих чисел проделывают одну из двух операций: либо {{b|увеличивают цифру десятков на 2}} и {{b2|уменьшают цифру единиц на 5}}, либо {{c|уменьшают цифру десятков на 2}} и {{c2|увеличивают цифру единиц на 2}}. {{d|Все числа, получившиеся в результате, оказались двузначными натуральными.}}\nа) {{p1|Может ли сумма исходных чисел оказаться на 128 меньше суммы получившихся чисел?}}\nб) {{p2|Может ли количество чисел на доске равняться 25, если сумма исходных чисел равна сумме получившихся?}}\nв) {{p3|Какое наибольшее количество чисел может быть написано на доске, если сумма исходных чисел равна сумме получившихся и меньше 1198?}}'
@@ -723,26 +771,21 @@ const SC: Scene[] = [
             { ...card(T, [
                 { ...q('b', 'Что первая операция делает с цифрой десятков?', ['+2', '−2', '+5'], 'Увеличивают цифру десятков на 2'), fact: '1-я: десятки +2' },
                 { ...q('b2', 'Что первая операция делает с цифрой единиц?', ['−5', '+5', '−2'], 'Уменьшают цифру единиц на 5'), fact: '1-я: единицы −5' },
+                { ...q('b2', 'Сколько в итоге меняется число?', ['+15', '+25', '+7'], '+2 десятка — это +20, и ещё −5: 20 − 5 = 15'), fact: '1-я: итог +15' },
                 { ...q('c', 'Что вторая операция делает с цифрой десятков?', ['−2', '+2', '−5'], 'Уменьшают цифру десятков на 2'), fact: '2-я: десятки −2' },
                 { ...q('c2', 'Что вторая операция делает с цифрой единиц?', ['+2', '−2', '+5'], 'Увеличивают цифру единиц на 2'), fact: '2-я: единицы +2' },
+                { ...q('c2', 'Сколько в итоге меняется число?', ['−18', '−22', '−7'], '−2 десятка — это −20, и ещё +2: −20 + 2 = −18'), fact: '2-я: итог −18' },
                 { ...q('d', 'Каким должно быть число после операции?', ['#cells:2', '#cells:3', '#cells:1'], 'Было две цифры: десятки и единицы. Так и остаётся'), fact: 'Результат двузначный' },
             ], 'Условие есть'), padOf: (items: string[], hot: number[]) => <OpsBoard items={items} hot={hot} />, padAlways: true } as Part,
-        ],
-    },
-    {
-        title: 'Что делают операции', next: 'Знаю: +15 и −18', parts: [
-            pad(['1-я: десятки +2, единицы −5', '2-я: десятки −2, единицы +2', 'Результат двузначный']),
-            columnLab(1),
-            columnLab(2),
-            draft(['1-я операция: +15', '2-я операция: −18']),
-            ack('Понял: любое число меняется на +15 или на −18'),
         ],
     },
     {
         title: 'Пункт а): все изменения кратны 3', next: 'Проверим пункт а)', parts: [
             draft(['1-я операция: +15', '2-я операция: −18']),
             cardOnly(PA),
-            line('Сумма получившихся на 128 больше:\nобщее изменение +128'),
+            sumsExample(),
+            choice(cr('В задаче исходные на 128 меньше. Какая сумма больше?', ['Получившихся', 'Исходных'], 'Если исходные меньше, то получившиеся больше')),
+            line('Получившиеся больше на 128:\nобщее изменение +128'),
             chipBuild(128),
             line('15 = 3 · 5 и 18 = 3 · 6: любой набор делится на 3'),
             groups3(128),
