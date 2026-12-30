@@ -48,6 +48,7 @@ import {
     useWalkthroughCombo,
     RememberPlate, FieryFeedbackBanner } from '@/components/geometry/WalkthroughLog'
 import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
+import { FlightLayer, useFlights } from '@/components/geometry/given-panel'
 import { GGEGE_PALETTE, hexToRgba } from '@/src/constants/lessonButtonColors'
 import { TrialDifficulty, type DifficultyLevel, FlyingDifficulty } from '@/components/difficulty-badge'
 import { TrialCounter } from '@/components/trial-counter'
@@ -184,39 +185,39 @@ const DegreeSentence = ({ onFocus, onDone }: { onFocus: (f: DefFocus) => void; o
     )
 }
 
-// Копия числа слетает из верхней записи на своё место: по x замедляясь, по y
-// разгоняясь (получается дуга). Оригинал наверху остаётся.
-const FlyFrom = ({ containerRef, fromMarker, onLand, children }: {
-    containerRef: React.RefObject<HTMLDivElement | null>; fromMarker: string; onLand: () => void; children: React.ReactNode
+// Число слетает на своё место тем же полётом, что в «Дано» (урок 536): белая
+// копия летит по дуге поверх всего, растёт по пути и на месте встаёт с баунсом.
+// Оригинал наверху бледнеет (это делает родитель), чтобы было видно, откуда улетело.
+const FLY_MS = 1100
+const FLIGHT_FONT_PX = 17 // размер числа в FlightLayer при scale 1
+
+const FlyFrom = ({ containerRef, fromMarker, onLand, text }: {
+    containerRef: React.RefObject<HTMLDivElement | null>; fromMarker: string; onLand: () => void; text: string
 }) => {
-    const slotRef = useRef<HTMLSpanElement>(null)
-    const [from, setFrom] = useState<{ x: number; y: number; scale: number } | null>(null)
-    useLayoutEffect(() => {
+    const { ref, flights, fly } = useFlights()
+    const textRef = useRef<HTMLSpanElement>(null)
+    const [landed, setLanded] = useState(false)
+    const started = useRef(false)
+    useEffect(() => {
         const src = containerRef.current?.querySelector<HTMLElement>(`[data-marker="${fromMarker}"]`)
-        const dst = slotRef.current
-        if (!src || !dst) return
-        const a = src.getBoundingClientRect()
-        const b = dst.getBoundingClientRect()
-        setFrom({
-            x: a.left + a.width / 2 - (b.left + b.width / 2),
-            y: a.top + a.height / 2 - (b.top + b.height / 2),
-            scale: b.height ? a.height / b.height : 1,
+        const dst = textRef.current
+        if (started.current || !src || !dst) return
+        started.current = true
+        fly(src.getBoundingClientRect(), dst.getBoundingClientRect(), text, {
+            scale: parseFloat(getComputedStyle(dst).fontSize) / FLIGHT_FONT_PX,
+            ms: FLY_MS,
+            onArrive: () => { setLanded(true); onLand() },
         })
-    }, [containerRef, fromMarker])
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
     return (
-        <span ref={slotRef} className="relative inline-block">
-            <span className="invisible">{children}</span>
-            {from && (
-                <motion.span
-                    className="absolute inset-0 inline-block"
-                    initial={{ x: from.x, y: from.y, scale: from.scale }}
-                    animate={{ x: 0, y: 0, scale: 1 }}
-                    transition={{ duration: 0.85, x: { duration: 0.85, ease: 'easeOut' }, y: { duration: 0.85, ease: 'easeIn' } }}
-                    onAnimationComplete={onLand}
-                >
-                    {children}
-                </motion.span>
+        <span ref={ref as React.RefObject<HTMLSpanElement>} className="relative inline-block">
+            {landed ? (
+                <motion.span ref={textRef} className="inline-block" initial={{ scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>{text}</motion.span>
+            ) : (
+                <span ref={textRef} className="inline-block invisible">{text}</span>
             )}
+            <FlightLayer flights={flights} />
         </span>
     )
 }
@@ -241,10 +242,10 @@ const PowerFromLog = ({ containerRef, onStep, onDone }: { containerRef: React.Re
     return (
         <div className="w-full flex items-center justify-center gap-x-2 text-4xl font-extrabold text-[#F2F7FB] pt-5 pb-1">
             <span className="inline-flex items-start">
-                <FlyFrom containerRef={containerRef} fromMarker="base2" onLand={() => later(() => setN((v) => Math.max(v, 2)))}>2</FlyFrom>
+                <FlyFrom containerRef={containerRef} fromMarker="base2" onLand={() => later(() => setN((v) => Math.max(v, 2)))} text="2" />
                 <span className="relative -top-3 ml-0.5 text-[0.7em] leading-none">
                     {n >= 2
-                        ? <FlyFrom containerRef={containerRef} fromMarker="result3" onLand={() => later(() => setN((v) => Math.max(v, 3)))}>3</FlyFrom>
+                        ? <FlyFrom containerRef={containerRef} fromMarker="result3" onLand={() => later(() => setN((v) => Math.max(v, 3)))} text="3" />
                         : <span className="invisible">3</span>}
                 </span>
             </span>
@@ -257,7 +258,7 @@ const PowerFromLog = ({ containerRef, onStep, onDone }: { containerRef: React.Re
                 =
             </motion.span>
             {n >= 4
-                ? <FlyFrom containerRef={containerRef} fromMarker="arg8" onLand={() => later(onDone, 600)}>8</FlyFrom>
+                ? <FlyFrom containerRef={containerRef} fromMarker="arg8" onLand={() => later(onDone, 600)} text="8" />
                 : <span className="invisible">8</span>}
         </div>
     )
@@ -274,8 +275,8 @@ const Appear = ({ i, children }: { i: number; children: React.ReactNode }) => (
 
 // sourceRef — вся первая сцена (тройка слетает из «2³=8» наверху); onWait отдаёт
 // наружу «продолжить» для кнопки «Ух ты!» внизу (null — кнопки нет).
-const DefinitionSequence = ({ sourceRef, onWait, onSettled }: {
-    sourceRef: React.RefObject<HTMLDivElement | null>; onWait: (resume: (() => void) | null) => void; onSettled?: () => void
+const DefinitionSequence = ({ sourceRef, onTake, onWait, onSettled }: {
+    sourceRef: React.RefObject<HTMLDivElement | null>; onTake: (taken: boolean) => void; onWait: (resume: (() => void) | null) => void; onSettled?: () => void
 }) => {
     // 0 похвала, 1 пишем «Тогда log₂8=», 2 летит тройка, 3 ждём «Ух ты!», 4 фраза, 5 собираем 2³=8
     const [phase, setPhase] = useState(0)
@@ -291,7 +292,12 @@ const DefinitionSequence = ({ sourceRef, onWait, onSettled }: {
 
     // «повторить»/переход по карте посреди ожидания — кнопку убираем
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    useEffect(() => () => onWait(null), [])
+    useEffect(() => () => { onWait(null); onTake(false) }, [])
+    // тройка улетела из «2³=8» наверху — там она остаётся бледной
+    useEffect(() => {
+        if (phase >= 2) onTake(true)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [phase])
 
     // Сцена растёт через несколько внутренних фаз, пока внешний
     // useSceneFocus скроллит только на вход в шаг и на самый конец —
@@ -325,7 +331,7 @@ const DefinitionSequence = ({ sourceRef, onWait, onSettled }: {
                         <Dim focus={focus} pale={flown >= 2}>
                             <span data-marker="result3" className="inline-flex items-baseline ml-1">
                                 {phase >= 2
-                                    ? <FlyFrom containerRef={sourceRef} fromMarker="topexp3" onLand={handleThreeLanded}><Plain>3</Plain></FlyFrom>
+                                    ? <FlyFrom containerRef={sourceRef} fromMarker="topexp3" onLand={handleThreeLanded} text="3" />
                                     : <span className="invisible">3</span>}
                             </span>
                         </Dim>
@@ -626,6 +632,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     const [defResume, setDefResume] = useState<(() => void) | null>(null)
     const onDefWait = useCallback((resume: (() => void) | null) => setDefResume(() => resume), [])
     const step0Ref = useRef<HTMLDivElement>(null)
+    const [topTaken, setTopTaken] = useState(false) // тройка из «2³=8» улетела вниз
 
     const [existIndex, setExistIndex] = useState(0)
     const [existAnswers, setExistAnswers] = useState<(boolean | null)[]>(Array(EXIST_ITEMS.length).fill(null))
@@ -821,7 +828,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                         <div ref={step0Ref} className="w-full flex flex-col gap-4">
                         <DiagramBlock>
                             <FormulaRow>
-                                <PowerExpr base={<Plain>2</Plain>} exp={<span data-marker="topexp3" className="inline-block"><Plain>3</Plain></span>} />
+                                <PowerExpr base={<Plain>2</Plain>} exp={<span data-marker="topexp3" className="inline-block transition-opacity duration-300" style={{ opacity: topTaken ? 0.25 : 1 }}><Plain>3</Plain></span>} />
                                 <Plain>=</Plain>
                                 {quizAnswers[0] === null ? <QuestionMark /> : <PickedValue value={quizAnswers[0]} isCorrect={quizAnswers[0] === DEFINE_CORRECT} />}
                             </FormulaRow>
@@ -849,7 +856,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                             <>
                                 <FeedbackBanner correct seed={quizAnswers[0]} />
                                 {confettiFor === 'step-0' && <LocalAnswerConfetti />}
-                                <DefinitionSequence sourceRef={step0Ref} onWait={onDefWait} onSettled={() => setStepReady(true)} />
+                                <DefinitionSequence sourceRef={step0Ref} onTake={setTopTaken} onWait={onDefWait} onSettled={() => setStepReady(true)} />
                             </>
                         )}
                         </div>
