@@ -78,7 +78,7 @@ const OpsLab = ({ done }: { done: () => void }) => {
         setTimeout(() => setSt((p) => ({ ...p, [x]: 2 })), 900)
         setTimeout(() => setSt((p) => ({ ...p, [x]: 3 })), 1900)
     }
-    const all = OPS.every((o) => o.nums.every((x) => st[x] === 3))
+    const all = OPS.every((o) => o.nums.every((x) => st[x] === 5))
     useDoneOnce(all, 1500, done)
     return (
         <div className="flex w-full max-w-[380px] flex-col gap-2">
@@ -100,42 +100,49 @@ const Cell = ({ children, on, col }: { children?: React.ReactNode; on?: boolean;
         <BarCell size={60} color={on && col ? col : undefined} barColor={on && col ? col : undefined}>{children}</BarCell>
     </div>
 )
+const COL_S = 56
+const Sign = ({ c, on, col }: { c: string; on: boolean; col: string }) => (
+    <span className="inline-flex w-9 items-end justify-center font-black" style={{ height: COL_S * 1.15, fontSize: COL_S * 0.8, lineHeight: 1, color: col, opacity: on ? 1 : 0 }}>{c}</span>
+)
+const Note = ({ children, col }: { children?: React.ReactNode; col: string }) => (
+    <span className="ml-2 flex w-20 items-end pb-1 text-xl font-black leading-tight" style={{ color: col, minHeight: COL_S * 1.15 }}>{children}</span>
+)
 const ColumnRow = ({ x, dt, du, col, stage, onTap }: { x: number; dt: number; du: number; col: string; stage: number; onTap: () => void }) => {
     const t = Math.floor(x / 10), u = x % 10
     const pop = { initial: { y: -30, opacity: 0, scale: 1.5 }, animate: { y: 0, opacity: 1, scale: 1 }, transition: { type: 'spring' as const, stiffness: 300, damping: 12 } }
+    const S = COL_S
+    const tensTxt = dt < 0 ? String(-dt) : String(dt)
     return (
         <button type="button" onClick={onTap} disabled={stage > 0} className="w-full rounded-2xl border-2 border-b-4 p-3 active:border-b-0 disabled:opacity-100"
-            style={{ borderColor: stage >= 3 ? col : EDGE, background: PANEL }}>
-            <div className="flex gap-3 pb-1 text-lg font-black text-[#9AA7B0]"><span className="flex-1 text-center">десятки</span><span className="flex-1 text-center">единицы</span></div>
-            <div className="flex gap-3"><Cell>{t}</Cell><Cell>{u}</Cell></div>
-            <div className="my-1.5 flex h-10 gap-3">
+            style={{ borderColor: stage >= 5 ? col : EDGE, background: PANEL }}>
+            <div className="flex flex-col items-center gap-1">
+                <div className="flex items-end"><Sign c="" on={false} col={col} />
+                    <BarCell size={S}>{t}</BarCell><BarCell size={S}>{u}</BarCell><Note col={col} /></div>
                 {stage >= 1 ? (
-                    <>
-                        <div className="flex flex-1 items-center justify-center"><motion.span {...pop} className="rounded-lg px-4 py-0.5 text-3xl font-black" style={{ background: col, color: INK }}>{sgn(dt)}</motion.span></div>
-                        <div className="flex flex-1 items-center justify-center"><motion.span {...pop} transition={{ ...pop.transition, delay: 0.35 }} className="rounded-lg px-4 py-0.5 text-3xl font-black" style={{ background: col, color: INK }}>{sgn(du)}</motion.span></div>
-                    </>
-                ) : <div className="flex flex-1 items-center justify-center text-xl text-[#9AA7B0]">Нажми на число {x}</div>}
+                    <div className="flex items-end"><Sign c={sgn(dt)[0]} on col={col} />
+                        <BarCell size={S} color={col} barColor={col}><motion.span {...pop}>{tensTxt}</motion.span></BarCell>
+                        <BarCell size={S} color={col} barColor={col}>{stage >= 2 && <motion.span {...pop}>0</motion.span>}</BarCell>
+                        <Note col={col}>{stage >= 2 ? <motion.span {...pop}>{sgn(dt * 10)}</motion.span> : <span className="text-base">десятки</span>}</Note></div>
+                ) : <div className="py-6 text-xl text-[#9AA7B0]">Нажми на число {x}</div>}
+                {stage >= 3 && (
+                    <div className="flex items-end"><Sign c={du < 0 ? '−' : '+'} on col={col} />
+                        <BarCell size={S}>{''}</BarCell>
+                        <BarCell size={S} color={col} barColor={col}><motion.span {...pop}>{Math.abs(du)}</motion.span></BarCell>
+                        <Note col={col}><motion.span {...pop}>{sgn(du)}</motion.span></Note></div>
+                )}
+                <div className="my-1 h-[3px] w-[85%] rounded-full bg-[#F2F7FB]" />
+                <div className="flex items-end"><Sign c="" on={false} col={col} />
+                    {stage >= 4 ? (
+                        <><BarCell size={S} color={col} barColor={col}><motion.span {...pop}>{t + dt}</motion.span></BarCell>
+                            <BarCell size={S} color={col} barColor={col}><motion.span {...pop} transition={{ ...pop.transition, delay: 0.3 }}>{u + du}</motion.span></BarCell></>
+                    ) : (<><BarCell size={S} /><BarCell size={S} /></>)}
+                    <Note col={col} /></div>
             </div>
-            <div className="mb-1.5 h-[3px] rounded-full bg-[#4A5862]" />
-            <div className="flex gap-3">
-                {stage >= 2 ? (
-                    <>
-                        <Cell on col={col}><motion.span {...pop}>{t + dt}</motion.span></Cell>
-                        <Cell on col={col}><motion.span {...pop} transition={{ ...pop.transition, delay: 0.35 }}>{u + du}</motion.span></Cell>
-                    </>
-                ) : (<><Cell dashed /><Cell dashed /></>)}
-            </div>
-            {stage >= 3 && (
-                <>
-                    <div className="mt-2 flex h-10 gap-3">
-                        <div className="flex flex-1 items-center justify-center"><motion.span {...pop} className="text-3xl font-black" style={{ color: col }}>{sgn(dt * 10)}</motion.span></div>
-                        <div className="flex flex-1 items-center justify-center"><motion.span {...pop} transition={{ ...pop.transition, delay: 0.2 }} className="text-3xl font-black" style={{ color: col }}>{sgn(du)}</motion.span></div>
-                    </div>
-                    <motion.div initial={{ opacity: 0, scale: 1.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.6, type: 'spring', stiffness: 300, damping: 13 }}
-                        className="mt-1 whitespace-nowrap text-center text-2xl font-black text-[#F2F7FB]">
-                        Изменение: <span style={{ color: col }}>{sgn(dt * 10)} {du < 0 ? '−' : '+'} {Math.abs(du)} = {sgn(dt * 10 + du)}</span>
-                    </motion.div>
-                </>
+            {stage >= 5 && (
+                <motion.div initial={{ opacity: 0, scale: 1.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 13 }}
+                    className="mt-2 whitespace-nowrap text-center text-2xl font-black text-[#F2F7FB]">
+                    Изменение: <span style={{ color: col }}>{sgn(dt * 10)} {du < 0 ? '−' : '+'} {Math.abs(du)} = {sgn(dt * 10 + du)}</span>
+                </motion.div>
             )}
         </button>
     )
@@ -147,10 +154,9 @@ const ColumnLab = ({ opId, done }: { opId: 1 | 2; done: () => void }) => {
         if (st[x]) return
         playJustClick()
         setSt((p) => ({ ...p, [x]: 1 }))
-        setTimeout(() => setSt((p) => ({ ...p, [x]: 2 })), 1300)
-        setTimeout(() => setSt((p) => ({ ...p, [x]: 3 })), 3000)
+        ;[1300, 2700, 4000, 5400].forEach((ms, i) => setTimeout(() => setSt((p) => ({ ...p, [x]: i + 2 })), ms))
     }
-    const all = o.nums.slice(0, 1).every((x) => st[x] === 3)
+    const all = o.nums.slice(0, 1).every((x) => st[x] === 5)
     useDoneOnce(all, 1400, done)
     return (
         <div className="flex w-full max-w-[380px] flex-col gap-2">
@@ -413,18 +419,17 @@ function parseFact(f: string): { op: number; col: 0 | 1; val: string } | null {
     const m = /^([12])-я: (десятки|единицы) (\S+)$/.exec(f)
     return m ? { op: Number(m[1]) - 1, col: m[2] === 'десятки' ? 0 : 1, val: m[3] } : null
 }
-const OpTile = ({ label, val, color, hot }: { label: string; val?: string; color: string; hot: boolean }) => (
-    <div className="flex flex-col items-center gap-1">
-        <div className="relative flex h-9 w-14 items-end justify-center">
+const OpCell = ({ val, color, hot }: { val?: string; color: string; hot: boolean }) => (
+    <div className="flex flex-col items-center">
+        <div className="flex h-10 items-end justify-center">
             {val && (
                 <motion.span key={val} initial={{ opacity: 0, y: -26, scale: 0.5 }}
                     animate={hot ? { opacity: 1, y: [0, -5, 0], scale: 1 } : { opacity: 1, y: 0, scale: 1 }}
                     transition={hot ? { y: { duration: 0.75, repeat: Infinity, ease: 'easeInOut' }, default: { type: 'spring', stiffness: 380, damping: 13 } } : { type: 'spring', stiffness: 380, damping: 13 }}
-                    className="rounded-lg px-2 text-2xl font-black text-[#10181C]" style={{ background: color }}>{val}</motion.span>
+                    className="rounded-lg px-3 text-3xl font-black text-[#10181C]" style={{ background: color }}>{val}</motion.span>
             )}
         </div>
-        <BarCell size={44} barColor={val ? color : undefined} />
-        <div className="text-base font-bold text-[#B8C4CC]">{label}</div>
+        <BarCell size={30} barColor={val ? color : undefined} />
     </div>
 )
 const OpsBoard = ({ items, hot }: { items: string[]; hot: number[] }) => {
@@ -432,21 +437,24 @@ const OpsBoard = ({ items, hot }: { items: string[]; hot: number[] }) => {
     const val = (op: number, col: number) => facts.find((f) => f && f.op === op && f.col === col)?.val
     const isHot = (op: number, col: number) => hot.some((h) => facts[h] && facts[h]!.op === op && facts[h]!.col === col)
     return (
-        <div className="w-full">
-            <div className="grid grid-cols-2 gap-3">
-                {[0, 1].map((op) => (
-                    <div key={op} className="flex flex-col items-center gap-1 rounded-2xl border-2 border-[#2C3A41] bg-[#1B262C] px-2 py-2">
-                        <div className="text-base font-black" style={{ color: OP_COLORS[op] }}>{op + 1}-я операция</div>
-                        <div className="flex gap-3">
-                            <OpTile label="десятки" val={val(op, 0)} color={OP_COLORS[op]} hot={isHot(op, 0)} />
-                            <OpTile label="единицы" val={val(op, 1)} color={OP_COLORS[op]} hot={isHot(op, 1)} />
-                        </div>
-                    </div>
-                ))}
+        <div className="mx-auto w-full max-w-[340px] rounded-2xl border-2 border-[#2C3A41] bg-[#1B262C] px-3 py-3">
+            <div className="grid grid-cols-[64px_1fr_1fr] items-end gap-x-2 text-center text-base font-bold text-[#B8C4CC]">
+                <span /><span>десятки</span><span>единицы</span>
             </div>
+            {[0, 1].map((op) => (
+                <div key={op} className="mt-1 grid grid-cols-[64px_1fr_1fr] items-end gap-x-2">
+                    <span className="pb-1 text-xl font-black" style={{ color: OP_COLORS[op] }}>{op + 1}-я</span>
+                    <OpCell val={val(op, 0)} color={OP_COLORS[op]} hot={isHot(op, 0)} />
+                    <OpCell val={val(op, 1)} color={OP_COLORS[op]} hot={isHot(op, 1)} />
+                </div>
+            ))}
             {items.includes('Результат двузначный') && (
-                <motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 13 }}
-                    className="mt-2 text-center text-lg font-black text-[#F2F7FB]">после операции снова две цифры</motion.div>
+                <motion.div initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 13 }}
+                    className="mt-2 grid grid-cols-[64px_1fr_1fr] items-end gap-x-2">
+                    <span className="pb-1 text-xl font-black text-[#F2F7FB]">итог</span>
+                    <div className="flex justify-center"><BarCell size={30} /></div>
+                    <div className="flex justify-center"><BarCell size={30} /></div>
+                </motion.div>
             )}
         </div>
     )
