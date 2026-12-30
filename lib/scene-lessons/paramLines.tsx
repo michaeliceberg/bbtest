@@ -9,7 +9,7 @@ import { motion } from 'framer-motion'
 import type { Part, Scene } from '@/components/geometry/scene-engine'
 import { ChoiceGame, type ChoiceRound } from '@/components/geometry/scene-engine'
 import { dessert } from './logHelpers'
-import { HIT, num, PARAM, ParamGame, ParamLetter, type ParamGameProps } from './paramKit'
+import { HIT, num, PARAM, ParamGame, ParamLetter, ParamPlay, type ParamGameProps } from './paramKit'
 import { Axes, Label, Point } from './line'
 import { HandUnderline } from '@/components/geometry/plot-kit'
 import { playJustClick } from '@/lib/sound'
@@ -76,10 +76,19 @@ const Roots = ({ onDone }: { onDone: () => void }) => {
 
 const SLIDE_SCENES: Scene[] = [
     {
+        title: 'Что такое параметр', next: 'Понял, a меняется', parts: [
+            {
+                t: 'custom', label: 'Шкала a', render: (done) => (
+                    <ParamPlay win={WIN1} range={[-3, 3]} step={1} init={0} eq={(c) => <>y = x + {c}</>} line={(a) => ({ k: 1, b: a })} onDone={done}
+                        caption={<><ParamLetter /> — это <HandUnderline c={PARAM}>параметр</HandUnderline>: число, которое может меняться</>} />
+                ),
+            },
+        ],
+    },
+    {
         title: 'Прямая y = x + a', next: 'Понял, a двигает прямую', parts: [
             game('Шкала a', {
                 win: WIN1, range: [-3, 3], step: 1, init: 1, letter: true, scale: true, eq: (c) => <>y = x + {c}</>, line: (a) => ({ k: 1, b: a }),
-                caption: <><ParamLetter /> — это <HandUnderline c={PARAM}>параметр</HandUnderline>: число, которое может меняться</>,
                 goals: [
                     { text: 'Сделай a = 3', ok: (a) => a === 3, note: 'Прямая режет ось y в точке 3' },
                     { text: 'Сделай a = −2', ok: (a) => a === -2, note: 'Прямая опустилась: ось y режет в −2' },

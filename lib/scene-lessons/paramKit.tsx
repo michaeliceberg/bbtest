@@ -65,6 +65,50 @@ const ParamScale = ({ range, step, value, onChange, locked }: { range: [number, 
     )
 }
 
+// Число на оси y там, где её режет прямая: подпрыгивает при каждом новом значении
+const YMark = ({ x, y, v }: { x: number; y: number; v: number }) => (
+    <motion.g key={v} initial={{ scale: 2.2 }} animate={{ scale: 1 }} transition={{ ...bounce, delay: 0.12 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
+        <rect x={x - 56} y={y - 21} width={46} height={42} rx={7} fill={PARAM} stroke={DARK} strokeWidth={3} />
+        <text x={x - 33} y={y + 1} textAnchor="middle" dominantBaseline="central" fontSize={32} fontWeight={900} fill={DARK} style={FONT}>{num(v)}</text>
+    </motion.g>
+)
+
+// Свободная сцена «что такое параметр»: без заданий, ученик просто двигает a и смотрит на прямую.
+// Кнопка дальше открывается после `need` пройденных делений.
+export const ParamPlay = ({ win, range, step, init, eq, line, need = 10, caption, onDone }: {
+    win: Win; range: [number, number]; step: number; init: number; need?: number; caption: React.ReactNode
+    eq: (chip: React.ReactNode) => React.ReactNode; line: (a: number) => { k: number; b: number }; onDone: () => void
+}) => {
+    const [a, setA] = useState(init)
+    const moved = useRef(0)
+    const finished = useRef(false)
+    const change = (v: number) => {
+        moved.current += Math.round(Math.abs(v - a) / step)
+        setA(v)
+        if (!finished.current && moved.current >= need) { finished.current = true; setTimeout(onDone, 700) }
+    }
+    const ln = line(a)
+    const seg = clipLine(ln.k, ln.b, win)
+    return (
+        <div className="w-full flex flex-col items-center gap-2">
+            <div className="w-full text-center text-xl font-black leading-7 text-[#F2F7FB]">{caption}</div>
+            <div className="text-2xl font-black text-[#F2F7FB]">{eq(<ParamLetter />)}</div>
+            <Axes big win={win} max={300}
+                over={ln.b >= win.y[0] && ln.b <= win.y[1] ? ({ X, Y }) => <YMark x={X(0)} y={Y(ln.b)} v={ln.b} /> : undefined}>{({ X, Y }) => seg && (
+                <>
+                    <line x1={X(seg[0])} y1={Y(seg[1])} x2={X(seg[2])} y2={Y(seg[3])} stroke={DARK} strokeWidth={13} strokeLinecap="round" />
+                    <line x1={X(seg[0])} y1={Y(seg[1])} x2={X(seg[2])} y2={Y(seg[3])} stroke={PARAM} strokeWidth={6} strokeLinecap="round" />
+                    <circle cx={X(0)} cy={Y(ln.b)} r={8} fill={PARAM} stroke={DARK} strokeWidth={3} />
+                </>
+            )}</Axes>
+            <div className="w-full rounded-xl border-2 border-[#37464F] bg-[#1B262C] px-4 pt-2">
+                <div className="flex items-center justify-center gap-2 pb-1 text-xl font-black text-[#F2F7FB]"><ParamLetter /> = <ParamChip v={a} /></div>
+                <ParamScale range={range} step={step} value={a} onChange={change} locked={false} />
+            </div>
+        </div>
+    )
+}
+
 export type ParamGoal = { text: React.ReactNode; ok: (a: number) => boolean; note: string; target?: { x: number; y: number } }
 type Pt = { x: number; y: number }
 export type ParamGameProps = {
@@ -126,12 +170,7 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                 </div>
             ) : <div className="text-3xl font-black text-[#F2F7FB] h-[44px]">{eq(<ParamChip v={a} />, a)}</div>}
             <Axes big win={win} max={Math.min(max, (scale ? 310 : 370) * (win.x[1] - win.x[0]) / (win.y[1] - win.y[0]))} curves={cvs}
-                over={scale && !dots && ln && ln.b >= win.y[0] && ln.b <= win.y[1] ? ({ X, Y }) => (
-                    <motion.g key={ln.b} initial={{ scale: 2.2 }} animate={{ scale: 1 }} transition={{ ...bounce, delay: 0.12 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
-                        <rect x={X(0) - 56} y={Y(ln.b) - 21} width={46} height={42} rx={7} fill={PARAM} stroke={DARK} strokeWidth={3} />
-                        <text x={X(0) - 33} y={Y(ln.b) + 1} textAnchor="middle" dominantBaseline="central" fontSize={32} fontWeight={900} fill={DARK} style={FONT}>{num(ln.b)}</text>
-                    </motion.g>
-                ) : undefined}>{({ X, Y }) => (
+                over={scale && !dots && ln && ln.b >= win.y[0] && ln.b <= win.y[1] ? ({ X, Y }) => <YMark x={X(0)} y={Y(ln.b)} v={ln.b} /> : undefined}>{({ X, Y }) => (
                 <>
                     {extra?.(a, { X, Y })}
                     {seg && (() => {
