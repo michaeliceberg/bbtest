@@ -125,9 +125,9 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                             </span>
                         )
                     }
-                    // вопрос пункта а) (№19) — в рамке-плашке (выбор пользователя 2026-12-30, вариант 9 страницы /test-question-underline)
+                    // вопрос текущего пункта (№19) — в рамке-плашке; пройденные буквы зачёркнуты, текущая выделена (выбор пользователя 2026-12-30, вариант 9 страницы /test-question-underline)
                     const flat = segs.map((x) => x.text).join('')
-                    const m = num === 19 ? /(^|\n)а\) / .exec(flat) : null
+                    const m = num === 19 ? /(^|\n)([а-д])\) /.exec(flat) : null
                     if (!m) return segs.map(renderSeg)
                     const cut = m.index + m[1].length, headEnd = m.index // перевод строки перед «а)» уходит: плашка и так с новой строки
                     const head: React.ReactNode[] = [], tail: React.ReactNode[] = []
@@ -139,7 +139,13 @@ export function EgeTaskCard({ num, title, compact, text, focus, focusMode = 'mar
                         if (t && end > cut) tail.push(renderSeg({ ...sg, text: t }, i))
                         pos = end
                     })
-                    return (<>{head}<div className="mt-2 rounded-xl border-2 px-[10px] py-[6px]" style={{ borderColor: `${GGEGE_PALETTE.blue.button}66`, background: `${GGEGE_PALETTE.blue.button}2E` }}>{tail}</div></>)
+                    const k = 'абвгд'.indexOf(m[2])
+                    const blue = GGEGE_PALETTE.blue.button
+                    return (<>{head}
+                        {k > 0 && <div className="mt-2 flex items-center gap-2">{'абвгд'.slice(0, k + 1).split('').map((l, j) => j < k
+                            ? <span key={l} className="text-lg font-extrabold line-through decoration-2 opacity-40">{l})</span>
+                            : <motion.span key={l} className="rounded-lg px-2 py-0.5 text-lg font-extrabold" style={{ background: blue, color: MARK_INK }} initial={{ scale: 1.5 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 12 }}>{l})</motion.span>)}</div>}
+                        <div className="mt-2 rounded-xl border-2 px-[10px] py-[6px]" style={{ borderColor: `${blue}66`, background: `${blue}2E` }}>{tail}</div></>)
                     })()}
                 </div>
             </div>
