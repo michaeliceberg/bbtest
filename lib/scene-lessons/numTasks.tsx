@@ -16,7 +16,16 @@ import { FactorGame, MinFill, MoveLab, ack, calc, choice, cr, draft, factor, gam
 
 type EgeQuiz = NonNullable<Extract<Part, { t: 'ege' }>['quiz']>
 export const q = (focus: string | undefined, prompt: string, options: string[], hint: string): EgeQuiz[number] => ({ focus, prompt, options, correct: options[0], hint, view: prompt.includes('[[') ? withStickers(prompt) : undefined })
-export const card = (text: string, quiz: EgeQuiz, start?: string): Part => ({ t: 'ege', num: 19, text, quiz, start, padOf: quiz.some((x) => (x as { fact?: string }).fact) ? (items, hot) => <Pad items={items} hot={hot} /> : undefined })
+// при первом прочтении показываем только пункт а): б), в) и дальше не нужны, они занимают место и отвлекают.
+// если вопросы карточки ссылаются на pN (разбор пункта N), показываем пункты до N включительно
+const firstPartsOnly = (text: string, quiz: EgeQuiz): string => {
+    const keep = Math.max(1, ...quiz.map((x) => Number(/^p(\d)$/.exec(x.focus ?? '')?.[1] ?? 0)))
+    return text.split('\n').filter((l) => {
+        const k = 'абвгде'.indexOf(l[0] ?? '')
+        return !(k >= 0 && l[1] === ')' && k + 1 > keep)
+    }).join('\n')
+}
+export const card = (text: string, quiz: EgeQuiz, start?: string): Part => ({ t: 'ege', num: 19, text: firstPartsOnly(text, quiz), quiz, start, padOf: quiz.some((x) => (x as { fact?: string }).fact) ? (items, hot) => <Pad items={items} hot={hot} /> : undefined })
 export const factorKeep = (n: number, primes?: number[]): Part => ({ t: 'custom', keep: true, render: (done) => <FactorGame n={n} onDone={done} primes={primes} hideResult /> })
 // условие пункта, по которому идёт решение, остаётся ярким (keep): бледнеть ему нельзя
 export const cardOnly = (text: string): Part => ({ t: 'ege', num: 19, text, keep: true })
