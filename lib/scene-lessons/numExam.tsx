@@ -682,36 +682,56 @@ const PlainDigit = ({ children, color }: { children?: React.ReactNode; color: st
 )
 const POP = { initial: { y: -22, opacity: 0, scale: 1.6 }, animate: { y: 0, opacity: 1, scale: 1 }, transition: { type: 'spring' as const, stiffness: 340, damping: 12 } }
 const SgM = ({ c, col }: { c?: string; col: string }) => <span className="inline-flex w-7 items-end justify-center text-3xl font-black" style={{ height: MC * 1.15, color: col }}>{c ?? ''}</span>
-const MiniCol = ({ op, tens, units, total }: { op: number; tens?: string; units?: string; total?: string }) => {
+const BAR_POP = (delay: number) => ({ ...POP, transition: { ...POP.transition, delay } })
+const MiniCol = ({ op, bars, tens, units, total }: { op: number; bars: boolean; tens?: string; units?: string; total?: string }) => {
     const col = OP_COLORS[op]
+    const d0 = op === 1 ? 0.7 : 0 // вторая операция: черты баунсятся, когда карточка уже приехала
     return (
         <div className="flex flex-col items-center rounded-2xl border-2 border-[#2C3A41] bg-[#1B262C] px-2 py-2">
             <div className="mb-1 text-lg font-black" style={{ color: col }}>{op + 1}-я операция</div>
             <div className="flex flex-col items-start gap-0.5">
-                <div className="flex items-end"><SgM col={col} /><BarCell size={MC} /><BarCell size={MC} /></div>
+                <div className="flex items-end"><SgM col={col} />
+                    {[0, 1].map((k) => bars
+                        ? <motion.span key={k} className="inline-flex" {...BAR_POP(d0 + k * 0.4)}><BarCell size={MC} /></motion.span>
+                        : <span key={k} className="inline-flex opacity-0"><BarCell size={MC} /></span>)}
+                </div>
                 <div className="flex items-end"><SgM c={tens ? tens[0] : ''} col={col} />
                     <PlainDigit color={col}>{tens && <motion.span key={tens} {...POP}>{tens.slice(1)}</motion.span>}</PlainDigit>
                     <PlainDigit color={col}>{tens && <motion.span key={`z${tens}`} {...POP} transition={{ ...POP.transition, delay: 0.8 }}>0</motion.span>}</PlainDigit></div>
                 <div className="flex items-end"><SgM c={units ? units[0] : ''} col={col} />
                     <PlainDigit color={col} />
                     <PlainDigit color={col}>{units && <motion.span key={units} {...POP}>{units.slice(1)}</motion.span>}</PlainDigit></div>
-                <div className="my-0.5 h-[3px] w-full rounded-full bg-[#F2F7FB]" />
-                <div className="flex items-end"><SgM c={tens && units ? '=' : ''} col={col} />
+                <motion.div className="my-0.5 h-[3px] w-full rounded-full bg-[#F2F7FB]" style={{ originX: 0 }} initial={false}
+                    animate={{ scaleX: units ? 1 : 0, opacity: units ? 1 : 0 }} transition={{ duration: 0.45, delay: units ? 0.3 : 0 }} />
+                <div className="flex items-end">
+                    <SgM c={units ? '=' : ''} col={col} />
                     <span className="inline-flex h-[40px] items-end text-4xl font-black" style={{ color: col }}>
                         {total ? <motion.span key={total} {...POP}>{total}</motion.span>
-                            : tens && units ? <span className="mb-1 h-[30px] w-[78px] rounded-lg border-2 border-dashed" style={{ borderColor: col }} /> : null}
-                    </span></div>
+                            : units ? <motion.span className="mb-1 h-[30px] w-[78px] rounded-lg border-2 border-dashed" style={{ borderColor: col }} {...BAR_POP(0.7)} /> : null}
+                    </span>
+                </div>
             </div>
         </div>
     )
 }
+// Доска строится по ходу чтения: сначала 1-я операция (пустая карточка), черты после ответа «сколько цифр»,
+// слагаемые, итог; 2-я операция приезжает справа, когда ответили про итог 1-й
 const OpsBoard = ({ items }: { items: string[]; hot: number[] }) => {
     const facts = items.map(parseFact)
     const val = (op: number, col: number) => facts.find((f) => f && f.op === op && f.col === col)?.val
     const total = (op: number) => items.map(parseTotal).find((f) => f && f.op === op)?.val
+    const bars1 = items.includes('Число: две цифры')
+    const show2 = !!total(0)
     return (
-        <div className="mx-auto grid w-full max-w-[360px] grid-cols-2 gap-2">
-            {[0, 1].map((op) => <MiniCol key={op} op={op} tens={val(op, 0)} units={val(op, 1)} total={total(op)} />)}
+        <div className="mx-auto flex w-full max-w-[360px] justify-center gap-2">
+            <motion.div layout className="w-[calc(50%-4px)]" initial={{ opacity: 0, y: -24, scale: 0.85 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 12 }}>
+                <MiniCol op={0} bars={bars1} tens={val(0, 0)} units={val(0, 1)} total={total(0)} />
+            </motion.div>
+            {show2 && (
+                <motion.div layout className="w-[calc(50%-4px)]" initial={{ opacity: 0, x: 90, scale: 0.85 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 11 }}>
+                    <MiniCol op={1} bars tens={val(1, 0)} units={val(1, 1)} total={total(1)} />
+                </motion.div>
+            )}
         </div>
     )
 }
@@ -769,12 +789,13 @@ const SC: Scene[] = [
     {
         title: 'Условие', next: 'Две операции понятны', parts: [
             { ...card(T, [
+                { ...q('a', 'Сколько цифр у числа на доске?', ['#cells:2', '#cells:3', '#cells:1'], 'Двузначное число: десятки и единицы'), fact: 'Число: две цифры' },
                 { ...q('b', 'Что первая операция делает с цифрой десятков?', ['+2', '−2', '+5'], 'Увеличивают цифру десятков на 2'), fact: '1-я: десятки +2' },
                 { ...q('b2', 'Что первая операция делает с цифрой единиц?', ['−5', '+5', '−2'], 'Уменьшают цифру единиц на 5'), fact: '1-я: единицы −5' },
-                { ...q('b2', 'Сколько в итоге меняется число?', ['+15', '+25', '+7'], '+2 десятка — это +20, и ещё −5: 20 − 5 = 15'), fact: '1-я: итог +15' },
+                { ...q('b', 'На сколько в итоге меняется число?', ['+15', '+25', '+7'], '+2 десятка — это +20, и ещё −5: 20 − 5 = 15'), focus: ['b', 'b2'], fact: '1-я: итог +15' },
                 { ...q('c', 'Что вторая операция делает с цифрой десятков?', ['−2', '+2', '−5'], 'Уменьшают цифру десятков на 2'), fact: '2-я: десятки −2' },
                 { ...q('c2', 'Что вторая операция делает с цифрой единиц?', ['+2', '−2', '+5'], 'Увеличивают цифру единиц на 2'), fact: '2-я: единицы +2' },
-                { ...q('c2', 'Сколько в итоге меняется число?', ['−18', '−22', '−7'], '−2 десятка — это −20, и ещё +2: −20 + 2 = −18'), fact: '2-я: итог −18' },
+                { ...q('c', 'На сколько в итоге меняется число?', ['−18', '−22', '−7'], '−2 десятка — это −20, и ещё +2: −20 + 2 = −18'), focus: ['c', 'c2'], fact: '2-я: итог −18' },
                 { ...q('d', 'Каким должно быть число после операции?', ['#cells:2', '#cells:3', '#cells:1'], 'Было две цифры: десятки и единицы. Так и остаётся'), fact: 'Результат двузначный' },
             ], 'Условие есть'), padOf: (items: string[], hot: number[]) => <OpsBoard items={items} hot={hot} />, padAlways: true } as Part,
         ],

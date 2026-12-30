@@ -19,7 +19,7 @@ export const q = (focus: string | undefined, prompt: string, options: string[], 
 // при первом прочтении показываем только пункт а): б), в) и дальше не нужны, они занимают место и отвлекают.
 // если вопросы карточки ссылаются на pN (разбор пункта N), показываем пункты до N включительно
 const firstPartsOnly = (text: string, quiz: EgeQuiz): string => {
-    const keep = Math.max(1, ...quiz.map((x) => Number(/^p(\d)$/.exec(x.focus ?? '')?.[1] ?? 0)))
+    const keep = Math.max(1, ...quiz.map((x) => Number(/^p(\d)$/.exec(String(x.focus ?? ''))?.[1] ?? 0)))
     return text.split('\n').filter((l) => {
         const k = 'абвгде'.indexOf(l[0] ?? '')
         return !(k >= 0 && l[1] === ')' && k + 1 > keep)
