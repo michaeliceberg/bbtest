@@ -675,44 +675,44 @@ function parseFact(f: string): { op: number; col: 0 | 1; val: string } | null {
     const m = /^([12])-я: (десятки|единицы) (\S+)$/.exec(f)
     return m ? { op: Number(m[1]) - 1, col: m[2] === 'десятки' ? 0 : 1, val: m[3] } : null
 }
-const OpCell = ({ val, color, hot, tens }: { val?: string; color: string; hot: boolean; tens?: boolean }) => (
-    <div className="flex flex-col items-center">
-        <div className="flex h-10 items-end justify-center">
-            {val && (
-                <motion.span key={val} initial={{ opacity: 0, y: -26, scale: 0.5 }}
-                    animate={hot ? { opacity: 1, y: [0, -5, 0], scale: 1 } : { opacity: 1, y: 0, scale: 1 }}
-                    transition={hot ? { y: { duration: 0.75, repeat: Infinity, ease: 'easeInOut' }, default: { type: 'spring', stiffness: 380, damping: 13 } } : { type: 'spring', stiffness: 380, damping: 13 }}
-                    className="rounded-lg px-3 text-3xl font-black text-[#10181C]" style={{ background: color }}>{val}
-                    {tens && <motion.span key={`z${val}`} initial={{ opacity: 0, y: -20, scale: 1.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 320, damping: 12 }} className="inline-block">0</motion.span>}</motion.span>
-            )}
-        </div>
-        <BarCell size={30} barColor={val ? color : undefined} />
-    </div>
+// «Было _ _»: сверху пустые черты, ниже слагаемые в столбик, под чертой общее изменение (по факту 1-я/2-я операция)
+const MC = 36
+const MCW = Math.round(MC * 0.9)
+const PlainDigit = ({ children, color }: { children?: React.ReactNode; color: string }) => (
+    <span className="inline-flex items-end justify-center font-extrabold tabular-nums" style={{ width: MCW, height: MC * 1.15, fontSize: MC, lineHeight: 1, color }}>{children}</span>
 )
-const OpsBoard = ({ items, hot }: { items: string[]; hot: number[] }) => {
+const POP = { initial: { y: -22, opacity: 0, scale: 1.6 }, animate: { y: 0, opacity: 1, scale: 1 }, transition: { type: 'spring' as const, stiffness: 340, damping: 12 } }
+const SgM = ({ c, col }: { c?: string; col: string }) => <span className="inline-flex w-7 items-end justify-center text-3xl font-black" style={{ height: MC * 1.15, color: col }}>{c ?? ''}</span>
+const MiniCol = ({ op, tens, units }: { op: number; tens?: string; units?: string }) => {
+    const col = OP_COLORS[op]
+    const dt = tens ? (tens[0] === '−' ? -1 : 1) * Number(tens.slice(1)) : 0
+    const du = units ? (units[0] === '−' ? -1 : 1) * Number(units.slice(1)) : 0
+    return (
+        <div className="flex flex-col items-center rounded-2xl border-2 border-[#2C3A41] bg-[#1B262C] px-2 py-2">
+            <div className="mb-1 text-lg font-black" style={{ color: col }}>{op + 1}-я операция</div>
+            <div className="flex flex-col items-start gap-0.5">
+                <div className="flex items-end"><SgM col={col} /><BarCell size={MC} /><BarCell size={MC} /></div>
+                <div className="flex items-end"><SgM c={tens ? tens[0] : ''} col={col} />
+                    <PlainDigit color={col}>{tens && <motion.span key={tens} {...POP}>{tens.slice(1)}</motion.span>}</PlainDigit>
+                    <PlainDigit color={col}>{tens && <motion.span key={`z${tens}`} {...POP} transition={{ ...POP.transition, delay: 0.8 }}>0</motion.span>}</PlainDigit></div>
+                <div className="flex items-end"><SgM c={units ? units[0] : ''} col={col} />
+                    <PlainDigit color={col} />
+                    <PlainDigit color={col}>{units && <motion.span key={units} {...POP}>{units.slice(1)}</motion.span>}</PlainDigit></div>
+                <div className="my-0.5 h-[3px] w-full rounded-full bg-[#F2F7FB]" />
+                <div className="flex items-end"><SgM c={tens && units ? '=' : ''} col={col} />
+                    <span className="inline-flex h-[40px] items-end text-4xl font-black" style={{ color: col }}>
+                        {tens && units && <motion.span {...POP} transition={{ ...POP.transition, delay: 0.5 }}>{sgn(dt * 10 + du)}</motion.span>}
+                    </span></div>
+            </div>
+        </div>
+    )
+}
+const OpsBoard = ({ items }: { items: string[]; hot: number[] }) => {
     const facts = items.map(parseFact)
     const val = (op: number, col: number) => facts.find((f) => f && f.op === op && f.col === col)?.val
-    const isHot = (op: number, col: number) => hot.some((h) => facts[h] && facts[h]!.op === op && facts[h]!.col === col)
     return (
-        <div className="mx-auto w-full max-w-[340px] rounded-2xl border-2 border-[#2C3A41] bg-[#1B262C] px-3 py-3">
-            <div className="grid grid-cols-[64px_1fr_1fr] items-end gap-x-2 text-center text-base font-bold text-[#B8C4CC]">
-                <span /><span>десятки</span><span>единицы</span>
-            </div>
-            {[0, 1].map((op) => (
-                <div key={op} className="mt-1 grid grid-cols-[64px_1fr_1fr] items-end gap-x-2">
-                    <span className="pb-1 text-xl font-black" style={{ color: OP_COLORS[op] }}>{op + 1}-я</span>
-                    <OpCell val={val(op, 0)} color={OP_COLORS[op]} hot={isHot(op, 0)} tens />
-                    <OpCell val={val(op, 1)} color={OP_COLORS[op]} hot={isHot(op, 1)} />
-                </div>
-            ))}
-            {items.includes('Результат двузначный') && (
-                <motion.div initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 13 }}
-                    className="mt-2 grid grid-cols-[64px_1fr_1fr] items-end gap-x-2">
-                    <span className="pb-1 text-xl font-black text-[#F2F7FB]">итог</span>
-                    <div className="flex justify-center"><BarCell size={30} /></div>
-                    <div className="flex justify-center"><BarCell size={30} /></div>
-                </motion.div>
-            )}
+        <div className="mx-auto grid w-full max-w-[360px] grid-cols-2 gap-2">
+            {[0, 1].map((op) => <MiniCol key={op} op={op} tens={val(op, 0)} units={val(op, 1)} />)}
         </div>
     )
 }
