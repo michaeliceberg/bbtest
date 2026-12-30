@@ -547,6 +547,102 @@ const MinPick = ({ done }: { done: () => void }) => {
 }
 export const minPick = (): Part => ({ t: 'custom', keep: true, render: (done) => <MinPick done={done} /> })
 
+
+// ===== Пункт в): добавляем пакеты по 11 чисел — чисел всегда кратно 11 =====
+const PackRows = ({ done }: { done: () => void }) => {
+    const [k, setK] = useState(0)
+    useDoneOnce(k >= 4, 1800, done)
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-2">
+            <div className="text-center text-xl font-black text-[#F2F7FB]">Добавляй пакеты: 6 синих и 5 оранжевых</div>
+            <div className="flex min-h-[40px] w-full flex-col items-center gap-1.5">
+                {Array.from({ length: k }).map((_, p) => (
+                    <motion.div key={p} initial={{ opacity: 0, y: -12, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 340, damping: 14 }} className="flex gap-[3px]">
+                        {Array.from({ length: 6 }).map((__, i) => <Dot key={i} col={C_BLUE} />)}
+                        {Array.from({ length: 5 }).map((__, i) => <Dot key={i} col={C_ORANGE} />)}
+                    </motion.div>
+                ))}
+            </div>
+            <div className="flex items-center gap-3">
+                <button type="button" disabled={k >= 6} onClick={() => { playJustClick(); setK(k + 1) }} className="rounded-xl border-2 border-b-4 px-6 py-2 text-2xl font-black active:border-b-0" style={{ borderColor: C_OK, background: `${C_OK}22`, color: C_OK }}>+ пакет</button>
+                {k > 0 && <button type="button" onClick={() => setK(0)} className="text-lg font-black text-[#6E8591] underline">Сначала</button>}
+            </div>
+            <motion.div key={k} initial={{ scale: 1.25 }} animate={{ scale: 1 }} className="text-center text-3xl font-black text-[#F2F7FB]">
+                {k === 0 ? 'Чисел на доске: 0' : <>Чисел: 11 · {k} = <span style={{ color: C_OK }}>{11 * k}</span></>}
+            </motion.div>
+            {k > 0 && <div className="text-center text-xl font-black"><span style={{ color: C_BLUE }}>{6 * k} синих</span> и <span style={{ color: C_ORANGE }}>{5 * k} оранжевых</span></div>}
+        </div>
+    )
+}
+export const packRows = (): Part => ({ t: 'custom', keep: true, render: (done) => <PackRows done={done} /> })
+
+// ===== Пункт в): пакеты по 240 в шкале до 1198 — пятый не влезает =====
+const Capacity = ({ done }: { done: () => void }) => {
+    const [k, setK] = useState(0)
+    const over = k >= 5
+    useDoneOnce(over, 2200, done)
+    const W = 1200
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-2">
+            <div className="text-center text-xl font-black text-[#F2F7FB]">Сумма исходных чисел должна быть меньше 1198</div>
+            <div className="relative h-14 w-full rounded-xl border-2" style={{ borderColor: EDGE, background: PANEL }}>
+                <div className="absolute inset-0 flex overflow-hidden rounded-[10px]">
+                    {Array.from({ length: k }).map((_, i) => (
+                        <motion.div key={i} initial={{ opacity: 0, scaleX: 0.3 }} animate={{ opacity: 1, scaleX: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16 }}
+                            className="flex h-full items-center justify-center border-r-2 border-[#10181C] text-lg font-black" style={{ width: `${(240 / W) * 100}%`, background: i >= 4 ? C_BAD : C_BLUE, color: INK, transformOrigin: 'left' }}>240</motion.div>
+                    ))}
+                </div>
+                <div className="absolute inset-y-[-6px] w-[3px] rounded-full bg-[#F2F7FB]" style={{ left: `${(1198 / W) * 100}%` }} />
+            </div>
+            <div className="flex w-full justify-between text-base font-bold text-[#9AA7B0]"><span>0</span><span>1198</span></div>
+            <button type="button" disabled={over} onClick={() => { playJustClick(); setK(k + 1) }} className="rounded-xl border-2 border-b-4 px-6 py-2 text-2xl font-black active:border-b-0" style={{ borderColor: C_BLUE, background: `${C_BLUE}22`, color: C_BLUE }}>+ пакет (240)</button>
+            <motion.div key={k} initial={{ scale: 1.2 }} animate={{ scale: 1 }} className="text-center text-3xl font-black" style={{ color: over ? C_BAD : '#F2F7FB' }}>
+                {k === 0 ? 'Пакетов: 0' : `${k} · 240 = ${240 * k}${over ? ' > 1198' : ''}`}
+            </motion.div>
+            {over && <motion.div initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} className="text-center text-2xl font-black" style={{ color: C_OK }}>Влезает 4 пакета: 11 · 4 = 44 числа</motion.div>}
+        </div>
+    )
+}
+export const capacity = (): Part => ({ t: 'custom', keep: true, render: (done) => <Capacity done={done} /> })
+
+// ===== Пункт в): пример для 44 чисел — 24 по 15 и 20 по 30 =====
+const Tile = ({ col, t }: { col: string; t: string }) => <span className="flex h-[26px] w-[26px] items-center justify-center rounded-md text-[11px] font-black" style={{ background: col, color: INK }}>{t}</span>
+const Example44 = ({ done }: { done: () => void }) => {
+    const [step, setStep] = useState(0)
+    useEffect(() => {
+        const ts = [500, 1900, 3600, 5400].map((ms, i) => setTimeout(() => setStep(i + 1), ms))
+        return () => ts.forEach(clearTimeout)
+    }, [])
+    useDoneOnce(step >= 4, 1700, done)
+    return (
+        <div className="flex w-full max-w-[380px] flex-col items-center gap-2">
+            {step >= 1 && (
+                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex w-full flex-wrap justify-center gap-[3px]">
+                    {Array.from({ length: 24 }).map((_, i) => <Tile key={i} col={C_BLUE} t={step >= 3 ? '30' : '15'} />)}
+                    {Array.from({ length: 20 }).map((_, i) => <Tile key={i} col={C_ORANGE} t={step >= 3 ? '12' : '30'} />)}
+                </motion.div>
+            )}
+            {step >= 2 && (
+                <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="text-center">
+                    <div className="text-lg font-bold text-[#9AA7B0]">Исходные числа</div>
+                    <div className="text-2xl font-black text-[#F2F7FB]"><span style={{ color: C_BLUE }}>24 · 15</span> + <span style={{ color: C_ORANGE }}>20 · 30</span> = 360 + 600 = <span style={{ color: C_OK }}>960</span></div>
+                </motion.div>
+            )}
+            {step >= 3 && (
+                <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="text-center">
+                    <div className="text-lg font-bold text-[#9AA7B0]">После операций: 15 → 30 и 30 → 12</div>
+                    <div className="text-2xl font-black text-[#F2F7FB]"><span style={{ color: C_BLUE }}>24 · 30</span> + <span style={{ color: C_ORANGE }}>20 · 12</span> = 720 + 240 = <span style={{ color: C_OK }}>960</span></div>
+                </motion.div>
+            )}
+            {step >= 4 && (
+                <motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 340, damping: 12 }}
+                    className="text-center text-3xl font-black" style={{ color: C_OK }}>960 = 960 и 960 &lt; 1198</motion.div>
+            )}
+        </div>
+    )
+}
+export const example44 = (): Part => ({ t: 'custom', keep: true, render: (done) => <Example44 done={done} /> })
+
 // ===== Доска условия: двузначное число = две плитки-разряда; над каждой — знак операции =====
 const OP_COLORS = [C_BLUE, C_ORANGE]
 function parseFact(f: string): { op: number; col: 0 | 1; val: string } | null {
@@ -662,13 +758,7 @@ const SC: Scene[] = [
         title: 'Пункт в): сколько пакетов', next: 'Числа кратны 11', parts: [
             draft(['1-я операция: +15', '2-я операция: −18', 'пакет: 6 + 5 = 11 чисел']),
             cardOnly(PC),
-            calc('\\text{всего чисел} = 11 \\cdot k,\\ \\text{пакетов } k \\text{ штук}', true),
-            choice(
-                cr('Раз суммы равны, на доске только целые пакеты. Сколько чисел может быть на доске?', ['Кратно 11', 'Любое', 'Кратно 6'], 'Пакет — это 11 чисел'),
-                cr('Сколько чисел с первой операцией в одном пакете?', ['6', '5', '11'], 'Синие в пакете'),
-                cr('Сколько чисел с первой операцией в 4 пакетах?', ['24', '20', '44'], '6 · 4'),
-                cr('Сколько чисел со второй операцией в 4 пакетах?', ['20', '24', '44'], '5 · 4'),
-            ),
+            packRows(),
             ack('Понял: чисел 11, 22, 33, 44, 55…'),
         ],
     },
@@ -685,8 +775,7 @@ const SC: Scene[] = [
     {
         title: 'Пункт в): сколько пакетов влезет', next: 'Проверим пункт в)', parts: [
             draft(['пакет: 6 + 5 = 11 чисел', 'пакет весит не меньше 240', 'сумма меньше 1198']),
-            minSumTable(1198, [1, 2, 3, 4, 5].map((k) => ({ label: `${k} ${k === 1 ? 'пакет' : k < 5 ? 'пакета' : 'пакетов'}, ${11 * k} ${k === 5 ? 'чисел' : 'числа'}`, min: 240 * k })), 'сумма меньше'),
-            choice(cr('Какое наибольшее число пакетов подходит, если сумма исходных чисел меньше 1198?', ['4', '5', '3'], '5 пакетов дают не меньше 1200')),
+            capacity(),
             calc('\\text{наибольшее число чисел} = 11 \\cdot 4 = 44', true),
             ack('Дальше проверим, что для 44 есть пример'),
         ],
@@ -694,12 +783,8 @@ const SC: Scene[] = [
     {
         title: 'Пункт в): пример для 44', next: 'Пункт в): 44', parts: [
             draft(['пакет: 6 + 5 = 11 чисел', '4 пакета: 24 + 20 = 44 числа', 'сумма меньше 1198']),
-            choice(
-                cr('Возьмём 24 числа 15 с первой операцией и 20 чисел 30 со второй. Чему равна сумма исходных?', ['960', '600', '360'], '24 · 15 = 360, 20 · 30 = 600'),
-            ),
-            calc('\\text{исходные числа} = 24 \\cdot 15 + 20 \\cdot 30 = 360 + 600 = 960', true),
-            calc('\\text{получились числа} = 24 \\cdot 30 + 20 \\cdot 12 = 720 + 240 = 960', true),
-            choice(cr('Суммы равны, и 960 меньше 1198. Подходит ли пример?', ['Да', 'Нет'], '960 < 1198')),
+            line('Возьмём 24 числа 15 и 20 чисел 30'),
+            example44(),
             ack('Ответ в): 44'),
         ],
     },
