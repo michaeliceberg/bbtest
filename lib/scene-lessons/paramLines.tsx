@@ -1,18 +1,17 @@
 'use client'
 
 // Параметр, часть 1 (ЕГЭ №18, графический метод): ползунок a двигает и крутит прямые.
-// Урок «Двигаем прямую»: y = x + a, y = ax, «двигает или крутит», число решений, y = a с параболой. Урок «Крутим прямую»: y = ax, y = ax + 2, y = a(x − 2), y = a(x + 2) + 2.
+// Урок «Двигаем прямую»: y = x + a, y = ax, «двигает или крутит», число решений. Урок «Крутим прямую»: y = ax, y = ax + 2, y = a(x − 2), y = a(x + 2) + 2.
 // Ученик сам тянет ползунок и смотрит, как меняется картинка (общий стенд — paramKit.tsx).
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { Part, Scene } from '@/components/geometry/scene-engine'
 import { ChoiceGame, type ChoiceRound } from '@/components/geometry/scene-engine'
 import { dessert } from './logHelpers'
-import { HIT, num, PARAM, ParamGame, ParamLetter, ParamPlay, type ParamGameProps } from './paramKit'
-import { Axes, Label, Point } from './line'
+import { PARAM, ParamGame, ParamLetter, ParamPlay, type ParamGameProps } from './paramKit'
+import { Axes } from './line'
 import { HandUnderline } from '@/components/geometry/plot-kit'
-import { playJustClick } from '@/lib/sound'
 import { MathText } from '@/components/geometry/plain-math'
 import type { SceneLesson } from './types'
 
@@ -21,13 +20,6 @@ const choice = (rounds: ChoiceRound[]): Part => ({ t: 'custom', label: 'Игра
 
 // ===== Урок 1: двигаем =====
 const parab = (x: number) => x * x - 2 * x - 3                  // вершина (1; −4), корни −1 и 3
-const parabHits = (a: number) => {
-    const d = 4 + 4 * (3 + a)
-    if (d < 0) return []
-    if (d === 0) return [{ x: 1, y: a }]
-    const s = Math.sqrt(d)
-    return [{ x: (2 - s) / 2, y: a }, { x: (2 + s) / 2, y: a }]
-}
 const WIN1: ParamGameProps['win'] = { x: [-4, 4], y: [-4, 4] }
 // У параболы интересна только нижняя часть: окно опущено, верх оси не показываем
 const WIN_PAR: ParamGameProps['win'] = { x: [-3, 5], y: [-6, 2] }
@@ -37,42 +29,6 @@ const Pic = ({ a, max = 250 }: { a?: number; max?: number }) => (
     <Axes big win={WIN_PAR} max={max} curves={[{ f: parab }]} lines={a === undefined ? [] : [{ k: 0, b: a, color: PARAM }]} />
 )
 const Line = ({ k, b, max = 240 }: { k: number; b: number; max?: number }) => <Axes big win={WIN1} max={max} lines={[{ k, b, color: PARAM }]} />
-
-// Нажми на точки пересечения: над каждой появляется решение x
-const Roots = ({ onDone }: { onDone: () => void }) => {
-    const [found, setFound] = useState<number[]>([])
-    const tap = (x: number) => {
-        playJustClick()
-        setFound((f) => (f.includes(x) ? f : [...f, x]))
-    }
-    const doneRef = useRef(onDone)
-    doneRef.current = onDone
-    useEffect(() => {
-        if (found.length < 2) return
-        const t = setTimeout(() => doneRef.current(), 1400)
-        return () => clearTimeout(t)
-    }, [found.length])
-    return (
-        <div className="w-full flex flex-col items-center gap-3">
-            <div className="text-2xl font-black text-[#F2F7FB] text-center"><MathText>{'$x^2 - 2x - 3 = 0$'}</MathText></div>
-            <div className="text-xl font-black text-[#F2F7FB] text-center">Нажми на <HandUnderline c={PARAM}>точки пересечения</HandUnderline></div>
-            <Axes big win={WIN_PAR} max={345} curves={[{ f: parab }]} lines={[{ k: 0, b: 0, color: PARAM }]}>{({ X, Y }) => (
-                <>
-                    {[-1, 3].map((x) => (
-                        <g key={x} onClick={() => tap(x)} style={{ cursor: 'pointer' }}>
-                            {!found.includes(x) && <motion.circle cx={X(x)} cy={Y(0)} r={18} fill="none" stroke={HIT} strokeWidth={4}
-                                animate={{ scale: [1, 1.5, 1], opacity: [1, 0.3, 1] }} transition={{ duration: 1.3, repeat: Infinity }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />}
-                            <Point x={X(x)} y={Y(0)} color={HIT} />
-                            <circle cx={X(x)} cy={Y(0)} r={28} fill="transparent" />
-                            {found.includes(x) && <Label x={X(x)} y={Y(0) - 34} text={`x = ${num(x)}`} color={HIT} anchor="middle" />}
-                        </g>
-                    ))}
-                </>
-            )}</Axes>
-            <div className="min-h-[32px] text-xl font-black text-[#F2F7FB] text-center">{found.length === 2 && 'Два решения: −1 и 3'}</div>
-        </div>
-    )
-}
 
 // Прямая, которая сама качается (вверх-вниз) или крутится: по движению угадываем уравнение
 const Wiggle = ({ mode }: { mode: 'move' | 'spin' }) => (
@@ -200,28 +156,6 @@ const SLIDE_SCENES: Scene[] = [
         title: 'Сколько решений', next: 'Решения под контролем', parts: [
             { t: 'say', text: 'Точка пересечения — это решение', keep: true },
             { t: 'custom', label: 'Решения', render: (done) => <Solutions onDone={done} /> },
-        ],
-    },
-    {
-        title: 'Считаем пересечения', next: 'Пересечения — это решения', parts: [
-            { t: 'say', text: 'Уберём $x$: прямая $y = a$ лежит ровно', keep: true },
-            { t: 'say', text: 'А на пути у неё парабола', keep: true },
-            game('Ползунок и парабола', {
-                win: WIN_PAR, range: [-6, 1], step: 1, init: -1, letter: true, scale: true, eq: (c) => <>y = {c}</>, line: (a) => ({ k: 0, b: a }),
-                curves: [{ f: parab }], dots: parabHits,
-                info: (a) => `Точек пересечения: ${parabHits(a).length}`,
-                goals: [
-                    { text: 'Сделай 0 точек пересечения', ok: (a) => parabHits(a).length === 0, note: 'Прямая под параболой' },
-                    { text: 'Сделай 1 точку пересечения', ok: (a) => parabHits(a).length === 1, note: 'Прямая коснулась дна параболы' },
-                    { text: 'Сделай 2 точки пересечения', ok: (a) => parabHits(a).length === 2, note: 'Прямая режет параболу дважды' },
-                ],
-            }),
-            { t: 'custom', label: 'Решения', render: (done) => <Roots onDone={done} /> },
-            { t: 'ack', label: 'Понял, точки — это решения' },
-            choice([
-                { prompt: 'sol-5', view: <div className="w-full flex flex-col items-center gap-2"><div>Сколько <HandUnderline c={PARAM}>решений</HandUnderline> при a = −5?</div><Pic a={-5} /></div>, options: ['0', '1', '2'], correct: '0', hint: 'Есть ли хоть одна точка, где прямая и парабола встретились?', row: true },
-                { prompt: 'sol-4', view: <div className="w-full flex flex-col items-center gap-2"><div>Сколько <HandUnderline c={PARAM}>решений</HandUnderline> при a = −4?</div><Pic a={-4} /></div>, options: ['0', '1', '2'], correct: '1', hint: 'Прямая касается самого дна', row: true },
-            ]),
         ],
     },
 ]
