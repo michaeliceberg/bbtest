@@ -19,7 +19,6 @@ const CLIPS = {
     'cillian-oppenheimer': ['center', 'yay'],
     'cillian-sitting': ['left', 'yay'],
     'clapping': ['center', 'yay'],
-    'dance': ['center', 'yay'],
     'dancing-spiderman': ['center', 'yay'],
     'dicaprio-django': ['left', 'yay'],
     'dicaprio-glass': ['center', 'yay'],

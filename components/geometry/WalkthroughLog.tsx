@@ -1150,7 +1150,7 @@ export const DiagramBlock = ({ children, onSettled }: { children: React.ReactNod
 // сервер и браузер не разошлись). title — надпись на плашке, children — тело под ней (если нужно).
 export const REMEMBER_STICKERS = ['/remember-stickers/rock.webp', '/remember-stickers/kid.webp']
 
-export const RememberPlate = ({ title = 'ЗАПОМНИ!', children, sticker: fixedSticker, flipSticker }: { title?: React.ReactNode; children?: React.ReactNode; sticker?: string; flipSticker?: boolean }) => {
+export const RememberPlate = ({ title = 'ЗАПОМНИ!', children, sticker: fixedSticker, flipSticker, stickerDelayMs = 500 }: { title?: React.ReactNode; children?: React.ReactNode; sticker?: string; flipSticker?: boolean; stickerDelayMs?: number }) => {
     const [sticker, setSticker] = useState<string | null>(fixedSticker ?? null)
     const [autoFlip, setAutoFlip] = useState(false)
     const [clip, setClip] = useState<ClipName | null>(null)
@@ -1168,7 +1168,8 @@ export const RememberPlate = ({ title = 'ЗАПОМНИ!', children, sticker: fi
     const shown = fixedSticker === 'none' ? null : fixedSticker || sticker
     // Сначала рисуется табличка, и только через 500 мс справа прилетает стикер (внимание идёт по очереди).
     const [stickerOn, setStickerOn] = useState(false)
-    useEffect(() => { const t = setTimeout(() => setStickerOn(true), 500); return () => clearTimeout(t) }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => { const t = setTimeout(() => setStickerOn(true), stickerDelayMs); return () => clearTimeout(t) }, [])
     // Золотая рамка (не заливка): заголовок сверху, тело — внутри той же рамки под разделителем.
     return (
         <div className="w-full flex items-center gap-3">

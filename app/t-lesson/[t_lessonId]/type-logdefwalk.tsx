@@ -269,10 +269,10 @@ const PowerFromLog = ({ containerRef, from, base, exp, result, expLanded, onStep
     )
 }
 
-// Бледный волнистый пунктир «откуда пришло число»: от тройки в степени наверху
+// Бледная прямая пунктирная стрелка «откуда пришло число»: от тройки в степени наверху
 // к той же тройке в строке. Статичный; точки меряются по самим цифрам и
 // пересчитываются при смене размеров, поэтому держится на любом экране.
-const WaveTrail = ({ rootRef, fromMarker, toMarker }: { rootRef: React.RefObject<HTMLDivElement | null>; fromMarker: string; toMarker: string }) => {
+const DashTrail = ({ rootRef, fromMarker, toMarker }: { rootRef: React.RefObject<HTMLDivElement | null>; fromMarker: string; toMarker: string }) => {
     const [shape, setShape] = useState<{ line: string; head: string } | null>(null)
     useEffect(() => {
         const root = rootRef.current
@@ -287,15 +287,8 @@ const WaveTrail = ({ rootRef, fromMarker, toMarker }: { rootRef: React.RefObject
             const len = Math.hypot(x2 - x1, y2 - y1)
             if (len < 30) return
             const ux = (x2 - x1) / len, uy = (y2 - y1) / len
-            const waves = Math.max(2, Math.round(len / 55))
-            const pts = Array.from({ length: 61 }, (_, i) => {
-                const t = i / 60
-                // к концам волна затухает, чтобы наконечник смотрел ровно
-                const off = 6 * Math.sin(t * waves * 2 * Math.PI) * Math.sin(t * Math.PI)
-                return `${(x1 + ux * len * t - uy * off).toFixed(1)} ${(y1 + uy * len * t + ux * off).toFixed(1)}`
-            })
             const wing = (side: number) => `${(x2 - ux * 10 - uy * 6 * side).toFixed(1)} ${(y2 - uy * 10 + ux * 6 * side).toFixed(1)}`
-            setShape({ line: `M ${pts.join(' L ')}`, head: `M ${wing(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${wing(-1)}` })
+            setShape({ line: `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`, head: `M ${wing(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${wing(-1)}` })
         }
         measure()
         const observer = new ResizeObserver(measure)
@@ -517,6 +510,21 @@ const TypedLineWithSticker = ({
 // справа".
 const RememberBanner = () => <RememberPlate title="ВНИМАААААНИЕ!" />
 
+// «ЗАПОМНИ!!!!!»: буквы и пять восклицательных знаков печатаются по одному
+const BangTitle = () => (
+    <span aria-label="ЗАПОМНИ!!!!!">
+        {[...'ЗАПОМНИ!!!!!'].map((ch, i) => (
+            <motion.span
+                key={i} aria-hidden className="inline-block"
+                initial={{ opacity: 0, scale: ch === '!' ? 2.4 : 1 }} animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: i < 7 ? i * 0.07 : 0.6 + (i - 7) * 0.2, duration: 0.18 }}
+            >
+                {ch}
+            </motion.span>
+        ))}
+    </span>
+)
+
 // Печатаемая строка ЗАПОМНИ/ВНИМАНИЕ-баннера с ДВУМЯ красными акцентами —
 // слово "нельзя" И ключевая фраза дальше — ОБА красными боксовыми
 // СТИКЕРАМИ (та же рамка, что и у числовых стикеров), не текстовыделителем.
@@ -656,6 +664,10 @@ const EXIST_ITEMS: ExistItem[] = [
     { base: 4, arg: 1, correct: true, level: 2 },
 ]
 
+// Вопрос-десерт: любой ответ верный
+const DESSERT_QUESTION = 'Учитель спросил log₂8. Твоя реакция?'
+const DESSERT_OPTIONS = ['Спокойно говорю: «Три»', 'Ищу, куда слетела тройка', 'Смотрю на учителя как на степень']
+
 const YesNoButton = ({
     label, onClick, disabled, state,
 }: {
@@ -685,7 +697,8 @@ const Stamp = ({ text }: { text: string }) => (
         <Sticker value={text} color={WRONG_COLOR} small />
     </motion.span>
 )
-const ForbidScene = ({ intro, rows, onSettled }: {
+const ForbidScene = ({ intro, rows, onSettled, remember = false }: {
+    remember?: boolean
     intro: { before: string; stickerWord: string; between: string; phrase: string }
     rows: ForbidRow[]
     onSettled: () => void
@@ -698,7 +711,7 @@ const ForbidScene = ({ intro, rows, onSettled }: {
     const [stage, setStage] = useState(0)
     const advance = (from: number, ms: number) => setTimeout(() => setStage((s) => (s === from ? s + 1 : s)), ms)
     useEffect(() => {
-        if (stage === 0) { const t = advance(0, 1700); return () => clearTimeout(t) }
+        if (stage === 0) { const t = advance(0, remember ? 2400 : 1700); return () => clearTimeout(t) }
         if (stage === last) { const t = setTimeout(onSettled, 1000); return () => clearTimeout(t) }
         const isRow = idx.some((x) => x.row === stage)
         const isStamp = idx.some((x) => x.stamp === stage)
@@ -708,7 +721,7 @@ const ForbidScene = ({ intro, rows, onSettled }: {
     }, [stage])
     return (
         <>
-            <DiagramBlock><RememberBanner /></DiagramBlock>
+            <DiagramBlock>{remember ? <RememberPlate title={<BangTitle />} stickerDelayMs={1700} /> : <RememberBanner />}</DiagramBlock>
             {stage >= 1 && (
                 <TypedForbidLine {...intro} color={WRONG_COLOR} onSettled={() => { advance(1, 900) }} />
             )}
@@ -738,7 +751,7 @@ const ForbidScene = ({ intro, rows, onSettled }: {
 }
 
 export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & { isAdmin?: boolean }) => {
-    const [phase, setPhase] = useState<'intro' | 'existence'>('intro')
+    const [phase, setPhase] = useState<'intro' | 'existence' | 'dessert'>('intro')
     const [hadMistake, setHadMistake] = useState(false)
 
     const [step, setStep] = useState(0)
@@ -767,6 +780,19 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     const [firstLanded, setFirstLanded] = useState(false)
     const [topTaken, setTopTaken] = useState(false) // тройка из «2³=8» улетела вниз
     const [trail, setTrail] = useState(false) // пунктир от неё к строке логарифма
+
+    const [dessertPick, setDessertPick] = useState<number | null>(null)
+    const pickDessert = (i: number) => {
+        if (dessertPick !== null) return
+        setDessertPick(i)
+        showAnswerMeme(true)
+        setConfettiFor('dessert')
+    }
+    const finish = () => {
+        const isFullyCorrect = !hadMistake
+        onComplete(isFullyCorrect)
+        onAnswer(isFullyCorrect ? 'right' : 'wrong')
+    }
 
     const [existIndex, setExistIndex] = useState(0)
     const [existAnswers, setExistAnswers] = useState<(boolean | null)[]>(Array(EXIST_ITEMS.length).fill(null))
@@ -862,9 +888,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
             const isLast = existIndex + 1 >= EXIST_ITEMS.length
             if (isLast) {
                 setAdvancing(false)
-                const isFullyCorrect = !hadMistake
-                onComplete(isFullyCorrect)
-                onAnswer(isFullyCorrect ? 'right' : 'wrong')
+                setPhase('dessert')
                 return
             }
             setExistIndex((i) => i + 1)
@@ -886,8 +910,9 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     // Затемнение прошлых сцен + автоскролл к новой (см. useSceneFocus в
     // WalkthroughLog.tsx) — та же схема ключей, что и в SINWALK/LOGWALK,
     // только вторая фаза называется "exist-N", а не "trial-N".
-    const latestSceneKey = phase === 'intro' ? `step-${step}` : `exist-${existIndex}`
+    const latestSceneKey = phase === 'intro' ? `step-${step}` : phase === 'dessert' ? 'dessert' : `exist-${existIndex}`
     const prevSceneKeyOf = (key: string): string | null => {
+        if (key === 'dessert') return `exist-${EXIST_ITEMS.length - 1}`
         if (key.startsWith('exist-')) {
             const idx = Number(key.slice('exist-'.length))
             return idx > 0 ? `exist-${idx - 1}` : `step-${TOTAL_INTRO_STEPS - 1}`
@@ -898,7 +923,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
         }
         return null
     }
-    const contentSettled = phase === 'intro' ? stepReady : existChecked
+    const contentSettled = phase === 'intro' ? stepReady : phase === 'dessert' ? dessertPick !== null : existChecked
     const { isActive: isSceneActive, sceneRef } = useSceneFocus(latestSceneKey, contentSettled)
     const canGoBack = prevSceneKeyOf(latestSceneKey) !== null
     // "Повторить" — переигрывает анимацию ТЕКУЩЕЙ сцены заново, не трогая
@@ -918,8 +943,10 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
         const target = prevSceneKeyOf(latestSceneKey)
         if (!target) return
         bumpNonce(target)
+        setDessertPick(null)
         if (target.startsWith('exist-')) {
             const idx = Number(target.slice('exist-'.length))
+            setPhase('existence')
             setExistIndex(idx)
             setExistChecked(false)
             setExistAnswers((prev) => { const next = [...prev]; next[idx] = null; return next })
@@ -937,12 +964,16 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     }
 
     // Админская карта этапов: быстрый переход к любой сцене или заданию (без прохождения урока целиком)
-    const SCENE_MAP_LABELS = ['Определение: 2³ = 8', 'Квиз 1', 'Квиз 2', 'Квиз 3', 'Квиз 4', 'ВНИМАНИЕ: минусы нельзя', 'ВНИМАНИЕ: основание 1']
+    const SCENE_MAP_LABELS = ['Определение: 2³ = 8', 'Квиз 1', 'Квиз 2', 'Квиз 3', 'Квиз 4', 'ЗАПОМНИ: минусы нельзя', 'ВНИМАНИЕ: основание 1']
     const jumpTo = (key: string) => {
         if (advancing) return
         bumpNonce(key)
         setQuizWrongTried([]); setQuizWrongFlash(null)
-        if (key.startsWith('exist-')) {
+        setDessertPick(null)
+        if (key === 'dessert') {
+            setPhase('dessert'); setExistIndex(EXIST_ITEMS.length - 1); setExistChecked(true)
+            setStartStep(TOTAL_INTRO_STEPS); setStep(TOTAL_INTRO_STEPS - 1)
+        } else if (key.startsWith('exist-')) {
             const idx = Number(key.slice(6))
             setPhase('existence'); setExistIndex(idx); setExistChecked(false)
             setExistAnswers((prev) => prev.map((v, k) => (k >= idx ? null : v)))
@@ -956,6 +987,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     const mapEntries: AdminMapEntry[] = [
         ...SCENE_MAP_LABELS.map((label, i) => ({ dotKey: `s${i}`, label, jumpKey: `step-${i}`, isActive: phase === 'intro' && step === i, color: MAP_INTRO_COLOR })),
         ...EXIST_ITEMS.map((_, i) => ({ dotKey: `e${i}`, label: `Бывает ли такой логарифм? ${i + 1}`, jumpKey: `exist-${i}`, isActive: phase === 'existence' && existIndex === i, color: MAP_PRACTICE_COLOR })),
+        { dotKey: 'd', label: 'Десерт', jumpKey: 'dessert', isActive: phase === 'dessert', color: MAP_PRACTICE_COLOR },
     ]
 
     return (
@@ -968,8 +1000,8 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                 <SceneWrapper key="step-0" innerRef={sceneRef('step-0')} active={isSceneActive('step-0')}>
                     <Fragment key={`step-0-${nonceFor('step-0')}`}>
                         <div ref={step0Ref} className="relative w-full flex flex-col gap-4">
-                        {/* первым в разметке: плашка похвалы ложится поверх пунктира */}
-                        {trail && <WaveTrail rootRef={step0Ref} fromMarker="topexp3" toMarker="result3" />}
+                        {/* первым в разметке: плашка похвалы ложится поверх стрелки */}
+                        {trail && <DashTrail rootRef={step0Ref} fromMarker="topexp3" toMarker="result3" />}
                         <DiagramBlock>
                             <FormulaRow>
                                 <PowerExpr base={<Plain>2</Plain>} exp={<span data-marker="topexp3" className="inline-block transition-opacity duration-300" style={{ opacity: topTaken ? 0.25 : 1 }}><Plain>3</Plain></span>} />
@@ -1074,6 +1106,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                     <SceneWrapper key="step-5" innerRef={sceneRef('step-5')} active={isSceneActive('step-5')}>
                         <Fragment key={`step-5-${nonceFor('step-5')}`}>
                             <ForbidScene
+                                remember
                                 intro={{ before: 'В логарифм ', stickerWord: 'нельзя', between: ' подставлять ', phrase: 'отрицательные числа' }}
                                 rows={[
                                     { base: <Sticker value={-2} color={WRONG_COLOR} small />, arg: <Plain>8</Plain>, stamp: 'НЕЛЬЗЯ!' },
@@ -1104,7 +1137,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
 
                 {/* Финальная викторина — "бывает ли такой логарифм?", БЕЗ
                     стикеров (не подсказываем цветом). */}
-                {phase === 'existence' && EXIST_ITEMS.slice(0, existIndex + 1).map((item, i) => {
+                {phase !== 'intro' && EXIST_ITEMS.slice(0, existIndex + 1).map((item, i) => {
                     const isCurrent = i === existIndex
                     const isDone = i < existIndex || (isCurrent && existChecked)
                     const guess = existAnswers[i]
@@ -1149,9 +1182,45 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                         </SceneWrapper>
                     )
                 })}
+
+                {phase === 'dessert' && (
+                    <SceneWrapper key="dessert" innerRef={sceneRef('dessert')} active={isSceneActive('dessert')}>
+                        <Fragment key={`dessert-${nonceFor('dessert')}`}>
+                            <div className="w-full flex justify-end"><FlyingDifficulty level={1} /></div>
+                            <p className="w-full text-center text-2xl font-extrabold text-[#F2F7FB]">{DESSERT_QUESTION}</p>
+                            <div className="drop-in-options w-full flex flex-col gap-3">
+                                {DESSERT_OPTIONS.map((label, i) => (
+                                    <button
+                                        key={label} type="button" onClick={() => pickDessert(i)} disabled={dessertPick !== null}
+                                        className={cn('w-full py-3 px-4 rounded-xl border-2 text-lg font-bold transition-colors',
+                                            dessertPick === i ? 'border-[#A1D151] bg-[#A1D15122] text-[#A1D151]' : 'border-[#3A464E] bg-[#161F23] text-[#F2F7FB]')}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                            {dessertPick !== null && (
+                                <>
+                                    <FeedbackBanner correct seed={dessertPick + 7} />
+                                    {confettiFor === 'dessert' && <LocalAnswerConfetti />}
+                                </>
+                            )}
+                        </Fragment>
+                    </SceneWrapper>
+                )}
             </div>
 
-            {phase === 'intro' ? (
+            {phase === 'dessert' ? (
+                <div className="w-full flex items-center gap-2">
+                    <ReplayButton onClick={handleReplay} disabled={advancing} />
+                    <BackButton onClick={handleBack} disabled={advancing} />
+                    {dessertPick !== null && (
+                        <button type="button" onClick={finish} className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)}>
+                            Я и есть степень!
+                        </button>
+                    )}
+                </div>
+            ) : phase === 'intro' ? (
                 (step <= 4 && quizAnswers[step] === null) ? (
                     <div className="w-full flex items-center gap-2">
                         <ReplayButton onClick={handleReplay} disabled={advancing} />
@@ -1177,7 +1246,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                     <ReplayButton onClick={handleReplay} disabled={advancing} />
                     <BackButton onClick={handleBack} disabled={advancing || !canGoBack} />
                     <button type="button" onClick={handleExistNext} disabled={advancing} className={walkthroughButtonClass(!advancing)} style={walkthroughButtonStyle(!advancing)}>
-                        {existIndex + 1 >= EXIST_ITEMS.length ? 'Готово' : existNextLabel}
+                        {existIndex + 1 >= EXIST_ITEMS.length ? 'Хочу десерт' : existNextLabel}
                     </button>
                 </div>
             ) : (
