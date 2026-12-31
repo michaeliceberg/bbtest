@@ -68,6 +68,10 @@ const circle: ParamGameProps['extra'] = (_, { X, Y }) => (
         <circle cx={X(0)} cy={Y(0)} r={X(Math.SQRT2) - X(0)} fill="none" stroke="#F2F7FB" strokeWidth={6} />
     </>
 )
+// Картинка к заданию: прямая y = x + 2 касается окружности x² + y² = 2
+const Touch = () => (
+    <Axes big win={{ x: [-3, 3], y: [-3, 3] }} max={250} lines={[{ k: 1, b: 2, color: PARAM }]}>{(p) => circle(0, p)}</Axes>
+)
 const sol = (n: number) => `Решений: ${n}`
 const goalOf = (n: number, hits: (a: number) => unknown[], note: string) => ({
     text: `Сделай ${n} ${n === 1 ? 'решение' : n === 0 ? 'решений' : 'решения'}`, ok: (a: number) => hits(a).length === n, note,
@@ -168,7 +172,7 @@ export const PARAM_SLIDE: SceneLesson = {
     trials: [
         { tag: 'Ось y', text: 'Это $y = x + a$. Чему равно $a$?', figure: <Line k={1} b={2} />, options: ['$2$', '$-2$', '$0$'], answer: '$2$', hint: 'Где прямая режет ось y?' },
         { tag: 'Ось y', text: 'Это $y = x + a$. Чему равно $a$?', figure: <Line k={1} b={-3} />, options: ['$-3$', '$3$', '$0$'], answer: '$-3$', hint: 'Ниже оси x число с минусом' },
-        { tag: 'Касание', text: 'При каком $a$ прямая $y = a$ касается параболы?', figure: <Pic />, options: ['$-4$', '$1$', '$-3$'], answer: '$-4$', hint: 'Найди высоту самого дна' },
+        { tag: 'Касание', text: 'Прямая $y = x + a$ касается окружности. Чему равно $a$?', figure: <Touch />, options: ['$2$', '$-2$', '$1$'], answer: '$2$', hint: 'Где прямая режет ось y?' },
         { tag: 'Решения', text: 'Сколько решений на этой картинке?', figure: <Pic a={-3} />, options: ['0', '1', '2'], answer: '2', hint: 'Посчитай точки пересечения' },
         { tag: 'Решения', text: 'Сколько решений на этой картинке?', figure: <Pic a={-6} />, options: ['0', '1', '2'], answer: '0', hint: 'Встречаются ли прямая и парабола?' },
         { tag: 'Наклон', text: 'Это $y = 2x + a$. Чему равно $a$?', figure: <Line k={2} b={-2} />, options: ['$-2$', '$2$', '$1$'], answer: '$-2$', hint: 'Где прямая режет ось y?' },
