@@ -484,6 +484,55 @@ const PowerBuild = ({ radical, base, baseOpts, expTex, expOpts, onDone }: { radi
     )
 }
 
+// Простое раскрытие минуса (урок 528, первая сцена): без маркеров и стрелок.
+// «5⁻² =» → вопрос → горит только «−2», остальное бледное → всё яркое →
+// справа по очереди пишутся «1», черта и «5²».
+// ask — печатать вопрос и идти самому; иначе ждём кнопку ученика.
+const MinusReveal = ({ b, n, ask, label, onDone }: { b: string; n: string; ask?: boolean; label?: string; onDone: () => void }) => {
+    // 0 ждём (вопрос печатается / кнопка), 1 горит «−n», 2 всё яркое, 3 «1», 4 черта, 5 низ
+    const [step, setStep] = useState(0)
+    const [asked, setAsked] = useState(false)
+    useEffect(() => {
+        const wait = [asked ? 500 : 0, 1800, 500, 450, 450, 900][step]
+        if (step === 0 && !asked) return
+        const t = setTimeout(() => (step === 5 ? onDone() : setStep(step + 1)), wait)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [step, asked])
+    const dim = { opacity: step === 1 ? 0.2 : 1 }
+    const pop = (on: boolean) => ({ initial: false, animate: { scale: on ? 1 : 0, opacity: on ? 1 : 0 }, transition: SPRING })
+    return (
+        <div className="w-full flex flex-col items-center gap-4">
+            <div className="flex items-center justify-center gap-4 text-6xl font-black text-[#F2F7FB] h-[170px]">
+                <span className="inline-flex items-start leading-none">
+                    <span className="transition-opacity duration-500" style={dim}>{b}</span>
+                    <span className="inline-block ml-1 -mt-[0.2em] text-[0.6em] leading-none transition-transform duration-300" style={{ transform: step === 1 ? 'scale(1.35)' : undefined }}>−{n}</span>
+                </span>
+                <span className="transition-opacity duration-500" style={dim}>=</span>
+                <span className="inline-flex flex-col items-center gap-2 leading-none">
+                    <motion.span className="inline-block" {...pop(step >= 3)}>1</motion.span>
+                    <motion.span className="block h-[4px] w-full rounded-full bg-[#F2F7FB]" initial={false} animate={{ scaleX: step >= 4 ? 1 : 0 }} transition={{ duration: 0.3 }} />
+                    <motion.span className="inline-flex items-start pt-2" {...pop(step >= 5)}>
+                        <span>{b}</span>
+                        <span className="ml-1 -mt-[0.2em] text-[0.6em]">{n}</span>
+                    </motion.span>
+                </span>
+            </div>
+            {ask && (
+                <p className="w-full text-center text-2xl font-extrabold text-[#F2F7FB] min-h-[64px]">
+                    <Typewriter text="Что значит отрицательная степень?" startDelay={600} onDone={() => setAsked(true)} />
+                </p>
+            )}
+            {!ask && step === 0 && !asked && (
+                <div className="w-full flex">
+                    <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={() => { playJustClick(); setAsked(true) }}>{label}</button>
+                </div>
+            )}
+        </div>
+    )
+}
+const minusReveal = (b: string, n: string, opts: { ask?: boolean; label?: string }) => ({ t: 'custom' as const, render: (done: () => void) => <MinusReveal b={b} n={n} {...opts} onDone={done} /> })
+
 // Урок 1 из 3: только минус в степени
 export const POW_MINUS: SceneLesson = {
     question: 'Минус в степени',
@@ -492,12 +541,12 @@ export const POW_MINUS: SceneLesson = {
     scenes: [
         {
             title: 'Минус в степени', next: 'Минус — это вниз', parts: [
-                flip('5', '2', 'Отправить вниз', true),
+                minusReveal('5', '2', { ask: true }),
                 { t: 'ack', label: 'Понял, минус — это вниз' },
                 { t: 'say', text: 'Сел в лифт и поехал на первый этаж' },
                 { t: 'pause', ms: 800 },
                 { t: 'say', text: 'Ещё раз, теперь сам' },
-                flip('7', '3', 'Отправить вниз'),
+                minusReveal('7', '3', { label: 'Отправить вниз' }),
                 { t: 'remember', title: 'ЗАПОМНИ', lines: ['$7^{-3} = \\dfrac{1}{7^3}$', 'Минус в степени — опусти в знаменатель'] },
             ],
         },
