@@ -498,18 +498,6 @@ const TypedLineWithSticker = ({
     )
 }
 
-// Баннер "ВНИМАААААНИЕ!" (был "ЗАПОМНИ!", заменён по прямой просьбе
-// пользователя) — привлекает внимание к правилам ОДЗ логарифма. По
-// уточнению пользователя — Lottie "полицейский с бумагой" (public/Lottie/
-// stepByStep/paperPolice.json) теперь рисуется КРУПНО отдельно (не внутри
-// самой плашки-кнопки, как раньше), а справа от него — сама плашка с
-// текстом "ВНИМАААААНИЕ!" (тот же оранжевый ATTENTION_COLOR и мигающий
-// "!"/BlinkingExclaim, что уже используются в разборах для "смотри сюда/
-// важно") — тот же пропорции Lottie, что уже задействованы в
-// TrainerMascot.tsx (w-16 h-16 md:w-20 md:h-20) для "персонаж + текст
-// справа".
-const RememberBanner = () => <RememberPlate title="ВНИМАААААНИЕ!" />
-
 // «ЗАПОМНИ!!!!!»: буквы и пять восклицательных знаков печатаются по одному
 const BangTitle = () => (
     <span aria-label="ЗАПОМНИ!!!!!">
@@ -697,8 +685,7 @@ const Stamp = ({ text }: { text: string }) => (
         <Sticker value={text} color={WRONG_COLOR} small />
     </motion.span>
 )
-const ForbidScene = ({ intro, rows, onSettled, remember = false }: {
-    remember?: boolean
+const ForbidScene = ({ intro, rows, onSettled }: {
     intro: { before: string; stickerWord: string; between: string; phrase: string }
     rows: ForbidRow[]
     onSettled: () => void
@@ -711,7 +698,7 @@ const ForbidScene = ({ intro, rows, onSettled, remember = false }: {
     const [stage, setStage] = useState(0)
     const advance = (from: number, ms: number) => setTimeout(() => setStage((s) => (s === from ? s + 1 : s)), ms)
     useEffect(() => {
-        if (stage === 0) { const t = advance(0, remember ? 2400 : 1700); return () => clearTimeout(t) }
+        if (stage === 0) { const t = advance(0, 2400); return () => clearTimeout(t) }
         if (stage === last) { const t = setTimeout(onSettled, 1000); return () => clearTimeout(t) }
         const isRow = idx.some((x) => x.row === stage)
         const isStamp = idx.some((x) => x.stamp === stage)
@@ -721,7 +708,7 @@ const ForbidScene = ({ intro, rows, onSettled, remember = false }: {
     }, [stage])
     return (
         <>
-            <DiagramBlock>{remember ? <RememberPlate title={<BangTitle />} stickerDelayMs={1700} /> : <RememberBanner />}</DiagramBlock>
+            <DiagramBlock><RememberPlate title={<BangTitle />} stickerDelayMs={1700} /></DiagramBlock>
             {stage >= 1 && (
                 <TypedForbidLine {...intro} color={WRONG_COLOR} onSettled={() => { advance(1, 900) }} />
             )}
@@ -964,7 +951,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     }
 
     // Админская карта этапов: быстрый переход к любой сцене или заданию (без прохождения урока целиком)
-    const SCENE_MAP_LABELS = ['Определение: 2³ = 8', 'Квиз 1', 'Квиз 2', 'Квиз 3', 'Квиз 4', 'ЗАПОМНИ: минусы нельзя', 'ВНИМАНИЕ: основание 1']
+    const SCENE_MAP_LABELS = ['Определение: 2³ = 8', 'Квиз 1', 'Квиз 2', 'Квиз 3', 'Квиз 4', 'ЗАПОМНИ: минусы нельзя', 'ЗАПОМНИ: основание 1']
     const jumpTo = (key: string) => {
         if (advancing) return
         bumpNonce(key)
@@ -1106,7 +1093,6 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                     <SceneWrapper key="step-5" innerRef={sceneRef('step-5')} active={isSceneActive('step-5')}>
                         <Fragment key={`step-5-${nonceFor('step-5')}`}>
                             <ForbidScene
-                                remember
                                 intro={{ before: 'В логарифм ', stickerWord: 'нельзя', between: ' подставлять ', phrase: 'отрицательные числа' }}
                                 rows={[
                                     { base: <Sticker value={-2} color={WRONG_COLOR} small />, arg: <Plain>8</Plain>, stamp: 'НЕЛЬЗЯ!' },
