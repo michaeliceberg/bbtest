@@ -173,7 +173,7 @@ const DegreeSentence = ({ onFocus, onDone }: { onFocus: (f: DefFocus) => void; o
     return (
         <div className="w-full text-base md:text-lg text-[#F2F7FB]">
             {part === 0 ? (
-                <Typewriter text="То есть логарифм показывает " onDone={() => setPart(1)} />
+                <Typewriter text="То есть логарифм показывает степень" onDone={() => setPart(1)} />
             ) : (
                 <>То есть логарифм показывает <Sticker value="степень" color={RESULT_COLOR} /></>
             )}
@@ -424,31 +424,36 @@ const QuizCounter = ({ n, total }: { n: number; total: number }) => (
     <TrialCounter n={n} total={total} className="self-start" />
 )
 
-// Печатаемая строка с ОДНИМ встроенным стикером внутри текста (не число
-// в формуле, а слово — например "степень") — по прямой просьбе
-// пользователя ("степень сделай спикером"). plainTextForTyping — то же
-// содержимое обычным текстом, используется только на время печати
-// (Typewriter печатает целиком одну строку, без разметки).
+// Пауза, пока только что написанное слово «встаёт» стикером
+const STICKER_PAUSE_MS = 600
+
+// Строка с одним стикером внутри. Слово становится стикером СРАЗУ, как только
+// дописано, и лишь потом печатается продолжение (правило из CLAUDE.md).
 const TypedLineWithSticker = ({
     before, stickerContent, plainTextForTyping, stickerColor, after = '', onSettled,
 }: {
     before: string; stickerContent: React.ReactNode; plainTextForTyping: string; stickerColor: string; after?: string; onSettled?: () => void
 }) => {
-    const [typed, setTyped] = useState(false)
+    // 0 печатаем до слова, 1 стикер, 2 печатаем дальше, 3 готово
+    const [part, setPart] = useState(0)
+    useEffect(() => {
+        if (part !== 1 && part !== 3) return
+        const t = setTimeout(() => (part === 1 ? setPart(after ? 2 : 3) : onSettled?.()), part === 1 ? STICKER_PAUSE_MS : 450)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [part])
     return (
         <div className="w-full text-base md:text-lg text-[#F2F7FB]">
-            {!typed ? (
-                <Typewriter
-                    text={`${before}${plainTextForTyping}${after}`}
-                    onDone={() => { setTyped(true); setTimeout(() => onSettled?.(), 450) }}
-                />
+            {part === 0 ? (
+                <Typewriter text={`${before}${plainTextForTyping}`} onDone={() => setPart(1)} />
             ) : (
                 <>
                     {withBreaks(before)}
                     <Sticker value={stickerContent} color={stickerColor} />
-                    {withBreaks(after)}
                 </>
             )}
+            {part === 2 && <Typewriter text={after} onDone={() => setPart(3)} />}
+            {part === 3 && withBreaks(after)}
         </div>
     )
 }
@@ -477,18 +482,28 @@ const TypedForbidLine = ({
 }: {
     before: string; stickerWord: string; between: string; phrase: string; after?: string; color: string; onSettled?: () => void
 }) => {
-    const [typed, setTyped] = useState(false)
+    // каждое выделенное слово становится стикером сразу, как дописано:
+    // 0 до «нельзя», 1 стикер, 2 до фразы, 3 стикер, 4 готово
+    const [part, setPart] = useState(0)
+    useEffect(() => {
+        if (part !== 1 && part !== 3 && part !== 4) return
+        const t = setTimeout(() => (part === 4 ? onSettled?.() : setPart(part + 1)), part === 4 ? 450 : STICKER_PAUSE_MS)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [part])
     return (
         <div className="w-full text-base md:text-lg text-[#F2F7FB]">
-            {!typed ? (
-                <Typewriter
-                    text={`${before}${stickerWord}${between}${phrase}${after}`}
-                    onDone={() => { setTyped(true); setTimeout(() => onSettled?.(), 450) }}
-                />
+            {part === 0 ? (
+                <Typewriter text={`${before}${stickerWord}`} onDone={() => setPart(1)} />
             ) : (
                 <>
                     {withBreaks(before)}
                     <Sticker value={stickerWord} color={color} />
+                </>
+            )}
+            {part === 2 && <Typewriter text={`${between}${phrase}`} onDone={() => setPart(3)} />}
+            {part >= 3 && (
+                <>
                     {withBreaks(between)}
                     <Sticker value={phrase} color={color} />
                     {withBreaks(after)}
@@ -517,17 +532,27 @@ const LOG_QUIZZES: LogQuizDef[] = [
 const TOTAL_INTRO_STEPS = 7
 
 // Задание «1 из 4»: log₅25=? → «другими словами…» → 5, «?» и 25 слетают в
-// «5^? = 25» → только потом варианты (children). Ответ встаёт в оба «?».
-const FirstQuizBuild = ({ def, answer, children }: { def: LogQuizDef; answer: number | null; children: React.ReactNode }) => {
+// «5^? = 25» → только потом варианты (children). Ответ встаёт в степень, а
+// оттуда улетает в «?» наверху (в степени остаётся бледным).
+const FirstQuizBuild = ({ def, answer, onLanded, children }: { def: LogQuizDef; answer: number | null; onLanded: (landed: boolean) => void; children: React.ReactNode }) => {
     // 0 формула и фраза, 1 летят числа, 2 можно отвечать
     const [phase, setPhase] = useState(0)
     const [flown, setFlown] = useState(0)
+    const [up, setUp] = useState(0) // ответ из степени: 0 стоит, 1 летит наверх, 2 прилетел
     const containerRef = useRef<HTMLDivElement>(null)
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
     useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
     useEffect(() => {
         if (phase > 0) containerRef.current?.scrollIntoView({ behavior: 'auto', block: 'nearest' })
     }, [phase])
+    // ответил — даём увидеть число в степени, и оно летит наверх
+    useEffect(() => {
+        if (phase !== 2 || answer === null) return
+        const t = setTimeout(() => setUp(1), 900)
+        return () => clearTimeout(t)
+    }, [phase, answer])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => () => onLanded(false), [])
     // пока не ответили, улетевшее наверху бледное
     const pale = (from: number) => ({ opacity: answer === null && flown >= from ? 0.25 : 1 })
     const fade = 'inline-block transition-opacity duration-300'
@@ -539,7 +564,11 @@ const FirstQuizBuild = ({ def, answer, children }: { def: LogQuizDef; answer: nu
                     <LogExpr
                         base={<span data-marker="q-base" className={fade} style={pale(1)}><Plain>{def.base}</Plain></span>}
                         arg={<span data-marker="q-arg" className={fade} style={pale(4)}><Plain>{def.arg}</Plain></span>}
-                        tail={<><Plain>=</Plain><span data-marker="q-ask" className={fade} style={pale(2)}>{answer === null ? <QuestionMark /> : <PickedValue value={answer} isCorrect={answer === def.correct} />}</span></>}
+                        tail={<><Plain>=</Plain><span data-marker="q-ask" className={fade} style={pale(2)}>{up === 0 || answer === null
+                            ? <QuestionMark />
+                            : <FlyFrom containerRef={containerRef} fromMarker="q-up" text={String(answer)}
+                                landedContent={<PickedValue value={answer} isCorrect={answer === def.correct} />}
+                                onLand={() => { setUp(2); onLanded(true) }} />}</span></>}
                     />
                 </FormulaRow>
             </DiagramBlock>
@@ -557,7 +586,7 @@ const FirstQuizBuild = ({ def, answer, children }: { def: LogQuizDef; answer: nu
                     base={String(def.base)} exp="?" result={String(def.arg)}
                     expLanded={answer === null
                         ? <span className="inline-flex items-center justify-center min-w-[1.3em] px-1 py-0.5 rounded-md border-2 border-dashed leading-none" style={{ borderColor: RESULT_COLOR }}><span className="animate-slot-label">?</span></span>
-                        : <span style={{ color: CORRECT_COLOR }}>{answer}</span>}
+                        : <motion.span data-marker="q-up" className="inline-block" style={{ color: CORRECT_COLOR }} initial={{ scale: 2 }} animate={{ scale: 1, opacity: up >= 1 ? 0.25 : 1 }}>{answer}</motion.span>}
                     onStep={setFlown} onDone={() => setPhase(2)}
                 />
             )}
@@ -687,6 +716,8 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     const [defResume, setDefResume] = useState<(() => void) | null>(null)
     const onDefWait = useCallback((resume: (() => void) | null) => setDefResume(() => resume), [])
     const step0Ref = useRef<HTMLDivElement>(null)
+    // задание «1 из 4»: похвала ждёт, пока ответ долетит наверх
+    const [firstLanded, setFirstLanded] = useState(false)
     const [topTaken, setTopTaken] = useState(false) // тройка из «2³=8» улетела вниз
 
     const [existIndex, setExistIndex] = useState(0)
@@ -721,17 +752,25 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
             return
         }
         if (stepIdx !== 0) registerCombo(quizWrongTried.length === 0)
-        showAnswerMeme(true)
+        if (stepIdx !== 1) showAnswerMeme(true)
         const next = [...quizAnswers]
         next[stepIdx] = value
         setQuizAnswers(next)
-        setConfettiFor(`step-${stepIdx}`)
+        if (stepIdx !== 1) setConfettiFor(`step-${stepIdx}`)
         setQuizWrongTried([])
         setQuizWrongFlash(null)
-        // Шаг 0 (определение) не открывает "Дальше" сразу — сначала должна
+        // Шаги 0 и 1 не открывают "Дальше" сразу — сначала должна
         // допечататься реплика-раскрытие определения (см. её onSettled).
-        if (stepIdx !== 0) setStepReady(true)
+        if (stepIdx > 1) setStepReady(true)
     }
+
+    const handleFirstLanded = useCallback((landed: boolean) => {
+        setFirstLanded(landed)
+        if (!landed) return
+        showAnswerMeme(true)
+        setConfettiFor('step-1')
+        setStepReady(true)
+    }, [])
 
     const handleExistPick = (guess: boolean) => {
         if (existChecked) return
@@ -818,7 +857,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     // состояние (в отличие от handleBack ниже) — та же пара useReplayNonces,
     // что уже используется для отката.
     const handleReplay = () => {
-        if (latestSceneKey === 'step-0') setStepReady(false)
+        if (latestSceneKey === 'step-0' || latestSceneKey === 'step-1') setStepReady(false)
         bumpNonce(latestSceneKey)
     }
 
@@ -951,7 +990,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                                     </>
                                 )
                                     return idx === 0 ? (
-                                        <FirstQuizBuild def={def} answer={answer}>{options}</FirstQuizBuild>
+                                        <FirstQuizBuild def={def} answer={answer} onLanded={handleFirstLanded}>{options}</FirstQuizBuild>
                                     ) : (
                                         <>
                                             <DiagramBlock>
@@ -967,7 +1006,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                                         </>
                                     )
                                 })()}
-                                {answer !== null && (
+                                {answer !== null && (idx !== 0 || firstLanded) && (
                                     <>
                                         <FeedbackBanner correct seed={answer + i * 11} fiery={isFieryMilestoneTrial(i - 1)} />
                                         {confettiFor === `step-${i}` && <LocalAnswerConfetti />}

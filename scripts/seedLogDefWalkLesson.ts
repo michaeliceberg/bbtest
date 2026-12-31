@@ -21,7 +21,7 @@ import { eq } from "drizzle-orm"
 import { t_lessons, t_challenges } from "@/db/schema"
 
 const LOG_UNIT_ID = 16
-const LESSON_TITLE = "Что такое логарифм?"
+const LESSON_TITLE = "Познакомимся с логарифмом!"
 
 async function main() {
     const existing = await db.query.t_lessons.findFirst({

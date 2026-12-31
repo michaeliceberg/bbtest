@@ -23,7 +23,7 @@ const LOG_UNIT_ID = 16
 const LESSON_TITLE = "Как вычитать логарифмы?"
 // Уроки с этими названиями всегда идут первыми (order 1-2) — новый урок
 // вставляется СРАЗУ после них, всё остальное сдвигается.
-const FIXED_LEADING_TITLES = ["Что такое логарифм?", "Как складывать логарифмы?"]
+const FIXED_LEADING_TITLES = ["Познакомимся с логарифмом!", "Как складывать логарифмы?"]
 
 async function main() {
     const existing = await db.query.t_lessons.findFirst({
