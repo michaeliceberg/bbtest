@@ -484,64 +484,203 @@ const PowerBuild = ({ radical, base, baseOpts, expTex, expOpts, onDone }: { radi
     )
 }
 
-// Простое раскрытие минуса (урок 528, первая сцена): без маркеров и стрелок,
-// строго по шагам и не спеша: печатается «5⁻² =» → вопрос → горит только «−2»
-// → всё яркое → вместо вопроса «значит надо кинуть в знаменатель» → «1», черта,
-// «5²». ask — вопрос и фраза идут сами; иначе вместо них кнопка ученика.
-const MinusReveal = ({ b, n, ask, label, onDone }: { b: string; n: string; ask?: boolean; label?: string; onDone: () => void }) => {
-    // 0 печатаем степень, 1 вопрос / кнопка, 2 горит «−n», 3 всё яркое, 4 фраза, 5 «1», 6 черта, 7 низ
-    const [step, setStep] = useState(0)
-    const [typed, setTyped] = useState(false) // дописана ли текущая фраза
+// Раскрытие примера «бледно/ярко» (урок 528, все этапы): без маркеров и стрелок,
+// строго по шагам и не спеша. Сначала пишется левая часть, дальше по шагам:
+// фраза под примером, затем горит только нужный кусок (остальное бледное), потом
+// всё яркое и по кускам появляется ответ справа. button — шаг ждёт нажатия ученика.
+type RStep = { say?: string; button?: string; focus?: string[]; show?: number; wait?: number }
+// кусок примера: k — имя для подсветки, i — порядок, в котором он пишется, zoom — увеличить в фокусе
+type Piece = (k: string, i: number, node: React.ReactNode, zoom?: boolean) => React.ReactNode
+const Reveal = ({ left, right, steps, onDone }: { left: (p: Piece) => React.ReactNode; right: (shown: number) => React.ReactNode; steps: RStep[]; onDone: () => void }) => {
+    const [i, setI] = useState(-1) // -1 — пишется левая часть
+    const [ready, setReady] = useState(false) // дописана фраза или нажата кнопка
+    const cur = i >= 0 ? steps[i] : undefined
     useEffect(() => {
-        if ((step === 1 || step === 4) && !typed) return
-        const wait = [2400, 1100, 2400, 1100, 1100, 900, 900, 1400][step]
+        if (cur && (cur.say || cur.button) && !ready) return
         const t = setTimeout(() => {
-            if (step === 7) { onDone(); return }
-            setTyped(false)
-            setStep(step === 3 && !ask ? 5 : step + 1)
-        }, wait)
+            if (i === steps.length - 1) { onDone(); return }
+            setReady(false)
+            setI(i + 1)
+        }, i < 0 ? 2400 : cur?.wait ?? 1100)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [step, typed])
-    const dim = { opacity: step === 2 ? 0.2 : 1 }
-    const pop = (on: boolean) => ({ initial: false, animate: { scale: on ? 1 : 0, opacity: on ? 1 : 0 }, transition: SPRING })
-    // куски «5», «−2», «=» появляются по очереди, как будто их пишут
-    const write = (i: number) => ({ initial: { opacity: 0, scale: 0.4 }, animate: { opacity: 1, scale: 1 }, transition: { ...SPRING, delay: 0.3 + i * 0.6 } })
+    }, [i, ready])
+    const upto = steps.slice(0, i + 1)
+    const say = [...upto].reverse().find((x) => x.say)?.say
+    const shown = upto.reduce((n, x) => Math.max(n, x.show ?? 0), 0)
+    const focus = cur?.focus
+    const piece: Piece = (k, order, node, zoom) => (
+        <motion.span className="inline-block" initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...SPRING, delay: 0.3 + order * 0.45 }}>
+            <span className="inline-block transition-[opacity,transform] duration-700"
+                style={{ opacity: focus && !focus.includes(k) ? 0.2 : 1, transform: zoom && focus?.includes(k) ? 'scale(1.35)' : undefined, transformOrigin: 'left bottom' }}>{node}</span>
+        </motion.span>
+    )
     return (
         <div className="w-full flex flex-col items-center gap-4">
-            <div className="flex items-center justify-center gap-4 text-6xl font-black text-[#F2F7FB] h-[170px]">
-                <span className="inline-flex items-start leading-none">
-                    <motion.span className="inline-block" {...write(0)}><span className="inline-block transition-opacity duration-700" style={dim}>{b}</span></motion.span>
-                    <motion.span className="inline-block ml-1 -mt-[0.2em] text-[0.6em] leading-none" {...write(1)}>
-                        <span className="inline-block transition-transform duration-500" style={{ transform: step === 2 ? 'scale(1.35)' : undefined }}>−{n}</span>
-                    </motion.span>
-                </span>
-                <motion.span className="inline-block" {...write(2)}><span className="inline-block transition-opacity duration-700" style={dim}>=</span></motion.span>
-                <span className="inline-flex flex-col items-center gap-2 leading-none">
-                    <motion.span className="inline-block" {...pop(step >= 5)}>1</motion.span>
-                    <motion.span className="block h-[4px] w-full rounded-full bg-[#F2F7FB]" initial={false} animate={{ scaleX: step >= 6 ? 1 : 0 }} transition={{ duration: 0.45 }} />
-                    <motion.span className="inline-flex items-start pt-2" {...pop(step >= 7)}>
-                        <span>{b}</span>
-                        <span className="ml-1 -mt-[0.2em] text-[0.6em]">{n}</span>
-                    </motion.span>
-                </span>
+            <div className="flex items-center justify-center gap-3 text-5xl font-black text-[#F2F7FB] h-[170px] whitespace-nowrap">
+                {left(piece)}
+                {right(shown)}
             </div>
-            {ask && step >= 1 && (
+            {say && (
                 <p className="w-full text-center text-2xl font-extrabold text-[#F2F7FB] min-h-[64px]">
-                    {step < 4
-                        ? <Typewriter key="ask" text="Что значит отрицательная степень?" onDone={() => setTyped(true)} />
-                        : <Typewriter key="answer" text="Значит надо кинуть в знаменатель" onDone={() => setTyped(true)} />}
+                    <Typewriter key={say} text={say} onDone={() => setReady(true)} />
                 </p>
             )}
-            {!ask && step === 1 && !typed && (
+            {cur?.button && !ready && (
                 <div className="w-full flex">
-                    <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={() => { playJustClick(); setTyped(true) }}>{label}</button>
+                    <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={() => { playJustClick(); setReady(true) }}>{cur.button}</button>
                 </div>
             )}
         </div>
     )
 }
-const minusReveal = (b: string, n: string, opts: { ask?: boolean; label?: string }) => ({ t: 'custom' as const, render: (done: () => void) => <MinusReveal b={b} n={n} {...opts} onDone={done} /> })
+const reveal = (props: { left: (p: Piece) => React.ReactNode; right: (shown: number) => React.ReactNode; steps: RStep[] }) => ({ t: 'custom' as const, render: (done: () => void) => <Reveal {...props} onDone={done} /> })
+// кусок ответа выпрыгивает, когда до него дошли
+const popIn = (on: boolean) => ({ initial: false as const, animate: { scale: on ? 1 : 0, opacity: on ? 1 : 0 }, transition: SPRING })
+const Ex = ({ b, e }: { b: string; e: string }) => (
+    <span className="inline-flex items-start leading-none">
+        <span>{b}</span>
+        <span className="ml-1 -mt-[0.2em] text-[0.6em]">{e}</span>
+    </span>
+)
+const Bar = ({ on = true }: { on?: boolean }) => <motion.span className="block h-[4px] w-full rounded-full bg-[#F2F7FB]" initial={false} animate={{ scaleX: on ? 1 : 0 }} transition={{ duration: 0.45 }} />
+// степень с отдельно подсвечиваемым показателем
+const powLeft = (p: Piece, b: string, e: string) => (
+    <span className="inline-flex items-start leading-none">
+        {p('b', 0, b)}
+        <span className="ml-1 -mt-[0.2em] text-[0.6em] leading-none">{p('e', 1, e, true)}</span>
+    </span>
+)
+
+// Этап 1: минус в степени опускает вниз. ask — фразы идут сами, иначе ждём кнопку ученика.
+const minusReveal = (b: string, n: string, opts: { ask?: boolean; label?: string }) => reveal({
+    left: (p) => <>{powLeft(p, b, `−${n}`)}{p('eq', 2, '=')}</>,
+    right: (shown) => (
+        <span className="inline-flex flex-col items-center gap-2 leading-none">
+            <motion.span className="inline-block" {...popIn(shown >= 1)}>1</motion.span>
+            <Bar on={shown >= 2} />
+            <motion.span className="inline-block pt-2" {...popIn(shown >= 3)}><Ex b={b} e={n} /></motion.span>
+        </span>
+    ),
+    steps: [
+        opts.ask ? { say: 'Что значит отрицательная степень?' } : { button: opts.label, wait: 300 },
+        { focus: ['e'], wait: 2400 },
+        ...(opts.ask ? [{ wait: 1100 }, { say: 'Значит надо кинуть в знаменатель' }] : [{ wait: 900 }]),
+        { show: 1, wait: 900 },
+        { show: 2, wait: 900 },
+        { show: 3, wait: 1400 },
+    ],
+})
+
+// Этап 2: минус внизу поднимает наверх
+const upReveal = (b: string, n: string) => reveal({
+    left: (p) => (
+        <>
+            <span className="inline-flex flex-col items-center gap-2 leading-none">
+                {p('one', 0, '1')}
+                <span className="flex w-full justify-center text-[0px] leading-[0]">{p('bar', 1, <span className="block h-[4px] w-[84px] rounded-full bg-[#F2F7FB]" />)}</span>
+                <span className="inline-flex items-start pt-2 leading-none">
+                    {p('b', 2, b)}
+                    <span className="ml-1 -mt-[0.2em] text-[0.6em] leading-none">{p('e', 3, `−${n}`, true)}</span>
+                </span>
+            </span>
+            {p('eq', 4, '=')}
+        </>
+    ),
+    right: (shown) => (
+        <span className="inline-flex items-start leading-none">
+            <motion.span className="inline-block" {...popIn(shown >= 1)}>{b}</motion.span>
+            <motion.span className="inline-block ml-1 -mt-[0.2em] text-[0.6em]" {...popIn(shown >= 2)}>{n}</motion.span>
+        </span>
+    ),
+    steps: [
+        { say: 'А если минус внизу?' },
+        { focus: ['e'], wait: 2400 },
+        { wait: 1100 },
+        { say: 'Значит надо поднять наверх' },
+        { show: 1, wait: 900 },
+        { show: 2, wait: 1400 },
+    ],
+})
+
+// Этап 3: этаж меняет только то, что с минусом
+const floorsReveal = reveal({
+    left: (p) => (
+        <>
+            <span className="inline-flex flex-col items-center gap-2 leading-none">
+                {p('top', 0, '3')}
+                <span className="flex w-full justify-center text-[0px] leading-[0]">{p('bar', 1, <span className="block h-[4px] w-[84px] rounded-full bg-[#F2F7FB]" />)}</span>
+                <span className="pt-2">{p('low', 2, <Ex b="5" e="−2" />)}</span>
+            </span>
+            {p('eq', 3, '=')}
+        </>
+    ),
+    right: (shown) => (
+        <span className="inline-flex items-center gap-2">
+            <motion.span className="inline-block" {...popIn(shown >= 1)}>3</motion.span>
+            <motion.span className="inline-block" {...popIn(shown >= 2)}>·</motion.span>
+            <motion.span className="inline-block" {...popIn(shown >= 2)}><Ex b="5" e="2" /></motion.span>
+        </span>
+    ),
+    steps: [
+        { say: 'Кто здесь с минусом?' },
+        { focus: ['low'], wait: 2400 },
+        { wait: 1100 },
+        { say: 'Значит переезжает только пятёрка' },
+        { show: 1, wait: 900 },
+        { show: 2, wait: 1400 },
+    ],
+})
+
+// Этап 4: нулевая степень
+const zeroReveal = reveal({
+    left: (p) => <>{powLeft(p, '2', '0')}{p('eq', 2, '=')}</>,
+    right: (shown) => <motion.span className="inline-block" {...popIn(shown >= 1)}>1</motion.span>,
+    steps: [
+        { say: 'Что значит нулевая степень?' },
+        { focus: ['e'], wait: 2400 },
+        { wait: 1100 },
+        { say: 'Значит получится единица' },
+        { show: 1, wait: 1400 },
+    ],
+})
+
+// Этап 5: логарифм дроби — сначала смотрим на двойку и восьмую, ответ пишем после подбора степени
+const logLeft = (p: Piece) => (
+    <>
+        <span className="inline-flex items-center gap-2">
+            <span className="inline-flex items-end leading-none">
+                {p('log', 0, 'log')}
+                <span className="-mb-[0.25em] text-[0.6em]">{p('base', 1, '2', true)}</span>
+            </span>
+            {p('arg', 2, (
+                <span className="inline-flex flex-col items-center gap-2 leading-none">
+                    <span>1</span><Bar /><span className="px-2">8</span>
+                </span>
+            ), true)}
+        </span>
+        {p('eq', 3, '=')}
+    </>
+)
+const logAsk = reveal({
+    left: logLeft,
+    right: () => <span className="inline-block w-[1.6em] text-center text-[#c084fc]">?</span>,
+    steps: [
+        { say: '2 в какой степени' },
+        { focus: ['base'], wait: 2400 },
+        { say: 'даёт одну восьмую?' },
+        { focus: ['arg'], wait: 2400 },
+        { wait: 600 },
+    ],
+})
+const logAnswer = reveal({
+    left: logLeft,
+    right: (shown) => <motion.span className="inline-block w-[1.6em] text-center" {...popIn(shown >= 1)}>−3</motion.span>,
+    steps: [
+        { say: 'Степень минус три' },
+        { show: 1, wait: 1400 },
+    ],
+})
 
 // Урок 1 из 3: только минус в степени
 export const POW_MINUS: SceneLesson = {
@@ -562,8 +701,8 @@ export const POW_MINUS: SceneLesson = {
         },
         {
             title: 'Минус меняет этаж', next: 'Минус меняет этаж дроби', parts: [
-                upFlip('7', '3', 'Поднять наверх', true),
-                { t: 'ack', label: 'Понял, снизу — наверх' },
+                upReveal('7', '3'),
+                { t: 'ack', label: 'Минус внизу — поднимаем наверх' },
                 { t: 'say', text: 'Лифт ездит в обе стороны' },
                 { t: 'pause', ms: 800 },
                 { t: 'remember', title: 'ЗАПОМНИ', lines: ['$7^{-3} = \\dfrac{1}{7^3}$', '$\\dfrac{1}{7^{-3}} = 7^3$', 'Минус в степени меняет этаж дроби'] },
@@ -584,10 +723,8 @@ export const POW_MINUS: SceneLesson = {
         },
         {
             title: 'Многоэтажные дроби', next: 'Переворачиваю любые этажи', parts: [
-                { t: 'say', text: 'Теперь чисел больше' },
-                { t: 'pause', ms: 700 },
-                { t: 'say', text: 'Этаж меняет только то, что с минусом' },
-                { t: 'pause', ms: 800 },
+                floorsReveal,
+                { t: 'ack', label: 'Минус есть — переезжай' },
                 {
                     t: 'choice', label: 'Меняем этажи', rounds: [
                         { prompt: '$\\dfrac{3}{5^{-2}} = \\ ?$', options: ['${3 \\cdot 5^2}$', '$\\dfrac{3}{5^2}$', '$\\dfrac{5^2}{3}$'], correct: '${3 \\cdot 5^2}$', hint: 'Этаж меняет только $5^{-2}$, тройка стоит на месте', ok: '$\\dfrac{3}{5^{-2}} = 3 \\cdot 5^2$' },
@@ -614,11 +751,11 @@ export const POW_MINUS: SceneLesson = {
         },
         {
             title: 'Нулевая степень', next: 'Нуль в степени — единица', parts: [
-                { t: 'say', text: 'И ещё один фокус' },
-                fig('2^0 = \\ ?'),
+                zeroReveal,
+                { t: 'ack', label: 'Нулевая степень — это единица' },
                 {
                     t: 'choice', rounds: [
-                        { prompt: '$2^0 = \\ ?$', options: ['$1$', '$0$', '$2$'], correct: '$1$', hint: 'Ноль в степени не обнуляет число', ok: '$2^0 = 1$' },
+                        { prompt: '$9^0 = \\ ?$', options: ['$1$', '$0$', '$2$'], correct: '$1$', hint: 'Ноль в степени не обнуляет число', ok: '$9^0 = 1$' },
                         { prompt: '$100^0 = \\ ?$', options: ['$1$', '$0$', '$100$'], correct: '$1$', hint: 'Любое число в нулевой степени — единица', ok: '$100^0 = 1$' },
                     ],
                 },
@@ -628,15 +765,13 @@ export const POW_MINUS: SceneLesson = {
         {
             title: 'Логарифм дроби', next: 'Минус в ответе — норм', parts: [
                 { t: 'say', text: 'Вернёмся к логарифмам' },
-                fig('\\log_2 \\dfrac18 = \\ ?'),
-                { t: 'say', text: 'Спрашиваем: 2 в какой степени даёт одну восьмую?' },
-                { t: 'pause', ms: 700 },
+                logAsk,
                 {
                     t: 'choice', rounds: [
                         { prompt: '$\\dfrac18 = 2^{?}$', options: ['$-3$', '$3$', '$-8$'], correct: '$-3$', hint: '$8 = 2^3$, а дробь — значит минус', ok: '$\\dfrac18 = 2^{-3}$' },
                     ],
                 },
-                fig('\\log_2 \\dfrac18 = -3'),
+                logAnswer,
                 { t: 'say', text: 'Логарифм бывает отрицательным, и это нормально' },
                 { t: 'ack', label: 'Минус в ответе — это нормально' },
                 { t: 'card', title: 'Логарифм дроби', tex: '\\log_5 \\dfrac{1}{25} = -2' },
