@@ -127,7 +127,7 @@ const SLIDE_SCENES: Scene[] = [
         ],
     },
     {
-        title: 'Прямая y = x + a', next: 'Ставлю прямую куда хочу', parts: [
+        title: 'Прямая y = x + a', next: 'Двигаю прямую куда хочу', parts: [
             game('Шкала a', {
                 win: WIN1, range: [-3, 3], step: 0.1, init: 1, letter: true, scale: true, eq: (c) => <>y = x + {c}</>, line: (a) => ({ k: 1, b: a }),
                 goals: [

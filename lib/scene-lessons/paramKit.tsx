@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
+import { Pointer } from 'lucide-react'
 import { Note } from '@/components/geometry/scene-engine'
 import { TrialDifficulty } from '@/components/difficulty-badge'
 import { TrialCounter } from '@/components/trial-counter'
@@ -43,7 +44,7 @@ export const ParamLetter = () => <span className="inline-block rounded-[3px] px-
 
 // Бегунок параметра a, как в Desmos: дорожка с делениями и числами, текущее число на шкале подпрыгивает.
 const KNOB = 26
-const ParamScale = ({ range, step, value, onChange, locked, draw }: { range: [number, number]; step: number; value: number; onChange: (v: number) => void; locked: boolean; draw?: boolean }) => {
+const ParamScale = ({ range, step, value, onChange, locked, draw, marks = true, hint, onHintEnd }: { range: [number, number]; step: number; value: number; onChange: (v: number) => void; locked: boolean; draw?: boolean; marks?: boolean; hint?: boolean; onHintEnd?: () => void }) => {
     // деления и числа только целые, бегунок ходит с шагом step
     const ticks = Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i)
     const at = (v: number) => {
@@ -59,15 +60,24 @@ const ParamScale = ({ range, step, value, onChange, locked, draw }: { range: [nu
             </motion.div>
             <span className="absolute right-[2px] top-[22px] text-xl font-black italic" style={{ color: PARAM }}>a</span>
             <div className="relative h-[66px] w-full">
-                {ticks.map((t) => (
-                    <div key={t} className="absolute top-[11px] -ml-[18px] flex w-[36px] flex-col items-center gap-3" style={{ left: at(t) }}>
+                {ticks.map((t, i) => (
+                    <motion.div key={t} className="absolute top-[11px] -ml-[18px] flex w-[36px] flex-col items-center gap-3" style={{ left: at(t) }}
+                        initial={draw === undefined ? false : { opacity: 0, y: -8 }} animate={marks ? { opacity: 1, y: 0 } : { opacity: 0, y: -8 }} transition={{ delay: i * 0.09 }}>
                         <span className="h-[13px] w-[2px] rounded-full bg-[#8B98A1]" />
                         {t === value
                             ? <span className="relative z-10 rounded-[4px] px-[7px] text-xl font-black leading-7" style={{ background: PARAM, color: DARK }}>{num(t)}</span>
                             : <span className="text-lg font-black leading-7 text-[#D5DEE4]">{num(t)}</span>}
-                    </div>
+                    </motion.div>
                 ))}
-                <div className="absolute top-[4px] -ml-[13px] h-[26px] w-[26px] rounded-full border-[3px] border-[#10181C]" style={{ left: at(value), background: PARAM }} />
+                <div className="absolute top-[4px] -ml-[13px] h-[26px] w-[26px] rounded-full border-[3px] border-[#10181C]" style={{ left: at(value), background: PARAM, opacity: marks ? 1 : 0, transition: `opacity .3s ${draw === undefined ? 0 : ticks.length * 0.09}s` }} />
+                {/* бледная рука у бегунка: показывает, что его тянут влево-вправо, и сама исчезает */}
+                {hint && (
+                    <motion.div aria-hidden className="pointer-events-none absolute top-[22px] -ml-[17px] text-[#F2F7FB]" style={{ left: at(value) }}
+                        initial={{ opacity: 0, x: 0 }} animate={{ opacity: [0, 0.55, 0.55, 0.55, 0.55, 0.55, 0], x: [0, -34, 34, -34, 34, 0, 0] }}
+                        transition={{ duration: 4.6, delay: 0.5, ease: 'easeInOut' }} onAnimationComplete={onHintEnd}>
+                        <Pointer size={44} strokeWidth={2.2} />
+                    </motion.div>
+                )}
                 <input type="range" aria-label="a" min={range[0]} max={range[1]} step={step} value={value} disabled={locked}
                     onChange={(e) => {
                         const v = Math.round(Number(e.target.value) * 10) / 10 || 0
@@ -102,12 +112,12 @@ export const ParamPlay = ({ win, range, step, init, eq, line, pivot, note, need 
     note?: string                         // подпись под уравнением, пока горит a
 }) => {
     const [a, setA] = useState(init)
-    // 0 слова → 1 уравнение → 2 клетки → 3 оси → 4 прямая → 5 ось a → 6 «подвигай»
+    // 0 слова → 1 уравнение → 2 клетки → 3 оси → 4 прямая → 5 «a = 1» → 6 ось a → 7 числа на ней → 8 «подвигай» и рука
     const [stage, setStage] = useState(0)
     // пока горит a в уравнении, всё остальное бледное (как в уроке 466)
     const [focus, setFocus] = useState(false)
     useEffect(() => {
-        const at = [1400, 4600, 5400, 6300, 7700, 8700]
+        const at = [1400, 4600, 5400, 6300, 8100, 9100, 10100, 11800]
         const timers = [
             ...at.map((ms, i) => setTimeout(() => setStage(i + 1), ms)),
             setTimeout(() => setFocus(true), 2200),
@@ -119,11 +129,13 @@ export const ParamPlay = ({ win, range, step, init, eq, line, pivot, note, need 
     // соседи a чуть расступаются, пока она увеличена
     const side = (dx: number) => ({ ...dim, display: 'inline-block', whiteSpace: 'pre' as const, transform: focus ? `translateX(${dx}px)` : undefined })
     const show = (n: number) => ({ opacity: stage >= n ? 1 : 0, transition: 'opacity .5s' })
+    const [hand, setHand] = useState(true)
     const moved = useRef(0)
     const finished = useRef(false)
     const change = (v: number) => {
         moved.current += Math.abs(v - a)
         setA(v)
+        setHand(false)
         if (!finished.current && moved.current >= need) { finished.current = true; setTimeout(onDone, 700) }
     }
     const ln = line(a)
@@ -146,11 +158,16 @@ export const ParamPlay = ({ win, range, step, init, eq, line, pivot, note, need 
                         : stage >= 5 && <circle cx={X(0)} cy={Y(ln.b)} r={8} fill={PARAM} stroke={DARK} strokeWidth={3} />}
                 </>
             )}</Axes>
-            <div className="w-full px-1 pt-1" style={show(5)}>
-                <div className="flex items-center justify-center gap-2 pb-1 text-2xl font-black text-[#F2F7FB]"><ParamLetter /> = <ParamChip v={a} whole /></div>
-                <ParamScale key={stage >= 5 ? 'on' : 'off'} draw={stage >= 5} range={range} step={step} value={a} onChange={change} locked={stage < 6} />
+            <div className="w-full px-1 pt-1">
+                <div className="flex h-[36px] items-center justify-center gap-2 text-2xl font-black text-[#F2F7FB]" style={show(5)}>
+                    {stage >= 5 && <><ParamLetter /> = <ParamChip v={a} whole /></>}
+                </div>
+                <div style={show(6)}>
+                    <ParamScale key={stage >= 6 ? 'on' : 'off'} draw={stage >= 6} marks={stage >= 7} hint={stage >= 8 && hand} onHintEnd={() => setHand(false)}
+                        range={range} step={step} value={a} onChange={change} locked={stage < 8} />
+                </div>
             </div>
-            <div className="min-h-[28px] text-xl font-black text-[#F2F7FB]" style={show(6)}>Подвигай параметр <ParamLetter /></div>
+            <div className="min-h-[28px] text-xl font-black text-[#F2F7FB]" style={show(8)}>Подвигай параметр <ParamLetter /></div>
         </div>
     )
 }
