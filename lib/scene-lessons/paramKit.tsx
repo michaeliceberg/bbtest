@@ -102,10 +102,45 @@ const YMark = ({ x, y, v }: { x: number; y: number; v: number }) => {
     )
 }
 
+// Подпись сцены печатается по буквам; 'pause' — остановка, чтобы дочитать первую половину
+export type Piece = string | 'pause' | { a: true } | { u: string }
+const size = (p: Piece) => p === 'pause' ? 0 : typeof p === 'string' ? p.length : 'u' in p ? p.u.length : 1
+const TypedCaption = ({ pieces, onDone }: { pieces: Piece[]; onDone: () => void }) => {
+    const [n, setN] = useState(0)
+    const total = pieces.reduce((sum, p) => sum + size(p), 0)
+    const done = useRef(onDone)
+    done.current = onDone
+    useEffect(() => {
+        if (n >= total) { done.current(); return }
+        let at = 0, wait = 60
+        for (const p of pieces) { if (p === 'pause' && at === n && n > 0) wait = 1300; at += size(p) }
+        const t = setTimeout(() => setN(n + 1), wait)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [n])
+    // ненапечатанное уже занимает место: строки не переезжают
+    const typed = (text: string, shown: number) => <>{text.slice(0, shown)}<span className="invisible">{text.slice(shown)}</span></>
+    let at = 0
+    return (
+        <>
+            {pieces.map((p, i) => {
+                const shown = Math.max(0, n - at)
+                at += size(p)
+                if (p === 'pause') return null
+                if (typeof p === 'string') return <span key={i}>{typed(p, shown)}</span>
+                if ('a' in p) return <span key={i} className={shown ? undefined : 'invisible'}><ParamLetter /></span>
+                return shown >= p.u.length
+                    ? <HandUnderline key={i} c={PARAM}>{p.u}</HandUnderline>
+                    : <span key={i} className="inline-block whitespace-nowrap">{typed(p.u, shown)}</span>
+            })}
+        </>
+    )
+}
+
 // Свободная сцена «что такое параметр»: без заданий, ученик просто двигает a и смотрит на прямую.
 // Кнопка дальше открывается после `need` пройденных делений.
 export const ParamPlay = ({ win, range, step, init, eq, line, pivot, note, need = 8, caption, onDone }: {
-    win: Win; range: [number, number]; step: number; init: number; need?: number; caption: React.ReactNode
+    win: Win; range: [number, number]; step: number; init: number; need?: number; caption: Piece[]
     eq: [string, string]                  // куски уравнения до и после буквы a
     line: (a: number) => { k: number; b: number }; onDone: () => void
     pivot?: Pt                            // прямая крутится вокруг точки: вместо числа на оси y рисуем эту точку
@@ -116,15 +151,18 @@ export const ParamPlay = ({ win, range, step, init, eq, line, pivot, note, need 
     const [stage, setStage] = useState(0)
     // пока горит a в уравнении, всё остальное бледное (как в уроке 466)
     const [focus, setFocus] = useState(false)
+    // всё остальное начинается, когда подпись допечатана
+    const [typed, setTyped] = useState(false)
     useEffect(() => {
-        const at = [1400, 4600, 5400, 6300, 8100, 9100, 10100, 11800]
+        if (!typed) return
+        const at = [500, 3700, 4500, 5400, 7200, 8200, 9200, 10900]
         const timers = [
             ...at.map((ms, i) => setTimeout(() => setStage(i + 1), ms)),
-            setTimeout(() => setFocus(true), 2200),
-            setTimeout(() => setFocus(false), 4100),
+            setTimeout(() => setFocus(true), 1300),
+            setTimeout(() => setFocus(false), 3200),
         ]
         return () => timers.forEach(clearTimeout)
-    }, [])
+    }, [typed])
     const dim = { opacity: focus ? 0.18 : 1, transition: 'opacity .3s, transform .3s' }
     // соседи a чуть расступаются, пока она увеличена
     const side = (dx: number) => ({ ...dim, display: 'inline-block', whiteSpace: 'pre' as const, transform: focus ? `translateX(${dx}px)` : undefined })
@@ -142,7 +180,7 @@ export const ParamPlay = ({ win, range, step, init, eq, line, pivot, note, need 
     const seg = clipLine(ln.k, ln.b, win)
     return (
         <div className="w-full flex flex-col items-center gap-2">
-            <motion.div className="w-full text-center text-xl font-black leading-7 text-[#F2F7FB]" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}><div style={dim}>{caption}</div></motion.div>
+            <div className="w-full text-center text-xl font-black leading-7 text-[#F2F7FB]"><div style={dim}><TypedCaption pieces={caption} onDone={() => setTyped(true)} /></div></div>
             <div className="text-2xl font-black text-[#F2F7FB]" style={show(1)}>
                 <span style={side(-8)}>{eq[0]}</span>
                 <span className="mx-[2px] inline-block transition-transform duration-300" style={{ transform: focus ? 'scale(1.5)' : undefined }}><ParamLetter /></span>

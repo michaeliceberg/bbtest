@@ -121,7 +121,7 @@ const SLIDE_SCENES: Scene[] = [
             {
                 t: 'custom', label: 'Шкала a', render: (done) => (
                     <ParamPlay win={WIN1} range={[-3, 3]} step={0.1} init={1} eq={['y = x + ', '']} line={(a) => ({ k: 1, b: a })} onDone={done}
-                        caption={<><ParamLetter /> — это <HandUnderline c={PARAM}>параметр</HandUnderline>: число, которое может меняться:</>} />
+                        caption={[{ a: true }, ' — это ', { u: 'параметр' }, ':', 'pause', ' число, которое может меняться:']} />
                 ),
             },
         ],
@@ -144,7 +144,7 @@ const SLIDE_SCENES: Scene[] = [
                 t: 'custom', label: 'Наклон a', render: (done) => (
                     <ParamPlay win={WIN1} range={[-3, 3]} step={0.1} init={1} eq={['y = ', 'x']} line={(a) => ({ k: a, b: 0 })} pivot={{ x: 0, y: 0 }}
                         note="угловой коэффициент" onDone={done}
-                        caption={<>Теперь <ParamLetter /> стоит <HandUnderline c={PARAM}>перед x</HandUnderline>:</>} />
+                        caption={['Теперь ', { a: true }, ' стоит ', { u: 'перед x' }, ':']} />
                 ),
             },
         ],
