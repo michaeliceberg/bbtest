@@ -253,7 +253,7 @@ const Lift = ({ onDone }: { onDone: () => void }) => {
 
 // Расчёт в два шага: сначала ученик выбирает дробь, она встаёт в равенство, и только потом значение.
 const eqView = (parts: (string | null)[]) => (
-    <div className="flex min-h-[110px] items-center justify-center gap-2 text-3xl md:text-4xl whitespace-nowrap">
+    <div className={`flex min-h-[110px] items-center justify-center whitespace-nowrap ${parts.some((x) => x?.includes('\\log')) ? 'gap-1 text-xl md:text-3xl' : 'gap-2 text-3xl md:text-4xl'}`}>
         {parts.map((x, i) => (
             <Fragment key={i}>
                 {i > 0 && <MathText>{'$=$'}</MathText>}
@@ -265,7 +265,7 @@ const eqView = (parts: (string | null)[]) => (
     </div>
 )
 const twoStep = (expr: string, form: string, forms: string[], val: string, vals: string[], hintForm: string, hintVal: string) => [
-    { prompt: '', view: (done: boolean) => eqView([expr, done ? form : null]), options: forms, correct: form, hint: hintForm, row: forms.length === 4 },
+    { prompt: '', view: (done: boolean) => eqView([expr, done ? form : null]), options: forms, correct: form, hint: hintForm, row: forms.length === 4, compact: forms.some((o) => o.includes('\\log')) },
     { prompt: '', view: (done: boolean) => eqView([expr, form, done ? val : null]), options: vals, correct: val, hint: hintVal, row: vals.length === 4 },
 ]
 
@@ -666,40 +666,199 @@ const zeroReveal = reveal({
     ],
 })
 
-// Этап 5: логарифм дроби — сначала смотрим на двойку и восьмую, ответ пишем после подбора степени
-const logLeft = (p: Piece) => (
+// Этап 5: логарифм дроби — сначала смотрим на основание и число, ответ пишем после подбора степени
+function logOf(base: React.ReactNode, arg: React.ReactNode) {
+    return function logLeft(p: Piece) {
+        return (
     <>
         <span className="inline-flex items-center gap-2">
             <span className="inline-flex items-end leading-none">
                 {p('log', 0, 'log')}
-                <span className="-mb-[0.25em] text-[0.6em]">{p('base', 1, '2', true)}</span>
+                <span className="-mb-[0.25em] text-[0.6em]">{p('base', 1, base, true)}</span>
             </span>
-            {p('arg', 2, (
-                <span className="inline-flex flex-col items-center gap-2 leading-none">
-                    <span>1</span><Bar /><span className="px-2">8</span>
-                </span>
-            ), true)}
+            {p('arg', 2, arg, true)}
         </span>
         {p('eq', 3, '=')}
     </>
 )
-const logAsk = reveal({
-    left: logLeft,
-    right: () => <span className="inline-block w-[1.6em] text-center text-[#c084fc]">?</span>,
+    }
+}
+const askMark = () => <span className="inline-block w-[1.6em] text-center text-[#c084fc]">?</span>
+const logQuestion = (base: React.ReactNode, arg: React.ReactNode, q1: string, q2: string) => reveal({
+    left: logOf(base, arg),
+    right: askMark,
+    steps: [{ say: q1 }, { focus: ['base'], wait: 2400 }, { say: q2 }, { focus: ['arg'], wait: 2400 }, { wait: 600 }],
+})
+const logResult = (base: React.ReactNode, arg: React.ReactNode, say: string, ans: React.ReactNode) => reveal({
+    left: logOf(base, arg),
+    right: (shown) => <motion.span className="inline-block min-w-[1.6em] text-center" {...popIn(shown >= 1)}>{ans}</motion.span>,
+    steps: [{ say }, { show: 1, wait: 1400 }],
+})
+const Frac = ({ top, bottom }: { top: React.ReactNode; bottom: React.ReactNode }) => (
+    <span className="inline-flex flex-col items-center gap-2 leading-none">
+        <span className="px-1">{top}</span><Bar /><span className="px-1">{bottom}</span>
+    </span>
+)
+const logAsk = logQuestion('2', <Frac top="1" bottom="8" />, '2 в какой степени', 'даёт одну восьмую?')
+const logAnswer = logResult('2', <Frac top="1" bottom="8" />, 'Степень минус три', '−3')
+
+// Степень с дробным показателем: дробь стоит на месте показателя
+const FracPow = ({ b, n, d, minus }: { b: string; n: string; d: string; minus?: boolean }) => (
+    <span className="inline-flex items-start leading-none">
+        <span className="pt-4">{b}</span>
+        <span className="ml-1 inline-flex items-center gap-1 text-[0.5em]">
+            {minus && <span>−</span>}
+            <span className="inline-flex flex-col items-center gap-[3px]">
+                <span>{n}</span><span className="block h-[3px] w-full min-w-[18px] rounded-full bg-[#F2F7FB]" /><span>{d}</span>
+            </span>
+        </span>
+    </span>
+)
+// Знак корня с крышей над подкоренным числом
+const RootSign = ({ children }: { children: React.ReactNode }) => (
+    <span className="inline-flex items-stretch leading-none">
+        <svg viewBox="0 0 34 64" preserveAspectRatio="none" className="w-[24px] h-[64px]" fill="none" stroke="#F2F7FB" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M3 38 L10 33 L19 58 L32 4" />
+        </svg>
+        <span className="inline-block h-[64px] border-t-[5px] border-[#F2F7FB] px-1 pt-2">{children}</span>
+    </span>
+)
+// корень с отдельно подсвечиваемым числом у корня (n) и тем, что под корнем (a, m)
+const rootLeft = (p: Piece, idx: string, a: string, m?: string) => (
+    <span className="inline-flex items-start leading-none">
+        <span className="text-[0.6em]">{p('n', 0, idx, true)}</span>
+        <span className="-ml-2">
+            <RootSign>
+                <span className="inline-flex items-start">
+                    {p('a', 1, a)}
+                    {m && <span className="ml-1 text-[0.6em]">{p('m', 2, m, true)}</span>}
+                </span>
+            </RootSign>
+        </span>
+    </span>
+)
+
+// «Дробь в степени», этап 1: число у корня уходит в знаменатель. ask — с фразами, иначе по кнопке.
+const rootReveal = (a: string, n: string, opts: { ask?: boolean; label?: string }) => reveal({
+    left: (p) => <>{rootLeft(p, n, a)}{p('eq', 3, '=')}</>,
+    right: (shown) => (
+        <span className="inline-flex items-start leading-none">
+            <motion.span className="inline-block pt-4" {...popIn(shown >= 1)}>{a}</motion.span>
+            <span className="ml-1 inline-flex flex-col items-center gap-[3px] text-[0.5em]">
+                <motion.span className="inline-block" {...popIn(shown >= 2)}>1</motion.span>
+                <span className="block w-[20px]"><Bar on={shown >= 2} /></span>
+                <motion.span className="inline-block" {...popIn(shown >= 3)}>{n}</motion.span>
+            </span>
+        </span>
+    ),
     steps: [
-        { say: '2 в какой степени' },
-        { focus: ['base'], wait: 2400 },
-        { say: 'даёт одну восьмую?' },
-        { focus: ['arg'], wait: 2400 },
-        { wait: 600 },
+        ...(opts.ask
+            ? [{ say: 'Что значит корень в степени?' }, { focus: ['n'], wait: 2400 }, { wait: 1100 }, { say: 'Значит это число идёт в знаменатель' }]
+            : [{ button: opts.label, wait: 300 }]),
+        { show: 1, wait: 900 },
+        { show: 2, wait: 900 },
+        { show: 3, wait: 1400 },
     ],
 })
-const logAnswer = reveal({
-    left: logLeft,
-    right: (shown) => <motion.span className="inline-block w-[1.6em] text-center" {...popIn(shown >= 1)}>−3</motion.span>,
+// этап 3: корень вниз, степень под корнем вверх
+const powRootReveal = (a: string, m: string, n: string, opts: { ask?: boolean; label?: string }) => reveal({
+    left: (p) => <>{rootLeft(p, n, a, m)}{p('eq', 3, '=')}</>,
+    right: (shown) => (
+        <span className="inline-flex items-start leading-none">
+            <motion.span className="inline-block pt-4" {...popIn(shown >= 1)}>{a}</motion.span>
+            <span className="ml-1 inline-flex flex-col items-center gap-[3px] text-[0.5em]">
+                <motion.span className="inline-block" {...popIn(shown >= 3)}>{m}</motion.span>
+                <span className="block w-[20px]"><Bar on={shown >= 1} /></span>
+                <motion.span className="inline-block" {...popIn(shown >= 2)}>{n}</motion.span>
+            </span>
+        </span>
+    ),
     steps: [
-        { say: 'Степень минус три' },
-        { show: 1, wait: 1400 },
+        ...(opts.ask
+            ? [{ say: 'А куда деть два числа?' }, { focus: ['n'], wait: 2400 }, { say: 'Число у корня идёт вниз' }, { show: 1, wait: 700 }, { show: 2, wait: 900 }, { focus: ['m'], wait: 2400 }, { say: 'Степень под корнем идёт наверх' }, { show: 3, wait: 1400 }]
+            : [{ button: opts.label, wait: 300 }, { show: 1, wait: 700 }, { show: 2, wait: 900 }, { show: 3, wait: 1400 }]),
+    ],
+})
+// этап 4: степень одна третья — это кубический корень
+const thirdReveal = reveal({
+    left: (p) => (
+        <>
+            <span className="inline-flex items-start leading-none">
+                <span className="pt-4">{p('b', 0, '8')}</span>
+                <span className="ml-1 text-[0.5em]">{p('e', 1, <Frac top="1" bottom="3" />, true)}</span>
+            </span>
+            {p('eq', 2, '=')}
+        </>
+    ),
+    right: (shown) => (
+        <span className="inline-flex items-center gap-3">
+            <motion.span className="inline-flex items-start" {...popIn(shown >= 1)}><span className="text-[0.55em]">3</span><span className="-ml-2"><RootSign>8</RootSign></span></motion.span>
+            <motion.span className="inline-block" {...popIn(shown >= 2)}>= 2</motion.span>
+        </span>
+    ),
+    steps: [
+        { say: 'Что значит одна третья?' },
+        { focus: ['e'], wait: 2400 },
+        { say: 'Это корень третьей степени' },
+        { show: 1, wait: 1200 },
+        { show: 2, wait: 1400 },
+    ],
+})
+
+// «Минус и дробь», этап 1: сначала корень, потом минус
+const comboReveal = reveal({
+    left: (p) => (
+        <>
+            <span className="inline-flex flex-col items-center gap-2 leading-none">
+                {p('one', 0, '1')}
+                <span className="flex w-full justify-center text-[0px] leading-[0]">{p('bar', 1, <span className="block h-[4px] w-[96px] rounded-full bg-[#F2F7FB]" />)}</span>
+                <span className="pt-2">
+                    {p('root', 2, <span className="inline-flex items-start"><span className="text-[0.55em]">4</span><span className="-ml-2"><RootSign><span className="inline-flex items-start">5<span className="ml-1 text-[0.6em]">5</span></span></RootSign></span></span>)}
+                </span>
+            </span>
+            {p('eq', 3, '=')}
+        </>
+    ),
+    right: (shown) => <motion.span className="inline-block" {...popIn(shown >= 1)}><FracPow b="5" n="5" d="4" minus /></motion.span>,
+    steps: [
+        { say: 'С чего начать?' },
+        { focus: ['root'], wait: 2400 },
+        { say: 'Сначала корень: пять четвёртых' },
+        { focus: ['one', 'bar'], wait: 2600 },
+        { say: 'Внизу — значит ещё минус' },
+        { show: 1, wait: 1600 },
+    ],
+})
+// этап 2: минус переворачивает, дробь достаёт корень
+const minusThirdReveal = reveal({
+    left: (p) => (
+        <>
+            <span className="inline-flex items-start leading-none">
+                <span className="pt-4">{p('b', 0, '8')}</span>
+                <span className="ml-1 inline-flex items-center gap-1 text-[0.5em]">
+                    {p('m', 1, '−', true)}
+                    {p('e', 2, <Frac top="1" bottom="3" />, true)}
+                </span>
+            </span>
+            {p('eq', 3, '=')}
+        </>
+    ),
+    right: (shown) => (
+        <span className="inline-flex items-center gap-3">
+            <motion.span className="inline-block" {...popIn(shown >= 1)}>
+                <Frac top="1" bottom={<span className="inline-flex items-start"><span className="text-[0.55em]">3</span><span className="-ml-2"><RootSign>8</RootSign></span></span>} />
+            </motion.span>
+            <motion.span className="inline-flex items-center gap-2" {...popIn(shown >= 2)}>= <Frac top="1" bottom="2" /></motion.span>
+        </span>
+    ),
+    steps: [
+        { say: 'Сначала смотрим на минус' },
+        { focus: ['m'], wait: 2200 },
+        { say: 'Значит всё идёт вниз' },
+        { focus: ['e'], wait: 2200 },
+        { say: 'А треть — это кубический корень' },
+        { show: 1, wait: 1200 },
+        { show: 2, wait: 1600 },
     ],
 })
 
@@ -734,7 +893,7 @@ export const POW_MINUS: SceneLesson = {
                     t: 'choice', label: 'Во что превратится?', rounds: [
                         ...twoStep('$\\dfrac{1}{2^{-4}}$', '$2^4$', ['$2^4$', '$\\dfrac{1}{2^4}$', '$-2^4$'], '$16$', ['$16$', '$8$', '$-16$'], 'Минус внизу поднимает двойку наверх', 'Двойка четыре раза'),
                         { prompt: '$\\dfrac{1}{125} = 5^{?}$', options: ['$-3$', '$3$', '$-25$'], correct: '$-3$', hint: '$125 = 5^3$, и он стоит внизу', ok: '$\\dfrac{1}{125} = 5^{-3}$' },
-                        { prompt: 'Какое число больше?', options: ['$2^{-2}$', '$2^{-3}$', 'Они равны'], correct: '$2^{-2}$', hint: 'Это $\\dfrac14$ и $\\dfrac18$. Какой кусок пиццы больше?', ok: '$\\dfrac14 > \\dfrac18$' },
+                        { prompt: 'Какое число больше?', options: ['$2^{-2}$', '$2^{-3}$', 'Равны'], correct: '$2^{-2}$', hint: 'Это $\\dfrac14$ и $\\dfrac18$. Какой кусок пиццы больше?', ok: '$\\dfrac14 > \\dfrac18$' },
                         { prompt: '$\\dfrac{1}{9^{-4}}$: минус застрял внизу. Что делаем?', options: ['Поднимаем девятку наверх', 'Трясём дробь, пока не выпадет', 'Кричим минусу «подвинься!»', 'Кормим минус пельменями'], correct: 'Поднимаем девятку наверх', hint: 'Сытый минус никуда не уйдёт. Поднимай девятку', ok: '$\\dfrac{1}{9^{-4}} = 9^4$' },
                         ...twoStep('$\\left(\\dfrac13\\right)^{-2}$', '$3^2$', ['$3^2$', '$\\dfrac{1}{3^2}$', '$-3^2$'], '$9$', ['$9$', '$6$', '$-9$'], 'Минус переворачивает дробь: было $\\dfrac13$, стало $3$', 'Три на три'),
                         ...twoStep('$(-2)^{-3}$', '$\\dfrac{1}{(-2)^3}$', ['$\\dfrac{1}{(-2)^3}$', '$\\dfrac{1}{2^3}$', '$2^3$'], '$-\\dfrac18$', ['$-\\dfrac18$', '$\\dfrac18$', '$-8$'], 'Вниз уезжает всё вместе с минусом у двойки', 'Три минуса подряд — всё ещё минус'),
@@ -827,23 +986,23 @@ export const POW_FRAC: SceneLesson = {
     scenes: [
         {
             title: 'Корень — это степень', next: 'Корень — это дробь в степени', parts: [
-                rootDemo('5', '3', 'Отправить в показатель', true),
-                { t: 'ack', label: 'Понял, корень — это дробь в степени' },
+                rootReveal('5', '3', { ask: true }),
+                { t: 'ack', label: 'Корень — это дробь в степени' },
                 { t: 'say', text: 'Ещё раз, теперь сам' },
-                rootDemo('4', '5', 'Отправить в показатель'),
-                { t: 'remember', title: 'ЗАПОМНИ', lines: ['$\\sqrt[3]{5} = 5^{\\frac13}$', 'Корень — это степень с дробью'] },
+                rootReveal('4', '5', { label: 'Отправить в знаменатель' }),
             ],
         },
         {
             title: 'Тренируем корни', next: 'Корни освоил', parts: [
                 { t: 'say', text: 'Теперь сам' },
-                { t: 'custom', render: (done: () => void) => <PowerBuild radical="\sqrt[5]{4}" base="4" baseOpts={['4', '5', '20']} expTex="\dfrac{1}{5}" expOpts={['\\dfrac{1}{5}', '\\dfrac{1}{4}', '5']} onDone={done} /> },
+                { t: 'custom', render: (done: () => void) => <PowerBuild radical="\sqrt[9]{2}" base="2" baseOpts={['2', '9', '18']} expTex="\dfrac{1}{9}" expOpts={['\\dfrac{1}{9}', '\\dfrac{1}{2}', '9']} onDone={done} /> },
                 {
                     t: 'choice', label: 'Корни', rounds: [
                         { prompt: '$\\sqrt[4]{3} = 3^{?}$', options: ['$\\dfrac14$', '$4$', '$-4$'], correct: '$\\dfrac14$', hint: 'Четвёрка у корня уезжает в знаменатель', ok: '$\\sqrt[4]{3} = 3^{\\frac14}$' },
                         { prompt: '$\\sqrt{7} = 7^{?}$', options: ['$\\dfrac12$', '$2$', '$-\\dfrac12$'], correct: '$\\dfrac12$', hint: 'У квадратного корня двойка спрятана', ok: '$\\sqrt{7} = 7^{\\frac12}$' },
-                        { prompt: 'В обратную сторону: $11^{\\frac13} = \\ ?$', options: ['$\\sqrt[3]{11}$', '$\\sqrt{11}$', '$\\dfrac{11}{3}$'], correct: '$\\sqrt[3]{11}$', hint: 'Знаменатель показателя — это степень корня', ok: '$11^{\\frac13} = \\sqrt[3]{11}$' },
-                        { prompt: '$2^{\\frac16} = \\ ?$', options: ['$\\sqrt[6]{2}$', '$\\sqrt{2}$', '$\\dfrac{2}{6}$'], correct: '$\\sqrt[6]{2}$', hint: 'Шестёрка снизу значит корень шестой степени', ok: '$2^{\\frac16} = \\sqrt[6]{2}$' },
+                        { prompt: 'В обратную сторону: $11^{\\frac16} = \\ ?$', options: ['$\\sqrt[6]{11}$', '$\\sqrt{11^6}$', '$\\dfrac{11}{6}$'], correct: '$\\sqrt[6]{11}$', hint: 'Знаменатель показателя — это число у корня', ok: '$11^{\\frac16} = \\sqrt[6]{11}$' },
+                        { prompt: 'Какое число больше?', options: ['$10^{\\frac12}$', '$10^{\\frac13}$', 'Равны'], correct: '$10^{\\frac12}$', hint: 'Половина больше трети, значит и степень больше', ok: '$\\sqrt{10} > \\sqrt[3]{10}$' },
+                        { prompt: 'Числу тесно под крышей корня. Что делаем?', options: ['Переселяем в степень', 'Чиним крышу', 'Поливаем корень', 'Зовём садовника'], correct: 'Переселяем в степень', hint: 'Корень польём потом. Сначала переселение', ok: 'Новоселье в показателе' },
                     ],
                 },
             ],
@@ -851,16 +1010,16 @@ export const POW_FRAC: SceneLesson = {
         {
             title: 'Корень со степенью', next: 'Корень вниз, степень вверх', parts: [
                 { t: 'say', text: 'А если под корнем есть степень?' },
-                powerRootDemo('5', '2', '3', true),
-                { t: 'ack', label: 'Понял, корень вниз, степень вверх' },
+                powRootReveal('5', '2', '3', { ask: true }),
+                { t: 'ack', label: 'Корень вниз, степень вверх' },
                 { t: 'say', text: 'Ещё раз' },
-                powerRootDemo('7', '3', '4'),
-                { t: 'remember', title: 'ЗАПОМНИ', lines: ['$\\sqrt[3]{5^2} = 5^{\\frac23}$', 'Корень — вниз, степень под корнем — вверх'] },
+                powRootReveal('7', '3', '4', { label: 'Раскидать по этажам' }),
                 {
                     t: 'choice', label: 'Туда и обратно', rounds: [
-                        { prompt: '$7^{\\frac34} = \\ ?$', options: ['$\\sqrt[4]{7^3}$', '$\\sqrt[3]{7^4}$', '$\\dfrac{7^3}{7^4}$'], correct: '$\\sqrt[4]{7^3}$', hint: 'Знаменатель 4 — корень четвёртой степени, числитель 3 — степень', ok: '$7^{\\frac34} = \\sqrt[4]{7^3}$' },
-                        { prompt: '$\\sqrt[5]{2^3} = 2^{?}$', options: ['$\\dfrac35$', '$\\dfrac53$', '$15$'], correct: '$\\dfrac35$', hint: 'Корень пятой степени уезжает вниз, тройка остаётся вверху', ok: '$\\sqrt[5]{2^3} = 2^{\\frac35}$' },
-                        { prompt: '$\\sqrt{3^5} = 3^{?}$', options: ['$\\dfrac52$', '$\\dfrac25$', '$10$'], correct: '$\\dfrac52$', hint: 'У квадратного корня двойка внизу, пятёрка сверху', ok: '$\\sqrt{3^5} = 3^{\\frac52}$' },
+                        { prompt: '$2^{\\frac53} = \\ ?$', options: ['$\\sqrt[3]{2^5}$', '$\\sqrt[5]{2^3}$', '$\\dfrac{2^5}{2^3}$'], correct: '$\\sqrt[3]{2^5}$', hint: 'Нижнее число — к корню, верхнее — под крышу', ok: '$2^{\\frac53} = \\sqrt[3]{2^5}$' },
+                        { prompt: '$\\sqrt[5]{6^3} = 6^{?}$', options: ['$\\dfrac35$', '$\\dfrac53$', '$15$'], correct: '$\\dfrac35$', hint: 'Корень пятой степени уезжает вниз, тройка остаётся вверху', ok: '$\\sqrt[5]{6^3} = 6^{\\frac35}$' },
+                        ...twoStep('$\\sqrt[3]{4^6}$', '$4^{\\frac63}$', ['$4^{\\frac63}$', '$4^{\\frac36}$', '$4^{18}$'], '$16$', ['$16$', '$64$', '$8$'], 'Шестёрка наверх, тройка вниз', 'Шесть на три — это два'),
+                        ...twoStep('$\\sqrt{5^4}$', '$5^{\\frac42}$', ['$5^{\\frac42}$', '$5^{\\frac24}$', '$5^{8}$'], '$25$', ['$25$', '$10$', '$625$'], 'У квадратного корня внизу двойка', 'Четыре на два — это два'),
                     ],
                 },
                 { t: 'ack', label: 'Корень вниз, степень вверх' },
@@ -868,14 +1027,14 @@ export const POW_FRAC: SceneLesson = {
         },
         {
             title: 'Степень считается', next: 'Дробная степень считается', parts: [
-                { t: 'say', text: 'Иногда степень можно посчитать' },
-                fig('8^{\\frac13} = \\ ?'),
-                { t: 'pause', ms: 700 },
+                thirdReveal,
+                { t: 'ack', label: 'Дробную степень можно посчитать' },
                 {
                     t: 'choice', rounds: [
-                        { prompt: '$8^{\\frac13} = \\sqrt[3]{8} = \\ ?$', options: ['$2$', '$3$', '$\\dfrac83$'], correct: '$2$', hint: '$2 \\cdot 2 \\cdot 2 = 8$' },
-                        { prompt: '$25^{\\frac12} = \\ ?$', options: ['$5$', '$12{,}5$', '$50$'], correct: '$5$', hint: 'Это квадратный корень из 25' },
-                        { prompt: '$27^{\\frac23} = \\ ?$', options: ['$9$', '$18$', '$3$'], correct: '$9$', hint: 'Сначала корень: $\\sqrt[3]{27} = 3$, потом квадрат' },
+                        ...twoStep('$49^{\\frac12}$', '$\\sqrt{49}$', ['$\\sqrt{49}$', '$\\dfrac{49}{2}$', '$49^2$'], '$7$', ['$7$', '$24{,}5$', '$14$'], 'Половина — это квадратный корень', 'Семь на семь'),
+                        ...twoStep('$64^{\\frac13}$', '$\\sqrt[3]{64}$', ['$\\sqrt[3]{64}$', '$\\sqrt{64}$', '$\\dfrac{64}{3}$'], '$4$', ['$4$', '$8$', '$16$'], 'Треть — это кубический корень', 'Четыре в кубе'),
+                        ...twoStep('$27^{\\frac23}$', '$\\left(\\sqrt[3]{27}\\right)^2$', ['$\\left(\\sqrt[3]{27}\\right)^2$', '$\\left(\\sqrt{27}\\right)^3$', '$27 \\cdot \\dfrac23$'], '$9$', ['$9$', '$6$', '$18$'], 'Три вниз к корню, два наверх', 'Сначала корень, потом квадрат'),
+                        ...twoStep('$32^{\\frac25}$', '$\\left(\\sqrt[5]{32}\\right)^2$', ['$\\left(\\sqrt[5]{32}\\right)^2$', '$\\left(\\sqrt{32}\\right)^5$', '$32 \\cdot \\dfrac25$'], '$4$', ['$4$', '$10$', '$16$'], 'Корень пятой степени из 32 — это 2', 'Два в квадрате'),
                         { prompt: 'Степень $\\dfrac12$ без маски. Кто это?', options: ['Квадратный корень', 'Степень на диете', 'Полстепени по акции', 'Бэтмен'], correct: 'Квадратный корень', hint: 'Бэтмен в степень не ходит', ok: 'Узнали даже без маски' },
                     ],
                 },
@@ -884,20 +1043,19 @@ export const POW_FRAC: SceneLesson = {
         {
             title: 'Корень в логарифме', next: 'Дробь в ответе — норм', parts: [
                 { t: 'say', text: 'Вернёмся к логарифмам' },
-                fig('\\log_2 \\sqrt[3]{2} = \\ ?'),
-                { t: 'say', text: 'Корень — это степень с дробью' },
-                { t: 'pause', ms: 700 },
+                logQuestion('2', <span className="inline-flex items-start"><span className="text-[0.55em]">3</span><span className="-ml-2"><RootSign>2</RootSign></span></span>, '2 в какой степени', 'даёт этот корень?'),
                 {
                     t: 'choice', rounds: [
                         { prompt: '$\\sqrt[3]{2} = 2^{?}$', options: ['$\\dfrac13$', '$3$', '$-\\dfrac13$'], correct: '$\\dfrac13$', hint: 'Тройка у корня уезжает в знаменатель', ok: '$\\sqrt[3]{2} = 2^{\\frac13}$' },
                     ],
                 },
-                fig('\\log_2 \\sqrt[3]{2} = \\dfrac13'),
+                logResult('2', <span className="inline-flex items-start"><span className="text-[0.55em]">3</span><span className="-ml-2"><RootSign>2</RootSign></span></span>, 'Степень одна третья', <Frac top="1" bottom="3" />),
                 {
                     t: 'choice', rounds: [
                         { prompt: '$\\log_5 \\sqrt[4]{5} = \\ ?$', options: ['$\\dfrac14$', '$4$', '$-\\dfrac14$'], correct: '$\\dfrac14$', hint: '$\\sqrt[4]{5} = 5^{\\frac14}$' },
                         { prompt: '$\\log_7 \\sqrt{7} = \\ ?$', options: ['$\\dfrac12$', '$2$', '$\\dfrac17$'], correct: '$\\dfrac12$', hint: 'У квадратного корня двойка спрятана' },
                         { prompt: '$\\log_3 \\sqrt[5]{3^2} = \\ ?$', options: ['$\\dfrac25$', '$\\dfrac52$', '$10$'], correct: '$\\dfrac25$', hint: 'Корень вниз, степень вверх' },
+                        ...twoStep('$\\log_2 \\sqrt{8}$', '$\\log_2 2^{\\frac32}$', ['$\\log_2 2^{\\frac32}$', '$\\log_2 2^{\\frac23}$', '$\\log_2 4$'], '$\\dfrac32$', ['$\\dfrac32$', '$\\dfrac23$', '$4$'], '$8 = 2^3$, а квадратный корень даёт двойку вниз', 'Логарифм забирает показатель'),
                     ],
                 },
             ],
@@ -905,7 +1063,7 @@ export const POW_FRAC: SceneLesson = {
     ],
     trials: [
         { tag: 'Корень', text: '$\\sqrt[4]{5} = 5^{?}$', options: ['$\\dfrac14$', '$4$', '$-\\dfrac14$', '$\\dfrac54$'], answer: '$\\dfrac14$', hint: 'Четвёрка у корня уезжает в знаменатель' },
-        { tag: 'Числитель', text: '$3^{\\frac52} = \\ ?$', options: ['$\\sqrt{3^5}$', '$\\sqrt[5]{3^2}$', '$\\dfrac{3^5}{3^2}$', '$\\dfrac{3^2}{3^5}$'], answer: '$\\sqrt{3^5}$', hint: 'Знаменатель 2 — корень, числитель 5 — степень под корнем' },
+        { tag: 'Числитель', text: '$2^{\\frac72} = \\ ?$', options: ['$\\sqrt{2^7}$', '$\\sqrt[7]{2^2}$', '$\\dfrac{2^7}{2^2}$', '$\\dfrac{2^2}{2^7}$'], answer: '$\\sqrt{2^7}$', hint: 'Знаменатель 2 — корень, числитель 5 — степень под корнем' },
         { tag: 'Считаем', text: '$16^{\\frac34} = \\ ?$', options: ['$8$', '$12$', '$4$', '$64$'], answer: '$8$', hint: '$16^{\\frac14} = 2$, потом в третьей степени: 8' },
         { tag: 'Подвох', text: 'Пропала тройка у корня. Где искать?', options: ['В знаменателе степени', 'Под диваном', 'В дневнике', 'Уехала на море'], answer: 'В знаменателе степени', hint: 'В дневнике другая тройка. Эта уехала в показатель' },
         { tag: 'Туда', text: '$\\sqrt[7]{6^2} = 6^{?}$', options: ['$\\dfrac27$', '$\\dfrac72$', '$14$', '$-\\dfrac27$'], answer: '$\\dfrac27$', hint: 'Корень вниз, степень вверх' },
@@ -922,31 +1080,14 @@ export const LOG_NEGATIVE: SceneLesson = {
     scenes: [
         {
             title: 'Комбо: минус и дробь', next: 'Комбо собрал', parts: [
-                { t: 'say', text: 'А теперь всё вместе: и корень, и минус' },
-                { t: 'pause', ms: 700 },
-                fig('\\dfrac{1}{\\sqrt[4]{5^5}}'),
-                { t: 'say', text: 'Идём по порядку. Сначала корень' },
-                { t: 'pause', ms: 700 },
-                {
-                    t: 'choice', rounds: [
-                        { prompt: '$\\sqrt[4]{5^5} = 5^{?}$', options: ['$\\dfrac54$', '$\\dfrac45$', '$20$'], correct: '$\\dfrac54$', hint: 'Четвёрка внизу, пятёрка сверху', ok: '$\\sqrt[4]{5^5} = 5^{\\frac54}$' },
-                    ],
-                },
-                fig('\\dfrac{1}{5^{\\frac54}}'),
-                { t: 'say', text: 'Теперь число стоит в знаменателе' },
-                { t: 'pause', ms: 700 },
-                {
-                    t: 'choice', rounds: [
-                        { prompt: '$\\dfrac{1}{5^{\\frac54}} = 5^{?}$', options: ['$-\\dfrac54$', '$\\dfrac54$', '$-\\dfrac45$'], correct: '$-\\dfrac54$', hint: 'В знаменателе — значит минус в показателе', ok: '$\\dfrac{1}{\\sqrt[4]{5^5}} = 5^{-\\frac54}$' },
-                    ],
-                },
+                comboReveal,
                 { t: 'ack', label: 'Минус и дробь — комбо' },
                 { t: 'say', text: 'И обратно: от степени к корню' },
                 { t: 'pause', ms: 700 },
                 {
                     t: 'choice', label: 'Комбо', rounds: [
                         { prompt: '$7^{-\\frac23} = \\ ?$', options: ['$\\dfrac{1}{\\sqrt[3]{7^2}}$', '$\\dfrac{1}{\\sqrt{7^3}}$', '$-\\sqrt[3]{7^2}$'], correct: '$\\dfrac{1}{\\sqrt[3]{7^2}}$', hint: 'Минус отправляет всё вниз, тройка внизу — корень третьей степени', ok: '$7^{-\\frac23} = \\dfrac{1}{\\sqrt[3]{7^2}}$' },
-                        { prompt: '$\\dfrac{1}{\\sqrt[3]{2^4}} = 2^{?}$', options: ['$-\\dfrac43$', '$\\dfrac43$', '$-\\dfrac34$'], correct: '$-\\dfrac43$', hint: 'Корень третьей степени — внизу, четвёрка — вверху, а перед всем минус', ok: '$\\dfrac{1}{\\sqrt[3]{2^4}} = 2^{-\\frac43}$' },
+                        ...twoStep('$\\dfrac{1}{\\sqrt[3]{2^4}}$', '$\\dfrac{1}{2^{\\frac43}}$', ['$\\dfrac{1}{2^{\\frac43}}$', '$\\dfrac{1}{2^{\\frac34}}$', '$\\dfrac{1}{2^{12}}$'], '$2^{-\\frac43}$', ['$2^{-\\frac43}$', '$2^{\\frac43}$', '$-2^{\\frac43}$'], 'Сначала корень: три вниз, четыре вверх', 'Из знаменателя наверх — с минусом'),
                         { prompt: '$\\sqrt[5]{3^{-2}} = 3^{?}$', options: ['$-\\dfrac25$', '$-\\dfrac52$', '$\\dfrac25$'], correct: '$-\\dfrac25$', hint: 'Показатель −2 делим на 5', ok: '$\\sqrt[5]{3^{-2}} = 3^{-\\frac25}$' },
                         { prompt: 'Минус, дробь и корень в одном примере. Что делаем?', options: ['Идём по порядку', 'Включаем авиарежим', 'Ждём каникул', 'Меняем имя и город'], correct: 'Идём по порядку', hint: 'Найдут и там. Сначала корень, потом минус', ok: 'Так и делаем, шаг за шагом' },
                     ],
@@ -955,38 +1096,33 @@ export const LOG_NEGATIVE: SceneLesson = {
         },
         {
             title: 'Числа с красивым ответом', next: 'Числа считаются', parts: [
-                { t: 'say', text: 'Иногда степень можно просто посчитать' },
-                fig('8^{-\\frac13} = \\ ?'),
-                { t: 'say', text: 'Восемь это два в кубе' },
-                { t: 'pause', ms: 700 },
+                minusThirdReveal,
+                { t: 'ack', label: 'Минус вниз, треть — корень' },
                 {
                     t: 'choice', rounds: [
-                        { prompt: '$8^{\\frac13} = \\sqrt[3]{8} = \\ ?$', options: ['$2$', '$3$', '$\\dfrac83$'], correct: '$2$', hint: '$2 \\cdot 2 \\cdot 2 = 8$', ok: '$8^{\\frac13} = 2$' },
-                        { prompt: 'А с минусом: $8^{-\\frac13} = \\dfrac{1}{8^{\\frac13}} = \\ ?$', options: ['$\\dfrac12$', '$-2$', '$-\\dfrac12$'], correct: '$\\dfrac12$', hint: 'Минус перевернул двойку', ok: '$8^{-\\frac13} = \\dfrac12$' },
-                        { prompt: '$9^{-\\frac12} = \\ ?$', options: ['$\\dfrac13$', '$-3$', '$-\\dfrac13$'], correct: '$\\dfrac13$', hint: '$9^{\\frac12} = \\sqrt9 = 3$, а потом переворот', ok: '$9^{-\\frac12} = \\dfrac13$' },
+                        ...twoStep('$9^{-\\frac12}$', '$\\dfrac{1}{\\sqrt9}$', ['$\\dfrac{1}{\\sqrt9}$', '$-\\sqrt9$', '$\\sqrt9$'], '$\\dfrac13$', ['$\\dfrac13$', '$-3$', '$\\dfrac19$'], 'Минус вниз, половина — корень', 'Корень из девяти — три'),
+                        ...twoStep('$16^{-\\frac14}$', '$\\dfrac{1}{\\sqrt[4]{16}}$', ['$\\dfrac{1}{\\sqrt[4]{16}}$', '$\\dfrac{1}{\\sqrt{16}}$', '$-\\sqrt[4]{16}$'], '$\\dfrac12$', ['$\\dfrac12$', '$\\dfrac14$', '$-2$'], 'Четверть — корень четвёртой степени', 'Два в четвёртой — шестнадцать'),
+                        ...twoStep('$27^{-\\frac23}$', '$\\dfrac{1}{\\left(\\sqrt[3]{27}\\right)^2}$', ['$\\dfrac{1}{\\left(\\sqrt[3]{27}\\right)^2}$', '$\\dfrac{1}{\\left(\\sqrt{27}\\right)^3}$', '$-\\left(\\sqrt[3]{27}\\right)^2$'], '$\\dfrac19$', ['$\\dfrac19$', '$\\dfrac16$', '$-9$'], 'Минус вниз, корень третьей степени, потом квадрат', 'Три в квадрате'),
+                        ...twoStep('$\\left(\\dfrac14\\right)^{-\\frac12}$', '$4^{\\frac12}$', ['$4^{\\frac12}$', '$4^{-\\frac12}$', '$\\dfrac{1}{4^2}$'], '$2$', ['$2$', '$\\dfrac12$', '$-2$'], 'Минус переворачивает дробь', 'Корень из четырёх'),
                     ],
                 },
             ],
         },
         {
             title: 'Корень внизу логарифма', next: 'Корень внизу не пугает', parts: [
-                { t: 'say', text: 'А если корень в знаменателе?' },
-                fig('\\log_3 \\dfrac{1}{\\sqrt{3}}'),
-                { t: 'pause', ms: 700 },
+                logQuestion('3', <Frac top="1" bottom={<RootSign>3</RootSign>} />, '3 в какой степени', 'даёт такую дробь?'),
                 {
                     t: 'choice', rounds: [
-                        { prompt: '$\\dfrac{1}{\\sqrt{3}} = 3^{?}$', options: ['$-\\dfrac12$', '$\\dfrac12$', '$-2$'], correct: '$-\\dfrac12$', hint: 'Корень — это половинка степени, а знаменатель добавляет минус' },
-                        { prompt: '$\\log_3 \\dfrac{1}{\\sqrt{3}} = \\ ?$', options: ['$-\\dfrac12$', '$\\dfrac12$', '$-2$'], correct: '$-\\dfrac12$', hint: 'Мы только что нашли эту степень' },
-                        { prompt: '$\\log_2 \\dfrac{1}{\\sqrt[5]{2}} = \\ ?$', options: ['$-\\dfrac15$', '$\\dfrac15$', '$-5$'], correct: '$-\\dfrac15$', hint: 'Корень даёт дробь, знаменатель даёт минус' },
+                        ...twoStep('$\\log_3 \\dfrac{1}{\\sqrt3}$', '$\\log_3 3^{-\\frac12}$', ['$\\log_3 3^{-\\frac12}$', '$\\log_3 3^{\\frac12}$', '$\\log_3 3^{-2}$'], '$-\\dfrac12$', ['$-\\dfrac12$', '$\\dfrac12$', '$-2$'], 'Корень даёт половину, знаменатель — минус', 'Логарифм забирает показатель'),
+                        ...twoStep('$\\log_2 \\dfrac{1}{\\sqrt[5]{2}}$', '$\\log_2 2^{-\\frac15}$', ['$\\log_2 2^{-\\frac15}$', '$\\log_2 2^{-5}$', '$\\log_2 2^{\\frac15}$'], '$-\\dfrac15$', ['$-\\dfrac15$', '$\\dfrac15$', '$-5$'], 'Корень даёт дробь, знаменатель даёт минус', 'Показатель и есть ответ'),
+                        ...twoStep('$\\log_5 \\dfrac{1}{\\sqrt[3]{25}}$', '$\\log_5 5^{-\\frac23}$', ['$\\log_5 5^{-\\frac23}$', '$\\log_5 5^{-\\frac32}$', '$\\log_5 5^{-6}$'], '$-\\dfrac23$', ['$-\\dfrac23$', '$-\\dfrac32$', '$\\dfrac23$'], '$25 = 5^2$, корень третьей степени, внизу минус', 'Показатель и есть ответ'),
                     ],
                 },
             ],
         },
         {
             title: 'Разные основания и дробь внизу', next: 'Общее основание — сила', parts: [
-                fig('\\log_8 \\dfrac12 = \\ ?'),
-                { t: 'say', text: 'Восемь и одна вторая — оба из семьи двойки' },
-                { t: 'pause', ms: 700 },
+                logQuestion('8', <Frac top="1" bottom="2" />, 'Восемь — это двойки', 'и половина тоже'),
                 {
                     t: 'choice', label: 'Через двойку', rounds: [
                         { prompt: '$8 = 2^{?}$', options: ['$3$', '$4$', '$-3$'], correct: '$3$', hint: '2 · 2 · 2', ok: '$8 = 2^3$' },
@@ -1000,8 +1136,7 @@ export const LOG_NEGATIVE: SceneLesson = {
                     ],
                 },
                 { t: 'ack', label: 'Всё через двойку, понял' },
-                fig('\\log_{\\frac12} 16 = \\ ?'),
-                { t: 'say', text: 'Теперь дробь в основании. Тот же трюк' },
+                logQuestion(<Frac top="1" bottom="2" />, '16', 'Теперь дробь в основании', 'а справа шестнадцать'),
                 fig('\\left(\\tfrac12\\right)^x = 16 \\;\\Rightarrow\\; 2^{-x} = 2^4'),
                 {
                     t: 'choice', rounds: [
@@ -1009,23 +1144,16 @@ export const LOG_NEGATIVE: SceneLesson = {
                         { prompt: 'А если обе дроби? $\\log_{\\frac13} \\dfrac19 = \\ ?$', options: ['$2$', '$-2$', '$\\dfrac12$'], correct: '$2$', hint: '$\\left(\\tfrac13\\right)^2 = \\tfrac19$', ok: 'Минус на минус даёт плюс' },
                     ],
                 },
-                {
-                    t: 'remember', title: 'ЗАПОМНИ', lines: [
-                        '1. $\\dfrac18 = 2^{-3}$, а $\\sqrt{2} = 2^{\\frac12}$',
-                        '2. Основание и аргумент записываем через одно число (2, 3, 5)',
-                        '3. Основание и аргумент по разные стороны от 1, значит ответ отрицательный',
-                    ],
-                },
             ],
         },
     ],
     trials: [
         { tag: 'Комбо', text: '$\\dfrac{1}{\\sqrt[3]{7^2}} = 7^{?}$', options: ['$-\\dfrac23$', '$\\dfrac23$', '$-\\dfrac32$', '$-6$'], answer: '$-\\dfrac23$', hint: 'Корень третьей степени, двойка вверху, а знаменатель добавляет минус' },
-        { tag: 'Считаем', text: '$27^{-\\frac13} = \\ ?$', options: ['$\\dfrac13$', '$-3$', '$-\\dfrac13$', '$9$'], answer: '$\\dfrac13$', hint: '$27^{\\frac13} = 3$, потом переворот' },
+        { tag: 'Считаем', text: '$125^{-\\frac13} = \\ ?$', options: ['$\\dfrac15$', '$-5$', '$-\\dfrac15$', '$25$'], answer: '$\\dfrac15$', hint: '$125^{\\frac13} = 5$, потом переворот' },
         { tag: 'Обратно', text: '$5^{-\\frac34} = \\ ?$', options: ['$\\dfrac{1}{\\sqrt[4]{5^3}}$', '$\\dfrac{1}{\\sqrt[3]{5^4}}$', '$-\\sqrt[4]{5^3}$', '$\\sqrt[4]{5^3}$'], answer: '$\\dfrac{1}{\\sqrt[4]{5^3}}$', hint: 'Четвёрка — корень, минус отправляет вниз' },
         { tag: 'Подвох', text: 'Степень сразу с минусом и дробью. Кто это?', options: ['Корень в знаменателе', 'Финальный босс', 'Мой почерк', 'Шифр пиратов'], answer: 'Корень в знаменателе', hint: 'Пираты такое не решали. Дробь — это корень, минус — вниз' },
         { tag: 'Логарифм', text: '$\\log_9 \\dfrac13 = \\ ?$', options: ['$-\\dfrac12$', '$\\dfrac12$', '$-3$', '$-2$'], answer: '$-\\dfrac12$', hint: '$9 = 3^2$, $\\tfrac13 = 3^{-1}$, значит $2x = -1$' },
-        { tag: 'Логарифм', text: '$\\log_3 \\dfrac{1}{\\sqrt{3}} = \\ ?$', options: ['$-\\dfrac12$', '$\\dfrac12$', '$-2$', '$-3$'], answer: '$-\\dfrac12$', hint: '$\\dfrac{1}{\\sqrt3} = 3^{-\\frac12}$' },
+        { tag: 'Логарифм', text: '$\\log_7 \\dfrac{1}{\\sqrt[3]{7}} = \\ ?$', options: ['$-\\dfrac13$', '$\\dfrac13$', '$-3$', '$-7$'], answer: '$-\\dfrac13$', hint: '$\\dfrac{1}{\\sqrt[3]7} = 7^{-\\frac13}$' },
         { tag: 'Дробь внизу', text: '$\\log_{\\frac13} 27 = \\ ?$', options: ['$-3$', '$3$', '$-9$', '$\\dfrac13$'], answer: '$-3$', hint: '$\\left(\\tfrac13\\right)^{-3} = 27$' },
         dessert('Минус, дробь и логарифм разом. Ты кто?', ['Финальный босс', 'Укротитель дробей', 'Тот, кто шарит', 'Калькулятор с душой']),
     ],

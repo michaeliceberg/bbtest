@@ -161,23 +161,30 @@ const Token = ({ delay, children }: { delay: number; children: React.ReactNode }
 // всегда (безвредно там, где стрелка не рисуется), тот же приём, что уже
 // применён для "plus"/"multiply" в ExampleFormula.
 const LogTerm = ({
-    base, arg, baseHighlighted, baseMarker, argMarker, ghost = false,
+    base, arg, focusBase, basePale = false, baseMarker, argMarker, ghost = false,
 }: {
-    base: number; arg: number; baseHighlighted: boolean; baseMarker?: string; argMarker?: string; ghost?: boolean
+    base: number; arg: number; focusBase: boolean; basePale?: boolean; baseMarker?: string; argMarker?: string; ghost?: boolean
 }) => (
     <span className="inline-flex items-baseline whitespace-nowrap">
-        <Plain>log</Plain>
+        <span style={paleIf(focusBase)}><Plain>log</Plain></span>
         <sub className="ml-0.5" data-marker={baseMarker}>
-            {baseHighlighted ? <BaseMark value={base} /> : <Plain>{base}</Plain>}
+            {/* «бледно/ярко»: горит и подрастает только основание */}
+            <span className="inline-block" style={{ opacity: basePale ? 0.25 : 1, transform: focusBase ? 'scale(1.35)' : undefined, transition: 'opacity 0.5s, transform 0.5s' }}><Plain>{base}</Plain></span>
         </sub>
-        <span className="ml-1" data-marker={argMarker} style={{ opacity: ghost ? 0.28 : 1, transition: 'opacity 0.4s' }}>
+        <span className="ml-1" data-marker={argMarker} style={{ opacity: focusBase ? 0.2 : ghost ? 0.28 : 1, transition: 'opacity 0.5s' }}>
             <Plain>{arg}</Plain>
         </span>
     </span>
 )
 
+const paleIf = (on: boolean) => ({ opacity: on ? 0.2 : 1, transition: 'opacity 0.5s' })
+
 type FormulaState = {
-    baseHighlighted: boolean
+    // горят только основания, остальное бледное
+    focusBases: boolean
+    // двойка в основании справа появляется, когда долетела; откуда улетела — бледная
+    baseLanded: boolean
+    basePale: boolean
     showRightSide: boolean
     // 'reserved' — «(3·5)» занимает место, но невидимо (стрелки целятся в него); 'shown' — падает баунсом
     product: 'reserved' | 'shown'
@@ -193,7 +200,7 @@ type FormulaState = {
 // с самого начала невидимой, чтобы ничего не прыгало: левая часть сначала стоит по центру за счёт сдвига, потом плавно
 // уезжает влево (slide), и справа проявляется «= log₂».
 // data-marker: base1/2/3 — основания (BaseMatchArrow), arg3/arg5 и prod — аргументы и «(3·5)» (ProductArrows), rightgrp — правая часть.
-const ExampleFormula = ({ baseHighlighted, showRightSide, product, rowRef, shift, slide, carry }: FormulaState) => {
+const ExampleFormula = ({ focusBases, baseLanded, basePale, showRightSide, product, rowRef, shift, slide, carry }: FormulaState) => {
     let tokenCount = 0
     const nextDelay = () => (tokenCount++) * 0.13
     return (
@@ -206,20 +213,20 @@ const ExampleFormula = ({ baseHighlighted, showRightSide, product, rowRef, shift
             transition={{ duration: slide ? 0.9 : 0, ease: 'easeInOut' }}
         >
             <Token delay={nextDelay()}>
-                <LogTerm base={2} arg={3} baseHighlighted={baseHighlighted} baseMarker="base1" argMarker="arg3" ghost={!!carry?.ghost} />
+                <LogTerm base={2} arg={3} focusBase={focusBases} baseMarker="base1" argMarker="arg3" ghost={!!carry?.ghost} />
             </Token>
             <Token delay={nextDelay()}>
-                <span className="text-[#F2F7FB]">+</span>
+                <span className="text-[#F2F7FB]" style={paleIf(focusBases)}>+</span>
             </Token>
             <Token delay={nextDelay()}>
-                <LogTerm base={2} arg={5} baseHighlighted={baseHighlighted} baseMarker="base2" argMarker="arg5" ghost={!!carry?.ghost} />
+                <LogTerm base={2} arg={5} focusBase={focusBases} basePale={basePale} baseMarker="base2" argMarker="arg5" ghost={!!carry?.ghost} />
             </Token>
             <span data-marker="rightgrp" className="inline-flex items-center gap-x-2" style={{ opacity: showRightSide ? 1 : 0, transition: 'opacity 0.35s' }}>
                 <Plain>=</Plain>
                 <span className="inline-flex items-baseline whitespace-nowrap">
                     <Plain>log</Plain>
                     <sub className="ml-0.5" data-marker="base3">
-                        <BaseMark key={showRightSide ? 'on' : 'off'} value={2} />
+                        <span className="inline-block" style={{ opacity: baseLanded ? 1 : 0 }}><Plain>2</Plain></span>
                     </sub>
                     {/* внешняя обёртка неподвижна — по ней стрелки меряют место, куда упадёт «(3·5)» */}
                     <span data-marker="prod" className="ml-1 inline-flex">
@@ -372,110 +379,6 @@ const ProductArrows = ({ containerRef }: { containerRef: React.RefObject<HTMLDiv
     )
 }
 
-// Угловая стрелка(и) ПОД формулой, показывающая, что 2 (или 3) основания —
-// ОДНО И ТО ЖЕ число — по прямой просьбе пользователя ("угловой стрелкой
-// снизу показать обеими концами на левую двойку и правую", затем "нарисовать
-// внизу угловую стрелку и к этой двойке... то есть длинную угловую стрелку
-// с тремя указателями на 'двойки'"). Один общий мост НИЖЕ всех оснований —
-// тот же buildElbowPath, что и у ArgumentsArrow/DoubleArrow (функция сама
-// определяет направление уголка по тому, выше или ниже bridgeY каждая
-// точка, — тут просто ниже, не выше, как у остальных стрелок этого
-// семейства файлов), с наконечником на ОБОИХ концах (markerStart с
-// orient="auto-start-reverse", тот же приём, что и DoubleArrow в
-// LOGSWAPWALK). Для СРЕДНЕЙ (не крайней) точки, когда markers.length===3, —
-// отдельный прямой вертикальный "отвод" от моста вверх к основанию со
-// своим наконечником (markerEnd общего пути применяется только к самому
-// первому/последнему узлу ЦЕЛОГО d, поэтому средняя ветвь — отдельный
-// <path>, не часть общего). Якорь на каждом основании — НИЖНИЙ край (мост
-// идёт СНИЗУ формулы, а не сверху, как у остальных стрелок в проекте).
-const BaseMatchArrow = ({
-    containerRef, markers, color,
-}: { containerRef: React.RefObject<HTMLDivElement | null>; markers: string[]; color: string }) => {
-    const [paths, setPaths] = useState<{ main: string; branches: string[] } | null>(null)
-
-    useEffect(() => {
-        const measure = () => {
-            const container = containerRef.current
-            if (!container) return
-            const cRect = container.getBoundingClientRect()
-            const points = markers
-                .map((m) => {
-                    const host = container.querySelector<HTMLElement>(`[data-marker="${m}"]`)
-                    if (!host) return null
-                    // маркер основания — первый ребёнок индекса; низ считаем от центра и высоты вёрстки, чтобы анимация scale не мешала
-                    const el = (host.firstElementChild as HTMLElement | null) ?? host
-                    const r = el.getBoundingClientRect()
-                    return { x: r.left + r.width / 2 - cRect.left, y: r.top + r.height / 2 + el.offsetHeight / 2 - cRect.top + ARROW_TIP_GAP }
-                })
-                .filter((p): p is { x: number; y: number } => p !== null)
-                .sort((a, b) => a.x - b.x)
-            if (points.length < 2) return
-            const bridgeY = Math.max(...points.map((p) => p.y)) + 26
-            const first = points[0]
-            const last = points[points.length - 1]
-            const main = buildElbowPath(first.x, first.y, last.x, last.y, bridgeY)
-            const branches = points.slice(1, -1).map((p) => `M ${p.x} ${bridgeY} L ${p.x} ${p.y}`)
-            setPaths({ main, branches })
-        }
-        // Ждём, пока каскад токенов и bounce-стикеры осядут, прежде чем
-        // измерять реальные позиции (тот же таймаут, что и у ArgumentsArrow).
-        const t = setTimeout(measure, ARROW_MEASURE_MS)
-        window.addEventListener('resize', measure)
-        return () => { clearTimeout(t); window.removeEventListener('resize', measure) }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
-
-    if (!paths) return null
-    const startId = `logwalk-base-arrow-start-${markers.join('-')}`
-    const endId = `logwalk-base-arrow-end-${markers.join('-')}`
-    return (
-        <svg className="absolute inset-0 pointer-events-none" style={{ overflow: 'visible', width: '100%', height: '100%' }}>
-            <defs>
-                <marker id={startId} markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto-start-reverse">
-                    <path d="M0,0 L8,4 L0,8 Z" fill={color} />
-                </marker>
-                <marker id={endId} markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-                    <path d="M0,0 L8,4 L0,8 Z" fill={color} />
-                </marker>
-            </defs>
-            <motion.path
-                d={paths.main}
-                stroke={color}
-                strokeWidth={2.5}
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                markerStart={`url(#${startId})`}
-                markerEnd={`url(#${endId})`}
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 0.8, ease: 'easeInOut', delay: 0.2 }}
-            />
-            {paths.branches.map((d, i) => (
-                <motion.path
-                    key={i}
-                    d={d}
-                    stroke={color}
-                    strokeWidth={2.5}
-                    fill="none"
-                    strokeLinecap="round"
-                    markerEnd={`url(#${endId})`}
-                    initial={{ pathLength: 0, opacity: 0 }}
-                    animate={{ pathLength: 1, opacity: 1 }}
-                    transition={{ duration: 0.8, ease: 'easeInOut', delay: 0.2 }}
-                />
-            ))}
-        </svg>
-    )
-}
-
-// Пауза между тем, как стрелка ДОРИСОВАЛАСЬ, и появлением текста — по
-// прямой просьбе пользователя обе сцены с BaseMatchArrow (шаги 1 и 2)
-// раскрываются строго последовательно: сначала диаграмма+стрелка, потом
-// пауза, потом только текст — не всё разом, как раньше. Тот же принцип
-// "не начинать следующий бит, пока не доиграл предыдущий", что уже
-// применён в FluxScene (FARADAYWALK) / DefinitionSequence (LOGDEFWALK).
-// Стрелки меряют позиции почти сразу (стикеры уже на месте), рисуются 0.2с задержка + 0.8с.
 const ARROW_MEASURE_MS = 120
 const ARROW_DRAW_MS = 1150
 
@@ -490,10 +393,13 @@ const ARROW_DRAW_MS = 1150
 // 'arrows' — прежний вариант с двумя угловыми стрелками (ProductArrows), оставлен на случай, если к нему вернёмся.
 const ARGS_ANIM: 'carry' | 'arrows' = 'carry'
 type Flyer = { n: string; left: number; top: number; h: number; dx: number; dy: number; lift: number; delay: number }
-type MergedArrow = 'none' | 'two' | 'three' | 'args'
+type MergedArrow = 'none' | 'args'
 const MergedScene = ({ step, onSettled }: { step: number; onSettled: () => void }) => {
     const [lines, setLines] = useState(0)
-    const [sticks, setSticks] = useState(false)
+    const [focusBases, setFocusBases] = useState(false)
+    const [baseLanded, setBaseLanded] = useState(false)
+    const [basePale, setBasePale] = useState(false)
+    const [baseFly, setBaseFly] = useState<{ left: number; top: number; h: number; dx: number; dy: number; drop: number } | null>(null)
     const [rightSide, setRightSide] = useState(false)
     const [product, setProduct] = useState<'reserved' | 'shown'>('reserved')
     const [arrow, setArrow] = useState<MergedArrow>('none')
@@ -530,9 +436,10 @@ const MergedScene = ({ step, onSettled }: { step: number; onSettled: () => void 
     useEffect(() => {
         const list = timers.current
         if (step === 0) later(() => setLines(1), 1100)
-        if (step === 1) later(() => setLines(2), 300)
+        if (step === 1) { setFocusBases(false); later(() => setLines(2), 700) }
         if (step === 2) {
             setArrow('none')
+            setBasePale(false)
             later(() => setLines(3), 900)
         }
         if (step === 3) {
@@ -561,6 +468,18 @@ const MergedScene = ({ step, onSettled }: { step: number; onSettled: () => void 
         later(onSettled, 3900)
     }
 
+    // Двойка из левого основания летит по дуге снизу в основание правого логарифма.
+    const flyBase = () => {
+        const c = ref.current
+        const from = c?.querySelector<HTMLElement>('[data-marker="base2"]'), to = c?.querySelector<HTMLElement>('[data-marker="base3"]')
+        if (!c || !from || !to) { setBaseLanded(true); later(onSettled, 600); return }
+        const cr = c.getBoundingClientRect(), ra = from.getBoundingClientRect(), rb = to.getBoundingClientRect()
+        setBasePale(true)
+        setBaseFly({ left: ra.left - cr.left, top: ra.top - cr.top, h: ra.height, dx: rb.left - ra.left, dy: rb.top - ra.top, drop: ra.height * 2.6 })
+        later(() => { setBaseLanded(true); setBaseFly(null) }, 1500)
+        later(onSettled, 2400)
+    }
+
     const dim = (n: number) => (lines > n || step >= 2 && n < 3 || step >= 3)
         ? { opacity: 0.35, filter: 'grayscale(1)', transition: 'opacity 0.4s' }
         : { transition: 'opacity 0.4s' }
@@ -569,7 +488,7 @@ const MergedScene = ({ step, onSettled }: { step: number; onSettled: () => void 
         <>
             <DiagramBlock>
                 <div ref={ref} className="relative w-full overflow-x-clip pt-12 pb-9">
-                    <ExampleFormula baseHighlighted={sticks} showRightSide={rightSide} product={product} rowRef={rowRef} shift={shift} slide={slide} carry={ARGS_ANIM === 'carry' ? { ghost, skeleton, landed } : null} />
+                    <ExampleFormula focusBases={focusBases} baseLanded={baseLanded} basePale={basePale} showRightSide={rightSide} product={product} rowRef={rowRef} shift={shift} slide={slide} carry={ARGS_ANIM === 'carry' ? { ghost, skeleton, landed } : null} />
                     {answer && (
                         <motion.div
                             className="w-full text-center text-[min(1.875rem,4.5vw)] font-extrabold py-1"
@@ -593,8 +512,20 @@ const MergedScene = ({ step, onSettled }: { step: number; onSettled: () => void 
                             {f.n}
                         </motion.span>
                     ))}
-                    {arrow === 'two' && <BaseMatchArrow key="two" containerRef={ref} markers={['base1', 'base2']} color={BASE_COLOR} />}
-                    {arrow === 'three' && <BaseMatchArrow key="three" containerRef={ref} markers={['base1', 'base2', 'base3']} color={BASE_COLOR} />}
+                    {baseFly && (
+                        <motion.span
+                            className="absolute whitespace-nowrap font-extrabold text-[min(1.406rem,3.4vw)] text-[#F2F7FB]"
+                            style={{ left: baseFly.left, top: baseFly.top, height: baseFly.h, lineHeight: `${baseFly.h}px` }}
+                            initial={{ x: 0, y: 0 }}
+                            animate={{
+                                x: [0, 0.25, 0.5, 0.75, 1].map((t) => baseFly.dx * t),
+                                y: [0, 0.25, 0.5, 0.75, 1].map((t) => baseFly.dy * t + baseFly.drop * 4 * t * (1 - t)),
+                            }}
+                            transition={{ duration: 1.4, times: [0, 0.25, 0.5, 0.75, 1], ease: 'linear' }}
+                        >
+                            2
+                        </motion.span>
+                    )}
                     {arrow === 'args' && <ProductArrows containerRef={ref} />}
                 </div>
             </DiagramBlock>
@@ -602,15 +533,13 @@ const MergedScene = ({ step, onSettled }: { step: number; onSettled: () => void 
             {lines >= 1 && (
                 <div style={dim(1)}>
                     <TypedLineWithSticker
-                        before="Если складываем логарифмы с одинаковым основанием, например здесь это "
-                        stickerValue={2}
+                        before="Если складываем логарифмы с одинаковым основанием, например здесь это 2."
+                        stickerValue=""
                         stickerColor={BASE_COLOR}
-                        after="."
                         onSettled={() => {
-                            // двойки становятся стикерами и сразу рисуется двойная стрелка
-                            setSticks(true)
-                            setArrow('two')
-                            later(onSettled, ARROW_MEASURE_MS + ARROW_DRAW_MS + 300)
+                            // всё, кроме двоек в основаниях, бледнеет
+                            later(() => setFocusBases(true), 400)
+                            later(onSettled, 1900)
                         }}
                     />
                 </div>
@@ -625,12 +554,9 @@ const MergedScene = ({ step, onSettled }: { step: number; onSettled: () => void 
                             setArrow('none')
                             setSlide(true)
                             setShift(0)
-                            // формула доехала влево → справа «= log₂» и сразу тройная стрелка
-                            later(() => {
-                                setRightSide(true)
-                                setArrow('three')
-                                later(onSettled, ARROW_MEASURE_MS + ARROW_DRAW_MS + 300)
-                            }, 950)
+                            // формула доехала влево → справа пишется «= log» → двойка летит в основание
+                            later(() => setRightSide(true), 950)
+                            later(flyBase, 1900)
                         }}
                     />
                 </div>
@@ -870,7 +796,7 @@ export const TypeLogWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & {
     const [introNextLabel, setIntroNextLabel] = useState('Дальше')
     const [trialNextLabel, setTrialNextLabel] = useState('Дальше')
     useEffect(() => { setIntroNextLabel(pickWalkthroughNextLabel('Дальше')) }, [step])
-    const stepLabel = ['Вижу 👀 одинаковые основания', 'Основание такое же', 'Понял, перемножаем'][step] ?? introNextLabel
+    const stepLabel = ['Вижу 👀 одинаковые основания 2', 'Основание такое же', 'Понял, перемножаем'][step] ?? introNextLabel
 
     // Счётчики "повторов" — нужны, чтобы "назад" (см. handleBack ниже)
     // мог ПЕРЕМОНТИРОВАТЬ содержимое целевой сцены (Typewriter/
