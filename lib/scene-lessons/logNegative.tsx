@@ -220,8 +220,7 @@ export const upFlip = (b: string, n: string, label: string, intro = false) => ({
 // Мини-игра «опусти сам»: сначала в ответе только «?», нажимаем «опустить в знаменатель» — сверху прилетает единица,
 // потом выбираем, что осталось внизу. Вариантов мало и они похожи, чтобы внимание не разбегалось.
 const SinkBuild = ({ onDone }: { onDone: () => void }) => {
-    const [stage, setStage] = useState<0 | 1 | 2>(0) // что показано в уравнении
-    const [step, setStep] = useState<0 | 1>(0) // какой вопрос сейчас на экране
+    const [stage, setStage] = useState<0 | 1 | 2>(0) // 0 «?», 1 дробь, 2 ещё и значение
     const pop = { type: 'spring' as const, stiffness: 380, damping: 12 }
     return (
         <div className="w-full flex flex-col gap-3">
@@ -230,21 +229,13 @@ const SinkBuild = ({ onDone }: { onDone: () => void }) => {
                 {stage === 0 ? (
                     <span className="inline-flex items-center justify-center min-w-[56px] h-[56px] px-2 rounded-xl border-2 border-dashed text-4xl" style={{ borderColor: GGEGE_PALETTE.purple.button, backgroundColor: '#161F23' }}><span className="animate-slot-label" style={{ ['--slot-c' as string]: GGEGE_PALETTE.purple.button } as React.CSSProperties}>?</span></span>
                 ) : (
-                    <span className="inline-flex flex-col items-center gap-1">
-                        <motion.span initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={pop}>1</motion.span>
-                        <span className="block h-[4px] w-full rounded-full bg-[#F2F7FB]" />
-                        {stage === 1
-                            ? <span className="inline-flex items-center justify-center min-w-[56px] h-[56px] px-2 rounded-xl border-2 border-dashed text-4xl" style={{ borderColor: GGEGE_PALETTE.purple.button, backgroundColor: '#161F23' }}><span className="animate-slot-label" style={{ ['--slot-c' as string]: GGEGE_PALETTE.purple.button } as React.CSSProperties}>?</span></span>
-                            : <motion.span initial={{ scale: 0.3, y: -24, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={pop}><MathText>{'$3^2$'}</MathText></motion.span>}
-                    </span>
+                    <motion.span initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={pop}><MathText>{'$\\dfrac{1}{3^2}$'}</MathText></motion.span>
                 )}
+                {stage === 2 && <motion.span initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={pop}><MathText>{'$= \\dfrac19$'}</MathText></motion.span>}
             </div>
-            {step === 0 && <ChoiceGame key="s0" onPick={() => setStage(1)} onDone={() => setStep(1)} rounds={[
-                { prompt: 'Что делаем с минусом?', options: ['Опустить в знаменатель', 'Поставить минус перед числом', 'Поменять знак ответа'], correct: 'Опустить в знаменатель', hint: 'Минус не делает число отрицательным. Он отправляет вниз' },
-            ]} />}
-            {step === 1 && <ChoiceGame key="s1" onPick={() => setStage(2)} onDone={() => setTimeout(onDone, 300)} rounds={[
-                { prompt: 'Что стоит внизу?', options: ['$3^2$', '$-3^2$', '$2^3$'], correct: '$3^2$', hint: 'Едет вниз то же число, но без минуса' },
-            ]} />}
+            <ChoiceGame onPick={() => { setStage(1); setTimeout(() => setStage(2), 1100) }} onDone={() => setTimeout(onDone, 900)} rounds={[
+                { prompt: 'Чему равно?', options: ['$\\dfrac19$', '$-\\dfrac19$', '$-9$', '$-6$'], correct: '$\\dfrac19$', row: true, hint: 'Минус не делает число отрицательным. Он отправляет тройку вниз' },
+            ]} />
         </div>
     )
 }
@@ -597,7 +588,7 @@ const upReveal = (b: string, n: string) => reveal({
         { say: 'А если минус внизу?' },
         { focus: ['e'], wait: 2400 },
         { wait: 1100 },
-        { say: 'Значит надо поднять наверх' },
+        { say: 'Значит надо поднять обратно наверх' },
         { show: 1, wait: 900 },
         { show: 2, wait: 1400 },
     ],
@@ -696,7 +687,6 @@ export const POW_MINUS: SceneLesson = {
                 { t: 'pause', ms: 800 },
                 { t: 'say', text: 'Ещё раз, теперь сам' },
                 minusReveal('7', '3', { label: 'Отправить вниз' }),
-                { t: 'remember', title: 'ЗАПОМНИ', lines: ['$7^{-3} = \\dfrac{1}{7^3}$', 'Минус в степени — опусти в знаменатель'] },
             ],
         },
         {
@@ -711,12 +701,13 @@ export const POW_MINUS: SceneLesson = {
                 { t: 'custom', render: (done: () => void) => <SinkBuild onDone={done} /> },
                 {
                     t: 'choice', label: 'Во что превратится?', rounds: [
-                        { prompt: '$2^{-3} = \\ ?$', options: ['$\\dfrac18$', '$-8$', '$-6$'], correct: '$\\dfrac18$', hint: 'Это не минус восемь. Это один делить на $2^3$', ok: '$2^{-3} = \\dfrac18$' },
-                        { prompt: '$\\dfrac{1}{2^{-5}} = \\ ?$', options: ['$2^5$', '$\\dfrac{1}{2^5}$', '$-2^5$'], correct: '$2^5$', hint: 'Минус внизу поднимает двойку наверх', ok: '$\\dfrac{1}{2^{-5}} = 2^5$' },
-                        { prompt: '$10^{-2} = \\ ?$', options: ['$\\dfrac{1}{100}$', '$-100$', '$\\dfrac{1}{20}$'], correct: '$\\dfrac{1}{100}$', hint: '$10^2 = 100$, и сотка едет вниз', ok: '$10^{-2} = \\dfrac{1}{100}$' },
-                        { prompt: 'Видишь $\\dfrac{1}{9^{-4}}$. Твой ход?', options: ['Жму кнопку «вверх»', 'Иду пешком', 'Застреваю в лифте', 'Жду лифтёра'], correct: 'Жму кнопку «вверх»', hint: 'Лифтёр на обеде. Минус внизу, значит наверх', ok: '$\\dfrac{1}{9^{-4}} = 9^4$' },
-                        { prompt: 'А в обратную сторону: $\\dfrac{1}{4^3} = 4^{?}$', options: ['$-3$', '$3$', '$-4$'], correct: '$-3$', hint: 'Всё стоит в знаменателе, значит показатель с минусом', ok: '$\\dfrac{1}{4^3} = 4^{-3}$' },
-                        { prompt: '$\\dfrac{1}{7} = 7^{?}$', options: ['$-1$', '$1$', '$0$'], correct: '$-1$', hint: '$7 = 7^1$, и она стоит внизу', ok: '$\\dfrac17 = 7^{-1}$' },
+                        { prompt: '$4^{-2} = \\ ?$', options: ['$\\dfrac{1}{16}$', '$-16$', '$-8$'], correct: '$\\dfrac{1}{16}$', hint: '$4^2$ едет вниз', ok: '$4^{-2} = \\dfrac{1}{16}$' },
+                        { prompt: '$\\dfrac{1}{2^{-4}} = \\ ?$', options: ['$16$', '$\\dfrac{1}{16}$', '$-16$'], correct: '$16$', hint: 'Минус внизу поднимает двойку наверх: $2^4$', ok: '$\\dfrac{1}{2^{-4}} = 2^4 = 16$' },
+                        { prompt: '$\\dfrac{1}{125} = 5^{?}$', options: ['$-3$', '$3$', '$-25$'], correct: '$-3$', hint: '$125 = 5^3$, и он стоит внизу', ok: '$\\dfrac{1}{125} = 5^{-3}$' },
+                        { prompt: 'Какое число больше?', options: ['$2^{-2}$', '$2^{-3}$', 'Они равны'], correct: '$2^{-2}$', hint: 'Это $\\dfrac14$ и $\\dfrac18$. Какой кусок пиццы больше?', ok: '$\\dfrac14 > \\dfrac18$' },
+                        { prompt: '$\\dfrac{1}{9^{-4}}$: минус застрял внизу. Что делаем?', options: ['Поднимаем девятку наверх', 'Трясём дробь, пока не выпадет', 'Кричим минусу «подвинься!»', 'Кормим минус пельменями'], correct: 'Поднимаем девятку наверх', hint: 'Сытый минус никуда не уйдёт. Поднимай девятку', ok: '$\\dfrac{1}{9^{-4}} = 9^4$' },
+                        { prompt: '$\\left(\\dfrac13\\right)^{-2} = \\ ?$', options: ['$9$', '$\\dfrac19$', '$-9$'], correct: '$9$', hint: 'Минус переворачивает дробь: было $\\dfrac13$, стало $3$', ok: '$\\left(\\dfrac13\\right)^{-2} = 3^2 = 9$' },
+                        { prompt: '$(-2)^{-3} = \\ ?$', options: ['$-\\dfrac18$', '$\\dfrac18$', '$8$'], correct: '$-\\dfrac18$', hint: 'Вниз уезжает всё $(-2)^3$, а это $-8$', ok: '$(-2)^{-3} = \\dfrac{1}{-8}$' },
                     ],
                 },
             ],
@@ -727,14 +718,14 @@ export const POW_MINUS: SceneLesson = {
                 { t: 'ack', label: 'Минус есть — переезжай' },
                 {
                     t: 'choice', label: 'Меняем этажи', rounds: [
-                        { prompt: '$\\dfrac{3}{5^{-2}} = \\ ?$', options: ['${3 \\cdot 5^2}$', '$\\dfrac{3}{5^2}$', '$\\dfrac{5^2}{3}$'], correct: '${3 \\cdot 5^2}$', hint: 'Этаж меняет только $5^{-2}$, тройка стоит на месте', ok: '$\\dfrac{3}{5^{-2}} = 3 \\cdot 5^2$' },
-                        { prompt: '$\\dfrac{2^{-3}}{5} = \\ ?$', options: ['$\\dfrac{1}{5 \\cdot 2^3}$', '$\\dfrac{2^3}{5}$', '$-\\dfrac{2^3}{5}$'], correct: '$\\dfrac{1}{5 \\cdot 2^3}$', hint: 'Двойка с минусом наверху, значит едет вниз к пятёрке', ok: '$\\dfrac{2^{-3}}{5} = \\dfrac{1}{5 \\cdot 2^3}$' },
-                        { prompt: '$\\dfrac{4^{-2}}{3^{-5}} = \\ ?$', options: ['$\\dfrac{3^5}{4^2}$', '$\\dfrac{4^2}{3^5}$', '$4^2 \\cdot 3^5$'], correct: '$\\dfrac{3^5}{4^2}$', hint: 'Оба с минусом, значит оба меняются этажами', ok: '$\\dfrac{4^{-2}}{3^{-5}} = \\dfrac{3^5}{4^2}$' },
-                        { prompt: '$\\dfrac{5 \\cdot 2^{-3}}{7} = \\ ?$', options: ['$\\dfrac{5}{7 \\cdot 2^3}$', '$\\dfrac{5 \\cdot 2^3}{7}$', '$\\dfrac{7}{5 \\cdot 2^3}$'], correct: '$\\dfrac{5}{7 \\cdot 2^3}$', hint: 'Вниз едет только $2^{-3}$, пятёрка остаётся наверху', ok: '$\\dfrac{5 \\cdot 2^{-3}}{7} = \\dfrac{5}{7 \\cdot 2^3}$' },
-                        { prompt: '$\\dfrac{3}{2^{-4} \\cdot 7^{-2}} = \\ ?$', options: ['${3 \\cdot 2^4 \\cdot 7^2}$', '$\\dfrac{3}{2^4 \\cdot 7^2}$', '$\\dfrac{2^4 \\cdot 7^2}{3}$'], correct: '${3 \\cdot 2^4 \\cdot 7^2}$', hint: 'Внизу оба с минусом, оба поднимаются к тройке', ok: '$\\dfrac{3}{2^{-4} \\cdot 7^{-2}} = 3 \\cdot 2^4 \\cdot 7^2$' },
-                        { prompt: 'Три минуса в одной дроби. Что делаем?', options: ['Меняем по одному', 'Сдаём дробь в ломбард', 'Делаем вид, что спим', 'Вызываем грузчиков'], correct: 'Меняем по одному', hint: 'Грузчики не нужны. Каждый с минусом едет сам', ok: 'По одному, без паники' },
-                        { prompt: '$\\dfrac{7 \\cdot 6^{-2}}{11^{-3}} = \\ ?$', options: ['$\\dfrac{7 \\cdot 11^3}{6^2}$', '$\\dfrac{7 \\cdot 6^2}{11^3}$', '$\\dfrac{11^3}{7 \\cdot 6^2}$'], correct: '$\\dfrac{7 \\cdot 11^3}{6^2}$', hint: '$6^{-2}$ едет вниз, $11^{-3}$ наверх, семёрка стоит', ok: '$\\dfrac{7 \\cdot 6^{-2}}{11^{-3}} = \\dfrac{7 \\cdot 11^3}{6^2}$' },
-                        { prompt: '$\\dfrac{2^{-1} \\cdot 3^{-2}}{7 \\cdot 5^{-3}} = \\ ?$', options: ['$\\dfrac{5^3}{2 \\cdot 3^2 \\cdot 7}$', '$\\dfrac{2 \\cdot 3^2}{7 \\cdot 5^3}$', '$\\dfrac{7 \\cdot 5^3}{2 \\cdot 3^2}$'], correct: '$\\dfrac{5^3}{2 \\cdot 3^2 \\cdot 7}$', hint: 'Двойка и тройка едут вниз к семёрке, пятёрка наверх', ok: '$\\dfrac{2^{-1} \\cdot 3^{-2}}{7 \\cdot 5^{-3}} = \\dfrac{5^3}{2 \\cdot 3^2 \\cdot 7}$' },
+                        { prompt: '$\\dfrac{4}{3^{-2}} = \\ ?$', options: ['$36$', '$\\dfrac49$', '$-36$'], correct: '$36$', hint: '$3^{-2}$ едет наверх: $4 \\cdot 9$', ok: '$\\dfrac{4}{3^{-2}} = 4 \\cdot 3^2 = 36$' },
+                        { prompt: '$\\dfrac{2^{-3}}{7} = \\ ?$', options: ['$\\dfrac{1}{56}$', '$\\dfrac87$', '$-\\dfrac87$'], correct: '$\\dfrac{1}{56}$', hint: '$2^3$ едет вниз к семёрке', ok: '$\\dfrac{2^{-3}}{7} = \\dfrac{1}{7 \\cdot 8}$' },
+                        { prompt: '$\\dfrac{3^{-2}}{2^{-3}} = \\ ?$', options: ['$\\dfrac89$', '$\\dfrac98$', '$-\\dfrac98$'], correct: '$\\dfrac89$', hint: 'Оба с минусом, значит меняются этажами', ok: '$\\dfrac{3^{-2}}{2^{-3}} = \\dfrac{2^3}{3^2}$' },
+                        { prompt: 'Где переезд сделан без ошибки?', options: ['$\\dfrac{5}{2^{-3}} = 5 \\cdot 2^3$', '$\\dfrac{5^{-1}}{3} = \\dfrac{3}{5}$', '$\\dfrac{4}{9^{-2}} = \\dfrac{9^2}{4}$'], correct: '$\\dfrac{5}{2^{-3}} = 5 \\cdot 2^3$', compact: true, hint: 'Переезжает только тот, у кого минус. Остальные стоят', ok: 'Глаз-алмаз' },
+                        { prompt: '$\\dfrac{11}{4^{?}} = 11 \\cdot 4^6$', options: ['$-6$', '$6$', '$\\dfrac16$'], correct: '$-6$', hint: 'Чтобы четвёрка поднялась наверх, внизу нужен минус', ok: '$\\dfrac{11}{4^{-6}} = 11 \\cdot 4^6$' },
+                        { prompt: '$\\dfrac{2 \\cdot 5^{-1}}{3^{-2}} = \\ ?$', options: ['$\\dfrac{18}{5}$', '$\\dfrac{2}{45}$', '$\\dfrac{45}{2}$'], correct: '$\\dfrac{18}{5}$', hint: 'Пятёрка едет вниз, тройка наверх, двойка стоит', ok: '$\\dfrac{2 \\cdot 3^2}{5} = \\dfrac{18}{5}$' },
+                        { prompt: 'Тройке без минуса велят переезжать. Что она отвечает?', options: ['«Я тут прописана»', '«Бегу за чемоданом»', '«Зовите грузчиков»', '«Только с котом»'], correct: '«Я тут прописана»', hint: 'Без минуса никто не переезжает, даже с котом', ok: 'Без минуса — стой где стоишь' },
+                        { prompt: '$\\dfrac{10^{-2}}{5^{-3}} = \\ ?$', options: ['$\\dfrac54$', '$\\dfrac45$', '$-\\dfrac54$'], correct: '$\\dfrac54$', hint: 'Поменяй этажи: $\\dfrac{5^3}{10^2} = \\dfrac{125}{100}$', ok: '$\\dfrac{125}{100} = \\dfrac54$' },
                     ],
                 },
                 { t: 'ack', label: 'Готов к трёхэтажным' },
@@ -755,8 +746,8 @@ export const POW_MINUS: SceneLesson = {
                 { t: 'ack', label: 'Нулевая степень — это единица' },
                 {
                     t: 'choice', rounds: [
-                        { prompt: '$9^0 = \\ ?$', options: ['$1$', '$0$', '$2$'], correct: '$1$', hint: 'Ноль в степени не обнуляет число', ok: '$9^0 = 1$' },
-                        { prompt: '$100^0 = \\ ?$', options: ['$1$', '$0$', '$100$'], correct: '$1$', hint: 'Любое число в нулевой степени — единица', ok: '$100^0 = 1$' },
+                        { prompt: '$(-8)^0 = \\ ?$', options: ['$1$', '$-1$', '$0$'], correct: '$1$', hint: 'Нулевая степень всегда даёт единицу, даже из минуса', ok: '$(-8)^0 = 1$' },
+                        { prompt: '$9^0 + 9^{-1} = \\ ?$', options: ['$\\dfrac{10}{9}$', '$\\dfrac19$', '$-8$'], correct: '$\\dfrac{10}{9}$', hint: 'Это $1$ плюс $\\dfrac19$', ok: '$1 + \\dfrac19 = \\dfrac{10}{9}$' },
                     ],
                 },
                 { t: 'remember', title: 'ЗАПОМНИ', lines: ['$7^0 = 1$', 'Любое число, кроме нуля, в нулевой степени — единица'] },
@@ -777,20 +768,21 @@ export const POW_MINUS: SceneLesson = {
                 { t: 'card', title: 'Логарифм дроби', tex: '\\log_5 \\dfrac{1}{25} = -2' },
                 {
                     t: 'choice', rounds: [
-                        { prompt: '$\\log_2 \\dfrac14 = \\ ?$', options: ['$-2$', '$2$', '$\\dfrac14$'], correct: '$-2$', hint: '$\\dfrac14 = 2^{-2}$', ok: '$-2$' },
-                        { prompt: '$\\log_3 \\dfrac{1}{27} = \\ ?$', options: ['$-3$', '$3$', '$-9$'], correct: '$-3$', hint: '$27 = 3^3$, а в знаменателе минус', ok: '$-3$' },
-                        { prompt: '$\\log_5 0{,}2 = \\ ?$', options: ['$-1$', '$-2$', '$0{,}2$'], correct: '$-1$', hint: '$0{,}2 = \\dfrac15$. Хитро замаскировался', ok: '$0{,}2 = \\dfrac15 = 5^{-1}$, ответ −1' },
+                        { prompt: '$\\log_3 \\dfrac{1}{81} = \\ ?$', options: ['$-4$', '$4$', '$-27$'], correct: '$-4$', hint: '$81 = 3^4$, а в знаменателе минус', ok: '$-4$' },
+                        { prompt: '$\\log_5 0{,}04 = \\ ?$', options: ['$-2$', '$2$', '$-4$'], correct: '$-2$', hint: '$0{,}04 = \\dfrac{1}{25}$. Хитро замаскировался', ok: '$0{,}04 = 5^{-2}$' },
+                        { prompt: '$\\log_{\\frac12} 8 = \\ ?$', options: ['$-3$', '$3$', '$\\dfrac13$'], correct: '$-3$', hint: 'Половину надо перевернуть: минус это и делает', ok: '$\\left(\\dfrac12\\right)^{-3} = 8$' },
+                        { prompt: '$\\log_7 1 = \\ ?$', options: ['$0$', '$1$', '$-1$'], correct: '$0$', hint: 'В какой степени семёрка даёт единицу?', ok: '$7^0 = 1$' },
                     ],
                 },
             ],
         },
     ],
     trials: [
-        { tag: 'Минус', text: '$6^{-2} = \\ ?$', options: ['$\\dfrac{1}{36}$', '$-36$', '$-12$', '$\\dfrac{1}{12}$'], answer: '$\\dfrac{1}{36}$', hint: '$6^{-2} = \\dfrac{1}{6^2}$' },
+        { tag: 'Минус', text: '$\\left(\\dfrac23\\right)^{-2} = \\ ?$', options: ['$\\dfrac94$', '$\\dfrac49$', '$-\\dfrac49$', '$\\dfrac64$'], answer: '$\\dfrac94$', hint: 'Минус переворачивает дробь, потом квадрат' },
         { tag: 'Этаж', text: '$\\dfrac{1}{5^{-3}} = \\ ?$', options: ['$5^3$', '$\\dfrac{1}{5^3}$', '$-5^3$', '$-15$'], answer: '$5^3$', hint: 'Минус внизу поднимает наверх' },
         { tag: 'Два этажа', text: '$\\dfrac{7^{-2}}{2^{-6}} = \\ ?$', options: ['$\\dfrac{2^6}{7^2}$', '$\\dfrac{7^2}{2^6}$', '$7^2 \\cdot 2^6$', '$-\\dfrac{7^2}{2^6}$'], answer: '$\\dfrac{2^6}{7^2}$', hint: 'Оба с минусом, оба меняют этаж' },
         { tag: 'Подвох', text: 'Минус в показателе. Что с числом?', options: ['Едет на другой этаж', 'Ушло в минус на карте', 'Замёрзло, там же минус', 'Обиделось'], answer: 'Едет на другой этаж', hint: 'Куртка не нужна. Минус меняет этаж' },
-        { tag: 'Ноль', text: '$13^0 = \\ ?$', options: ['$1$', '$0$', '$13$', '$-13$'], answer: '$1$', hint: 'Любое число, кроме нуля, в нулевой степени — единица' },
+        { tag: 'Ноль', text: '$2^{-1} + 2^{-2} = \\ ?$', options: ['$\\dfrac34$', '$\\dfrac18$', '$-6$', '$\\dfrac26$'], answer: '$\\dfrac34$', hint: 'Это $\\dfrac12$ плюс $\\dfrac14$' },
         { tag: 'Логарифм', text: '$\\log_2 \\dfrac{1}{32} = \\ ?$', options: ['$-5$', '$5$', '$-\\dfrac15$', '$-16$'], answer: '$-5$', hint: '$32 = 2^5$' },
         { tag: 'Логарифм', text: '$\\log_{10} 0{,}01 = \\ ?$', options: ['$-2$', '$2$', '$-1$', '$0{,}1$'], answer: '$-2$', hint: '$0{,}01 = \\dfrac{1}{100} = 10^{-2}$' },
         dessert('Минус знает свой этаж. А ты?', ['Лифт идёт вверх', 'Пентхаус отличников', 'Выше любого знаменателя', 'Из подвала выбрался']),
