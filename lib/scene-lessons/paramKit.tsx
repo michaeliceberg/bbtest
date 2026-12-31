@@ -81,18 +81,30 @@ const YMark = ({ x, y, v }: { x: number; y: number; v: number }) => (
 
 // Свободная сцена «что такое параметр»: без заданий, ученик просто двигает a и смотрит на прямую.
 // Кнопка дальше открывается после `need` пройденных делений.
-export const ParamPlay = ({ win, range, step, init, eq, line, need = 10, caption, onDone }: {
+export const ParamPlay = ({ win, range, step, init, eq, line, pivot, note, need = 10, caption, onDone }: {
     win: Win; range: [number, number]; step: number; init: number; need?: number; caption: React.ReactNode
-    eq: (chip: React.ReactNode) => React.ReactNode; line: (a: number) => { k: number; b: number }; onDone: () => void
+    eq: [string, string]                  // куски уравнения до и после буквы a
+    line: (a: number) => { k: number; b: number }; onDone: () => void
+    pivot?: Pt                            // прямая крутится вокруг точки: вместо числа на оси y рисуем эту точку
+    note?: string                         // подпись под уравнением, пока горит a
 }) => {
     const [a, setA] = useState(init)
     // 0 слова → 1 уравнение → 2 клетки → 3 оси → 4 прямая → 5 ось a → 6 «подвигай»
     const [stage, setStage] = useState(0)
+    // пока горит a в уравнении, всё остальное бледное (как в уроке 466)
+    const [focus, setFocus] = useState(false)
     useEffect(() => {
-        const at = [1400, 2500, 3300, 4200, 5600, 6600]
-        const timers = at.map((ms, i) => setTimeout(() => setStage(i + 1), ms))
+        const at = [1400, 4600, 5400, 6300, 7700, 8700]
+        const timers = [
+            ...at.map((ms, i) => setTimeout(() => setStage(i + 1), ms)),
+            setTimeout(() => setFocus(true), 2200),
+            setTimeout(() => setFocus(false), 4100),
+        ]
         return () => timers.forEach(clearTimeout)
     }, [])
+    const dim = { opacity: focus ? 0.18 : 1, transition: 'opacity .3s, transform .3s' }
+    // соседи a чуть расступаются, пока она увеличена
+    const side = (dx: number) => ({ ...dim, display: 'inline-block', whiteSpace: 'pre' as const, transform: focus ? `translateX(${dx}px)` : undefined })
     const show = (n: number) => ({ opacity: stage >= n ? 1 : 0, transition: 'opacity .5s' })
     const moved = useRef(0)
     const finished = useRef(false)
@@ -105,14 +117,20 @@ export const ParamPlay = ({ win, range, step, init, eq, line, need = 10, caption
     const seg = clipLine(ln.k, ln.b, win)
     return (
         <div className="w-full flex flex-col items-center gap-2">
-            <motion.div className="w-full text-center text-xl font-black leading-7 text-[#F2F7FB]" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>{caption}</motion.div>
-            <div className="text-2xl font-black text-[#F2F7FB]" style={show(1)}>{eq(<ParamLetter />)}</div>
+            <motion.div className="w-full text-center text-xl font-black leading-7 text-[#F2F7FB]" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}><div style={dim}>{caption}</div></motion.div>
+            <div className="text-2xl font-black text-[#F2F7FB]" style={show(1)}>
+                <span style={side(-8)}>{eq[0]}</span>
+                <span className="mx-[2px] inline-block transition-transform duration-300" style={{ transform: focus ? 'scale(1.5)' : undefined }}><ParamLetter /></span>
+                <span style={side(8)}>{eq[1]}</span>
+            </div>
+            {note && <div className="-mt-1 min-h-[28px] text-xl font-black" style={{ color: PARAM, opacity: stage >= 2 || focus ? 1 : 0, transition: 'opacity .3s' }}>{note}</div>}
             <Axes big win={win} max={300} hideGrid={stage < 2} hideAxes={stage < 3}
-                over={stage >= 5 && ln.b >= win.y[0] && ln.b <= win.y[1] ? ({ X, Y }) => <YMark x={X(0)} y={Y(ln.b)} v={ln.b} /> : undefined}>{({ X, Y }) => stage >= 4 && seg && (
+                over={!pivot && stage >= 5 && ln.b >= win.y[0] && ln.b <= win.y[1] ? ({ X, Y }) => <YMark x={X(0)} y={Y(ln.b)} v={ln.b} /> : undefined}>{({ X, Y }) => stage >= 4 && seg && (
                 <>
                     <motion.path d={`M${X(seg[0])} ${Y(seg[1])} L${X(seg[2])} ${Y(seg[3])}`} stroke={DARK} strokeWidth={13} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
                     <motion.path d={`M${X(seg[0])} ${Y(seg[1])} L${X(seg[2])} ${Y(seg[3])}`} stroke={PARAM} strokeWidth={6} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
-                    {stage >= 5 && <circle cx={X(0)} cy={Y(ln.b)} r={8} fill={PARAM} stroke={DARK} strokeWidth={3} />}
+                    {pivot ? <Point x={X(pivot.x)} y={Y(pivot.y)} color="#F2F7FB" />
+                        : stage >= 5 && <circle cx={X(0)} cy={Y(ln.b)} r={8} fill={PARAM} stroke={DARK} strokeWidth={3} />}
                 </>
             )}</Axes>
             <div className="w-full rounded-xl border-2 border-[#37464F] bg-[#1B262C] px-3 pt-2" style={show(5)}>

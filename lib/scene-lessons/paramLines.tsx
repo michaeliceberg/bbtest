@@ -1,7 +1,7 @@
 'use client'
 
 // Параметр, часть 1 (ЕГЭ №18, графический метод): ползунок a двигает и крутит прямые.
-// Урок «Двигаем прямую»: y = x + a, y = a с параболой, y = 2x + a. Урок «Крутим прямую»: y = ax, y = ax + 2, y = a(x − 2), y = a(x + 2) + 2.
+// Урок «Двигаем прямую»: y = x + a, y = ax, y = 2x + a, y = a с параболой. Урок «Крутим прямую»: y = ax, y = ax + 2, y = a(x − 2), y = a(x + 2) + 2.
 // Ученик сам тянет ползунок и смотрит, как меняется картинка (общий стенд — paramKit.tsx).
 
 import { useEffect, useRef, useState } from 'react'
@@ -76,10 +76,10 @@ const Roots = ({ onDone }: { onDone: () => void }) => {
 
 const SLIDE_SCENES: Scene[] = [
     {
-        title: 'Что такое параметр', next: 'Понял, a меняется', parts: [
+        title: 'Что такое параметр', next: 'Я повелитель параметра', parts: [
             {
                 t: 'custom', label: 'Шкала a', render: (done) => (
-                    <ParamPlay win={WIN1} range={[-3, 3]} step={1} init={1} eq={(c) => <>y = x + {c}</>} line={(a) => ({ k: 1, b: a })} onDone={done}
+                    <ParamPlay win={WIN1} range={[-3, 3]} step={1} init={1} eq={['y = x + ', '']} line={(a) => ({ k: 1, b: a })} onDone={done}
                         caption={<><ParamLetter /> — это <HandUnderline c={PARAM}>параметр</HandUnderline>: число, которое может меняться:</>} />
                 ),
             },
@@ -95,6 +95,32 @@ const SLIDE_SCENES: Scene[] = [
                     { text: 'Проведи прямую через жёлтую точку', ok: (a) => a === 2, note: 'a = 2, и на оси y тоже 2', target: { x: 0, y: 2 } },
                 ],
             }),
+        ],
+    },
+    {
+        title: 'Прямая y = ax', next: 'Теперь a крутит прямую', parts: [
+            {
+                t: 'custom', label: 'Наклон a', render: (done) => (
+                    <ParamPlay win={WIN1} range={[-3, 3]} step={1} init={1} eq={['y = ', 'x']} line={(a) => ({ k: a, b: 0 })} pivot={{ x: 0, y: 0 }}
+                        note="угловой коэффициент" onDone={done}
+                        caption={<>Теперь <ParamLetter /> стоит <HandUnderline c={PARAM}>перед x</HandUnderline>:</>} />
+                ),
+            },
+        ],
+    },
+    {
+        title: 'Наклон круче', next: 'Где режет ось y, там и a', parts: [
+            { t: 'say', text: 'Теперь прямая круче: $y = 2x + a$', keep: true },
+            game('Шкала и наклон', {
+                win: WIN1, range: [-3, 3], step: 1, init: -3, letter: true, scale: true, eq: (c) => <>y = 2x + {c}</>, line: (a) => ({ k: 2, b: a }),
+                goals: [
+                    { text: 'Проведи прямую через жёлтую точку', ok: (a) => a === 2, note: '2 · 1 + 2 = 4: точно в точку', target: { x: 1, y: 4 } },
+                    { text: 'Теперь через эту точку', ok: (a) => a === -1, note: '2 · (−1) − 1 = −3: попал', target: { x: -1, y: -3 } },
+                ],
+            }),
+            choice([
+                { prompt: 'par', view: <div className="w-full flex flex-col items-center gap-2"><div><MathText>{'Это $y = 2x + a$.'}</MathText> Чему равно <HandUnderline c={PARAM}>a</HandUnderline>?</div><Line k={2} b={3} /></div>, options: ['3', '2', '−1'], correct: '3', hint: 'Где прямая режет ось y?', row: true },
+            ]),
         ],
     },
     {
@@ -116,21 +142,6 @@ const SLIDE_SCENES: Scene[] = [
             choice([
                 { prompt: 'sol-5', view: <div className="w-full flex flex-col items-center gap-2"><div>Сколько <HandUnderline c={PARAM}>решений</HandUnderline> при a = −5?</div><Pic a={-5} /></div>, options: ['0', '1', '2'], correct: '0', hint: 'Есть ли хоть одна точка, где прямая и парабола встретились?', row: true },
                 { prompt: 'sol-4', view: <div className="w-full flex flex-col items-center gap-2"><div>Сколько <HandUnderline c={PARAM}>решений</HandUnderline> при a = −4?</div><Pic a={-4} /></div>, options: ['0', '1', '2'], correct: '1', hint: 'Прямая касается самого дна', row: true },
-            ]),
-        ],
-    },
-    {
-        title: 'Наклон круче', next: 'Где режет ось y, там и a', parts: [
-            { t: 'say', text: 'Теперь прямая круче: $y = 2x + a$', keep: true },
-            game('Шкала и наклон', {
-                win: WIN1, range: [-3, 3], step: 1, init: -3, letter: true, scale: true, eq: (c) => <>y = 2x + {c}</>, line: (a) => ({ k: 2, b: a }),
-                goals: [
-                    { text: 'Проведи прямую через жёлтую точку', ok: (a) => a === 2, note: '2 · 1 + 2 = 4: точно в точку', target: { x: 1, y: 4 } },
-                    { text: 'Теперь через эту точку', ok: (a) => a === -1, note: '2 · (−1) − 1 = −3: попал', target: { x: -1, y: -3 } },
-                ],
-            }),
-            choice([
-                { prompt: 'par', view: <div className="w-full flex flex-col items-center gap-2"><div><MathText>{'Это $y = 2x + a$.'}</MathText> Чему равно <HandUnderline c={PARAM}>a</HandUnderline>?</div><Line k={2} b={3} /></div>, options: ['3', '2', '−1'], correct: '3', hint: 'Где прямая режет ось y?', row: true },
             ]),
         ],
     },
