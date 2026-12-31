@@ -29,10 +29,14 @@ const clipLine = (k: number, b: number, win: Win): [number, number, number, numb
     return [xa, k * xa + b, xb, k * xb + b]
 }
 
-export const ParamChip = ({ v }: { v: number }) => (
-    <motion.span key={v} className="inline-block rounded-[3px] px-[8px]" style={{ background: PARAM, color: DARK }}
-        initial={{ scale: 1.9, y: -14 }} animate={{ scale: 1, y: 0 }} transition={bounce}>{num(v)}</motion.span>
-)
+// whole: параметр тянется плавно (шаг 0,1), а подпрыгивает только на целых значениях
+export const ParamChip = ({ v, whole }: { v: number; whole?: boolean }) => {
+    const calm = whole && !Number.isInteger(v)
+    return (
+        <motion.span key={calm ? 'between' : v} className="inline-block rounded-[3px] px-[8px] tabular-nums" style={{ background: PARAM, color: DARK }}
+            initial={calm ? false : { scale: 1.9, y: -14 }} animate={{ scale: 1, y: 0 }} transition={bounce}>{num(v)}</motion.span>
+    )
+}
 
 // Сама буква-параметр: такая же фиолетовая плашка, чтобы связать «a» в уравнении и её значение
 export const ParamLetter = () => <span className="inline-block rounded-[3px] px-[8px]" style={{ background: PARAM, color: DARK }}>a</span>
@@ -40,7 +44,8 @@ export const ParamLetter = () => <span className="inline-block rounded-[3px] px-
 // Бегунок параметра a, как в Desmos: дорожка с делениями и числами, текущее число на шкале подпрыгивает.
 const KNOB = 26
 const ParamScale = ({ range, step, value, onChange, locked, draw }: { range: [number, number]; step: number; value: number; onChange: (v: number) => void; locked: boolean; draw?: boolean }) => {
-    const ticks = Array.from({ length: Math.round((range[1] - range[0]) / step) + 1 }, (_, i) => range[0] + i * step)
+    // деления и числа только целые, бегунок ходит с шагом step
+    const ticks = Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i)
     const at = (v: number) => {
         const p = (v - range[0]) / (range[1] - range[0])
         return `calc(${p * 100}% + ${(0.5 - p) * KNOB}px)`
@@ -58,13 +63,17 @@ const ParamScale = ({ range, step, value, onChange, locked, draw }: { range: [nu
                     <div key={t} className="absolute top-[11px] -ml-[18px] flex w-[36px] flex-col items-center gap-3" style={{ left: at(t) }}>
                         <span className="h-[13px] w-[2px] rounded-full bg-[#8B98A1]" />
                         {t === value
-                            ? <span className="rounded-[4px] px-[7px] text-xl font-black leading-7" style={{ background: PARAM, color: DARK }}>{num(t)}</span>
+                            ? <span className="relative z-10 rounded-[4px] px-[7px] text-xl font-black leading-7" style={{ background: PARAM, color: DARK }}>{num(t)}</span>
                             : <span className="text-lg font-black leading-7 text-[#D5DEE4]">{num(t)}</span>}
                     </div>
                 ))}
                 <div className="absolute top-[4px] -ml-[13px] h-[26px] w-[26px] rounded-full border-[3px] border-[#10181C]" style={{ left: at(value), background: PARAM }} />
                 <input type="range" aria-label="a" min={range[0]} max={range[1]} step={step} value={value} disabled={locked}
-                    onChange={(e) => { onChange(Number(e.target.value)); playJustClick() }}
+                    onChange={(e) => {
+                        const v = Math.round(Number(e.target.value) * 10) / 10 || 0
+                        onChange(v)
+                        if (Number.isInteger(v)) playJustClick()
+                    }}
                     className="absolute left-0 top-[-8px] h-[74px] w-full cursor-pointer appearance-none opacity-0 [&::-webkit-slider-thumb]:h-9 [&::-webkit-slider-thumb]:w-9 [&::-webkit-slider-thumb]:appearance-none" />
             </div>
         </div>
@@ -72,16 +81,20 @@ const ParamScale = ({ range, step, value, onChange, locked, draw }: { range: [nu
 }
 
 // Число на оси y там, где её режет прямая: подпрыгивает при каждом новом значении
-const YMark = ({ x, y, v }: { x: number; y: number; v: number }) => (
-    <motion.g key={v} initial={{ scale: 2.2 }} animate={{ scale: 1 }} transition={{ ...bounce, delay: 0.12 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
-        <rect x={x - 56} y={y - 21} width={46} height={42} rx={7} fill={PARAM} stroke={DARK} strokeWidth={3} />
-        <text x={x - 33} y={y + 1} textAnchor="middle" dominantBaseline="central" fontSize={32} fontWeight={900} fill={DARK} style={FONT}>{num(v)}</text>
-    </motion.g>
-)
+const YMark = ({ x, y, v }: { x: number; y: number; v: number }) => {
+    const whole = Number.isInteger(v)
+    const w = whole ? 46 : 64
+    return (
+        <motion.g key={whole ? v : 'between'} initial={whole ? { scale: 2.2 } : false} animate={{ scale: 1 }} transition={{ ...bounce, delay: 0.12 }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
+            <rect x={x - 10 - w} y={y - 21} width={w} height={42} rx={7} fill={PARAM} stroke={DARK} strokeWidth={3} />
+            <text x={x - 10 - w / 2} y={y + 1} textAnchor="middle" dominantBaseline="central" fontSize={whole ? 32 : 28} fontWeight={900} fill={DARK} style={FONT}>{num(v)}</text>
+        </motion.g>
+    )
+}
 
 // Свободная сцена «что такое параметр»: без заданий, ученик просто двигает a и смотрит на прямую.
 // Кнопка дальше открывается после `need` пройденных делений.
-export const ParamPlay = ({ win, range, step, init, eq, line, pivot, note, need = 10, caption, onDone }: {
+export const ParamPlay = ({ win, range, step, init, eq, line, pivot, note, need = 8, caption, onDone }: {
     win: Win; range: [number, number]; step: number; init: number; need?: number; caption: React.ReactNode
     eq: [string, string]                  // куски уравнения до и после буквы a
     line: (a: number) => { k: number; b: number }; onDone: () => void
@@ -109,7 +122,7 @@ export const ParamPlay = ({ win, range, step, init, eq, line, pivot, note, need 
     const moved = useRef(0)
     const finished = useRef(false)
     const change = (v: number) => {
-        moved.current += Math.round(Math.abs(v - a) / step)
+        moved.current += Math.abs(v - a)
         setA(v)
         if (!finished.current && moved.current >= need) { finished.current = true; setTimeout(onDone, 700) }
     }
@@ -134,7 +147,7 @@ export const ParamPlay = ({ win, range, step, init, eq, line, pivot, note, need 
                 </>
             )}</Axes>
             <div className="w-full px-1 pt-1" style={show(5)}>
-                <div className="flex items-center justify-center gap-2 pb-1 text-2xl font-black text-[#F2F7FB]"><ParamLetter /> = <ParamChip v={a} /></div>
+                <div className="flex items-center justify-center gap-2 pb-1 text-2xl font-black text-[#F2F7FB]"><ParamLetter /> = <ParamChip v={a} whole /></div>
                 <ParamScale key={stage >= 5 ? 'on' : 'off'} draw={stage >= 5} range={range} step={step} value={a} onChange={change} locked={stage < 6} />
             </div>
             <div className="min-h-[28px] text-xl font-black text-[#F2F7FB]" style={show(6)}>Подвигай параметр <ParamLetter /></div>
@@ -174,7 +187,15 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
     const [r, setR] = useState(0)
     const goal = goals[r]
     const [num1, total] = count ?? [r + 1, goals.length]
-    const done = goal.ok(a)
+    // на плавной шкале цель засчитываем, когда значение удержали, а не проскочили на ходу
+    const ok = goal.ok(a)
+    const [held, setHeld] = useState(-1)
+    useEffect(() => {
+        if (!scale || !ok) return
+        const t = setTimeout(() => setHeld(r), 600)
+        return () => clearTimeout(t)
+    }, [scale, ok, r, a])
+    const done = scale ? held === r : ok
     const doneRef = useRef(onDone)
     doneRef.current = onDone
     useEffect(() => {
@@ -211,7 +232,7 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                     {extra?.(a, { X, Y })}
                     {seg && (() => {
                         // горизонталь рисуем на высоте 0 и сдвигаем transform-ом: переезд с отскоком
-                        const dy = flat ? Y(ln!.b) - Y(0) : 0
+                        const dy = flat && !scale ? Y(ln!.b) - Y(0) : 0
                         const y1 = Y(seg[1]) - dy, y2 = Y(seg[3]) - dy
                         return (
                             <motion.g initial={{ y: dy }} animate={{ y: dy }} transition={bounce}>
@@ -240,7 +261,7 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                             <span>{eq(<ParamLetter />, a)}</span>
                         </div>
                         <div className="flex items-center justify-center gap-6 pt-1 text-2xl font-black text-[#F2F7FB]">
-                            <span className="flex items-center gap-2"><ParamLetter /> = <ParamChip v={a} /></span>
+                            <span className="flex items-center gap-2"><ParamLetter /> = <ParamChip v={a} whole /></span>
                             {info && <span className="text-xl" style={{ color: HIT }}>{info(a)}</span>}
                         </div>
                         <div className="px-4"><ParamScale range={range} step={step} value={a} onChange={setA} locked={done} /></div>

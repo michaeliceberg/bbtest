@@ -48,9 +48,9 @@ const Wiggle = ({ mode }: { mode: 'move' | 'spin' }) => (
 )
 
 // ——— Число решений: прямая с параметром и неподвижная кривая ———
-// x² + y² = 2 и y = kx + b: подставляем прямую в окружность
-const circleHits = (k: number, b: number) => {
-    const A = 1 + k * k, B = 2 * k * b, d = B * B - 4 * A * (b * b - 2)
+// (x − c)² + y² = 2 и y = kx + b: подставляем прямую в окружность
+const circleHits = (k: number, b: number, c = 0) => {
+    const A = 1 + k * k, B = 2 * k * b - 2 * c, d = B * B - 4 * A * (b * b + c * c - 2)
     if (d < -1e-9) return []
     const xs = d < 1e-9 ? [-B / (2 * A)] : [(-B - Math.sqrt(d)) / (2 * A), (-B + Math.sqrt(d)) / (2 * A)]
     return xs.map((x) => ({ x, y: k * x + b }))
@@ -62,45 +62,49 @@ const squareHits = (k: number, b: number) => {
     const xs = d === 0 ? [k / 2] : [(k - Math.sqrt(d)) / 2, (k + Math.sqrt(d)) / 2]
     return xs.map((x) => ({ x, y: k * x + b }))
 }
-const circle: ParamGameProps['extra'] = (_, { X, Y }) => (
-    <>
-        <circle cx={X(0)} cy={Y(0)} r={X(Math.SQRT2) - X(0)} fill="none" stroke="#131D22" strokeWidth={13} />
-        <circle cx={X(0)} cy={Y(0)} r={X(Math.SQRT2) - X(0)} fill="none" stroke="#F2F7FB" strokeWidth={6} />
-    </>
-)
+const circleAt = (c: number): ParamGameProps['extra'] => function CircleAt(_, { X, Y }) {
+    return (
+        <>
+            <circle cx={X(c)} cy={Y(0)} r={X(Math.SQRT2) - X(0)} fill="none" stroke="#131D22" strokeWidth={13} />
+            <circle cx={X(c)} cy={Y(0)} r={X(Math.SQRT2) - X(0)} fill="none" stroke="#F2F7FB" strokeWidth={6} />
+        </>
+    )
+}
+const circle = circleAt(0)
 // Картинка к заданию: прямая y = x + 2 касается окружности x² + y² = 2
 const Touch = () => (
-    <Axes big win={{ x: [-3, 3], y: [-3, 3] }} max={250} lines={[{ k: 1, b: 2, color: PARAM }]}>{(p) => circle(0, p)}</Axes>
+    <Axes big win={{ x: [-3, 3], y: [-3, 3] }} max={250} lines={[{ k: 1, b: 2, color: PARAM }]}>{(p) => circle!(0, p)}</Axes>
 )
 const sol = (n: number) => `Решений: ${n}`
 const goalOf = (n: number, hits: (a: number) => unknown[], note: string) => ({
     text: `Сделай ${n} ${n === 1 ? 'решение' : n === 0 ? 'решений' : 'решения'}`, ok: (a: number) => hits(a).length === n, note,
 })
 
-const freeCircle = (a: number) => circleHits(1, a)
+const freeCircle = (a: number) => circleHits(1, a, 2)
 const freeSquare = (a: number) => squareHits(2, a)
 const slopeSquare = (a: number) => squareHits(a, -1)
-const slopeCircle = (a: number) => circleHits(a, 2)
+const slopeCircle = (a: number) => circleHits(a, 2, 4)
 
+// Кривые сдвинуты и старт далеко от ответа: до цели надо долго тянуть и смотреть, что происходит
 const SOLUTIONS: Omit<ParamGameProps, 'onDone'>[] = [
     {
-        win: { x: [-3, 3], y: [-3, 3] }, range: [-3, 3], step: 1, init: 3, fixed: <MathText>{'$x^2 + y^2 = 2$'}</MathText>,
-        eq: (c) => <>y = x + {c}</>, line: (a) => ({ k: 1, b: a }), extra: circle, dots: freeCircle, info: (a) => sol(freeCircle(a).length),
+        win: { x: [-3, 5], y: [-4, 4] }, range: [-5, 5], step: 0.1, init: 4, fixed: <MathText>{'$(x-2)^2 + y^2 = 2$'}</MathText>,
+        eq: (c) => <>y = x + {c}</>, line: (a) => ({ k: 1, b: a }), extra: circleAt(2), dots: freeCircle, info: (a) => sol(freeCircle(a).length),
         goals: [goalOf(2, freeCircle, 'Прямая режет окружность дважды')],
     },
     {
-        win: { x: [-4, 4], y: [-3, 6] }, range: [-3, 1], step: 1, init: 1, fixed: <MathText>{'$y = x^2$'}</MathText>,
+        win: { x: [-4, 4], y: [-3, 6] }, range: [-5, 5], step: 0.1, init: 5, fixed: <MathText>{'$y = x^2$'}</MathText>,
         eq: (c) => <>y = 2x + {c}</>, line: (a) => ({ k: 2, b: a }), curves: [{ f: (x) => x * x }], dots: freeSquare, info: (a) => sol(freeSquare(a).length),
         goals: [goalOf(1, freeSquare, 'Прямая только коснулась параболы')],
     },
     {
-        win: { x: [-4, 4], y: [-2, 7] }, range: [-3, 3], step: 1, init: 3, fixed: <MathText>{'$y = x^2$'}</MathText>,
+        win: { x: [-4, 4], y: [-2, 7] }, range: [-5, 5], step: 0.1, init: 5, fixed: <MathText>{'$y = x^2$'}</MathText>,
         eq: (c) => <>y = {c}x − 1</>, line: (a) => ({ k: a, b: -1 }), curves: [{ f: (x) => x * x }], pivot: { x: 0, y: -1 }, dots: slopeSquare, info: (a) => sol(slopeSquare(a).length),
         goals: [goalOf(0, slopeSquare, 'Прямая прошла под параболой')],
     },
     {
-        win: { x: [-3, 3], y: [-2, 4] }, range: [-3, 3], step: 1, init: 0, fixed: <MathText>{'$x^2 + y^2 = 2$'}</MathText>,
-        eq: (c) => <>y = {c}x + 2</>, line: (a) => ({ k: a, b: 2 }), extra: circle, pivot: { x: 0, y: 2 }, dots: slopeCircle, info: (a) => sol(slopeCircle(a).length),
+        win: { x: [-2, 6], y: [-4, 4] }, range: [-5, 5], step: 0.1, init: -5, fixed: <MathText>{'$(x-4)^2 + y^2 = 2$'}</MathText>,
+        eq: (c) => <>y = {c}x + 2</>, line: (a) => ({ k: a, b: 2 }), extra: circleAt(4), pivot: { x: 0, y: 2 }, dots: slopeCircle, info: (a) => sol(slopeCircle(a).length),
         goals: [goalOf(1, slopeCircle, 'Коснулась: крутили, пока не задели')],
     },
 ]
@@ -116,7 +120,7 @@ const SLIDE_SCENES: Scene[] = [
         title: 'Что такое параметр', next: 'Параметр двигает прямую', parts: [
             {
                 t: 'custom', label: 'Шкала a', render: (done) => (
-                    <ParamPlay win={WIN1} range={[-3, 3]} step={1} init={1} eq={['y = x + ', '']} line={(a) => ({ k: 1, b: a })} onDone={done}
+                    <ParamPlay win={WIN1} range={[-3, 3]} step={0.1} init={1} eq={['y = x + ', '']} line={(a) => ({ k: 1, b: a })} onDone={done}
                         caption={<><ParamLetter /> — это <HandUnderline c={PARAM}>параметр</HandUnderline>: число, которое может меняться:</>} />
                 ),
             },
@@ -125,7 +129,7 @@ const SLIDE_SCENES: Scene[] = [
     {
         title: 'Прямая y = x + a', next: 'Ставлю прямую куда хочу', parts: [
             game('Шкала a', {
-                win: WIN1, range: [-3, 3], step: 1, init: 1, letter: true, scale: true, eq: (c) => <>y = x + {c}</>, line: (a) => ({ k: 1, b: a }),
+                win: WIN1, range: [-3, 3], step: 0.1, init: 1, letter: true, scale: true, eq: (c) => <>y = x + {c}</>, line: (a) => ({ k: 1, b: a }),
                 goals: [
                     { text: 'Сделай a = 3', ok: (a) => a === 3, note: 'Прямая режет ось y в точке 3' },
                     { text: 'Сделай a = −2', ok: (a) => a === -2, note: 'Прямая опустилась: ось y режет в −2' },
@@ -138,7 +142,7 @@ const SLIDE_SCENES: Scene[] = [
         title: 'Прямая y = ax', next: 'Теперь a крутит прямую', parts: [
             {
                 t: 'custom', label: 'Наклон a', render: (done) => (
-                    <ParamPlay win={WIN1} range={[-3, 3]} step={1} init={1} eq={['y = ', 'x']} line={(a) => ({ k: a, b: 0 })} pivot={{ x: 0, y: 0 }}
+                    <ParamPlay win={WIN1} range={[-3, 3]} step={0.1} init={1} eq={['y = ', 'x']} line={(a) => ({ k: a, b: 0 })} pivot={{ x: 0, y: 0 }}
                         note="угловой коэффициент" onDone={done}
                         caption={<>Теперь <ParamLetter /> стоит <HandUnderline c={PARAM}>перед x</HandUnderline>:</>} />
                 ),
