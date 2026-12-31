@@ -191,8 +191,8 @@ const DegreeSentence = ({ onFocus, onDone }: { onFocus: (f: DefFocus) => void; o
 const FLY_MS = 1100
 const FLIGHT_FONT_PX = 17 // размер числа в FlightLayer при scale 1
 
-const FlyFrom = ({ containerRef, fromMarker, onLand, text }: {
-    containerRef: React.RefObject<HTMLDivElement | null>; fromMarker: string; onLand: () => void; text: string
+const FlyFrom = ({ containerRef, fromMarker, onLand, text, landedContent }: {
+    containerRef: React.RefObject<HTMLDivElement | null>; fromMarker: string; onLand: () => void; text: string; landedContent?: React.ReactNode
 }) => {
     const { ref, flights, fly } = useFlights()
     const textRef = useRef<HTMLSpanElement>(null)
@@ -213,7 +213,7 @@ const FlyFrom = ({ containerRef, fromMarker, onLand, text }: {
     return (
         <span ref={ref as React.RefObject<HTMLSpanElement>} className="relative inline-block">
             {landed ? (
-                <motion.span ref={textRef} className="inline-block" initial={{ scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>{text}</motion.span>
+                <motion.span ref={textRef} className="inline-block" initial={{ scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 11 }}>{landedContent ?? text}</motion.span>
             ) : (
                 <span ref={textRef} className="inline-block invisible">{text}</span>
             )}
@@ -222,9 +222,14 @@ const FlyFrom = ({ containerRef, fromMarker, onLand, text }: {
     )
 }
 
-// "2³=8", собранное из log₂8=3: двойка → тройка в степень → "=" → восьмёрка.
-const PowerFromLog = ({ containerRef, onStep, onDone }: { containerRef: React.RefObject<HTMLDivElement | null>; onStep: (n: number) => void; onDone: () => void }) => {
-    // 1 летит 2, 2 летит 3, 3 пишем "=", 4 летит 8
+// Степень, собранная из логарифма: основание → показатель → "=" → число.
+// from — data-marker`ы, откуда что летит; expLanded — что показать на месте показателя.
+const PowerFromLog = ({ containerRef, from, base, exp, result, expLanded, onStep, onDone }: {
+    containerRef: React.RefObject<HTMLDivElement | null>; from: { base: string; exp: string; result: string }
+    base: string; exp: string; result: string; expLanded?: React.ReactNode
+    onStep: (n: number) => void; onDone: () => void
+}) => {
+    // 1 летит основание, 2 — показатель, 3 пишем "=", 4 летит число
     const [n, setN] = useState(1)
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
     useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
@@ -242,11 +247,11 @@ const PowerFromLog = ({ containerRef, onStep, onDone }: { containerRef: React.Re
     return (
         <div className="w-full flex items-center justify-center gap-x-2 text-4xl font-extrabold text-[#F2F7FB] pt-5 pb-1">
             <span className="inline-flex items-start">
-                <FlyFrom containerRef={containerRef} fromMarker="base2" onLand={() => later(() => setN((v) => Math.max(v, 2)))} text="2" />
+                <FlyFrom containerRef={containerRef} fromMarker={from.base} onLand={() => later(() => setN((v) => Math.max(v, 2)))} text={base} />
                 <span className="relative -top-3 ml-0.5 text-[0.7em] leading-none">
                     {n >= 2
-                        ? <FlyFrom containerRef={containerRef} fromMarker="result3" onLand={() => later(() => setN((v) => Math.max(v, 3)))} text="3" />
-                        : <span className="invisible">3</span>}
+                        ? <FlyFrom containerRef={containerRef} fromMarker={from.exp} onLand={() => later(() => setN((v) => Math.max(v, 3)))} text={exp} landedContent={expLanded} />
+                        : <span className="invisible">{exp}</span>}
                 </span>
             </span>
             <motion.span
@@ -258,8 +263,8 @@ const PowerFromLog = ({ containerRef, onStep, onDone }: { containerRef: React.Re
                 =
             </motion.span>
             {n >= 4
-                ? <FlyFrom containerRef={containerRef} fromMarker="arg8" onLand={() => later(onDone, 600)} text="8" />
-                : <span className="invisible">8</span>}
+                ? <FlyFrom containerRef={containerRef} fromMarker={from.result} onLand={() => later(onDone, 600)} text={result} />
+                : <span className="invisible">{result}</span>}
         </div>
     )
 }
@@ -339,7 +344,7 @@ const DefinitionSequence = ({ sourceRef, onTake, onWait, onSettled }: {
                 </FormulaRow>
             )}
             {phase >= 4 && <DegreeSentence onFocus={setFocus} onDone={() => setPhase(5)} />}
-            {phase >= 5 && <PowerFromLog containerRef={containerRef} onStep={setFlown} onDone={() => onSettled?.()} />}
+            {phase >= 5 && <PowerFromLog containerRef={containerRef} from={{ base: 'base2', exp: 'result3', result: 'arg8' }} base="2" exp="3" result="8" onStep={setFlown} onDone={() => onSettled?.()} />}
         </div>
     )
 }
@@ -510,6 +515,56 @@ const LOG_QUIZZES: LogQuizDef[] = [
 // Индексы шагов: 0 — определение (2³=?), 1-4 — LOG_QUIZZES[0..3],
 // 5 — ЗАПОМНИ (отрицательные числа), 6 — ЗАПОМНИ (основание 1).
 const TOTAL_INTRO_STEPS = 7
+
+// Задание «1 из 4»: log₅25=? → «другими словами…» → 5, «?» и 25 слетают в
+// «5^? = 25» → только потом варианты (children). Ответ встаёт в оба «?».
+const FirstQuizBuild = ({ def, answer, children }: { def: LogQuizDef; answer: number | null; children: React.ReactNode }) => {
+    // 0 формула и фраза, 1 летят числа, 2 можно отвечать
+    const [phase, setPhase] = useState(0)
+    const [flown, setFlown] = useState(0)
+    const containerRef = useRef<HTMLDivElement>(null)
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+    useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+    useEffect(() => {
+        if (phase > 0) containerRef.current?.scrollIntoView({ behavior: 'auto', block: 'nearest' })
+    }, [phase])
+    // пока не ответили, улетевшее наверху бледное
+    const pale = (from: number) => ({ opacity: answer === null && flown >= from ? 0.25 : 1 })
+    const fade = 'inline-block transition-opacity duration-300'
+
+    return (
+        <div ref={containerRef} className="w-full flex flex-col items-center gap-4">
+            <DiagramBlock>
+                <FormulaRow>
+                    <LogExpr
+                        base={<span data-marker="q-base" className={fade} style={pale(1)}><Plain>{def.base}</Plain></span>}
+                        arg={<span data-marker="q-arg" className={fade} style={pale(4)}><Plain>{def.arg}</Plain></span>}
+                        tail={<><Plain>=</Plain><span data-marker="q-ask" className={fade} style={pale(2)}>{answer === null ? <QuestionMark /> : <PickedValue value={answer} isCorrect={answer === def.correct} />}</span></>}
+                    />
+                </FormulaRow>
+            </DiagramBlock>
+            <TypedLineWithSticker
+                before="Другими словами — в какую "
+                stickerContent="степень"
+                plainTextForTyping="степень"
+                stickerColor={RESULT_COLOR}
+                after={` надо возвести ${def.base}, чтобы получилось ${def.arg}?`}
+                onSettled={() => { timer.current = setTimeout(() => setPhase(1), 600) }}
+            />
+            {phase >= 1 && (
+                <PowerFromLog
+                    containerRef={containerRef} from={{ base: 'q-base', exp: 'q-ask', result: 'q-arg' }}
+                    base={String(def.base)} exp="?" result={String(def.arg)}
+                    expLanded={answer === null
+                        ? <span className="inline-flex items-center justify-center min-w-[1.3em] px-1 py-0.5 rounded-md border-2 border-dashed leading-none" style={{ borderColor: RESULT_COLOR }}><span className="animate-slot-label">?</span></span>
+                        : <span style={{ color: CORRECT_COLOR }}>{answer}</span>}
+                    onStep={setFlown} onDone={() => setPhase(2)}
+                />
+            )}
+            {phase >= 2 && children}
+        </div>
+    )
+}
 
 // ===== Финальная викторина "бывает ли такой логарифм?" — 6 ФИКСИРОВАННЫХ
 // примеров (не случайная генерация — пользователь дал точный список),
@@ -875,29 +930,8 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                                 <TrialDifficulty n={i} total={4} big>
 <QuizCounter n={i} total={4} />
 </TrialDifficulty>
-                                <DiagramBlock>
-                                    <FormulaRow>
-                                        <LogExpr
-                                            base={<Plain>{def.base}</Plain>}
-                                            arg={<Plain>{def.arg}</Plain>}
-                                            tail={<><Plain>=</Plain>{answer === null ? <QuestionMark /> : <PickedValue value={answer} isCorrect={answer === def.correct} />}</>}
-                                        />
-                                    </FormulaRow>
-                                </DiagramBlock>
-                                {/* Только у ПЕРВОГО практического примера — перефразировка
-                                    вопроса словами (по прямой просьбе пользователя), у
-                                    остальных трёх (log₆36/log₁₀1000/log₂16) уже не нужна —
-                                    определение к этому моменту закреплено. */}
-                                {idx === 0 && (
-                                    <TypedLineWithSticker
-                                        before="Другими словами — в какую "
-                                        stickerContent="степень"
-                                        plainTextForTyping="степень"
-                                        stickerColor={RESULT_COLOR}
-                                        after={` надо возвести ${def.base}, чтобы получилось ${def.arg}?`}
-                                    />
-                                )}
-                                {answer === null && (
+                                {(() => {
+                                    const options = answer === null && (
                                     <>
                                         <div className="drop-in-options flex flex-wrap justify-center gap-3">
                                             {def.options.map((num) => {
@@ -915,7 +949,24 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                                         </div>
                                         <OptionsHint wrongFlash={quizWrongFlash} />
                                     </>
-                                )}
+                                )
+                                    return idx === 0 ? (
+                                        <FirstQuizBuild def={def} answer={answer}>{options}</FirstQuizBuild>
+                                    ) : (
+                                        <>
+                                            <DiagramBlock>
+                                                <FormulaRow>
+                                                    <LogExpr
+                                                        base={<Plain>{def.base}</Plain>}
+                                                        arg={<Plain>{def.arg}</Plain>}
+                                                        tail={<><Plain>=</Plain>{answer === null ? <QuestionMark /> : <PickedValue value={answer} isCorrect={answer === def.correct} />}</>}
+                                                    />
+                                                </FormulaRow>
+                                            </DiagramBlock>
+                                            {options}
+                                        </>
+                                    )
+                                })()}
                                 {answer !== null && (
                                     <>
                                         <FeedbackBanner correct seed={answer + i * 11} fiery={isFieryMilestoneTrial(i - 1)} />
