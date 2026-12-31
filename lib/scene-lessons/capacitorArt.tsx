@@ -34,7 +34,7 @@ const LETTER = 'KaTeX_Math, "Times New Roman", serif'
 const POP = { type: 'spring' as const, stiffness: 420, damping: 12 }
 
 // ===== Строка с маркерами: [[S]], [[d]], [[ε]]… — буква сразу становится стикером, как только допечатана =====
-const MARK: Record<string, string> = { C: Q.C, S: Q.S, d: Q.d, 'ε': Q.eps, Q: Q.Q, E: Q.E, U: Q.U, W: Q.W, '+': PLUS, '−': MINUS }
+const MARK: Record<string, string> = { C: Q.C, S: Q.S, d: Q.d, 'ε': Q.eps, Q: Q.Q, E: Q.E, U: Q.U, W: Q.W, '+': PLUS, '−': MINUS, I: Q.E, R: Q.C, 'ΔQ': Q.Q, 'Δt': Q.S }
 export const marks = (t: string): React.ReactNode => t.split(/(\[\[[^\]]+\]\])/).map((p, i) => {
     const m = p.match(/^\[\[([^\]]+)\]\]$/)
     if (!m) return p
@@ -49,7 +49,7 @@ const Line = ({ text, onDone }: { text: string; onDone?: () => void }) => (
 // ===== Движок сцены: шаги идут по одному; строки копятся до нажатой кнопки =====
 // ms — пауза после печати (или длительность анимации, если строки нет), btn — ждём кнопку, wait — ждём действие на рисунке
 export type Step = { text?: string; ms?: number; btn?: string; wait?: boolean }
-const useScript = (steps: Step[], onDone: () => void) => {
+export const useScript = (steps: Step[], onDone: () => void) => {
     const [n, setN] = useState(0)
     const [typed, setTyped] = useState(false)
     const [ready, setReady] = useState(false)
@@ -86,13 +86,13 @@ const useScript = (steps: Step[], onDone: () => void) => {
 }
 
 const fade = (on: boolean) => ({ opacity: on ? 1 : 0.2, transition: 'opacity .5s' })
-const Draw = ({ d, stroke = WIRE, width = 4, delay = 0, dur = 0.6 }: { d: string; stroke?: string; width?: number; delay?: number; dur?: number }) => (
+export const Draw = ({ d, stroke = WIRE, width = 4, delay = 0, dur = 0.6 }: { d: string; stroke?: string; width?: number; delay?: number; dur?: number }) => (
     <motion.path d={d} fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round"
         initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }}
         transition={{ pathLength: { delay, duration: dur, ease: 'easeInOut' }, opacity: { delay, duration: 0.01 } }} />
 )
 // буква величины на чертеже: вспрыгивает, с тёмной обводкой
-const Tag = ({ x, y, children, color, size = 30, delay = 0, slot, pale }: { x: number; y: number; children: string; color: string; size?: number; delay?: number; slot?: string; pale?: boolean }) => (
+export const Tag = ({ x, y, children, color, size = 30, delay = 0, slot, pale }: { x: number; y: number; children: string; color: string; size?: number; delay?: number; slot?: string; pale?: boolean }) => (
     <motion.g initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: pale ? 0.25 : 1 }} transition={{ ...POP, delay }}
         style={{ transformOrigin: `${x}px ${y}px` }}>
         <text data-slot={slot} x={x} y={y + size * 0.34} textAnchor="middle" fontSize={size} fontWeight={900} fontStyle="italic" fontFamily={LETTER}
@@ -269,17 +269,17 @@ export const Scheme = ({ loop, closed, onKey, charge, q, field, u, dist, only, p
 }
 
 // ===== Кусочки формул =====
-const L = ({ c, children, slot }: { c?: string; children: React.ReactNode; slot?: string }) => (
+export const L = ({ c, children, slot }: { c?: string; children: React.ReactNode; slot?: string }) => (
     <motion.span data-slot={slot} className="inline-block font-serif text-4xl font-black italic leading-none" style={{ color: c ?? INK }}
         initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={POP}>{children}</motion.span>
 )
-const Sym = ({ children }: { children: React.ReactNode }) => (
+export const Sym = ({ children }: { children: React.ReactNode }) => (
     <motion.span className="text-4xl font-black leading-none text-[#F2F7FB]" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={POP}>{children}</motion.span>
 )
-const Bar = ({ on }: { on: boolean }) => (
+export const Bar = ({ on }: { on: boolean }) => (
     <motion.span className="block h-[4px] w-full rounded-full bg-[#F2F7FB]" initial={false} animate={{ scaleX: on ? 1 : 0, opacity: on ? 1 : 0 }} />
 )
-const Frac = ({ num, den, bar = true }: { num: React.ReactNode; den: React.ReactNode; bar?: boolean }) => (
+export const Frac = ({ num, den, bar = true }: { num: React.ReactNode; den: React.ReactNode; bar?: boolean }) => (
     <span className="inline-flex min-w-[3rem] flex-col items-center gap-1.5">
         <span className="flex h-11 items-center justify-center gap-1">{num}</span>
         <Bar on={bar} />
@@ -287,11 +287,11 @@ const Frac = ({ num, den, bar = true }: { num: React.ReactNode; den: React.React
     </span>
 )
 // место, куда прилетит буква: невидимое, пока копия не долетела
-const Target = ({ slot, on, c, children }: { slot: string; on: boolean; c: string; children: string }) => (
+export const Target = ({ slot, on, c, children }: { slot: string; on: boolean; c: string; children: string }) => (
     <span data-slot={slot} className="inline-block min-w-[1.6rem] text-center font-serif text-4xl font-black italic leading-none" style={{ color: c, opacity: on ? 1 : 0 }}>{children}</span>
 )
 // единица под буквой (появляется на шаге «в чём измеряется»)
-const Unit = ({ children }: { children: React.ReactNode }) => (
+export const Unit = ({ children }: { children: React.ReactNode }) => (
     <motion.span className="whitespace-nowrap text-base font-black text-[#9AA7B0]" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={POP}>{children}</motion.span>
 )
 const Col = ({ children, under, faded }: { children: React.ReactNode; under?: React.ReactNode; faded?: boolean }) => (
