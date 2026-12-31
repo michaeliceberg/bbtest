@@ -1,12 +1,13 @@
 'use client'
 
-// Пологая труба-провод с зарядами (пока на /test-tube-colors; после выбора цвета заменит Tube в currentArt.tsx).
+// Пологая труба-провод с зарядами для урока «Электрический ток» (варианты цвета — /test-tube-colors, выбран C).
 // Заряды и буква Δq — одного цвета; стрелка тока идёт по изгибу трубы в сторону движения зарядов.
 
 import { motion } from 'framer-motion'
-import { Draw, Tag } from './capacitorArt'
+import { Draw, Q, Tag } from './capacitorArt'
 
 export type TubeColors = { q: string; t: string; i: string }
+const CHOSEN: TubeColors = { q: Q.C, t: Q.S, i: Q.E }
 
 const DARK = '#10181C'
 const EDGE = '#9FC4DC'
@@ -49,7 +50,10 @@ const HEAD_D = (() => {
     return `M${s(0.55)} L${p.x.toFixed(1)} ${p.y.toFixed(1)} L${s(-0.55)}`
 })()
 
-export const TubeFlat = ({ colors, moved, arrow }: { colors: TubeColors; moved?: boolean; arrow?: boolean }) => (
+export const TubeFlat = ({ colors = CHOSEN, charges, dq, dt, moving, moved, arrow, current, paleDq, paleDt, still }: {
+    colors?: TubeColors; charges?: boolean; dq?: boolean; dt?: boolean; moving?: boolean; moved?: boolean
+    arrow?: boolean; current?: boolean; paleDq?: boolean; paleDt?: boolean; still?: boolean
+}) => (
     <svg viewBox="0 24 360 170" className="h-auto w-full" style={{ maxWidth: 420 }} aria-label="Провод с зарядами">
         <path d={BODY} fill="#22353F" />
         <path d={line(-R)} fill="none" stroke={EDGE} strokeWidth={4} strokeLinecap="round" />
@@ -62,25 +66,26 @@ export const TubeFlat = ({ colors, moved, arrow }: { colors: TubeColors; moved?:
             <g>
                 <Draw d={ARROW_D} stroke={colors.i} width={4.5} dur={0.9} />
                 <Draw d={HEAD_D} stroke={colors.i} width={4.5} delay={0.9} dur={0.25} />
-                <Tag x={at(0.44).x} y={at(0.44).y - R - 22} color={colors.i} size={38} delay={1.15}>I</Tag>
-                <Tag x={272} y={172} color={colors.t} size={36} delay={1.4}>Δt</Tag>
             </g>
         )}
+        {current && <Tag x={at(0.44).x} y={at(0.44).y - R - 22} color={colors.i} size={38} slot="src-I">I</Tag>}
+        {dt && <Tag x={272} y={172} color={colors.t} size={36} slot="src-Δt" pale={paleDt}>Δt</Tag>}
 
-        <motion.g initial={false}
-            animate={moved ? { x: TRIP.map((p) => p.x - START.x), y: TRIP.map((p) => p.y - START.y) } : { x: 0, y: 0 }}
-            transition={{ duration: moved ? 2.6 : 0, ease: 'easeInOut' }}>
-            {BALLS.map((b, i) => (
-                <motion.g key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...POP, delay: i * 0.12 }}
-                    style={{ transformOrigin: `${START.x + b.x}px ${START.y + b.y}px` }}>
-                    <motion.g animate={{ x: [0, 2.5, -2, 0], y: [0, -2, 2.5, 0] }} transition={{ duration: 1.6 + i * 0.23, repeat: Infinity, ease: 'easeInOut' }}>
-                        <circle cx={START.x + b.x} cy={START.y + b.y} r={11} fill={colors.q} />
-                        <path d={`M${START.x + b.x - 5.5} ${START.y + b.y} h11`} stroke={DARK} strokeWidth={3.5} strokeLinecap="round" />
+        {charges && (
+            <motion.g initial={false}
+                animate={moved ? { x: END.x - START.x, y: END.y - START.y } : moving ? { x: TRIP.map((p) => p.x - START.x), y: TRIP.map((p) => p.y - START.y) } : { x: 0, y: 0 }}
+                transition={{ duration: moving ? 2.8 : 0, ease: 'easeInOut' }}>
+                {BALLS.map((b, i) => (
+                    <motion.g key={i} initial={{ scale: still ? 1 : 0 }} animate={{ scale: 1 }} transition={{ ...POP, delay: still ? 0 : i * 0.2 }}
+                        style={{ transformOrigin: `${START.x + b.x}px ${START.y + b.y}px` }}>
+                        <motion.g animate={{ x: [0, 2.5, -2, 0], y: [0, -2, 2.5, 0] }} transition={{ duration: 1.6 + i * 0.23, repeat: Infinity, ease: 'easeInOut' }}>
+                            <circle cx={START.x + b.x} cy={START.y + b.y} r={11} fill={colors.q} />
+                            <path d={`M${START.x + b.x - 5.5} ${START.y + b.y} h11`} stroke={DARK} strokeWidth={3.5} strokeLinecap="round" />
+                        </motion.g>
                     </motion.g>
-                </motion.g>
-            ))}
-            <Tag x={START.x + 4} y={START.y - R - 22} color={colors.q} size={36}>Δq</Tag>
-        </motion.g>
-
+                ))}
+                {dq && <Tag x={START.x + 4} y={START.y - R - 22} color={colors.q} size={36} slot="src-Δq" pale={paleDq}>Δq</Tag>}
+            </motion.g>
+        )}
     </svg>
 )

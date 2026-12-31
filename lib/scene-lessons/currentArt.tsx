@@ -8,6 +8,7 @@ import { motion } from 'framer-motion'
 import { FlightLayer, slotRect, useFlights } from '@/components/geometry/given-panel'
 import { playJustClick } from '@/lib/sound'
 import { Bar, Draw, Frac, L, Q, Sym, Tag, Target, useScript, type Step } from './capacitorArt'
+import { TubeFlat } from './currentTube'
 
 const WIRE = '#C9D6DE'
 const INK = '#F2F7FB'
@@ -32,95 +33,26 @@ const useLetterFlights = () => {
     return { ref, flights, got, send }
 }
 
-// ===== Провод крупным планом: изогнутая труба =====
+// ===== Провод крупным планом: пологая труба (currentTube.tsx) =====
 type P = { x: number; y: number }
-const CURVE: [P, P, P, P] = [{ x: 34, y: 196 }, { x: 190, y: 196 }, { x: 166, y: 82 }, { x: 326, y: 82 }]
-const at = (t: number): P => {
-    const [a, b, c, d] = CURVE, u = 1 - t
-    return {
-        x: u * u * u * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t * t * t * d.x,
-        y: u * u * u * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t * t * t * d.y,
-    }
-}
-const PIPE = `M${CURVE[0].x} ${CURVE[0].y} C${CURVE[1].x} ${CURVE[1].y} ${CURVE[2].x} ${CURVE[2].y} ${CURVE[3].x} ${CURVE[3].y}`
-const FROM = 0.11, TO = 0.89
-const START = at(FROM), END = at(TO)
-const TRIP = Array.from({ length: 21 }, (_, i) => at(FROM + ((TO - FROM) * i) / 20))
-// пять электронов кучкой
-const BALLS: P[] = [{ x: -13, y: -14 }, { x: 13, y: -12 }, { x: 0, y: 2 }, { x: -15, y: 14 }, { x: 13, y: 15 }]
-// волнистая стрелка тока по середине трубы (направлена против движения электронов)
-const WAVE = Array.from({ length: 61 }, (_, i) => {
-    const t = 0.26 + (0.5 * i) / 60, p = at(t), q = at(t + 0.001)
-    const len = Math.hypot(q.x - p.x, q.y - p.y) || 1, k = Math.sin((i / 60) * Math.PI * 7) * Math.max(0, Math.min(1, (i - 9) / 9)) * 6
-    return { x: p.x - ((q.y - p.y) / len) * k, y: p.y + ((q.x - p.x) / len) * k }
-}).reverse()
-const WAVE_D = WAVE.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
-const HEAD = (() => {
-    const p = WAVE[WAVE.length - 1], q = at(0.3)
-    const a = Math.atan2(p.y - q.y, p.x - q.x)
-    const s = (da: number) => `${(p.x - Math.cos(a + da) * 16).toFixed(1)} ${(p.y - Math.sin(a + da) * 16).toFixed(1)}`
-    return `M${s(0.55)} L${p.x.toFixed(1)} ${p.y.toFixed(1)} L${s(-0.55)}`
-})()
-
-export const Tube = ({ charges, dq, dt, moving, moved, arrow, current, paleDq, paleDt, still }: {
-    charges?: boolean; dq?: boolean; dt?: boolean; moving?: boolean; moved?: boolean; arrow?: boolean; current?: boolean
-    paleDq?: boolean; paleDt?: boolean; still?: boolean
-}) => {
-    const go = moving || moved
-    return (
-        <svg viewBox="0 0 360 240" className="h-auto w-full" style={{ maxWidth: 400 }} aria-label="Провод с зарядами">
-            <motion.g initial={{ opacity: still ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: 1 }}>
-                <path d={PIPE} fill="none" stroke="#9FC4DC" strokeWidth={80} />
-                <path d={PIPE} fill="none" stroke="#22353F" strokeWidth={72} />
-                <ellipse cx={CURVE[0].x} cy={CURVE[0].y} rx={12} ry={40} fill="#2B4252" stroke="#9FC4DC" strokeWidth={4} />
-                <ellipse cx={CURVE[3].x} cy={CURVE[3].y} rx={12} ry={40} fill="#22353F" stroke="#9FC4DC" strokeWidth={4} />
-            </motion.g>
-            {arrow && (
-                <g>
-                    <Draw d={WAVE_D} stroke={Q.E} width={4} dur={1.1} />
-                    <Draw d={HEAD} stroke={Q.E} width={4} delay={1.1} dur={0.25} />
-                </g>
-            )}
-            {current && <Tag x={at(0.5).x - 34} y={at(0.5).y - 58} color={Q.E} size={40} slot="src-I">I</Tag>}
-            {charges && (
-                <motion.g initial={false}
-                    animate={go ? { x: moved ? END.x - START.x : TRIP.map((p) => p.x - START.x), y: moved ? END.y - START.y : TRIP.map((p) => p.y - START.y) } : { x: 0, y: 0 }}
-                    transition={moved ? { duration: 0 } : { duration: 3, ease: 'easeInOut' }}>
-                    {BALLS.map((b, i) => (
-                        <motion.g key={i} initial={{ scale: still ? 1 : 0, opacity: still ? 1 : 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...POP, delay: still ? 0 : i * 0.2 }}
-                            style={{ transformOrigin: `${START.x + b.x}px ${START.y + b.y}px` }}>
-                            <motion.g animate={{ x: [0, 2.5, -2, 0], y: [0, -2, 2.5, 0] }} transition={{ duration: 1.6 + i * 0.23, repeat: Infinity, ease: 'easeInOut' }}>
-                                <circle cx={START.x + b.x} cy={START.y + b.y} r={11} fill={ELECTRON} />
-                                <path d={`M${START.x + b.x - 5.5} ${START.y + b.y} h11`} stroke={DARK} strokeWidth={3.5} strokeLinecap="round" />
-                            </motion.g>
-                        </motion.g>
-                    ))}
-                    {dq && <Tag x={START.x + 4} y={START.y - 58} color={Q.Q} size={34} slot="src-ΔQ" pale={paleDq}>ΔQ</Tag>}
-                </motion.g>
-            )}
-            {dt && <Tag x={66} y={44} color={Q.S} size={38} slot="src-Δt" pale={paleDt}>Δt</Tag>}
-        </svg>
-    )
-}
+export const Tube = TubeFlat
 
 const TUBE_STEPS: Step[] = [
     { ms: 1200 },
     { text: 'Это провод крупным планом', ms: 900 },
     { text: 'Тут сидят заряды', ms: 1500 },
-    { text: 'Вместе это заряд [[ΔQ]]', ms: 900, btn: 'Вижу заряды' },
+    { text: 'Вместе это заряд [[Δq]]', ms: 900, btn: 'Вижу заряды' },
     { text: 'Проходит время [[Δt]]', ms: 900 },
     { ms: 3300 },                       // переезд
     { text: 'И они уже справа', ms: 700, btn: 'Ого, переехали' },
     { text: 'Заряды шли в одну сторону', ms: 700 },
     { ms: 1700 },                       // стрелка
-    { text: 'Это и есть ток [[I]]', ms: 1100 },
-    { text: 'Стрелку тока рисуют', ms: 100 },
-    { text: 'навстречу минусам', ms: 1000, btn: 'Понял, это ток' },
+    { text: 'Это и есть ток [[I]]', ms: 1100, btn: 'Понял, это ток' },
     { ms: 900 },                        // I =
-    { ms: 1700 },                       // ΔQ летит
+    { ms: 1700 },                       // Δq летит
     { ms: 1700 },                       // черта, Δt летит
-    { text: 'Ток — это заряд за время', ms: 800, btn: 'Понял, I = ΔQ на Δt' },
-    { text: '[[ΔQ]] меряют в кулонах, Кл', ms: 700 },
+    { text: 'Ток — это заряд за время', ms: 800, btn: 'Понял, I = Δq на Δt' },
+    { text: '[[Δq]] меряют в кулонах, Кл', ms: 700 },
     { text: '[[Δt]] — в секундах, с', ms: 700 },
     { text: '[[I]] — в амперах, А', ms: 900 },
 ]
@@ -132,22 +64,22 @@ export const TubeStory = ({ onDone }: { onDone: () => void }) => {
     const { ref, flights, got, send } = useLetterFlights()
     const [bar, setBar] = useState(false)
     useEffect(() => {
-        if (n === 13) send('ΔQ')
-        if (n === 14) { setBar(true); const t = setTimeout(() => send('Δt'), 450); return () => clearTimeout(t) }
+        if (n === 11) send('Δq')
+        if (n === 12) { setBar(true); const t = setTimeout(() => send('Δt'), 450); return () => clearTimeout(t) }
     }, [n]) // eslint-disable-line react-hooks/exhaustive-deps
-    const formula = n >= 12
+    const formula = n >= 10
     return (
         <div ref={ref} className="relative flex w-full flex-col items-center gap-3">
             <Tube charges={n >= 2} dq={n >= 3} dt={n >= 4} moving={n === 5} moved={n > 5} arrow={n >= 8} current={n >= 9}
-                paleDq={got['ΔQ'] && n <= 15} paleDt={got['Δt'] && n <= 15} />
+                paleDq={got['Δq'] && n <= 13} paleDt={got['Δt'] && n <= 13} />
             {formula && (
                 <div className="flex items-center justify-center gap-3">
                     <L c={Q.E}>I</L>
-                    {n >= 18 && <Unit>А</Unit>}
+                    {n >= 16 && <Unit>А</Unit>}
                     <Sym>=</Sym>
                     <Frac bar={bar}
-                        num={<><Target slot="f-ΔQ" on={!!got['ΔQ']} c={Q.Q}>ΔQ</Target>{n >= 16 && <Unit>Кл</Unit>}</>}
-                        den={<><Target slot="f-Δt" on={!!got['Δt']} c={Q.S}>Δt</Target>{n >= 17 && <Unit>с</Unit>}</>} />
+                        num={<><Target slot="f-Δq" on={!!got['Δq']} c={Q.C}>Δq</Target>{n >= 14 && <Unit>Кл</Unit>}</>}
+                        den={<><Target slot="f-Δt" on={!!got['Δt']} c={Q.S}>Δt</Target>{n >= 15 && <Unit>с</Unit>}</>} />
                 </div>
             )}
             {lines}
@@ -271,11 +203,11 @@ export const ResistorStory = ({ onDone }: { onDone: () => void }) => {
 
 // ===== Внутри резистора: решётка атомов, электроны бьются о неё, резистор греется =====
 const ATOMS: P[] = [70, 143, 217, 290].flatMap((x) => [78, 130, 182].map((y) => ({ x, y })))
-// ток идёт вправо, значит электроны — влево; путь ломаный, каждый излом — удар об атом
+// электроны бегут вправо, в ту же сторону, что стрелка тока в уроке; путь ломаный, каждый излом — удар об атом
 const PATHS: [number[], number[]][] = [
-    [[340, 290, 250, 217, 180, 143, 108, 70, 20], [104, 94, 112, 92, 108, 94, 112, 96, 104]],
-    [[340, 290, 254, 217, 176, 143, 104, 70, 20], [156, 146, 164, 146, 160, 144, 166, 148, 156]],
-    [[340, 310, 290, 255, 217, 182, 143, 90, 20], [52, 60, 62, 48, 62, 50, 62, 48, 56]],
+    [[20, 70, 108, 143, 180, 217, 250, 290, 340], [104, 96, 112, 94, 108, 92, 112, 94, 104]],
+    [[20, 70, 104, 143, 176, 217, 254, 290, 340], [156, 148, 166, 144, 160, 146, 164, 146, 156]],
+    [[20, 90, 143, 182, 217, 255, 290, 310, 340], [56, 48, 62, 50, 62, 48, 62, 60, 52]],
 ]
 const Heat = () => (
     <g>

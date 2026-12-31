@@ -34,7 +34,7 @@ const LETTER = 'KaTeX_Math, "Times New Roman", serif'
 const POP = { type: 'spring' as const, stiffness: 420, damping: 12 }
 
 // ===== Строка с маркерами: [[S]], [[d]], [[ε]]… — буква сразу становится стикером, как только допечатана =====
-const MARK: Record<string, string> = { C: Q.C, S: Q.S, d: Q.d, 'ε': Q.eps, Q: Q.Q, E: Q.E, U: Q.U, W: Q.W, '+': PLUS, '−': MINUS, I: Q.E, R: Q.C, 'ΔQ': Q.Q, 'Δt': Q.S }
+const MARK: Record<string, string> = { C: Q.C, S: Q.S, d: Q.d, 'ε': Q.eps, Q: Q.Q, E: Q.E, U: Q.U, W: Q.W, '+': PLUS, '−': MINUS, I: Q.E, R: Q.C, 'Δq': Q.C, 'Δt': Q.S }
 export const marks = (t: string): React.ReactNode => t.split(/(\[\[[^\]]+\]\])/).map((p, i) => {
     const m = p.match(/^\[\[([^\]]+)\]\]$/)
     if (!m) return p

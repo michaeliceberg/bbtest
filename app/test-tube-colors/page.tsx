@@ -22,7 +22,7 @@ const Case = ({ v }: { v: (typeof VARIANTS)[number] }) => {
         <section className="rounded-2xl border border-[#2C3B44] bg-[#161F23] px-2 py-4">
             <div className="mb-2 px-2 text-xl font-black text-white">{v.id}. {v.title}</div>
             <div className="flex flex-col items-center gap-3">
-                <TubeFlat colors={c} moved={moved} arrow={moved} />
+                <TubeFlat colors={c} charges dq dt={moved} moving={moved} arrow={moved} current={moved} />
                 <div className="flex items-center justify-center gap-3">
                     <L c={c.i}>I</L>
                     <Sym>=</Sym>
