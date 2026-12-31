@@ -484,48 +484,58 @@ const PowerBuild = ({ radical, base, baseOpts, expTex, expOpts, onDone }: { radi
     )
 }
 
-// Простое раскрытие минуса (урок 528, первая сцена): без маркеров и стрелок.
-// «5⁻² =» → вопрос → горит только «−2», остальное бледное → всё яркое →
-// справа по очереди пишутся «1», черта и «5²».
-// ask — печатать вопрос и идти самому; иначе ждём кнопку ученика.
+// Простое раскрытие минуса (урок 528, первая сцена): без маркеров и стрелок,
+// строго по шагам и не спеша: печатается «5⁻² =» → вопрос → горит только «−2»
+// → всё яркое → вместо вопроса «значит надо кинуть в знаменатель» → «1», черта,
+// «5²». ask — вопрос и фраза идут сами; иначе вместо них кнопка ученика.
 const MinusReveal = ({ b, n, ask, label, onDone }: { b: string; n: string; ask?: boolean; label?: string; onDone: () => void }) => {
-    // 0 ждём (вопрос печатается / кнопка), 1 горит «−n», 2 всё яркое, 3 «1», 4 черта, 5 низ
+    // 0 печатаем степень, 1 вопрос / кнопка, 2 горит «−n», 3 всё яркое, 4 фраза, 5 «1», 6 черта, 7 низ
     const [step, setStep] = useState(0)
-    const [asked, setAsked] = useState(false)
+    const [typed, setTyped] = useState(false) // дописана ли текущая фраза
     useEffect(() => {
-        const wait = [asked ? 500 : 0, 1800, 500, 450, 450, 900][step]
-        if (step === 0 && !asked) return
-        const t = setTimeout(() => (step === 5 ? onDone() : setStep(step + 1)), wait)
+        if ((step === 1 || step === 4) && !typed) return
+        const wait = [2400, 1100, 2400, 1100, 1100, 900, 900, 1400][step]
+        const t = setTimeout(() => {
+            if (step === 7) { onDone(); return }
+            setTyped(false)
+            setStep(step === 3 && !ask ? 5 : step + 1)
+        }, wait)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [step, asked])
-    const dim = { opacity: step === 1 ? 0.2 : 1 }
+    }, [step, typed])
+    const dim = { opacity: step === 2 ? 0.2 : 1 }
     const pop = (on: boolean) => ({ initial: false, animate: { scale: on ? 1 : 0, opacity: on ? 1 : 0 }, transition: SPRING })
+    // куски «5», «−2», «=» появляются по очереди, как будто их пишут
+    const write = (i: number) => ({ initial: { opacity: 0, scale: 0.4 }, animate: { opacity: 1, scale: 1 }, transition: { ...SPRING, delay: 0.3 + i * 0.6 } })
     return (
         <div className="w-full flex flex-col items-center gap-4">
             <div className="flex items-center justify-center gap-4 text-6xl font-black text-[#F2F7FB] h-[170px]">
                 <span className="inline-flex items-start leading-none">
-                    <span className="transition-opacity duration-500" style={dim}>{b}</span>
-                    <span className="inline-block ml-1 -mt-[0.2em] text-[0.6em] leading-none transition-transform duration-300" style={{ transform: step === 1 ? 'scale(1.35)' : undefined }}>−{n}</span>
+                    <motion.span className="inline-block" {...write(0)}><span className="inline-block transition-opacity duration-700" style={dim}>{b}</span></motion.span>
+                    <motion.span className="inline-block ml-1 -mt-[0.2em] text-[0.6em] leading-none" {...write(1)}>
+                        <span className="inline-block transition-transform duration-500" style={{ transform: step === 2 ? 'scale(1.35)' : undefined }}>−{n}</span>
+                    </motion.span>
                 </span>
-                <span className="transition-opacity duration-500" style={dim}>=</span>
+                <motion.span className="inline-block" {...write(2)}><span className="inline-block transition-opacity duration-700" style={dim}>=</span></motion.span>
                 <span className="inline-flex flex-col items-center gap-2 leading-none">
-                    <motion.span className="inline-block" {...pop(step >= 3)}>1</motion.span>
-                    <motion.span className="block h-[4px] w-full rounded-full bg-[#F2F7FB]" initial={false} animate={{ scaleX: step >= 4 ? 1 : 0 }} transition={{ duration: 0.3 }} />
-                    <motion.span className="inline-flex items-start pt-2" {...pop(step >= 5)}>
+                    <motion.span className="inline-block" {...pop(step >= 5)}>1</motion.span>
+                    <motion.span className="block h-[4px] w-full rounded-full bg-[#F2F7FB]" initial={false} animate={{ scaleX: step >= 6 ? 1 : 0 }} transition={{ duration: 0.45 }} />
+                    <motion.span className="inline-flex items-start pt-2" {...pop(step >= 7)}>
                         <span>{b}</span>
                         <span className="ml-1 -mt-[0.2em] text-[0.6em]">{n}</span>
                     </motion.span>
                 </span>
             </div>
-            {ask && (
+            {ask && step >= 1 && (
                 <p className="w-full text-center text-2xl font-extrabold text-[#F2F7FB] min-h-[64px]">
-                    <Typewriter text="Что значит отрицательная степень?" startDelay={600} onDone={() => setAsked(true)} />
+                    {step < 4
+                        ? <Typewriter key="ask" text="Что значит отрицательная степень?" onDone={() => setTyped(true)} />
+                        : <Typewriter key="answer" text="Значит надо кинуть в знаменатель" onDone={() => setTyped(true)} />}
                 </p>
             )}
-            {!ask && step === 0 && !asked && (
+            {!ask && step === 1 && !typed && (
                 <div className="w-full flex">
-                    <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={() => { playJustClick(); setAsked(true) }}>{label}</button>
+                    <button type="button" className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)} onClick={() => { playJustClick(); setTyped(true) }}>{label}</button>
                 </div>
             )}
         </div>
@@ -542,7 +552,7 @@ export const POW_MINUS: SceneLesson = {
         {
             title: 'Минус в степени', next: 'Минус — это вниз', parts: [
                 minusReveal('5', '2', { ask: true }),
-                { t: 'ack', label: 'Понял, минус — это вниз' },
+                { t: 'ack', label: 'Минусовая степень — спускаем вниз' },
                 { t: 'say', text: 'Сел в лифт и поехал на первый этаж' },
                 { t: 'pause', ms: 800 },
                 { t: 'say', text: 'Ещё раз, теперь сам' },
