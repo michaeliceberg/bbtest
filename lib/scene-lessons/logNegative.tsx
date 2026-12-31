@@ -217,28 +217,57 @@ const UpFlipDemo = ({ b, n, label, intro, onDone }: { b: string; n: string; labe
 }
 export const upFlip = (b: string, n: string, label: string, intro = false) => ({ t: 'custom' as const, render: (done: () => void) => <UpFlipDemo b={b} n={n} label={label} intro={intro} onDone={done} /> })
 
-// Мини-игра «опусти сам»: сначала в ответе только «?», нажимаем «опустить в знаменатель» — сверху прилетает единица,
-// потом выбираем, что осталось внизу. Вариантов мало и они похожи, чтобы внимание не разбегалось.
-const SinkBuild = ({ onDone }: { onDone: () => void }) => {
-    const [stage, setStage] = useState<0 | 1 | 2>(0) // 0 «?», 1 дробь, 2 ещё и значение
-    const pop = { type: 'spring' as const, stiffness: 380, damping: 12 }
+// Лифт (урок 528, этап 2): слева 7⁻³ уезжает в знаменатель (минус пропадает, появляются черта и «1»)
+// и обратно; потом справа наоборот — 7⁻³ из знаменателя поднимается наверх и обратно.
+const LiftColumn = ({ inDen, minus, pale }: { inDen: boolean; minus: boolean; pale: boolean }) => {
+    const move = { duration: 0.9, ease: 'easeInOut' as const }
     return (
-        <div className="w-full flex flex-col gap-3">
-            <div className="flex items-center justify-center gap-3 text-5xl font-black text-[#F2F7FB] min-h-[150px]">
-                <MathText>{'$3^{-2} =$'}</MathText>
-                {stage === 0 ? (
-                    <span className="inline-flex items-center justify-center min-w-[56px] h-[56px] px-2 rounded-xl border-2 border-dashed text-4xl" style={{ borderColor: GGEGE_PALETTE.purple.button, backgroundColor: '#161F23' }}><span className="animate-slot-label" style={{ ['--slot-c' as string]: GGEGE_PALETTE.purple.button } as React.CSSProperties}>?</span></span>
-                ) : (
-                    <motion.span initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={pop}><MathText>{'$\\dfrac{1}{3^2}$'}</MathText></motion.span>
-                )}
-                {stage === 2 && <motion.span initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={pop}><MathText>{'$= \\dfrac19$'}</MathText></motion.span>}
-            </div>
-            <ChoiceGame onPick={() => { setStage(1); setTimeout(() => setStage(2), 1100) }} onDone={() => setTimeout(onDone, 900)} rounds={[
-                { prompt: 'Чему равно?', options: ['$\\dfrac19$', '$-\\dfrac19$', '$-9$', '$-6$'], correct: '$\\dfrac19$', row: true, hint: 'Минус не делает число отрицательным. Он отправляет тройку вниз' },
-            ]} />
+        <div className="relative h-[190px] w-[150px] text-5xl font-black text-[#F2F7FB] transition-opacity duration-500" style={{ opacity: pale ? 0.2 : 1 }}>
+            <motion.span className="absolute inset-x-0 top-[14px] text-center leading-none" initial={false} animate={{ opacity: inDen ? 1 : 0, scale: inDen ? 1 : 0.3 }} transition={move}>1</motion.span>
+            <motion.span className="absolute left-[30px] right-[30px] top-[81px] h-[4px] rounded-full bg-[#F2F7FB]" initial={false} animate={{ scaleX: inDen ? 1 : 0 }} transition={move} />
+            <motion.span className="absolute inset-x-0 top-[59px] flex justify-center leading-none" initial={false} animate={{ y: inDen ? 58 : 0 }} transition={move}>
+                <motion.span className="inline-flex items-start leading-none" initial={false} animate={{ x: minus ? 0 : 8 }} transition={move}>
+                    <span>7</span>
+                    <motion.span className="ml-1 -mt-[0.2em] inline-block w-[17px] text-[0.6em]" initial={false} animate={{ opacity: minus ? 1 : 0 }} transition={move}>−</motion.span>
+                    <motion.span className="-mt-[0.2em] inline-block text-[0.6em]" initial={false} animate={{ x: minus ? 0 : -17 }} transition={move}>3</motion.span>
+                </motion.span>
+            </motion.span>
         </div>
     )
 }
+const Lift = ({ onDone }: { onDone: () => void }) => {
+    // 0 обе на месте, 1 левая вниз, 2 левая обратно, 3 правая вверх, 4 правая обратно
+    const [step, setStep] = useState(0)
+    useEffect(() => {
+        const t = setTimeout(() => (step === 4 ? onDone() : setStep(step + 1)), [1200, 2600, 1900, 2600, 1500][step])
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [step])
+    return (
+        <div className="flex w-full items-center justify-center gap-3">
+            <LiftColumn inDen={step === 1} minus={step !== 1} pale={step >= 3} />
+            <LiftColumn inDen={step !== 3} minus={step !== 3} pale={step === 1 || step === 2} />
+        </div>
+    )
+}
+
+// Расчёт в два шага: сначала ученик выбирает дробь, она встаёт в равенство, и только потом значение.
+const eqView = (parts: (string | null)[]) => (
+    <div className="flex min-h-[110px] items-center justify-center gap-2 text-3xl md:text-4xl whitespace-nowrap">
+        {parts.map((x, i) => (
+            <Fragment key={i}>
+                {i > 0 && <MathText>{'$=$'}</MathText>}
+                {x === null
+                    ? <span className="inline-flex h-[44px] min-w-[44px] items-center justify-center rounded-xl border-2 border-dashed" style={{ borderColor: GGEGE_PALETTE.purple.button }}><span className="animate-slot-label" style={{ ['--slot-c' as string]: GGEGE_PALETTE.purple.button } as React.CSSProperties}>?</span></span>
+                    : <span className="inline-block"><MathText>{x}</MathText></span>}
+            </Fragment>
+        ))}
+    </div>
+)
+const twoStep = (expr: string, form: string, forms: string[], val: string, vals: string[], hintForm: string, hintVal: string) => [
+    { prompt: '', view: (done: boolean) => eqView([expr, done ? form : null]), options: forms, correct: form, hint: hintForm, row: forms.length === 4 },
+    { prompt: '', view: (done: boolean) => eqView([expr, form, done ? val : null]), options: vals, correct: val, hint: hintVal, row: vals.length === 4 },
+]
 
 // «Корень = степень»: слева ⁿ√a, ученик жмёт кнопку, справа появляется основание a, а число n у корня
 // по дуге летит в показатель и становится знаменателем: появляется черта и сверху единица. Всё белое, цвет только у маркера.
@@ -554,9 +583,10 @@ const minusReveal = (b: string, n: string, opts: { ask?: boolean; label?: string
         </span>
     ),
     steps: [
-        opts.ask ? { say: 'Что значит отрицательная степень?' } : { button: opts.label, wait: 300 },
-        { focus: ['e'], wait: 2400 },
-        ...(opts.ask ? [{ wait: 1100 }, { say: 'Значит надо кинуть в знаменатель' }] : [{ wait: 900 }]),
+        // выделяем показатель только в первом примере, дальше после кнопки сразу пишем ответ
+        ...(opts.ask
+            ? [{ say: 'Что значит отрицательная степень?' }, { focus: ['e'], wait: 2400 }, { wait: 1100 }, { say: 'Значит надо кинуть в знаменатель' }]
+            : [{ button: opts.label, wait: 300 }]),
         { show: 1, wait: 900 },
         { show: 2, wait: 900 },
         { show: 3, wait: 1400 },
@@ -695,19 +725,19 @@ export const POW_MINUS: SceneLesson = {
                 { t: 'ack', label: 'Минус внизу — поднимаем наверх' },
                 { t: 'say', text: 'Лифт ездит в обе стороны' },
                 { t: 'pause', ms: 800 },
-                { t: 'remember', title: 'ЗАПОМНИ', lines: ['$7^{-3} = \\dfrac{1}{7^3}$', '$\\dfrac{1}{7^{-3}} = 7^3$', 'Минус в степени меняет этаж дроби'] },
+                { t: 'custom', render: (done: () => void) => <Lift onDone={done} /> },
                 { t: 'ack', label: 'Понял, как лифт' },
                 { t: 'say', text: 'Теперь сам' },
-                { t: 'custom', render: (done: () => void) => <SinkBuild onDone={done} /> },
+                { t: 'choice', rounds: twoStep('$3^{-2}$', '$\\dfrac{1}{3^2}$', ['$\\dfrac{1}{3^2}$', '$-3^2$', '$\\dfrac{1}{2^3}$', '$-\\dfrac{1}{3^2}$'], '$\\dfrac19$', ['$\\dfrac19$', '$-\\dfrac19$', '$-9$', '$-6$'], 'Минус отправляет тройку вниз', 'Три в квадрате — это девять') },
+                { t: 'choice', rounds: twoStep('$4^{-2}$', '$\\dfrac{1}{4^2}$', ['$\\dfrac{1}{4^2}$', '$-4^2$', '$\\dfrac{1}{2^4}$', '$-\\dfrac{1}{4^2}$'], '$\\dfrac{1}{16}$', ['$\\dfrac{1}{16}$', '$\\dfrac18$', '$-16$', '$-8$'], 'Минус отправляет четвёрку вниз', 'Четыре на четыре') },
                 {
                     t: 'choice', label: 'Во что превратится?', rounds: [
-                        { prompt: '$4^{-2} = \\ ?$', options: ['$\\dfrac{1}{16}$', '$-16$', '$-8$'], correct: '$\\dfrac{1}{16}$', hint: '$4^2$ едет вниз', ok: '$4^{-2} = \\dfrac{1}{16}$' },
-                        { prompt: '$\\dfrac{1}{2^{-4}} = \\ ?$', options: ['$16$', '$\\dfrac{1}{16}$', '$-16$'], correct: '$16$', hint: 'Минус внизу поднимает двойку наверх: $2^4$', ok: '$\\dfrac{1}{2^{-4}} = 2^4 = 16$' },
+                        ...twoStep('$\\dfrac{1}{2^{-4}}$', '$2^4$', ['$2^4$', '$\\dfrac{1}{2^4}$', '$-2^4$'], '$16$', ['$16$', '$8$', '$-16$'], 'Минус внизу поднимает двойку наверх', 'Двойка четыре раза'),
                         { prompt: '$\\dfrac{1}{125} = 5^{?}$', options: ['$-3$', '$3$', '$-25$'], correct: '$-3$', hint: '$125 = 5^3$, и он стоит внизу', ok: '$\\dfrac{1}{125} = 5^{-3}$' },
                         { prompt: 'Какое число больше?', options: ['$2^{-2}$', '$2^{-3}$', 'Они равны'], correct: '$2^{-2}$', hint: 'Это $\\dfrac14$ и $\\dfrac18$. Какой кусок пиццы больше?', ok: '$\\dfrac14 > \\dfrac18$' },
                         { prompt: '$\\dfrac{1}{9^{-4}}$: минус застрял внизу. Что делаем?', options: ['Поднимаем девятку наверх', 'Трясём дробь, пока не выпадет', 'Кричим минусу «подвинься!»', 'Кормим минус пельменями'], correct: 'Поднимаем девятку наверх', hint: 'Сытый минус никуда не уйдёт. Поднимай девятку', ok: '$\\dfrac{1}{9^{-4}} = 9^4$' },
-                        { prompt: '$\\left(\\dfrac13\\right)^{-2} = \\ ?$', options: ['$9$', '$\\dfrac19$', '$-9$'], correct: '$9$', hint: 'Минус переворачивает дробь: было $\\dfrac13$, стало $3$', ok: '$\\left(\\dfrac13\\right)^{-2} = 3^2 = 9$' },
-                        { prompt: '$(-2)^{-3} = \\ ?$', options: ['$-\\dfrac18$', '$\\dfrac18$', '$8$'], correct: '$-\\dfrac18$', hint: 'Вниз уезжает всё $(-2)^3$, а это $-8$', ok: '$(-2)^{-3} = \\dfrac{1}{-8}$' },
+                        ...twoStep('$\\left(\\dfrac13\\right)^{-2}$', '$3^2$', ['$3^2$', '$\\dfrac{1}{3^2}$', '$-3^2$'], '$9$', ['$9$', '$6$', '$-9$'], 'Минус переворачивает дробь: было $\\dfrac13$, стало $3$', 'Три на три'),
+                        ...twoStep('$(-2)^{-3}$', '$\\dfrac{1}{(-2)^3}$', ['$\\dfrac{1}{(-2)^3}$', '$\\dfrac{1}{2^3}$', '$2^3$'], '$-\\dfrac18$', ['$-\\dfrac18$', '$\\dfrac18$', '$-8$'], 'Вниз уезжает всё вместе с минусом у двойки', 'Три минуса подряд — всё ещё минус'),
                     ],
                 },
             ],
@@ -718,14 +748,14 @@ export const POW_MINUS: SceneLesson = {
                 { t: 'ack', label: 'Минус есть — переезжай' },
                 {
                     t: 'choice', label: 'Меняем этажи', rounds: [
-                        { prompt: '$\\dfrac{4}{3^{-2}} = \\ ?$', options: ['$36$', '$\\dfrac49$', '$-36$'], correct: '$36$', hint: '$3^{-2}$ едет наверх: $4 \\cdot 9$', ok: '$\\dfrac{4}{3^{-2}} = 4 \\cdot 3^2 = 36$' },
-                        { prompt: '$\\dfrac{2^{-3}}{7} = \\ ?$', options: ['$\\dfrac{1}{56}$', '$\\dfrac87$', '$-\\dfrac87$'], correct: '$\\dfrac{1}{56}$', hint: '$2^3$ едет вниз к семёрке', ok: '$\\dfrac{2^{-3}}{7} = \\dfrac{1}{7 \\cdot 8}$' },
-                        { prompt: '$\\dfrac{3^{-2}}{2^{-3}} = \\ ?$', options: ['$\\dfrac89$', '$\\dfrac98$', '$-\\dfrac98$'], correct: '$\\dfrac89$', hint: 'Оба с минусом, значит меняются этажами', ok: '$\\dfrac{3^{-2}}{2^{-3}} = \\dfrac{2^3}{3^2}$' },
+                        ...twoStep('$\\dfrac{4}{3^{-2}}$', '$4 \\cdot 3^2$', ['$4 \\cdot 3^2$', '$\\dfrac{4}{3^2}$', '$\\dfrac{3^2}{4}$'], '$36$', ['$36$', '$24$', '$-36$'], 'Переезжает только $3^{-2}$', 'Четыре на девять'),
+                        ...twoStep('$\\dfrac{2^{-3}}{7}$', '$\\dfrac{1}{7 \\cdot 2^3}$', ['$\\dfrac{1}{7 \\cdot 2^3}$', '$\\dfrac{2^3}{7}$', '$-\\dfrac{2^3}{7}$'], '$\\dfrac{1}{56}$', ['$\\dfrac{1}{56}$', '$\\dfrac{1}{42}$', '$\\dfrac87$'], '$2^3$ едет вниз к семёрке', 'Семь на восемь'),
+                        ...twoStep('$\\dfrac{3^{-2}}{2^{-3}}$', '$\\dfrac{2^3}{3^2}$', ['$\\dfrac{2^3}{3^2}$', '$\\dfrac{3^2}{2^3}$', '$-\\dfrac{3^2}{2^3}$'], '$\\dfrac89$', ['$\\dfrac89$', '$\\dfrac98$', '$\\dfrac66$'], 'Оба с минусом, значит меняются этажами', 'Два в кубе и три в квадрате'),
                         { prompt: 'Где переезд сделан без ошибки?', options: ['$\\dfrac{5}{2^{-3}} = 5 \\cdot 2^3$', '$\\dfrac{5^{-1}}{3} = \\dfrac{3}{5}$', '$\\dfrac{4}{9^{-2}} = \\dfrac{9^2}{4}$'], correct: '$\\dfrac{5}{2^{-3}} = 5 \\cdot 2^3$', compact: true, hint: 'Переезжает только тот, у кого минус. Остальные стоят', ok: 'Глаз-алмаз' },
                         { prompt: '$\\dfrac{11}{4^{?}} = 11 \\cdot 4^6$', options: ['$-6$', '$6$', '$\\dfrac16$'], correct: '$-6$', hint: 'Чтобы четвёрка поднялась наверх, внизу нужен минус', ok: '$\\dfrac{11}{4^{-6}} = 11 \\cdot 4^6$' },
-                        { prompt: '$\\dfrac{2 \\cdot 5^{-1}}{3^{-2}} = \\ ?$', options: ['$\\dfrac{18}{5}$', '$\\dfrac{2}{45}$', '$\\dfrac{45}{2}$'], correct: '$\\dfrac{18}{5}$', hint: 'Пятёрка едет вниз, тройка наверх, двойка стоит', ok: '$\\dfrac{2 \\cdot 3^2}{5} = \\dfrac{18}{5}$' },
+                        ...twoStep('$\\dfrac{2 \\cdot 5^{-1}}{3^{-2}}$', '$\\dfrac{2 \\cdot 3^2}{5}$', ['$\\dfrac{2 \\cdot 3^2}{5}$', '$\\dfrac{2}{5 \\cdot 3^2}$', '$\\dfrac{5 \\cdot 3^2}{2}$'], '$\\dfrac{18}{5}$', ['$\\dfrac{18}{5}$', '$\\dfrac{12}{5}$', '$\\dfrac{2}{45}$'], 'Пятёрка едет вниз, тройка наверх, двойка стоит', 'Два на девять'),
                         { prompt: 'Тройке без минуса велят переезжать. Что она отвечает?', options: ['«Я тут прописана»', '«Бегу за чемоданом»', '«Зовите грузчиков»', '«Только с котом»'], correct: '«Я тут прописана»', hint: 'Без минуса никто не переезжает, даже с котом', ok: 'Без минуса — стой где стоишь' },
-                        { prompt: '$\\dfrac{10^{-2}}{5^{-3}} = \\ ?$', options: ['$\\dfrac54$', '$\\dfrac45$', '$-\\dfrac54$'], correct: '$\\dfrac54$', hint: 'Поменяй этажи: $\\dfrac{5^3}{10^2} = \\dfrac{125}{100}$', ok: '$\\dfrac{125}{100} = \\dfrac54$' },
+                        ...twoStep('$\\dfrac{10^{-2}}{5^{-3}}$', '$\\dfrac{5^3}{10^2}$', ['$\\dfrac{5^3}{10^2}$', '$\\dfrac{10^2}{5^3}$', '$-\\dfrac{5^3}{10^2}$'], '$\\dfrac54$', ['$\\dfrac54$', '$\\dfrac45$', '$\\dfrac32$'], 'Оба с минусом, оба меняют этаж', '$\\dfrac{125}{100}$ и сокращаем на $25$'),
                     ],
                 },
                 { t: 'ack', label: 'Готов к трёхэтажным' },
@@ -747,7 +777,7 @@ export const POW_MINUS: SceneLesson = {
                 {
                     t: 'choice', rounds: [
                         { prompt: '$(-8)^0 = \\ ?$', options: ['$1$', '$-1$', '$0$'], correct: '$1$', hint: 'Нулевая степень всегда даёт единицу, даже из минуса', ok: '$(-8)^0 = 1$' },
-                        { prompt: '$9^0 + 9^{-1} = \\ ?$', options: ['$\\dfrac{10}{9}$', '$\\dfrac19$', '$-8$'], correct: '$\\dfrac{10}{9}$', hint: 'Это $1$ плюс $\\dfrac19$', ok: '$1 + \\dfrac19 = \\dfrac{10}{9}$' },
+                        ...twoStep('$9^0 + 9^{-1}$', '$1 + \\dfrac19$', ['$1 + \\dfrac19$', '$0 + \\dfrac19$', '$1 - 9$'], '$\\dfrac{10}{9}$', ['$\\dfrac{10}{9}$', '$\\dfrac19$', '$-8$'], 'Нулевая степень — единица, минус — вниз', 'Единица — это девять девятых'),
                     ],
                 },
                 { t: 'remember', title: 'ЗАПОМНИ', lines: ['$7^0 = 1$', 'Любое число, кроме нуля, в нулевой степени — единица'] },
