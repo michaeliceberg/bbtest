@@ -88,22 +88,22 @@ const slopeCircle = (a: number) => circleHits(a, 2, 4)
 // Кривые сдвинуты и старт далеко от ответа: до цели надо долго тянуть и смотреть, что происходит
 const SOLUTIONS: Omit<ParamGameProps, 'onDone'>[] = [
     {
-        win: { x: [-3, 5], y: [-4, 4] }, range: [-5, 5], step: 0.1, init: 4, fixed: <MathText>{'$(x-2)^2 + y^2 = 2$'}</MathText>,
+        win: { x: [-3, 5], y: [-4, 4] }, range: [-5, 5], step: 0.1, init: 4,
         eq: (c) => <>y = x + {c}</>, line: (a) => ({ k: 1, b: a }), extra: circleAt(2), dots: freeCircle, info: (a) => sol(freeCircle(a).length),
         goals: [goalOf(2, freeCircle, 'Прямая режет окружность дважды')],
     },
     {
-        win: { x: [-4, 4], y: [-3, 6] }, range: [-5, 5], step: 0.1, init: 5, fixed: <MathText>{'$y = x^2$'}</MathText>,
+        win: { x: [-4, 4], y: [-3, 6] }, range: [-5, 5], step: 0.1, init: 5,
         eq: (c) => <>y = 2x + {c}</>, line: (a) => ({ k: 2, b: a }), curves: [{ f: (x) => x * x }], dots: freeSquare, info: (a) => sol(freeSquare(a).length),
         goals: [goalOf(1, freeSquare, 'Прямая только коснулась параболы')],
     },
     {
-        win: { x: [-4, 4], y: [-2, 7] }, range: [-5, 5], step: 0.1, init: 5, fixed: <MathText>{'$y = x^2$'}</MathText>,
+        win: { x: [-4, 4], y: [-2, 7] }, range: [-5, 5], step: 0.1, init: 5,
         eq: (c) => <>y = {c}x − 1</>, line: (a) => ({ k: a, b: -1 }), curves: [{ f: (x) => x * x }], pivot: { x: 0, y: -1 }, dots: slopeSquare, info: (a) => sol(slopeSquare(a).length),
         goals: [goalOf(0, slopeSquare, 'Прямая прошла под параболой')],
     },
     {
-        win: { x: [-2, 6], y: [-4, 4] }, range: [-5, 5], step: 0.1, init: -5, fixed: <MathText>{'$(x-4)^2 + y^2 = 2$'}</MathText>,
+        win: { x: [-2, 6], y: [-4, 4] }, range: [-5, 5], step: 0.1, init: -5,
         eq: (c) => <>y = {c}x + 2</>, line: (a) => ({ k: a, b: 2 }), extra: circleAt(4), pivot: { x: 0, y: 2 }, dots: slopeCircle, info: (a) => sol(slopeCircle(a).length),
         goals: [goalOf(1, slopeCircle, 'Коснулась: крутили, пока не задели')],
     },

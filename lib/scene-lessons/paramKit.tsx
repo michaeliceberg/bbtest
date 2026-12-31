@@ -232,12 +232,11 @@ export type ParamGameProps = {
     scale?: boolean
     caption?: React.ReactNode    // строка над заданием («a — это параметр»)
     max?: number
-    fixed?: React.ReactNode      // уравнение неподвижной кривой (окружность, парабола) в панели рядом с прямой
     count?: [number, number]     // номер и всего упражнений, когда серия собрана из разных чертежей
     onDone: () => void
 }
 
-export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot, extra, dots, info, goals, letter, scale, caption, max = 345, fixed, count, onDone }: ParamGameProps) => {
+export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot, extra, dots, info, goals, letter, scale, caption, max = 345, count, onDone }: ParamGameProps) => {
     const [a, setA] = useState(init)
     const [r, setR] = useState(0)
     const goal = goals[r]
@@ -312,7 +311,6 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                 <>
                     <div className="w-full overflow-hidden rounded-xl border-2 border-[#37464F] bg-[#1B262C]">
                         <div className="flex items-center justify-center gap-6 border-b-2 border-[#37464F] py-1 text-2xl font-black text-[#F2F7FB]">
-                            {fixed && <span className="text-xl">{fixed}</span>}
                             <span>{eq(<ParamLetter />, a)}</span>
                         </div>
                         <div className="flex items-center justify-center gap-6 pt-1 text-2xl font-black text-[#F2F7FB]">
