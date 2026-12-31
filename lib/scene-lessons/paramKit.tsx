@@ -38,7 +38,7 @@ export const ParamChip = ({ v }: { v: number }) => (
 export const ParamLetter = () => <span className="inline-block rounded-[3px] px-[8px]" style={{ background: PARAM, color: DARK }}>a</span>
 
 // Бегунок параметра a, как в Desmos: дорожка с делениями и числами, текущее число на шкале подпрыгивает.
-const KNOB = 34
+const KNOB = 26
 const ParamScale = ({ range, step, value, onChange, locked, draw }: { range: [number, number]; step: number; value: number; onChange: (v: number) => void; locked: boolean; draw?: boolean }) => {
     const ticks = Array.from({ length: Math.round((range[1] - range[0]) / step) + 1 }, (_, i) => range[0] + i * step)
     const at = (v: number) => {
@@ -48,21 +48,21 @@ const ParamScale = ({ range, step, value, onChange, locked, draw }: { range: [nu
     return (
         <div className="relative w-full pr-[34px]">
             {/* дорожка со стрелкой выходит правее последнего числа: это ось a */}
-            <motion.div className="absolute left-0 right-0 top-[13px] h-[8px] origin-left" initial={{ scaleX: draw ? 0 : 1 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7 }}>
-                <div className="absolute left-0 right-[8px] h-full rounded-full bg-[#8B98A1]" />
-                <div className="absolute right-0 top-1/2 -mt-[10px] h-0 w-0 border-y-[10px] border-l-[16px] border-y-transparent border-l-[#8B98A1]" />
+            <motion.div className="absolute left-0 right-0 top-[16px] h-[3px] origin-left" initial={{ scaleX: draw ? 0 : 1 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7 }}>
+                <div className="absolute left-0 right-[6px] h-full rounded-full bg-[#8B98A1]" />
+                <div className="absolute right-0 top-1/2 -mt-[6px] h-0 w-0 border-y-[6px] border-l-[10px] border-y-transparent border-l-[#8B98A1]" />
             </motion.div>
-            <span className="absolute right-[2px] top-[24px] text-2xl font-black italic" style={{ color: PARAM }}>a</span>
+            <span className="absolute right-[2px] top-[22px] text-xl font-black italic" style={{ color: PARAM }}>a</span>
             <div className="relative h-[66px] w-full">
                 {ticks.map((t) => (
-                    <div key={t} className="absolute top-[7px] -ml-[18px] flex w-[36px] flex-col items-center gap-3" style={{ left: at(t) }}>
-                        <span className="h-[20px] w-[3px] rounded-full bg-[#D5DEE4]" />
+                    <div key={t} className="absolute top-[11px] -ml-[18px] flex w-[36px] flex-col items-center gap-3" style={{ left: at(t) }}>
+                        <span className="h-[13px] w-[2px] rounded-full bg-[#8B98A1]" />
                         {t === value
                             ? <span className="rounded-[4px] px-[7px] text-xl font-black leading-7" style={{ background: PARAM, color: DARK }}>{num(t)}</span>
                             : <span className="text-lg font-black leading-7 text-[#D5DEE4]">{num(t)}</span>}
                     </div>
                 ))}
-                <div className="absolute top-0 -ml-[17px] h-[34px] w-[34px] rounded-full border-4 border-[#10181C]" style={{ left: at(value), background: PARAM }} />
+                <div className="absolute top-[4px] -ml-[13px] h-[26px] w-[26px] rounded-full border-[3px] border-[#10181C]" style={{ left: at(value), background: PARAM }} />
                 <input type="range" aria-label="a" min={range[0]} max={range[1]} step={step} value={value} disabled={locked}
                     onChange={(e) => { onChange(Number(e.target.value)); playJustClick() }}
                     className="absolute left-0 top-[-8px] h-[74px] w-full cursor-pointer appearance-none opacity-0 [&::-webkit-slider-thumb]:h-9 [&::-webkit-slider-thumb]:w-9 [&::-webkit-slider-thumb]:appearance-none" />
@@ -133,7 +133,7 @@ export const ParamPlay = ({ win, range, step, init, eq, line, pivot, note, need 
                         : stage >= 5 && <circle cx={X(0)} cy={Y(ln.b)} r={8} fill={PARAM} stroke={DARK} strokeWidth={3} />}
                 </>
             )}</Axes>
-            <div className="w-full rounded-xl border-2 border-[#37464F] bg-[#1B262C] px-3 pt-2" style={show(5)}>
+            <div className="w-full px-1 pt-1" style={show(5)}>
                 <div className="flex items-center justify-center gap-2 pb-1 text-2xl font-black text-[#F2F7FB]"><ParamLetter /> = <ParamChip v={a} /></div>
                 <ParamScale key={stage >= 5 ? 'on' : 'off'} draw={stage >= 5} range={range} step={step} value={a} onChange={change} locked={stage < 6} />
             </div>
