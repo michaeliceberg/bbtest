@@ -164,13 +164,16 @@ export type ParamGameProps = {
     scale?: boolean
     caption?: React.ReactNode    // строка над заданием («a — это параметр»)
     max?: number
+    fixed?: React.ReactNode      // уравнение неподвижной кривой (окружность, парабола) в панели рядом с прямой
+    count?: [number, number]     // номер и всего упражнений, когда серия собрана из разных чертежей
     onDone: () => void
 }
 
-export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot, extra, dots, info, goals, letter, scale, caption, max = 345, onDone }: ParamGameProps) => {
+export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot, extra, dots, info, goals, letter, scale, caption, max = 345, fixed, count, onDone }: ParamGameProps) => {
     const [a, setA] = useState(init)
     const [r, setR] = useState(0)
     const goal = goals[r]
+    const [num1, total] = count ?? [r + 1, goals.length]
     const done = goal.ok(a)
     const doneRef = useRef(onDone)
     doneRef.current = onDone
@@ -188,10 +191,10 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
     const cvs = typeof curves === 'function' ? curves(a) : curves
     const pts = dots?.(a) ?? []
     return (
-        <div className="w-full flex flex-col items-center gap-3">
+        <div className={`w-full flex flex-col items-center ${scale ? 'gap-2' : 'gap-3'}`}>
             {caption && <div className="w-full text-center text-2xl font-black text-[#F2F7FB]">{caption}</div>}
-                <TrialDifficulty n={r + 1} total={goals.length}>
-                    <TrialCounter n={r + 1} total={goals.length} />
+                <TrialDifficulty n={num1} total={total}>
+                    <TrialCounter n={num1} total={total} />
                     <div className="w-full text-center text-xl font-black text-[#F2F7FB] pr-14">
                         <motion.div key={r} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}><HandUnderline c={PARAM}>{goal.text}</HandUnderline></motion.div>
                     </div>
@@ -202,7 +205,7 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                     {<span className="flex items-center gap-2"><ParamLetter /> = <ParamChip v={a} /></span>}
                 </div>
             ) : <div className="text-3xl font-black text-[#F2F7FB] h-[44px]">{eq(<ParamChip v={a} />, a)}</div>}
-            <Axes big win={win} max={Math.min(max, (scale ? 310 : 370) * (win.x[1] - win.x[0]) / (win.y[1] - win.y[0]))} curves={cvs}
+            <Axes big win={win} max={Math.min(max, (scale ? 270 : 370) * (win.x[1] - win.x[0]) / (win.y[1] - win.y[0]))} curves={cvs}
                 over={scale && !dots && ln && ln.b >= win.y[0] && ln.b <= win.y[1] ? ({ X, Y }) => <YMark x={X(0)} y={Y(ln.b)} v={ln.b} /> : undefined}>{({ X, Y }) => (
                 <>
                     {extra?.(a, { X, Y })}
@@ -228,12 +231,18 @@ export const ParamGame = ({ win, range, step, init, eq, line, curves = [], pivot
                     {scale && !dots && ln && ln.b >= win.y[0] && ln.b <= win.y[1] && <circle cx={X(0)} cy={Y(ln.b)} r={8} fill={PARAM} stroke={DARK} strokeWidth={3} />}
                 </>
             )}</Axes>
-            <div className="min-h-[28px] text-lg font-black text-[#F2F7FB] text-center">{info?.(a)}</div>
+            {!scale && <div className="min-h-[28px] text-lg font-black text-[#F2F7FB] text-center">{info?.(a)}</div>}
             {scale ? (
                 <>
                     <div className="w-full overflow-hidden rounded-xl border-2 border-[#37464F] bg-[#1B262C]">
-                        <div className="border-b-2 border-[#37464F] py-2 text-center text-3xl font-black text-[#F2F7FB]">{eq(<ParamLetter />, a)}</div>
-                        <div className="flex items-center justify-center gap-2 pt-2 text-3xl font-black text-[#F2F7FB]"><ParamLetter /> = <ParamChip v={a} /></div>
+                        <div className="flex items-center justify-center gap-6 border-b-2 border-[#37464F] py-1 text-2xl font-black text-[#F2F7FB]">
+                            {fixed && <span className="text-xl">{fixed}</span>}
+                            <span>{eq(<ParamLetter />, a)}</span>
+                        </div>
+                        <div className="flex items-center justify-center gap-6 pt-1 text-2xl font-black text-[#F2F7FB]">
+                            <span className="flex items-center gap-2"><ParamLetter /> = <ParamChip v={a} /></span>
+                            {info && <span className="text-xl" style={{ color: HIT }}>{info(a)}</span>}
+                        </div>
                         <div className="px-4"><ParamScale range={range} step={step} value={a} onChange={setA} locked={done} /></div>
                     </div>
                     {done && <Note ok>{goal.note}</Note>}

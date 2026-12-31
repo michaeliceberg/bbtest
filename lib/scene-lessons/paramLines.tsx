@@ -1,7 +1,7 @@
 'use client'
 
 // Параметр, часть 1 (ЕГЭ №18, графический метод): ползунок a двигает и крутит прямые.
-// Урок «Двигаем прямую»: y = x + a, y = ax, y = 2x + a, y = a с параболой. Урок «Крутим прямую»: y = ax, y = ax + 2, y = a(x − 2), y = a(x + 2) + 2.
+// Урок «Двигаем прямую»: y = x + a, y = ax, «двигает или крутит», число решений, y = a с параболой. Урок «Крутим прямую»: y = ax, y = ax + 2, y = a(x − 2), y = a(x + 2) + 2.
 // Ученик сам тянет ползунок и смотрит, как меняется картинка (общий стенд — paramKit.tsx).
 
 import { useEffect, useRef, useState } from 'react'
@@ -74,6 +74,83 @@ const Roots = ({ onDone }: { onDone: () => void }) => {
     )
 }
 
+// Прямая, которая сама качается (вверх-вниз) или крутится: по движению угадываем уравнение
+const Wiggle = ({ mode }: { mode: 'move' | 'spin' }) => (
+    <Axes big win={WIN1} max={220}>{({ X, Y }) => {
+        const unit = X(1) - X(0)
+        const r = mode === 'spin' ? 2.5 : 2.2
+        return (
+            <motion.g
+                animate={mode === 'move' ? { y: [0, -1.6 * unit, 0, 1.6 * unit, 0] } : { rotate: [0, -30, 0, 30, 0] }}
+                transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+                style={{ transformBox: 'view-box', transformOrigin: `${X(0) + 16}px ${Y(0) + 16}px` }}>
+                <line x1={X(-r)} y1={Y(-r)} x2={X(r)} y2={Y(r)} stroke="#131D22" strokeWidth={13} strokeLinecap="round" />
+                <line x1={X(-r)} y1={Y(-r)} x2={X(r)} y2={Y(r)} stroke={PARAM} strokeWidth={6} strokeLinecap="round" />
+            </motion.g>
+        )
+    }}</Axes>
+)
+
+// ——— Число решений: прямая с параметром и неподвижная кривая ———
+// x² + y² = 2 и y = kx + b: подставляем прямую в окружность
+const circleHits = (k: number, b: number) => {
+    const A = 1 + k * k, B = 2 * k * b, d = B * B - 4 * A * (b * b - 2)
+    if (d < -1e-9) return []
+    const xs = d < 1e-9 ? [-B / (2 * A)] : [(-B - Math.sqrt(d)) / (2 * A), (-B + Math.sqrt(d)) / (2 * A)]
+    return xs.map((x) => ({ x, y: k * x + b }))
+}
+// y = x² и y = kx + b
+const squareHits = (k: number, b: number) => {
+    const d = k * k + 4 * b
+    if (d < 0) return []
+    const xs = d === 0 ? [k / 2] : [(k - Math.sqrt(d)) / 2, (k + Math.sqrt(d)) / 2]
+    return xs.map((x) => ({ x, y: k * x + b }))
+}
+const circle: ParamGameProps['extra'] = (_, { X, Y }) => (
+    <>
+        <circle cx={X(0)} cy={Y(0)} r={X(Math.SQRT2) - X(0)} fill="none" stroke="#131D22" strokeWidth={13} />
+        <circle cx={X(0)} cy={Y(0)} r={X(Math.SQRT2) - X(0)} fill="none" stroke="#F2F7FB" strokeWidth={6} />
+    </>
+)
+const sol = (n: number) => `Решений: ${n}`
+const goalOf = (n: number, hits: (a: number) => unknown[], note: string) => ({
+    text: `Сделай ${n} ${n === 1 ? 'решение' : n === 0 ? 'решений' : 'решения'}`, ok: (a: number) => hits(a).length === n, note,
+})
+
+const freeCircle = (a: number) => circleHits(1, a)
+const freeSquare = (a: number) => squareHits(2, a)
+const slopeSquare = (a: number) => squareHits(a, -1)
+const slopeCircle = (a: number) => circleHits(a, 2)
+
+const SOLUTIONS: Omit<ParamGameProps, 'onDone'>[] = [
+    {
+        win: { x: [-3, 3], y: [-3, 3] }, range: [-3, 3], step: 1, init: 3, fixed: <MathText>{'$x^2 + y^2 = 2$'}</MathText>,
+        eq: (c) => <>y = x + {c}</>, line: (a) => ({ k: 1, b: a }), extra: circle, dots: freeCircle, info: (a) => sol(freeCircle(a).length),
+        goals: [goalOf(2, freeCircle, 'Прямая режет окружность дважды')],
+    },
+    {
+        win: { x: [-4, 4], y: [-3, 6] }, range: [-3, 1], step: 1, init: 1, fixed: <MathText>{'$y = x^2$'}</MathText>,
+        eq: (c) => <>y = 2x + {c}</>, line: (a) => ({ k: 2, b: a }), curves: [{ f: (x) => x * x }], dots: freeSquare, info: (a) => sol(freeSquare(a).length),
+        goals: [goalOf(1, freeSquare, 'Прямая только коснулась параболы')],
+    },
+    {
+        win: { x: [-4, 4], y: [-2, 7] }, range: [-3, 3], step: 1, init: 3, fixed: <MathText>{'$y = x^2$'}</MathText>,
+        eq: (c) => <>y = {c}x − 1</>, line: (a) => ({ k: a, b: -1 }), curves: [{ f: (x) => x * x }], pivot: { x: 0, y: -1 }, dots: slopeSquare, info: (a) => sol(slopeSquare(a).length),
+        goals: [goalOf(0, slopeSquare, 'Прямая прошла под параболой')],
+    },
+    {
+        win: { x: [-3, 3], y: [-2, 4] }, range: [-3, 3], step: 1, init: 0, fixed: <MathText>{'$x^2 + y^2 = 2$'}</MathText>,
+        eq: (c) => <>y = {c}x + 2</>, line: (a) => ({ k: a, b: 2 }), extra: circle, pivot: { x: 0, y: 2 }, dots: slopeCircle, info: (a) => sol(slopeCircle(a).length),
+        goals: [goalOf(1, slopeCircle, 'Коснулась: крутили, пока не задели')],
+    },
+]
+
+// Четыре упражнения подряд, каждое на своём чертеже (на экране одно)
+const Solutions = ({ onDone }: { onDone: () => void }) => {
+    const [i, setI] = useState(0)
+    return <ParamGame key={i} {...SOLUTIONS[i]} scale max={240} count={[i + 1, SOLUTIONS.length]} onDone={() => { if (i + 1 >= SOLUTIONS.length) onDone(); else setI(i + 1) }} />
+}
+
 const SLIDE_SCENES: Scene[] = [
     {
         title: 'Что такое параметр', next: 'Я повелитель параметра', parts: [
@@ -109,18 +186,20 @@ const SLIDE_SCENES: Scene[] = [
         ],
     },
     {
-        title: 'Наклон круче', next: 'Где режет ось y, там и a', parts: [
-            { t: 'say', text: 'Теперь прямая круче: $y = 2x + a$', keep: true },
-            game('Шкала и наклон', {
-                win: WIN1, range: [-3, 3], step: 1, init: -3, letter: true, scale: true, eq: (c) => <>y = 2x + {c}</>, line: (a) => ({ k: 2, b: a }),
-                goals: [
-                    { text: 'Проведи прямую через жёлтую точку', ok: (a) => a === 2, note: '2 · 1 + 2 = 4: точно в точку', target: { x: 1, y: 4 } },
-                    { text: 'Теперь через эту точку', ok: (a) => a === -1, note: '2 · (−1) − 1 = −3: попал', target: { x: -1, y: -3 } },
-                ],
-            }),
+        title: 'Двигает или крутит', next: 'Различаю: двигает и крутит', parts: [
+            { t: 'say', text: 'Что делает $a$ с прямой?', keep: true },
             choice([
-                { prompt: 'par', view: <div className="w-full flex flex-col items-center gap-2"><div><MathText>{'Это $y = 2x + a$.'}</MathText> Чему равно <HandUnderline c={PARAM}>a</HandUnderline>?</div><Line k={2} b={3} /></div>, options: ['3', '2', '−1'], correct: '3', hint: 'Где прямая режет ось y?', row: true },
+                { prompt: 'wig-move', view: <div className="w-full flex flex-col items-center gap-2"><div>Какое это <HandUnderline c={PARAM}>уравнение</HandUnderline>?</div><Wiggle key="move" mode="move" /></div>, options: ['$y = x + a$', '$y = ax$'], correct: '$y = x + a$', hint: 'Прямая едет вверх-вниз: a стоит отдельно' },
+                { prompt: 'wig-spin', view: <div className="w-full flex flex-col items-center gap-2"><div>А это <HandUnderline c={PARAM}>какое</HandUnderline>?</div><Wiggle key="spin" mode="spin" /></div>, options: ['$y = x + a$', '$y = ax$'], correct: '$y = ax$', hint: 'Прямая крутится: a стоит перед x' },
+                { prompt: 'a-free', view: <div><MathText>{'$y = 3x + a$'}</MathText><br />Что <HandUnderline c={PARAM}>делает</HandUnderline> <ParamLetter />?</div>, options: ['Двигает', 'Крутит'], correct: 'Двигает', hint: 'a не стоит перед x' },
+                { prompt: 'a-slope', view: <div><MathText>{'$y = ax + 5$'}</MathText><br />Что <HandUnderline c={PARAM}>делает</HandUnderline> <ParamLetter />?</div>, options: ['Двигает', 'Крутит'], correct: 'Крутит', hint: 'a стоит перед x' },
             ]),
+        ],
+    },
+    {
+        title: 'Сколько решений', next: 'Решения под контролем', parts: [
+            { t: 'say', text: 'Точка пересечения — это решение', keep: true },
+            { t: 'custom', label: 'Решения', render: (done) => <Solutions onDone={done} /> },
         ],
     },
     {
