@@ -269,6 +269,52 @@ const PowerFromLog = ({ containerRef, from, base, exp, result, expLanded, onStep
     )
 }
 
+// Бледный волнистый пунктир «откуда пришло число»: от тройки в степени наверху
+// к той же тройке в строке. Статичный; точки меряются по самим цифрам и
+// пересчитываются при смене размеров, поэтому держится на любом экране.
+const WaveTrail = ({ rootRef, fromMarker, toMarker }: { rootRef: React.RefObject<HTMLDivElement | null>; fromMarker: string; toMarker: string }) => {
+    const [shape, setShape] = useState<{ line: string; head: string } | null>(null)
+    useEffect(() => {
+        const root = rootRef.current
+        if (!root) return
+        const measure = () => {
+            const a = root.querySelector(`[data-marker="${fromMarker}"]`)?.getBoundingClientRect()
+            const b = root.querySelector(`[data-marker="${toMarker}"]`)?.getBoundingClientRect()
+            if (!a || !b) return
+            const box = root.getBoundingClientRect()
+            const x1 = a.right - box.left, y1 = a.bottom - box.top + 2
+            const x2 = b.left + b.width / 2 - box.left, y2 = b.top - box.top - 4
+            const len = Math.hypot(x2 - x1, y2 - y1)
+            if (len < 30) return
+            const ux = (x2 - x1) / len, uy = (y2 - y1) / len
+            const waves = Math.max(2, Math.round(len / 55))
+            const pts = Array.from({ length: 61 }, (_, i) => {
+                const t = i / 60
+                // к концам волна затухает, чтобы наконечник смотрел ровно
+                const off = 6 * Math.sin(t * waves * 2 * Math.PI) * Math.sin(t * Math.PI)
+                return `${(x1 + ux * len * t - uy * off).toFixed(1)} ${(y1 + uy * len * t + ux * off).toFixed(1)}`
+            })
+            const wing = (side: number) => `${(x2 - ux * 10 - uy * 6 * side).toFixed(1)} ${(y2 - uy * 10 + ux * 6 * side).toFixed(1)}`
+            setShape({ line: `M ${pts.join(' L ')}`, head: `M ${wing(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${wing(-1)}` })
+        }
+        measure()
+        const observer = new ResizeObserver(measure)
+        observer.observe(root)
+        return () => observer.disconnect()
+    }, [rootRef, fromMarker, toMarker])
+    if (!shape) return null
+    return (
+        <motion.svg
+            aria-hidden className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
+            initial={{ opacity: 0 }} animate={{ opacity: 0.45 }} transition={{ duration: 0.4 }}
+            fill="none" stroke={RESULT_COLOR} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"
+        >
+            <path d={shape.line} strokeDasharray="4 8" />
+            <path d={shape.head} />
+        </motion.svg>
+    )
+}
+
 // Пауза после ответа: ученик читает похвалу, и только потом идёт «Тогда…»
 const PRAISE_PAUSE_MS = 1800
 // куски строки «Тогда log₂8=» появляются по очереди
@@ -280,8 +326,8 @@ const Appear = ({ i, children }: { i: number; children: React.ReactNode }) => (
 
 // sourceRef — вся первая сцена (тройка слетает из «2³=8» наверху); onWait отдаёт
 // наружу «продолжить» для кнопки «Ух ты!» внизу (null — кнопки нет).
-const DefinitionSequence = ({ sourceRef, onTake, onWait, onSettled }: {
-    sourceRef: React.RefObject<HTMLDivElement | null>; onTake: (taken: boolean) => void; onWait: (resume: (() => void) | null) => void; onSettled?: () => void
+const DefinitionSequence = ({ sourceRef, onTake, onTrail, onWait, onSettled }: {
+    sourceRef: React.RefObject<HTMLDivElement | null>; onTake: (taken: boolean) => void; onTrail: (shown: boolean) => void; onWait: (resume: (() => void) | null) => void; onSettled?: () => void
 }) => {
     // 0 похвала, 1 пишем «Тогда log₂8=», 2 летит тройка, 3 ждём «Ух ты!», 4 фраза, 5 собираем 2³=8
     const [phase, setPhase] = useState(0)
@@ -297,7 +343,7 @@ const DefinitionSequence = ({ sourceRef, onTake, onWait, onSettled }: {
 
     // «повторить»/переход по карте посреди ожидания — кнопку убираем
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    useEffect(() => () => { onWait(null); onTake(false) }, [])
+    useEffect(() => () => { onWait(null); onTake(false); onTrail(false) }, [])
     // тройка улетела из «2³=8» наверху — там она остаётся бледной
     useEffect(() => {
         if (phase >= 2) onTake(true)
@@ -318,6 +364,7 @@ const DefinitionSequence = ({ sourceRef, onTake, onWait, onSettled }: {
     const handleThreeLanded = () => {
         if (landed.current) return
         landed.current = setTimeout(() => {
+            onTrail(true)
             setPhase(3)
             onWait(() => { onWait(null); setPhase(4) })
         }, 600)
@@ -719,6 +766,7 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     // задание «1 из 4»: похвала ждёт, пока ответ долетит наверх
     const [firstLanded, setFirstLanded] = useState(false)
     const [topTaken, setTopTaken] = useState(false) // тройка из «2³=8» улетела вниз
+    const [trail, setTrail] = useState(false) // пунктир от неё к строке логарифма
 
     const [existIndex, setExistIndex] = useState(0)
     const [existAnswers, setExistAnswers] = useState<(boolean | null)[]>(Array(EXIST_ITEMS.length).fill(null))
@@ -919,7 +967,9 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                 {startStep === 0 && (
                 <SceneWrapper key="step-0" innerRef={sceneRef('step-0')} active={isSceneActive('step-0')}>
                     <Fragment key={`step-0-${nonceFor('step-0')}`}>
-                        <div ref={step0Ref} className="w-full flex flex-col gap-4">
+                        <div ref={step0Ref} className="relative w-full flex flex-col gap-4">
+                        {/* первым в разметке: плашка похвалы ложится поверх пунктира */}
+                        {trail && <WaveTrail rootRef={step0Ref} fromMarker="topexp3" toMarker="result3" />}
                         <DiagramBlock>
                             <FormulaRow>
                                 <PowerExpr base={<Plain>2</Plain>} exp={<span data-marker="topexp3" className="inline-block transition-opacity duration-300" style={{ opacity: topTaken ? 0.25 : 1 }}><Plain>3</Plain></span>} />
@@ -948,9 +998,11 @@ export const TypeLogDefWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                         )}
                         {quizAnswers[0] !== null && (
                             <>
-                                <FeedbackBanner correct seed={quizAnswers[0]} />
+                                <div className="relative w-full">
+                                    <FeedbackBanner correct seed={quizAnswers[0]} />
+                                </div>
                                 {confettiFor === 'step-0' && <LocalAnswerConfetti />}
-                                <DefinitionSequence sourceRef={step0Ref} onTake={setTopTaken} onWait={onDefWait} onSettled={() => setStepReady(true)} />
+                                <DefinitionSequence sourceRef={step0Ref} onTake={setTopTaken} onTrail={setTrail} onWait={onDefWait} onSettled={() => setStepReady(true)} />
                             </>
                         )}
                         </div>
