@@ -14,7 +14,7 @@
 
 'use client'
 
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WalkProgress } from '@/store/use-walk-progress'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
@@ -28,7 +28,7 @@ import {
     isFieryMilestoneTrial, FieryFeedbackBanner, pickMiguelCheer,
     useWalkthroughCombo,
     pickFunNextLabel,
-    RememberPlate, MarkerLoop, ZakrepPlate,
+    RememberPlate, ZakrepPlate,
     AdminSceneMap, MAP_INTRO_COLOR, MAP_PRACTICE_COLOR, type AdminMapEntry,
 } from '@/components/geometry/WalkthroughLog'
 import { Typewriter, withBreaks } from '@/components/geometry/Typewriter'
@@ -37,6 +37,7 @@ import { playSound, WRONG_ANSWER_SOUND } from '@/lib/sound'
 import { showAnswerMeme } from '@/components/answer-meme-burst'
 import { TrialDifficulty, FlyingDifficulty } from '@/components/difficulty-badge'
 import { TrialCounter } from '@/components/trial-counter'
+import { TypeVietaWalkClassic } from './type-vietawalk-classic'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
 
@@ -93,7 +94,7 @@ const Pop = ({ delay = 0, children, className }: { delay?: number; children: Rea
     </motion.span>
 )
 
-type BigPart = { text: string; color?: string; marker?: string; sticker?: boolean; big?: boolean }
+type BigPart = { text: string; color?: string; big?: boolean }
 const TypedBig = ({ parts, onDone, readMs = 500, small }: { parts: BigPart[]; onDone?: () => void; readMs?: number; small?: boolean }) => {
     const [typed, setTyped] = useState(false)
     return (
@@ -102,10 +103,9 @@ const TypedBig = ({ parts, onDone, readMs = 500, small }: { parts: BigPart[]; on
                 <Typewriter text={parts.map((p) => p.text).join('')} onDone={() => { setTyped(true); setTimeout(() => onDone?.(), readMs) }} />
             ) : (
                 parts.map((p, i) => (
-                    <span key={i} data-marker={p.marker}
-                        className={p.sticker ? 'inline-block px-2 py-0.5 rounded-lg' : undefined}
+                    <span key={i}
                         style={{
-                            ...(p.sticker && p.color ? { color: p.color, backgroundColor: hexToRgba(p.color, 0.16), border: `2px solid ${hexToRgba(p.color, 0.6)}` } : p.color ? { color: p.color } : {}),
+                            ...(p.color ? { color: p.color } : {}),
                             ...(p.big ? { fontSize: '1.35em', fontWeight: 900 } : {}),
                         }}>
                         {withBreaks(p.text)}
@@ -141,48 +141,61 @@ const NumText = ({ s }: { s: string }) => (
 
 // Уравнение ax² + bx + c = 0. colors — раскрасить коэффициенты, showOne — показать «невидимую» 1.
 type EqSpec = { a: number; b: number; c: number }
-// focus — подсветить b или c (всё остальное бледное и серое, выбранное — в цветной рамке, без свечения).
 const DIM_STYLE: React.CSSProperties = { opacity: 0.25, filter: 'grayscale(1)' }
-const FocusBox = ({ on, color, children }: { on: boolean; color: string; children: React.ReactNode }) => (
-    <span className="inline-flex items-center rounded-xl px-1.5 transition-all duration-500"
-        style={on ? { border: `2px solid ${color}`, backgroundColor: hexToRgba(color, 0.16) }
-            : { border: '2px solid transparent' }}>
+// «Бледно/ярко»: focus — что сейчас горит и подрастает (остальное бледное); sent — откуда копия уже улетела.
+type Coef = 'a' | 'b' | 'c'
+type Focus = Coef | 'ac' | null
+const pale = (on: boolean, to = 0.2): React.CSSProperties => ({ opacity: on ? to : 1, transition: 'opacity 0.5s' })
+const Lit = ({ on, off, sent, children, className }: { on: boolean; off: boolean; sent?: boolean; children: React.ReactNode; className?: string }) => (
+    <span className={cn('inline-flex items-center', className)}
+        style={{ opacity: off ? 0.2 : sent ? 0.3 : 1, transform: on ? 'scale(1.25)' : undefined, transition: 'opacity 0.5s, transform 0.5s' }}>
         {children}
     </span>
 )
-const Eq = ({ a, b, c, colors, showOne, focus, size = 'text-3xl md:text-4xl' }: EqSpec & { colors?: boolean; showOne?: boolean; focus?: 'b' | 'c' | null; size?: string }) => {
-    const col = (k: string) => (colors ? { color: k } : undefined)
+const FocusBox = ({ on, children }: { on: boolean; children: React.ReactNode }) => (
+    <span className="inline-flex items-center px-1.5" style={{ transform: on ? 'scale(1.3)' : undefined, transition: 'transform 0.5s' }}>
+        {children}
+    </span>
+)
+const Eq = ({ a, b, c, colors, showOne, focus, sent, size = 'text-3xl md:text-4xl' }: EqSpec & { colors?: boolean; showOne?: boolean; focus?: Focus; sent?: Coef | null; size?: string }) => {
+    const lit = (k: Coef) => !!focus && focus.includes(k)
+    const off = (k?: Coef) => !!focus && !(k && focus.includes(k))
+    // горящий коэффициент всегда цветной, даже если всё уравнение белое
+    const col = (k: Coef, color: string) => (colors || lit(k) ? { color } : undefined)
     const aTxt = a === 1 ? '' : a === -1 ? '−' : fmt(a)
     const bAbs = Math.abs(b) === 1 ? '' : `${Math.abs(b)}`
-    const dim = (part: 'a' | 'b' | 'c' | 'rest'): React.CSSProperties | undefined => (focus && focus !== part ? DIM_STYLE : undefined)
     return (
         <div className={cn('w-full flex items-center justify-center font-black text-[#F2F7FB] whitespace-nowrap', size)}>
-            <span className="inline-flex items-center transition-all duration-500" style={dim('a')}>
-                {a === 1 && showOne && (
+            {a === 1 && showOne && (
+                <Lit on={lit('a')} off={off('a')}>
                     <motion.span initial={{ scale: 4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', bounce: 0.55, duration: 0.9 }}
                         className="inline-flex mr-0.5" style={{ color: A_COLOR }}>1·</motion.span>
-                )}
-                <span style={col(A_COLOR)}>{aTxt}</span>
-                <span>x²</span>
-            </span>
+                </Lit>
+            )}
+            {aTxt && <Lit on={lit('a')} off={off('a')}><span style={col('a', A_COLOR)}>{aTxt}</span></Lit>}
+            <Lit on={false} off={off()}>x²</Lit>
             {b !== 0 && (
                 <>
-                    <FocusBox on={focus === 'b'} color={B_COLOR}>
-                        <span data-marker="eq-b" className="inline-flex items-center transition-all duration-500" style={dim('b')}>
-                            <span className="mx-1.5" style={col(B_COLOR)}>{b < 0 ? '−' : '+'}</span>
-                            <span style={col(B_COLOR)}>{bAbs}</span>
-                        </span>
-                    </FocusBox>
-                    <span className="transition-all duration-500" style={dim('rest')}>x</span>
+                    <span className="px-2">
+                        <Lit on={lit('b')} off={off('b')} sent={sent === 'b'}>
+                            <span data-marker="eq-b" className="inline-flex items-center">
+                                <span className="mx-1.5" style={col('b', B_COLOR)}>{b < 0 ? '−' : '+'}</span>
+                                <span style={col('b', B_COLOR)}>{bAbs}</span>
+                            </span>
+                        </Lit>
+                    </span>
+                    <Lit on={false} off={off()}>x</Lit>
                 </>
             )}
-            <FocusBox on={focus === 'c'} color={C_COLOR}>
-                <span data-marker="eq-c" className="inline-flex items-center transition-all duration-500" style={dim('c')}>
-                    <span className="mx-1.5" style={col(C_COLOR)}>{c < 0 ? '−' : '+'}</span>
-                    <span style={col(C_COLOR)}>{Math.abs(c)}</span>
-                </span>
-            </FocusBox>
-            <span className="ml-1.5 transition-all duration-500" style={dim('rest')}>= 0</span>
+            <span className="px-2">
+                <Lit on={lit('c')} off={off('c')} sent={sent === 'c'}>
+                    <span data-marker="eq-c" className="inline-flex items-center">
+                        <span className="mx-1.5" style={col('c', C_COLOR)}>{c < 0 ? '−' : '+'}</span>
+                        <span style={col('c', C_COLOR)}>{Math.abs(c)}</span>
+                    </span>
+                </Lit>
+            </span>
+            <Lit on={false} off={off()} className="ml-1.5">= 0</Lit>
         </div>
     )
 }
@@ -249,7 +262,7 @@ const QuickPick = ({ ask, options, correct, hint, onDone }: {
 }
 
 // ===== Раунды =====
-type RStep = { ask: React.ReactNode; options: string[]; correct: string; hint?: (o: string) => string; after: React.ReactNode }
+type RStep = { ask: React.ReactNode; options: string[]; correct: string; hint?: (o: string) => string; after: React.ReactNode; focus?: Coef }
 type Round = { eq: EqSpec; steps: RStep[] }
 
 const RoundBadge = ({ n, total }: { n: number; total: number }) => (
@@ -260,6 +273,12 @@ const RoundsBody = ({ rounds, onDone, doneText, hideBadge }: { rounds: Round[]; 
     const [r, setR] = useState(0)
     const [doneSteps, setDoneSteps] = useState(0)
     const [praise, setPraise] = useState<string | null>(null)
+    const [flash, setFlash] = useState<Coef | null>(null)
+    useEffect(() => {
+        if (!flash) return
+        const t = setTimeout(() => setFlash(null), 1300)
+        return () => clearTimeout(t)
+    }, [flash, doneSteps])
     if (r >= rounds.length) {
         return (
             <div className="w-full flex flex-col items-center gap-2">
@@ -270,6 +289,7 @@ const RoundsBody = ({ rounds, onDone, doneText, hideBadge }: { rounds: Round[]; 
     }
     const round = rounds[r]
     const stepDone = () => {
+        setFlash(round.steps[doneSteps].focus ?? null)
         const n = doneSteps + 1
         setDoneSteps(n)
         if (n < round.steps.length) return
@@ -284,11 +304,11 @@ const RoundsBody = ({ rounds, onDone, doneText, hideBadge }: { rounds: Round[]; 
     const cur = round.steps[doneSteps]
     return (
         <div key={`round-${r}`} className="w-full flex flex-col items-center gap-2">
-            {hideBadge ? <Pop><Eq {...round.eq} colors size="text-2xl md:text-3xl" /></Pop> : (
+            {hideBadge ? <Pop><Eq {...round.eq} colors focus={flash} size="text-2xl md:text-3xl" /></Pop> : (
                 <TrialDifficulty n={r + 1} total={rounds.length}>
                     <div className="flex flex-col items-center gap-2">
                         <div className="self-start"><RoundBadge n={r + 1} total={rounds.length} /></div>
-                        <Pop><Eq {...round.eq} colors size="text-2xl md:text-3xl" /></Pop>
+                        <Pop><Eq {...round.eq} colors focus={flash} size="text-2xl md:text-3xl" /></Pop>
                     </div>
                 </TrialDifficulty>
             )}
@@ -421,10 +441,10 @@ const PairSlot = ({ label, val, active, state, onClick, hop = true }: {
 // гаснут, остаётся число. Координаты меряем по DOM (data-marker), относительно контейнера сцены.
 type FlightKind = 'prod' | 'sum' | 'plain'
 const FLIGHT_STEPS: Record<FlightKind, { stage: string; ms: number }[]> = {
-    prod: [{ stage: 'outline', ms: 1000 }, { stage: 'move', ms: 1000 }, { stage: 'land', ms: 750 }],
+    prod: [{ stage: 'outline', ms: 300 }, { stage: 'move', ms: 1000 }, { stage: 'land', ms: 750 }],
     // Число со своим знаком едет без превращения «−» в «+» (первое уравнение: −5 садится на b в «−b»).
-    plain: [{ stage: 'outline', ms: 1000 }, { stage: 'move', ms: 1100 }, { stage: 'land', ms: 750 }],
-    sum: [{ stage: 'outline', ms: 1000 }, { stage: 'move1', ms: 750 }, { stage: 'look', ms: 500 },
+    plain: [{ stage: 'outline', ms: 300 }, { stage: 'move', ms: 1100 }, { stage: 'land', ms: 750 }],
+    sum: [{ stage: 'outline', ms: 300 }, { stage: 'move1', ms: 750 }, { stage: 'look', ms: 500 },
         { stage: 'flip', ms: 550 }, { stage: 'hold', ms: 1000 }, { stage: 'move2', ms: 900 }, { stage: 'land', ms: 750 }],
 }
 type Rect = { cx: number; cy: number; w: number; h: number; font: number }
@@ -441,7 +461,6 @@ const StickerFlight = ({ rootRef, kind, from, to, startValue, value, color, onDo
     const [rects, setRects] = useState<{ a: Rect; b: Rect } | null>(null)
     const [step, setStep] = useState(0)
     const [digitOff, setDigitOff] = useState(0)
-    const maskId = `sf-${useId().replace(/:/g, '')}`
     const boxRef = useRef<HTMLDivElement>(null)
     const digitRef = useRef<HTMLSpanElement>(null)
     useLayoutEffect(() => {
@@ -485,29 +504,9 @@ const StickerFlight = ({ rootRef, kind, from, to, startValue, value, color, onDo
     if (stage === 'move2' || stage === 'land') { pos = { x: dx, y: dy, scale: scaleEnd }; dur = 0.9; ease = [0.45, 0, 0.25, 1] }
     const sticker = stage !== 'outline'
     const landing = stage === 'land'
-    // Пунктирный овал — того же размера, что вокруг коэффициента в уравнении; не масштабируется.
-    const ow = a.w + 20, oh = a.h + 12, sw = 2.5
     return (
         <div className="absolute pointer-events-none z-20" style={{ left: a.cx, top: a.cy, width: 0, height: 0 }}>
             <motion.div className="absolute left-0 top-0" initial={false} animate={{ x: pos.x, y: pos.y }} transition={{ duration: dur, ease }}>
-                {/* Стеклянная подложка: размывает то, что под цифрой, пока она едет */}
-                <motion.div className="absolute rounded-full" style={{
-                    left: -ow / 2, top: -oh / 2, width: ow, height: oh,
-                    background: `linear-gradient(${hexToRgba(color, 0.18)}, ${hexToRgba(color, 0.18)}), rgba(22, 31, 35, 0.62)`,
-                    backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
-                }} initial={{ opacity: 0 }} animate={{ opacity: sticker && !landing ? 1 : 0 }} transition={{ duration: landing ? 0.45 : 0.25 }} />
-                <motion.svg className="absolute overflow-visible" width={ow} height={oh} style={{ left: -ow / 2, top: -oh / 2 }}
-                    initial={false} animate={{ opacity: landing ? 0 : 1 }} transition={{ duration: 0.45 }}>
-                    <defs>
-                        <mask id={maskId} maskUnits="userSpaceOnUse" x={-10} y={-10} width={ow + 20} height={oh + 20}>
-                            <motion.rect x={sw / 2} y={sw / 2} width={ow - sw} height={oh - sw} rx={(oh - sw) / 2}
-                                fill="none" stroke="white" strokeWidth={sw * 3}
-                                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.75, ease: 'easeInOut' }} />
-                        </mask>
-                    </defs>
-                    <rect x={sw / 2} y={sw / 2} width={ow - sw} height={oh - sw} rx={(oh - sw) / 2}
-                        fill="none" stroke={color} strokeWidth={sw} strokeDasharray="7 6" strokeLinecap="round" mask={`url(#${maskId})`} />
-                </motion.svg>
                 <motion.div className="absolute left-0 top-0" initial={false} animate={{ scale: pos.scale }} transition={{ duration: dur, ease }}>
                     <div ref={boxRef} className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 flex items-center whitespace-nowrap font-black"
                         style={{ fontSize: a.font, color, opacity: sticker ? 1 : 0 }}>
@@ -530,7 +529,7 @@ const StickerFlight = ({ rootRef, kind, from, to, startValue, value, color, onDo
 
 // asm — правая часть собирается снаружи (StickerFlight): пока prod/sum false, число невидимо (место держим).
 // rightOverride — своё содержимое правой части строки (буквы c / −b, «− −5» и т.п.), rowsShown — сколько строк системы видно.
-const PairBuilder = ({ c, s, nums, onSolved, focus, asm, between, rightOverride, rowsShown = 2 }: { c: number; s: number; nums: number[]; onSolved: () => void; focus?: 'prod' | 'sum' | null; asm?: { prod: boolean; sum: boolean; nums: boolean }; between?: React.ReactNode; rightOverride?: { prod?: React.ReactNode; sum?: React.ReactNode }; rowsShown?: number }) => {
+const PairBuilder = ({ c, s, nums, onSolved, focus, asm, between, rightOverride, rowsShown = 2, rowDim }: { c: number; s: number; nums: number[]; onSolved: () => void; focus?: 'prod' | 'sum' | null; asm?: { prod: boolean; sum: boolean; nums: boolean }; between?: React.ReactNode; rightOverride?: { prod?: React.ReactNode; sum?: React.ReactNode }; rowsShown?: number; rowDim?: 'prod' | 'sum' | null }) => {
     const [vals, setVals] = useState<(number | null)[]>([null, null])
     const [active, setActive] = useState(0)
     const [result, setResult] = useState<'ok' | 'bad' | null>(null)
@@ -566,20 +565,19 @@ const PairBuilder = ({ c, s, nums, onSolved, focus, asm, between, rightOverride,
     const row = (op: string, right: number, color: string, ok: boolean, kind: 'prod' | 'sum') => (
         <motion.div animate={result === 'bad' && !ok ? { x: [0, -10, 10, -6, 6, 0] } : { x: 0 }} transition={{ duration: 0.5 }}
             className="flex items-center gap-2.5 text-2xl md:text-3xl font-black text-[#F2F7FB] transition-all duration-500"
-            style={focus && focus !== kind ? DIM_STYLE : undefined}>
+            style={(focus && focus !== kind) || rowDim === kind ? DIM_STYLE : undefined}>
             {/* При подсветке своей строки бледнеют числа и «=», ярко — только знак (в маркере) и результат. */}
             <span className="inline-flex transition-all duration-500" style={focus === kind ? DIM_STYLE : undefined}>
                 <PairSlot label="x₁" val={vals[0]} active={active === 0 && !result} hop={showNums} state={rowState(ok)} onClick={() => !result && setActive(0)} />
             </span>
-            <span className="relative inline-flex px-0.5">
+            <span className="relative inline-flex px-0.5" style={{ transform: focus === kind ? 'scale(1.5)' : undefined, transition: 'transform 0.5s' }}>
                 {op}
-                {focus === kind && <MarkerLoop pad={10} />}
             </span>
             <span className="inline-flex transition-all duration-500" style={focus === kind ? DIM_STYLE : undefined}>
                 <PairSlot label="x₂" val={vals[1]} active={active === 1 && !result} hop={showNums} state={rowState(ok)} onClick={() => !result && setActive(1)} />
             </span>
             <span className="transition-all duration-500" style={focus === kind ? DIM_STYLE : undefined}>=</span>
-            <FocusBox on={focus === kind} color={color}>{rightOverride?.[kind] !== undefined
+            <FocusBox on={focus === kind}>{rightOverride?.[kind] !== undefined
                 ? <span className="inline-flex items-center" style={{ color }}>{rightOverride[kind]}</span>
                 : <span data-marker={`slot-${kind}`} className={asm && !asm[kind] ? 'invisible' : undefined} style={{ color }}>{fmt(right)}</span>}</FocusBox>
             <span className="w-7 transition-all duration-500" style={focus === kind ? DIM_STYLE : undefined}>{mark(ok)}</span>
@@ -627,7 +625,6 @@ const PairGuessScene = ({ onSettled, intro, sysText, x1, x2, nums, explain, asse
         return () => clearTimeout(t)
     }, [memo, phase, memoStep])
     const focus: 'prod' | 'sum' | null = phase >= 5 && phase <= 6 ? 'prod' : phase === 7 ? 'sum' : null
-    const eqFocus = focus === 'prod' ? 'c' : focus === 'sum' ? 'b' : null
     const rootRef = useRef<HTMLDivElement>(null)
     // Сборка правой части. Обычно: 0 — ждём, 1 — летит c, 2 — летит −b (−→+), 3 — «Подбери», 4 — числа-варианты.
     // memo: 1 — c садится поверх «c», 2 — −5 садится на b в «−b», 3 — «− −5» и обводка минусов, 4 — «+5», 5 — «Подбери», 6 — числа.
@@ -656,7 +653,7 @@ const PairGuessScene = ({ onSettled, intro, sysText, x1, x2, nums, explain, asse
     const memoRight = memo ? {
         prod: (
             <span className="inline-grid justify-items-center">
-                <span data-marker="slot-prod" className={cHop ? 'animate-slot-hop' : undefined} style={fadeAt(asmStep >= 1, 1800)}>c</span>
+                <span data-marker="slot-prod" className={cHop ? 'animate-slot-hop' : undefined} style={{ ...fadeAt(asmStep >= 1, 300), transition: asmStep >= 1 ? 'opacity 200ms ease' : 'none' }}>c</span>
                 <span style={{ ...cell, opacity: asmStep >= 2 ? 1 : 0 }}>{c}</span>
             </span>
         ),
@@ -665,7 +662,7 @@ const PairGuessScene = ({ onSettled, intro, sysText, x1, x2, nums, explain, asse
                 <motion.span className={`relative inline-grid justify-items-center ${asmStep >= 5 ? 'overflow-hidden' : ''}`}
                     initial={false} animate={{ width: asmStep >= 5 ? 0 : 'auto', opacity: asmStep >= 5 ? 0 : 1 }}
                     transition={{ duration: 0.45, ease: 'easeInOut' }}>
-                    <span className="inline-flex items-center whitespace-nowrap" style={{ ...cell, opacity: asmStep >= 4 ? 0 : 1, transition: 'opacity 200ms' }}>
+                    <span className="inline-flex items-center whitespace-nowrap" style={{ ...cell, opacity: asmStep >= 4 ? 0 : 1, transform: asmStep === 3 ? 'scale(1.35)' : undefined, transition: 'opacity 200ms, transform 0.4s' }}>
                         <span>−</span>
                         <span className="inline-block ml-2 mr-0.5" style={{ opacity: asmStep >= 3 ? 1 : 0 }}>−</span>
                     </span>
@@ -673,15 +670,21 @@ const PairGuessScene = ({ onSettled, intro, sysText, x1, x2, nums, explain, asse
                         <motion.span className="inline-block" style={cell} initial={{ scale: 2.4, rotate: -90 }} animate={{ scale: 1, rotate: 0 }}
                             transition={{ type: 'spring', stiffness: 420, damping: 10 }}>+</motion.span>
                     )}
-                    {asmStep === 3 && <MarkerLoop pad={8} />}
                 </motion.span>
                 <span className="inline-grid justify-items-center">
-                    <span data-marker="slot-sum" style={fadeAt(asmStep >= 2, 1900)}>b</span>
-                    <span style={{ ...cell, opacity: asmStep >= 3 ? 1 : 0 }}>{-b}</span>
+                    <span data-marker="slot-sum" style={{ ...fadeAt(asmStep >= 2, 300), transition: asmStep >= 2 ? 'opacity 200ms ease' : 'none' }}>b</span>
+                    <span style={{ ...cell, opacity: asmStep === 3 ? 0.2 : asmStep >= 3 ? 1 : 0 }}>{-b}</span>
                 </span>
             </span>
         ),
     } : undefined
+    // «Бледно/ярко» в уравнении: говорим о произведении — горит c, о сумме — b; число, которое улетело, бледное.
+    const eqFocus: Focus = focus === 'prod' ? 'c' : focus === 'sum' ? 'b'
+        : !memo || phase < 3 || asmStep >= 5 ? null
+            : asmStep === 1 ? 'c' : asmStep >= 2 ? 'b'
+                : quickMemo ? null : memoStep <= 1 ? 'c' : memoStep < 4 ? 'b' : null
+    const eqSent: Coef | null = asmStep === 1 ? 'c' : asmStep === 2 ? 'b' : null
+    const rowDim = memo && !quickMemo && memoStep >= 2 && memoStep < 4 ? 'prod' as const : null
     const memoBtn = (label: string, next: number) => (
         <motion.div className="w-full flex" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
             <button type="button" onClick={() => setMemoStep(next)} className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)}>
@@ -694,12 +697,12 @@ const PairGuessScene = ({ onSettled, intro, sysText, x1, x2, nums, explain, asse
             <TypedBig small parts={[{ text: intro }]} onDone={() => setPhase(1)} readMs={150} />
             {phase >= 1 && (
                 <DiagramBlock onSettled={() => setPhase((p) => Math.max(p, 2))}>
-                    <Eq a={1} b={b} c={c} colors focus={eqFocus} />
+                    <Eq a={1} b={b} c={c} colors focus={eqFocus} sent={eqSent} />
                 </DiagramBlock>
             )}
             {phase >= 2 && <TypedBig small parts={[{ text: sysText ?? (memo ? 'Запомни систему:' : assemble ? 'Составим систему:' : 'Подбери 2 числа 👇') }]} onDone={() => setPhase((p) => Math.max(p, 3))} readMs={150} />}
             {phase >= 3 && <PairBuilder c={c} s={-b} nums={nums} focus={focus} asm={asm} onSolved={() => setPhase(4)}
-                rightOverride={memoRight} rowsShown={memo && memoStep < 2 ? 1 : 2}
+                rightOverride={memoRight} rowsShown={memo && memoStep < 2 ? 1 : 2} rowDim={rowDim}
                 between={assemble && asmStep >= numsStep - 1 ? <TypedBig small parts={[{ text: 'Подбери x₁ x₂ 👆' }]} onDone={() => setAsmStep((x) => Math.max(x, numsStep))} readMs={150} />
                     : memo && memoStep === 1 ? memoBtn('Произведение = Цэ', 2)
                     : memo && memoStep === 3 ? memoBtn(quickMemo ? 'Систему запомнил' : 'Сумма = МИНУС b', 4)
@@ -855,7 +858,7 @@ const ComboRoundView = ({ r, colors, onSolved }: { r: ComboRound; colors: boolea
                 <div className="absolute right-0 top-0">
                     <FlyingDifficulty level={rootsLevel(r)} />
                 </div>
-                <Eq a={1} b={r.b} c={r.c} colors={colors} />
+                <Eq a={1} b={r.b} c={r.c} colors={colors} focus={colors && focusRow !== null ? (focusRow === 0 ? 'c' : 'b') : null} />
                 <div className="px-3 py-1 rounded-full text-sm font-black overflow-hidden" style={{ backgroundColor: hexToRgba(B_COLOR, 0.15), color: B_COLOR }}>
                     <motion.span key={stage} className="inline-block" initial={{ scale: 0.3, y: -14, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
                         transition={{ type: 'spring', stiffness: 420, damping: 9 }}>{STAGE_TEXT[stage]}</motion.span>
@@ -973,6 +976,18 @@ const CoefScene = ({ onSettled }: SceneProps) => {
         return () => clearTimeout(t)
     }, [phase])
     const found = { c: step !== 'c', b: step === 'a' || step === 'done', a: step === 'done' }
+    // «Бледно/ярко»: что сейчас разбираем, то горит и подрастает. c гаснет обратно перед вопросом про b.
+    const [calm, setCalm] = useState<'c' | 'a' | null>(null)
+    useEffect(() => {
+        if (step === 'b') { const t = setTimeout(() => setCalm('c'), 2200); return () => clearTimeout(t) }
+    }, [step])
+    const spot: 'c' | 'b' | 'x2' | 'a' | null = step === 'b' ? (calm ? null : 'c')
+        : step === 'a' && phase < 4 ? 'b'
+            : step === 'a' && phase >= 5 ? 'x2'
+                : step === 'done' && calm !== 'a' ? 'a' : null
+    const look = (k: 'c' | 'b' | 'x2' | 'a'): React.CSSProperties => ({
+        opacity: spot && spot !== k ? 0.2 : 1, transform: spot === k ? 'scale(1.2)' : undefined, transition: 'opacity 0.5s, transform 0.5s',
+    })
     const tap = (tok: 'x2' | 'b' | 'c') => {
         if (step !== 'c' && step !== 'b') return
         if (tok === step) {
@@ -1003,25 +1018,25 @@ const CoefScene = ({ onSettled }: SceneProps) => {
                 <Pop>
                     <div className="w-full flex items-end justify-center font-black text-4xl md:text-5xl text-[#F2F7FB] whitespace-nowrap pt-24 pb-1">
                         {found.a && (
-                            <span className="relative inline-flex">
+                            <span className="relative inline-flex" style={look('a')}>
                                 <CoefTag text="a = 1" color={A_COLOR} />
                                 <motion.span initial={{ y: -120, opacity: 0, scale: 2 }} animate={{ y: 0, opacity: 1, scale: 1 }}
                                     transition={{ type: 'spring', stiffness: 240, damping: 10 }} style={{ color: A_COLOR }}>1·</motion.span>
                             </span>
                         )}
                         <button type="button" onClick={() => tap('x2')}
-                            className={cn(tokCls, wrong === 'x2' && 'bg-[#DC605B33] text-[#DC605B]')}>x²</button>
+                            className={cn(tokCls, wrong === 'x2' && 'bg-[#DC605B33] text-[#DC605B]')} style={look('x2')}>x²</button>
                         <button type="button" onClick={() => tap('b')} className={cn(tokCls, 'ml-1', wrong === 'b' && 'bg-[#DC605B33]')}
-                            style={{ color: found.b ? B_COLOR : wrong === 'b' ? BAD_COLOR : undefined }}>
+                            style={{ color: found.b ? B_COLOR : wrong === 'b' ? BAD_COLOR : undefined, ...look('b') }}>
                             {found.b && <CoefTag text="b = −7" note="МИНУС тоже входит!" color={B_COLOR} />}−7
                         </button>
-                        <span>x</span>
-                        <span className="mx-1.5">+</span>
+                        <span style={pale(!!spot)}>x</span>
+                        <span className="mx-1.5" style={look('c')}>+</span>
                         <button type="button" onClick={() => tap('c')} className={cn(tokCls, wrong === 'c' && 'bg-[#DC605B33]')}
-                            style={{ color: found.c ? C_COLOR : wrong === 'c' ? BAD_COLOR : undefined }}>
+                            style={{ color: found.c ? C_COLOR : wrong === 'c' ? BAD_COLOR : undefined, ...look('c') }}>
                             {found.c && <CoefTag text="c = 12" color={C_COLOR} />}12
                         </button>
-                        <span className="ml-1.5">= 0</span>
+                        <span className="ml-1.5" style={pale(!!spot)}>= 0</span>
                     </div>
                 </Pop>
             )}
@@ -1045,7 +1060,7 @@ const CoefScene = ({ onSettled }: SceneProps) => {
             )}
             {phase === 5 && <EllipsisPause onDone={() => { setStep('done'); setPhase(6) }} />}
             {phase >= 6 && (
-                <TypedBig onDone={() => onSettled?.()} readMs={400}
+                <TypedBig onDone={() => { setTimeout(() => { setCalm('a'); onSettled?.() }, 900) }} readMs={400}
                     parts={[{ text: 'Там спряталась ' }, { text: '1', color: A_COLOR }, { text: '! 🫣' }]} />
             )}
         </>
@@ -1054,11 +1069,11 @@ const CoefScene = ({ onSettled }: SceneProps) => {
 
 // 3б. Сам находит a, b, c в двух уравнениях.
 const coefSteps = (e: EqSpec, bOpts: string[], cOpts: string[]): RStep[] => [
-    { ask: <span>Чему равно <span style={{ color: A_COLOR }}>a</span>?</span>, options: ['1', '0', '2', '−1'], correct: '1',
+    { focus: 'a', ask: <span>Чему равно <span style={{ color: A_COLOR }}>a</span>?</span>, options: ['1', '0', '2', '−1'], correct: '1',
         hint: () => 'Перед x² ничего нет, значит там 1 🫣', after: <span style={{ color: A_COLOR }}>a = 1</span> },
-    { ask: <span>Чему равно <span style={{ color: B_COLOR }}>b</span>?</span>, options: bOpts, correct: fmt(e.b),
+    { focus: 'b', ask: <span>Чему равно <span style={{ color: B_COLOR }}>b</span>?</span>, options: bOpts, correct: fmt(e.b),
         hint: () => 'b это число перед x, вместе со знаком 🙃', after: <span style={{ color: B_COLOR }}>b = {fmt(e.b)}</span> },
-    { ask: <span>Чему равно <span style={{ color: C_COLOR }}>c</span>?</span>, options: cOpts, correct: fmt(e.c),
+    { focus: 'c', ask: <span>Чему равно <span style={{ color: C_COLOR }}>c</span>?</span>, options: cOpts, correct: fmt(e.c),
         hint: () => 'c это число без x, вместе со знаком 🙃', after: <span style={{ color: C_COLOR }}>c = {fmt(e.c)}</span> },
 ]
 const COEF_DRILL: Round[] = [
@@ -1085,62 +1100,9 @@ const A1_LIST: EqSpec[] = [
 const Cf = ({ k, children }: { k: string; children: React.ReactNode }) => <span style={{ color: k }}>{children}</span>
 
 // После закрепа: везде было a = 1 → а если нет? → Теорема Виета (c/a и −b/a).
-// Стрелка от «a» в строке «…делим на a» вверх, вправо и раздваивается на оба знаменателя a в плашке.
-// Координаты — по DOM (data-marker), относительно контейнера сцены; перемеряем при ресайзе.
-const SplitArrowToDens = ({ rootRef }: { rootRef: React.RefObject<HTMLDivElement> }) => {
-    const [geo, setGeo] = useState<{ w: number; h: number; d1: string; d2: string } | null>(null)
-    // Наконечники — только после того, как обе линии дорисованы (0,9 с + 0,35 с).
-    const [heads, setHeads] = useState(false)
-    useEffect(() => {
-        if (!geo || heads) return
-        const t = setTimeout(() => setHeads(true), 1350)
-        return () => clearTimeout(t)
-    }, [geo, heads])
-    useLayoutEffect(() => {
-        const measure = () => {
-            const root = rootRef.current
-            if (!root) return
-            const r = root.getBoundingClientRect()
-            const get = (m: string) => root.querySelector<HTMLElement>(`[data-marker="${m}"]`)?.getBoundingClientRect()
-            const from = get('div-a'), a1 = get('den-1'), a2 = get('den-2'), row1 = get('row-1'), row2 = get('row-2'), plate = get('vieta-body')
-            if (!from || !a1 || !a2 || !row1 || !row2 || !plate) return
-            const x = (v: number) => v - r.left, y = (v: number) => v - r.top
-            // Из «a» выходим вправо (не вверх — над ней строка текста), огибаем текст справа.
-            const fx = x(from.right) + 3, fy = y(from.top + from.height / 2)
-            const xr = r.width + 8
-            const branchY = y(plate.bottom) + 28
-            const colX = x(Math.max(row1.right, row2.right)) + 16
-            const y1 = y(a1.top + a1.height / 2), y2 = y(a2.top + a2.height / 2)
-            const e1 = x(row1.right) + 5, e2 = x(row2.right) + 5
-            setGeo({
-                w: r.width, h: r.height,
-                d1: `M ${fx} ${fy} L ${xr} ${fy} L ${xr} ${branchY} L ${colX} ${branchY} L ${colX} ${y1} L ${e1} ${y1}`,
-                d2: `M ${colX} ${y2} L ${e2} ${y2}`,
-            })
-        }
-        measure()
-        const t = setTimeout(measure, 450) // после входной анимации DiagramBlock (scale 0.94 → 1)
-        window.addEventListener('resize', measure)
-        return () => { clearTimeout(t); window.removeEventListener('resize', measure) }
-    }, [rootRef])
-    if (!geo) return null
-    const common = { fill: 'none', stroke: A_COLOR, strokeWidth: 3, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, markerEnd: heads ? 'url(#vieta-split-head)' : undefined }
-    return (
-        <svg className="absolute inset-0 pointer-events-none overflow-visible" width={geo.w} height={geo.h}>
-            <defs>
-                <marker id="vieta-split-head" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-                    <path d="M 0 0 L 10 5 L 0 10 z" fill={A_COLOR} />
-                </marker>
-            </defs>
-            <motion.path d={geo.d1} {...common} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: 'easeInOut' }} />
-            <motion.path d={geo.d2} {...common} initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.35, delay: 0.9, ease: 'easeOut' }} />
-        </svg>
-    )
-}
-
 // Список уравнений с a = 1: сначала по очереди левый столбик, потом правый (быстро, каждая строка с отскоком).
 const A1_HALF = Math.ceil(A1_LIST.length / 2)
-const A1Reveal = ({ onDone }: { onDone: () => void }) => {
+const A1Reveal = ({ onDone, focus }: { onDone: () => void; focus: Focus }) => {
     const [n, setN] = useState(0)
     useEffect(() => {
         if (n >= A1_LIST.length) { const t = setTimeout(onDone, 300); return () => clearTimeout(t) }
@@ -1153,7 +1115,7 @@ const A1Reveal = ({ onDone }: { onDone: () => void }) => {
             {A1_LIST.slice(from, to).map((e, i) => from + i < n && (
                 <motion.div key={from + i} initial={{ opacity: 0, y: -14, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={{ type: 'spring', stiffness: 420, damping: 15 }}>
-                    <Eq {...e} showOne size="text-base md:text-lg" />
+                    <Eq {...e} showOne focus={focus} size="text-base md:text-lg" />
                 </motion.div>
             ))}
         </div>
@@ -1163,11 +1125,16 @@ const A1Reveal = ({ onDone }: { onDone: () => void }) => {
 
 const TheoremScene = ({ onSettled }: SceneProps) => {
     const [phase, setPhase] = useState(0)
-    const rootRef = useRef<HTMLDivElement>(null)
+    // «делим на a»: в плашке горят только знаменатели
+    const dens = phase >= 12
+    const num: React.CSSProperties = pale(dens, 0.25)
+    const den = (
+        <span className="inline-block" style={{ transform: dens ? 'scale(1.5)' : undefined, transition: 'transform 0.5s' }}><Cf k={A_COLOR}>a</Cf></span>
+    )
     // Когда перешли к «a ≠ 1», всё, что выше (заметили, список с a = 1, кнопка), бледнеет: внимание туда уже не нужно.
     const oldDim: React.CSSProperties = phase >= 5 ? { opacity: 0.3, filter: 'grayscale(1)' } : {}
     return (
-        <div ref={rootRef} className="relative w-full flex flex-col items-center gap-4">
+        <div className="relative w-full flex flex-col items-center gap-4">
             <div className="w-full flex flex-col items-center gap-4 transition-all duration-700" style={oldDim}>
                 <TypedBig small onDone={() => setPhase(1)} readMs={200} parts={[{ text: 'Давай теперь кое-что заметим' }]} />
                 {phase >= 1 && <EllipsisPause rounds={1} onDone={() => setPhase((p) => Math.max(p, 2))} />}
@@ -1175,7 +1142,7 @@ const TheoremScene = ({ onSettled }: SceneProps) => {
                     <TypedBig small onDone={() => setPhase((p) => Math.max(p, 3))} readMs={500}
                         parts={[{ text: 'Во всех прошлых уравнениях ' }, { text: 'a = 1', color: A_COLOR }]} />
                 )}
-                {phase >= 3 && <A1Reveal onDone={() => setPhase((p) => Math.max(p, 4))} />}
+                {phase >= 3 && <A1Reveal focus={phase >= 4 ? 'a' : null} onDone={() => setPhase((p) => Math.max(p, 4))} />}
                 {phase === 4 && (
                     <motion.div className="w-full flex" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
                         <button type="button" onClick={() => setPhase(5)} className={walkthroughButtonClass(true)} style={walkthroughButtonStyle(true)}>
@@ -1191,7 +1158,7 @@ const TheoremScene = ({ onSettled }: SceneProps) => {
             {phase >= 6 && <TypedBig small onDone={() => setPhase(7)} readMs={200} parts={[{ text: 'например:' }]} />}
             {phase >= 7 && (
                 <DiagramBlock onSettled={() => setPhase((p) => Math.max(p, 8))}>
-                    <Eq a={2} b={3} c={-5} colors />
+                    <Eq a={2} b={3} c={-5} colors focus={phase === 8 ? 'a' : null} />
                 </DiagramBlock>
             )}
             {phase === 8 && (
@@ -1204,12 +1171,12 @@ const TheoremScene = ({ onSettled }: SceneProps) => {
             {phase >= 9 && (
                 <DiagramBlock onSettled={() => setPhase((p) => Math.max(p, 10))}>
                     <RememberPlate title="Настоящая теорема Виета">
-                        <span data-marker="vieta-body" className="flex flex-col items-center gap-2">
-                            <span data-marker="row-1" className="text-2xl md:text-3xl font-black inline-flex items-center gap-2">
-                                x₁ · x₂ = <Frac num={<Cf k={C_COLOR}>c</Cf>} den={<span data-marker="den-1"><Cf k={A_COLOR}>a</Cf></span>} />
+                        <span className="flex flex-col items-center gap-2">
+                            <span className="text-2xl md:text-3xl font-black inline-flex items-center gap-2">
+                                <span style={num}>x₁ · x₂ =</span> <Frac num={<span style={num}><Cf k={C_COLOR}>c</Cf></span>} den={den} />
                             </span>
-                            <span data-marker="row-2" className="text-2xl md:text-3xl font-black inline-flex items-center gap-2">
-                                x₁ + x₂ = <Frac num={<Cf k={B_COLOR}>−b</Cf>} den={<span data-marker="den-2"><Cf k={A_COLOR}>a</Cf></span>} />
+                            <span className="text-2xl md:text-3xl font-black inline-flex items-center gap-2">
+                                <span style={num}>x₁ + x₂ =</span> <Frac num={<span style={num}><Cf k={B_COLOR}>−b</Cf></span>} den={den} />
                             </span>
                         </span>
                     </RememberPlate>
@@ -1219,11 +1186,10 @@ const TheoremScene = ({ onSettled }: SceneProps) => {
             {phase >= 11 && (
                 <div className="w-full pt-6">
                     <TypedBig small onDone={() => setPhase(12)} readMs={200}
-                        parts={[{ text: 'Всё то же самое, но теперь ещё ' }, { text: 'делим на a', color: A_COLOR, marker: 'div-a', sticker: true }]} />
+                        parts={[{ text: 'Всё то же самое, но теперь ещё ' }, { text: 'делим на a', color: A_COLOR }]} />
                 </div>
             )}
-            {phase >= 12 && <SplitArrowToDens rootRef={rootRef} />}
-            {phase >= 12 && <PauseThen ms={1200} onDone={() => onSettled?.()} />}
+            {phase >= 12 && <PauseThen ms={1500} onDone={() => onSettled?.()} />}
         </div>
     )
 }
@@ -1251,15 +1217,23 @@ const SubstSlot = ({ on, sq, root }: { on: boolean; sq?: boolean; root: 1 | -1 }
         {sq && <span>²</span>}
     </span>
 )
-const Sgn = ({ n, color, first }: { n: number; color: string; first?: boolean }) => (
-    <>
+const Sgn = ({ n, color, first, off }: { n: number; color: string; first?: boolean; off?: boolean }) => (
+    <span className="inline-flex items-center" style={pale(!!off)}>
         {(!first || n < 0) && <span className={first ? '' : 'mx-1.5'} style={{ color }}>{n < 0 ? '−' : '+'}</span>}
         <span style={{ color }}>{Math.abs(n)}</span>
-    </>
+    </span>
 )
 // Уравнение ax² + bx + c = 0; при go — x прямо в нём меняются на root (без второй копии уравнения).
 const SubstEq = ({ spec, go, onDone }: { spec: CheckSpec; go: boolean; onDone: () => void }) => {
     const [swapped, setSwapped] = useState(0)
+    // пока меняем x на число — коэффициенты бледные, потом всё снова яркое
+    const [calm, setCalm] = useState(false)
+    useEffect(() => {
+        if (swapped < 2) return
+        const t = setTimeout(() => setCalm(true), 900)
+        return () => clearTimeout(t)
+    }, [swapped])
+    const off = go && !calm
     useEffect(() => {
         if (!go) return
         if (swapped >= 2) {
@@ -1272,10 +1246,10 @@ const SubstEq = ({ spec, go, onDone }: { spec: CheckSpec; go: boolean; onDone: (
     }, [swapped, go])
     return (
         <div className="w-full flex items-center justify-center font-black text-[#F2F7FB] whitespace-nowrap text-3xl md:text-4xl">
-            <Sgn n={spec.a} color={A_COLOR} first /><SubstSlot on={swapped > 0} sq root={spec.root} />
-            <Sgn n={spec.b} color={B_COLOR} /><SubstSlot on={swapped > 1} root={spec.root} />
-            <Sgn n={spec.c} color={C_COLOR} />
-            <span className="ml-1.5">= 0</span>
+            <Sgn n={spec.a} color={A_COLOR} first off={off} /><SubstSlot on={swapped > 0} sq root={spec.root} />
+            <Sgn n={spec.b} color={B_COLOR} off={off} /><SubstSlot on={swapped > 1} root={spec.root} />
+            <Sgn n={spec.c} color={C_COLOR} off={off} />
+            <span className="ml-1.5" style={pale(off)}>= 0</span>
         </div>
     )
 }
@@ -1302,16 +1276,80 @@ const TagAbove = ({ tag, color, children }: { tag: string; color: string; childr
         {children}
     </span>
 )
-const AcEq = ({ spec }: { spec: CheckSpec }) => (
+const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
+// sent — какое число уже улетело в дробь: на месте остаётся бледным.
+const AcEq = ({ spec, sent }: { spec: CheckSpec; sent: number }) => (
     <div className="w-full flex items-center justify-center pt-8 font-black text-[#F2F7FB] whitespace-nowrap text-3xl md:text-4xl">
-        <TagAbove tag="a" color={A_COLOR}><span style={{ color: A_COLOR }}>{spec.a}</span></TagAbove>
-        <span>x²</span>
-        <span className="inline-flex opacity-30"><Sgn n={spec.b} color="#F2F7FB" /><span>x</span></span>
+        <TagAbove tag="a" color={A_COLOR}><span data-marker="ac-a" style={{ color: A_COLOR, ...pale(sent >= 2, 0.3) }}>{spec.a}</span></TagAbove>
+        <span style={pale(true)}>x²</span>
+        <span className="inline-flex" style={pale(true)}><Sgn n={spec.b} color="#F2F7FB" /><span>x</span></span>
         {/* c — вместе со знаком: в 2x² + 3x − 5 c = −5 */}
-        <span className="ml-1.5"><TagAbove tag="c" color={C_COLOR}><span style={{ color: C_COLOR }}>{spec.c < 0 ? `−${-spec.c}` : `+${spec.c}`}</span></TagAbove></span>
-        <span className="ml-1.5">= 0</span>
+        <span className="ml-1.5"><TagAbove tag="c" color={C_COLOR}><span data-marker="ac-c" style={{ color: C_COLOR, ...pale(sent >= 1, 0.3) }}>{signed(spec.c)}</span></TagAbove></span>
+        <span className="ml-1.5" style={pale(true)}>= 0</span>
     </div>
 )
+
+type NumFly = { text: string; color: string; left: number; top: number; fs: number; dx: number; dy: number }
+// Уравнение, формула x₂ и сразу «= дробь»: сначала c спускается в числитель, потом a в знаменатель.
+const DropToFrac = ({ spec, minus, onDone }: { spec: CheckSpec; minus: boolean; onDone: () => void }) => {
+    const ref = useRef<HTMLDivElement>(null)
+    // 0 — пауза, 1 — формула, 2 — пустая дробь, 3 — летит c, 4 — летит a, 5 — всё на месте
+    const [k, setK] = useState(0)
+    const [fly, setFly] = useState<NumFly | null>(null)
+    const cText = spec.c < 0 ? fmt(spec.c) : `${spec.c}`
+    useEffect(() => {
+        // перелёт должен быть на экране: подводим пример к середине
+        if (k === 1) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        if (k === 5) { const t = setTimeout(onDone, 900); return () => clearTimeout(t) }
+        if (k === 3 || k === 4) {
+            const root = ref.current
+            const from = root?.querySelector<HTMLElement>(`[data-marker="${k === 3 ? 'ac-c' : 'ac-a'}"]`)
+            const to = root?.querySelector<HTMLElement>(`[data-marker="${k === 3 ? 'fr-c' : 'fr-a'}"]`)
+            if (root && from && to) {
+                const o = root.getBoundingClientRect(), a = from.getBoundingClientRect(), b = to.getBoundingClientRect()
+                const fs = parseFloat(getComputedStyle(from).fontSize)
+                setFly({
+                    text: k === 3 ? cText : `${spec.a}`, color: k === 3 ? C_COLOR : A_COLOR, left: a.left - o.left, top: a.top - o.top, fs,
+                    dx: b.left + b.width / 2 - (a.left + a.width / 2), dy: b.top + b.height / 2 - (a.top + a.height / 2),
+                })
+            }
+            const t = setTimeout(() => { setFly(null); setK(k + 1) }, 1400)
+            return () => clearTimeout(t)
+        }
+        const t = setTimeout(() => setK(k + 1), k === 0 ? 900 : k === 1 ? 1400 : 500)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [k])
+    return (
+        <div ref={ref} className="relative w-full flex flex-col items-center gap-4">
+            <DiagramBlock>
+                <AcEq spec={spec} sent={k >= 4 ? 2 : k >= 3 ? 1 : 0} />
+            </DiagramBlock>
+            {k >= 1 && (
+                <div className="w-full flex justify-center items-center gap-2 text-4xl md:text-5xl font-black text-[#F2F7FB]">
+                    <Pop><X2Formula minus={minus} /></Pop>
+                    {k >= 2 && (
+                        <span className="inline-flex items-center gap-2">=
+                            <span className="inline-flex items-center">
+                                {minus && '−'}
+                                <Frac num={<span data-marker="fr-c" style={{ color: C_COLOR, opacity: k >= 4 ? 1 : 0 }}>{cText}</span>}
+                                    den={<span data-marker="fr-a" style={{ color: A_COLOR, opacity: k >= 5 ? 1 : 0 }}>{spec.a}</span>} />
+                            </span>
+                        </span>
+                    )}
+                </div>
+            )}
+            {fly && (
+                <motion.span key={fly.color} className="absolute font-black whitespace-nowrap pointer-events-none z-20"
+                    style={{ left: fly.left, top: fly.top, fontSize: fly.fs, color: fly.color }}
+                    initial={{ x: 0, y: 0 }} animate={{ x: fly.dx, y: fly.dy }}
+                    transition={{ x: { duration: 1.3, ease: 'easeOut' }, y: { duration: 1.3, ease: 'easeIn' } }}>
+                    {fly.text}
+                </motion.span>
+            )}
+        </div>
+    )
+}
 
 // x₂ = c/a или x₂ = −c/a
 const X2Formula = ({ minus }: { minus?: boolean }) => (
@@ -1423,29 +1461,7 @@ const CheckRootScene = ({ spec, onSettled }: SceneProps & { spec: CheckSpec }) =
             </div>
             {t >= 10 && <TypedBig small onDone={tn(11)} readMs={1000} parts={[{ text: 'Тогда второй корень:' }]} />}
             {/* Исходное уравнение к этому месту уже ушло вверх: напоминаем его, подписав a и c. */}
-            {t >= 11 && (
-                <DiagramBlock onSettled={tn(12)}>
-                    <AcEq spec={spec} />
-                </DiagramBlock>
-            )}
-            {/* x₂ в 2 этапа: сначала формула, пауза, потом справа «= значение» (c и a своими цветами). */}
-            {t >= 13 && (
-                <div className="w-full flex justify-center items-center gap-2 text-4xl md:text-5xl font-black text-[#F2F7FB]">
-                    <Pop><X2Formula minus={!one} /></Pop>
-                    {t >= 14 && (
-                        <Pop>
-                            <span className="inline-flex items-center gap-2">=
-                                <span className="inline-flex items-center">
-                                    {!one && '−'}<Frac num={<Cf k={C_COLOR}>{fmt(spec.c)}</Cf>} den={<Cf k={A_COLOR}>{spec.a}</Cf>} />
-                                </span>
-                            </span>
-                        </Pop>
-                    )}
-                </div>
-            )}
-            {t >= 12 && <PauseThen ms={1000} onDone={tn(13)} />}
-            {t >= 13 && <PauseThen ms={1500} onDone={tn(14)} />}
-            {t >= 14 && <PauseThen ms={1000} onDone={() => onSettled?.()} />}
+            {t >= 11 && <DropToFrac spec={spec} minus={!one} onDone={() => onSettled?.()} />}
         </>
     )
 }
@@ -1564,7 +1580,7 @@ const RootSlot = ({ label, val, active, state, onClick }: {
         </button>
     )
 }
-const RootRoundView = ({ r, onSolved }: { r: RootRound; onSolved: () => void }) => {
+const RootRoundView = ({ r, onSolved, hintAc }: { r: RootRound; onSolved: () => void; hintAc?: boolean }) => {
     const [tiles] = useState(() => shuffle(r.tiles))
     const [vals, setVals] = useState<(string | null)[]>([null, null])
     const [active, setActive] = useState(0)
@@ -1591,7 +1607,7 @@ const RootRoundView = ({ r, onSolved }: { r: RootRound; onSolved: () => void }) 
     }
     return (
         <div className="w-full flex flex-col items-center gap-4">
-            <Pop><Eq a={r.a} b={r.b} c={r.c} colors size="text-2xl md:text-3xl" /></Pop>
+            <Pop><Eq a={r.a} b={r.b} c={r.c} colors focus={hintAc && active === 1 && !result ? 'ac' : null} size="text-2xl md:text-3xl" /></Pop>
             <motion.div animate={result === 'bad' ? { x: [0, -10, 10, -6, 6, 0] } : { x: 0 }} transition={{ duration: 0.5 }}
                 className="flex items-center gap-6 text-2xl md:text-3xl font-black text-[#F2F7FB]">
                 <span className="inline-flex items-center gap-2">x₁ = <RootSlot label="x₁" val={vals[0]} active={active === 0 && !result} state={result} onClick={() => !result && setActive(0)} /></span>
@@ -1636,7 +1652,7 @@ const RootPractice = ({ rounds, intro, finale, onSettled }: SceneProps & { round
             <div className="w-full transition-all duration-700" style={finale && round >= rounds.length ? { opacity: 0.3, filter: 'grayscale(1)' } : undefined}>
                 <TypedBig small onDone={() => setPhase(1)} readMs={500} parts={[{ text: intro }]} />
             </div>
-            {phase >= 1 && round < rounds.length && <RootRoundView key={round} r={rounds[round]} onSolved={solved} />}
+            {phase >= 1 && round < rounds.length && <RootRoundView key={round} r={rounds[round]} hintAc={round === 0} onSolved={solved} />}
             {praise && <div className="w-full flex justify-center"><Pop><span className="text-xl font-black" style={{ color: OK_COLOR }}>{praise}</span></Pop></div>}
             {round >= rounds.length && (finale ? finale(() => onSettled?.()) : (
                 <div className="w-full flex flex-col items-center gap-2">
@@ -1747,7 +1763,7 @@ const makeTrials = (): Trial[] => {
 const pickTrialFeedback = (i: number) => CORRECT_FEEDBACK_PHRASES[(i * 5 + 3) % CORRECT_FEEDBACK_PHRASES.length]
 
 // ===== Компонент =====
-export const TypeVietaWalk = ({ onAnswer, onComplete, isAdmin = false }: Props & { isAdmin?: boolean }) => {
+const TypeVietaWalkNew = ({ onAnswer, onComplete, isAdmin = false }: Props & { isAdmin?: boolean }) => {
     const INTRO_STEPS = SCENES.length
     // С какой сцены рисуем лог: при админском прыжке прошлые сцены не проигрываем заново.
     const [startStep, setStartStep] = useState(0)
@@ -1986,4 +2002,12 @@ export const TypeVietaWalk = ({ onAnswer, onComplete, isAdmin = false }: Props &
             ) : null}
         </div>
     )
+}
+
+// Обе версии урока для сравнения: по умолчанию новая, прежняя — по адресу с ?v=old.
+export const TypeVietaWalk = (props: Props & { isAdmin?: boolean }) => {
+    const [old, setOld] = useState<boolean | null>(null)
+    useEffect(() => { setOld(new URLSearchParams(window.location.search).get('v') === 'old') }, [])
+    if (old === null) return null
+    return old ? <TypeVietaWalkClassic {...props} /> : <TypeVietaWalkNew {...props} />
 }
