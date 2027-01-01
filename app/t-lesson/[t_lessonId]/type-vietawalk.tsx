@@ -144,6 +144,8 @@ type EqSpec = { a: number; b: number; c: number }
 const DIM_STYLE: React.CSSProperties = { opacity: 0.25, filter: 'grayscale(1)' }
 // «Бледно/ярко»: focus — что сейчас горит и подрастает (остальное бледное); sent — откуда копия уже улетела.
 type Coef = 'a' | 'b' | 'c'
+// Перед каждым переносом числа: нужное горит там и тут, ученик успевает это увидеть, и только потом число летит.
+const LOOK_MS = 2000
 type Focus = Coef | 'ac' | null
 const pale = (on: boolean, to = 0.2): React.CSSProperties => ({ opacity: on ? to : 1, transition: 'opacity 0.5s' })
 const Lit = ({ on, off, sent, children, className }: { on: boolean; off: boolean; sent?: boolean; children: React.ReactNode; className?: string }) => (
@@ -529,7 +531,7 @@ const StickerFlight = ({ rootRef, kind, from, to, startValue, value, color, onDo
 
 // asm — правая часть собирается снаружи (StickerFlight): пока prod/sum false, число невидимо (место держим).
 // rightOverride — своё содержимое правой части строки (буквы c / −b, «− −5» и т.п.), rowsShown — сколько строк системы видно.
-const PairBuilder = ({ c, s, nums, onSolved, focus, asm, between, rightOverride, rowsShown = 2, rowDim }: { c: number; s: number; nums: number[]; onSolved: () => void; focus?: 'prod' | 'sum' | null; asm?: { prod: boolean; sum: boolean; nums: boolean }; between?: React.ReactNode; rightOverride?: { prod?: React.ReactNode; sum?: React.ReactNode }; rowsShown?: number; rowDim?: 'prod' | 'sum' | null }) => {
+const PairBuilder = ({ c, s, nums, onSolved, focus, asm, between, rightOverride, rowsShown = 2, rowDim, spot }: { c: number; s: number; nums: number[]; onSolved: () => void; focus?: 'prod' | 'sum' | null; asm?: { prod: boolean; sum: boolean; nums: boolean }; between?: React.ReactNode; rightOverride?: { prod?: React.ReactNode; sum?: React.ReactNode }; rowsShown?: number; rowDim?: 'prod' | 'sum' | null; spot?: 'prod' | 'sum' | null }) => {
     const [vals, setVals] = useState<(number | null)[]>([null, null])
     const [active, setActive] = useState(0)
     const [result, setResult] = useState<'ok' | 'bad' | null>(null)
@@ -565,22 +567,22 @@ const PairBuilder = ({ c, s, nums, onSolved, focus, asm, between, rightOverride,
     const row = (op: string, right: number, color: string, ok: boolean, kind: 'prod' | 'sum') => (
         <motion.div animate={result === 'bad' && !ok ? { x: [0, -10, 10, -6, 6, 0] } : { x: 0 }} transition={{ duration: 0.5 }}
             className="flex items-center gap-2.5 text-2xl md:text-3xl font-black text-[#F2F7FB] transition-all duration-500"
-            style={(focus && focus !== kind) || rowDim === kind ? DIM_STYLE : undefined}>
+            style={(focus && focus !== kind) || rowDim === kind || (spot && spot !== kind) ? DIM_STYLE : undefined}>
             {/* При подсветке своей строки бледнеют числа и «=», ярко — только знак (в маркере) и результат. */}
-            <span className="inline-flex transition-all duration-500" style={focus === kind ? DIM_STYLE : undefined}>
+            <span className="inline-flex transition-all duration-500" style={focus === kind || spot === kind ? DIM_STYLE : undefined}>
                 <PairSlot label="x₁" val={vals[0]} active={active === 0 && !result} hop={showNums} state={rowState(ok)} onClick={() => !result && setActive(0)} />
             </span>
-            <span className="relative inline-flex px-0.5" style={{ transform: focus === kind ? 'scale(1.5)' : undefined, transition: 'transform 0.5s' }}>
+            <span className="relative inline-flex px-0.5" style={{ transform: focus === kind ? 'scale(1.5)' : undefined, opacity: spot === kind ? 0.25 : 1, transition: 'transform 0.5s, opacity 0.5s' }}>
                 {op}
             </span>
-            <span className="inline-flex transition-all duration-500" style={focus === kind ? DIM_STYLE : undefined}>
+            <span className="inline-flex transition-all duration-500" style={focus === kind || spot === kind ? DIM_STYLE : undefined}>
                 <PairSlot label="x₂" val={vals[1]} active={active === 1 && !result} hop={showNums} state={rowState(ok)} onClick={() => !result && setActive(1)} />
             </span>
-            <span className="transition-all duration-500" style={focus === kind ? DIM_STYLE : undefined}>=</span>
-            <FocusBox on={focus === kind}>{rightOverride?.[kind] !== undefined
+            <span className="transition-all duration-500" style={focus === kind || spot === kind ? DIM_STYLE : undefined}>=</span>
+            <FocusBox on={focus === kind || spot === kind}>{rightOverride?.[kind] !== undefined
                 ? <span className="inline-flex items-center" style={{ color }}>{rightOverride[kind]}</span>
                 : <span data-marker={`slot-${kind}`} className={asm && !asm[kind] ? 'invisible' : undefined} style={{ color }}>{fmt(right)}</span>}</FocusBox>
-            <span className="w-7 transition-all duration-500" style={focus === kind ? DIM_STYLE : undefined}>{mark(ok)}</span>
+            <span className="w-7 transition-all duration-500" style={focus === kind || spot === kind ? DIM_STYLE : undefined}>{mark(ok)}</span>
         </motion.div>
     )
     return (
@@ -640,6 +642,15 @@ const PairGuessScene = ({ onSettled, intro, sysText, x1, x2, nums, explain, asse
         const t = setTimeout(() => setAsmStep((x) => x + 1), asmStep === 3 ? 1900 : 1300)
         return () => clearTimeout(t)
     }, [memo, asmStep])
+    // armed — на каком шаге уже можно лететь: до этого LOOK_MS горят буква в системе и число в уравнении.
+    const [armed, setArmed] = useState(0)
+    useEffect(() => {
+        if (!assemble || (asmStep !== 1 && asmStep !== 2)) return
+        const t = setTimeout(() => setArmed(asmStep), LOOK_MS)
+        return () => clearTimeout(t)
+    }, [assemble, asmStep])
+    const flying = (n: number) => asmStep > n || (asmStep === n && armed === n)
+    const spot: 'prod' | 'sum' | null = !assemble ? null : asmStep === 1 ? 'prod' : asmStep >= 2 && asmStep < 5 && memo ? 'sum' : asmStep === 2 ? 'sum' : null
     const asm = assemble ? (memo
         ? { prod: asmStep >= 2, sum: asmStep >= 5, nums: asmStep >= 6 }
         : { prod: asmStep >= 2, sum: asmStep >= 3, nums: asmStep >= 4 }) : undefined
@@ -653,7 +664,7 @@ const PairGuessScene = ({ onSettled, intro, sysText, x1, x2, nums, explain, asse
     const memoRight = memo ? {
         prod: (
             <span className="inline-grid justify-items-center">
-                <span data-marker="slot-prod" className={cHop ? 'animate-slot-hop' : undefined} style={{ ...fadeAt(asmStep >= 1, 300), transition: asmStep >= 1 ? 'opacity 200ms ease' : 'none' }}>c</span>
+                <span data-marker="slot-prod" className={cHop ? 'animate-slot-hop' : undefined} style={{ ...fadeAt(flying(1), 300), transition: flying(1) ? 'opacity 200ms ease' : 'none' }}>c</span>
                 <span style={{ ...cell, opacity: asmStep >= 2 ? 1 : 0 }}>{c}</span>
             </span>
         ),
@@ -672,7 +683,7 @@ const PairGuessScene = ({ onSettled, intro, sysText, x1, x2, nums, explain, asse
                     )}
                 </motion.span>
                 <span className="inline-grid justify-items-center">
-                    <span data-marker="slot-sum" style={{ ...fadeAt(asmStep >= 2, 300), transition: asmStep >= 2 ? 'opacity 200ms ease' : 'none' }}>b</span>
+                    <span data-marker="slot-sum" style={{ ...fadeAt(flying(2), 300), transition: flying(2) ? 'opacity 200ms ease' : 'none' }}>b</span>
                     <span style={{ ...cell, opacity: asmStep === 3 ? 0.2 : asmStep >= 3 ? 1 : 0 }}>{-b}</span>
                 </span>
             </span>
@@ -683,7 +694,7 @@ const PairGuessScene = ({ onSettled, intro, sysText, x1, x2, nums, explain, asse
         : !memo || phase < 3 || asmStep >= 5 ? null
             : asmStep === 1 ? 'c' : asmStep >= 2 ? 'b'
                 : quickMemo ? null : memoStep <= 1 ? 'c' : memoStep < 4 ? 'b' : null
-    const eqSent: Coef | null = asmStep === 1 ? 'c' : asmStep === 2 ? 'b' : null
+    const eqSent: Coef | null = asmStep === 1 && armed === 1 ? 'c' : asmStep === 2 && armed === 2 ? 'b' : null
     const rowDim = memo && !quickMemo && memoStep >= 2 && memoStep < 4 ? 'prod' as const : null
     const memoBtn = (label: string, next: number) => (
         <motion.div className="w-full flex" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
@@ -702,17 +713,17 @@ const PairGuessScene = ({ onSettled, intro, sysText, x1, x2, nums, explain, asse
             )}
             {phase >= 2 && <TypedBig small parts={[{ text: sysText ?? (memo ? 'Запомни систему:' : assemble ? 'Составим систему:' : 'Подбери 2 числа 👇') }]} onDone={() => setPhase((p) => Math.max(p, 3))} readMs={150} />}
             {phase >= 3 && <PairBuilder c={c} s={-b} nums={nums} focus={focus} asm={asm} onSolved={() => setPhase(4)}
-                rightOverride={memoRight} rowsShown={memo && memoStep < 2 ? 1 : 2} rowDim={rowDim}
+                rightOverride={memoRight} rowsShown={memo && memoStep < 2 ? 1 : 2} rowDim={rowDim} spot={spot}
                 between={assemble && asmStep >= numsStep - 1 ? <TypedBig small parts={[{ text: 'Подбери x₁ x₂ 👆' }]} onDone={() => setAsmStep((x) => Math.max(x, numsStep))} readMs={150} />
                     : memo && memoStep === 1 ? memoBtn('Произведение = Цэ', 2)
                     : memo && memoStep === 3 ? memoBtn(quickMemo ? 'Систему запомнил' : 'Сумма = МИНУС b', 4)
                     : undefined} />}
 
-            {asmStep === 1 && (
+            {asmStep === 1 && armed === 1 && (
                 <StickerFlight rootRef={rootRef} kind="prod" from="eq-c" to="slot-prod" startValue={c} value={c} color={C_COLOR}
-                    onDone={() => setAsmStep(2)} />
+                    onDone={() => setTimeout(() => setAsmStep(2), 900)} />
             )}
-            {asmStep === 2 && (
+            {asmStep === 2 && armed === 2 && (
                 <StickerFlight rootRef={rootRef} kind={memo ? 'plain' : 'sum'} from="eq-b" to="slot-sum" startValue={b} value={memo ? b : -b} color={B_COLOR}
                     onDone={() => setAsmStep(3)} />
             )}
@@ -1202,8 +1213,8 @@ const rootStr = (r: 1 | -1) => (r === 1 ? '1' : '−1')
 
 // x в уравнении по очереди меняется на ·1 или ·(−1). Слот — снаружи SubstEq: объявленный внутри,
 // он пересоздавался при каждом рендере родителя и анимация повторялась.
-const SubstSlot = ({ on, sq, root }: { on: boolean; sq?: boolean; root: 1 | -1 }) => (
-    <span className="relative inline-flex items-center">
+const SubstSlot = ({ on, sq, root, hot }: { on: boolean; sq?: boolean; root: 1 | -1; hot?: boolean }) => (
+    <span className="relative inline-flex items-center" style={{ transform: hot && !on ? 'scale(1.35)' : undefined, transition: 'transform 0.5s' }}>
         {on ? (
             <>
                 <span className="mx-0.5 text-[#9AA7B0]">·</span>
@@ -1240,14 +1251,14 @@ const SubstEq = ({ spec, go, onDone }: { spec: CheckSpec; go: boolean; onDone: (
             const t = setTimeout(onDone, 2000)
             return () => clearTimeout(t)
         }
-        const t = setTimeout(() => setSwapped((n) => n + 1), swapped === 0 ? 700 : 650)
+        const t = setTimeout(() => setSwapped((n) => n + 1), swapped === 0 ? LOOK_MS : 650)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [swapped, go])
     return (
         <div className="w-full flex items-center justify-center font-black text-[#F2F7FB] whitespace-nowrap text-3xl md:text-4xl">
-            <Sgn n={spec.a} color={A_COLOR} first off={off} /><SubstSlot on={swapped > 0} sq root={spec.root} />
-            <Sgn n={spec.b} color={B_COLOR} off={off} /><SubstSlot on={swapped > 1} root={spec.root} />
+            <Sgn n={spec.a} color={A_COLOR} first off={off} /><SubstSlot on={swapped > 0} sq root={spec.root} hot={off} />
+            <Sgn n={spec.b} color={B_COLOR} off={off} /><SubstSlot on={swapped > 1} root={spec.root} hot={off} />
             <Sgn n={spec.c} color={C_COLOR} off={off} />
             <span className="ml-1.5" style={pale(off)}>= 0</span>
         </div>
@@ -1278,16 +1289,22 @@ const TagAbove = ({ tag, color, children }: { tag: string; color: string; childr
 )
 const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
 // sent — какое число уже улетело в дробь: на месте остаётся бледным.
-const AcEq = ({ spec, sent }: { spec: CheckSpec; sent: number }) => (
+const AcEq = ({ spec, sent, spot }: { spec: CheckSpec; sent: number; spot: 'a' | 'c' | null }) => {
+    const look = (k: 'a' | 'c', gone: boolean): React.CSSProperties => ({
+        display: 'inline-block', opacity: spot && spot !== k ? 0.2 : gone ? 0.3 : 1,
+        transform: spot === k && !gone ? 'scale(1.35)' : undefined, transition: 'opacity 0.5s, transform 0.5s',
+    })
+    return (
     <div className="w-full flex items-center justify-center pt-8 font-black text-[#F2F7FB] whitespace-nowrap text-3xl md:text-4xl">
-        <TagAbove tag="a" color={A_COLOR}><span data-marker="ac-a" style={{ color: A_COLOR, ...pale(sent >= 2, 0.3) }}>{spec.a}</span></TagAbove>
+        <TagAbove tag="a" color={A_COLOR}><span data-marker="ac-a" style={{ color: A_COLOR, ...look('a', sent >= 2) }}>{spec.a}</span></TagAbove>
         <span style={pale(true)}>x²</span>
         <span className="inline-flex" style={pale(true)}><Sgn n={spec.b} color="#F2F7FB" /><span>x</span></span>
         {/* c — вместе со знаком: в 2x² + 3x − 5 c = −5 */}
-        <span className="ml-1.5"><TagAbove tag="c" color={C_COLOR}><span data-marker="ac-c" style={{ color: C_COLOR, ...pale(sent >= 1, 0.3) }}>{signed(spec.c)}</span></TagAbove></span>
+        <span className="ml-1.5"><TagAbove tag="c" color={C_COLOR}><span data-marker="ac-c" style={{ color: C_COLOR, ...look('c', sent >= 1) }}>{signed(spec.c)}</span></TagAbove></span>
         <span className="ml-1.5" style={pale(true)}>= 0</span>
     </div>
-)
+    )
+}
 
 type NumFly = { text: string; color: string; left: number; top: number; fs: number; dx: number; dy: number }
 // Уравнение, формула x₂ и сразу «= дробь»: сначала c спускается в числитель, потом a в знаменатель.
@@ -1296,12 +1313,21 @@ const DropToFrac = ({ spec, minus, onDone }: { spec: CheckSpec; minus: boolean; 
     // 0 — пауза, 1 — формула, 2 — пустая дробь, 3 — летит c, 4 — летит a, 5 — всё на месте
     const [k, setK] = useState(0)
     const [fly, setFly] = useState<NumFly | null>(null)
+    // go — на каком шаге уже можно лететь (до этого LOOK_MS смотрим на букву и число)
+    const [go, setGo] = useState(0)
+    useEffect(() => {
+        if (k !== 3 && k !== 4) return
+        const t = setTimeout(() => setGo(k), LOOK_MS)
+        return () => clearTimeout(t)
+    }, [k])
+    const spot: 'a' | 'c' | null = k === 3 ? 'c' : k === 4 ? 'a' : null
     const cText = spec.c < 0 ? fmt(spec.c) : `${spec.c}`
     useEffect(() => {
         // перелёт должен быть на экране: подводим пример к середине
         if (k === 1) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
         if (k === 5) { const t = setTimeout(onDone, 900); return () => clearTimeout(t) }
         if (k === 3 || k === 4) {
+            if (go !== k) return
             const root = ref.current
             const from = root?.querySelector<HTMLElement>(`[data-marker="${k === 3 ? 'ac-c' : 'ac-a'}"]`)
             const to = root?.querySelector<HTMLElement>(`[data-marker="${k === 3 ? 'fr-c' : 'fr-a'}"]`)
@@ -1319,15 +1345,15 @@ const DropToFrac = ({ spec, minus, onDone }: { spec: CheckSpec; minus: boolean; 
         const t = setTimeout(() => setK(k + 1), k === 0 ? 900 : k === 1 ? 1400 : 500)
         return () => clearTimeout(t)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [k])
+    }, [k, go])
     return (
         <div ref={ref} className="relative w-full flex flex-col items-center gap-4">
             <DiagramBlock>
-                <AcEq spec={spec} sent={k >= 4 ? 2 : k >= 3 ? 1 : 0} />
+                <AcEq spec={spec} spot={spot} sent={go >= 4 ? 2 : go >= 3 ? 1 : 0} />
             </DiagramBlock>
             {k >= 1 && (
                 <div className="w-full flex justify-center items-center gap-2 text-4xl md:text-5xl font-black text-[#F2F7FB]">
-                    <Pop><X2Formula minus={minus} /></Pop>
+                    <Pop><X2Formula minus={minus} spot={spot} /></Pop>
                     {k >= 2 && (
                         <span className="inline-flex items-center gap-2">=
                             <span className="inline-flex items-center">
@@ -1352,9 +1378,17 @@ const DropToFrac = ({ spec, minus, onDone }: { spec: CheckSpec; minus: boolean; 
 }
 
 // x₂ = c/a или x₂ = −c/a
-const X2Formula = ({ minus }: { minus?: boolean }) => (
-    <span className="inline-flex items-center gap-2">x₂ = {minus && '−'}<Frac num={<Cf k={C_COLOR}>c</Cf>} den={<Cf k={A_COLOR}>a</Cf>} /></span>
-)
+const X2Formula = ({ minus, spot }: { minus?: boolean; spot?: 'a' | 'c' | null }) => {
+    const look = (k: 'a' | 'c'): React.CSSProperties => ({
+        display: 'inline-block', opacity: spot && spot !== k ? 0.2 : 1, transform: spot === k ? 'scale(1.4)' : undefined, transition: 'opacity 0.5s, transform 0.5s',
+    })
+    return (
+        <span className="inline-flex items-center gap-2">
+            <span style={pale(!!spot)}>x₂ = {minus && '−'}</span>
+            <Frac num={<span style={look('c')}><Cf k={C_COLOR}>c</Cf></span>} den={<span style={look('a')}><Cf k={A_COLOR}>a</Cf></span>} />
+        </span>
+    )
+}
 
 // Правило «тупо проверяем» (до кнопки — паузы 1 с), потом подстановка в уравнение (паузы 2 с).
 // root = 1: правило → «Давай попробуем!» → уравнение. root = −1: «А что если вот такое:» → уравнение →
