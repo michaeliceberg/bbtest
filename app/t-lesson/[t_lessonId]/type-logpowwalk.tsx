@@ -2,7 +2,7 @@
 //
 // Тип LOGPOWWALK — разбор «Степени»: log_{a^n} b^m = (m/n)·log_a b. Устроен как LOGWALK/LOGSUBWALK: одна сцена с одной формулой
 // («текстовыделение 2.0» вместо стикеров, без «= ?» справа):
-// 0: «Вижу степень сверху и снизу» → маркером выделяются 3 и 7, кнопка «Вижу обе степени»;
+// 0: «Вижу степень сверху и снизу» → всё, кроме 3 и 7, бледнеет, кнопка «Вижу 👀 степени 7 и 3»;
 // 1: «Верхняя степень идёт НАВЕРХ, а нижняя ВНИЗ» → логарифм плавно уезжает вправо → слева появляется черта дроби →
 //    семёрка (выделенная) перелетает справа налево в числитель → тройка перелетает в знаменатель; на старых местах ничего не остаётся.
 // После разбора — тренировочные задания с НОВЫМИ случайными числами (клик по верной формуле среди 4 вариантов).
@@ -59,20 +59,8 @@ const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.le
 // и в LOGWALK/LOGSUBWALK: короткая целочисленная запись не требует
 // формульного рендера, а HTML избавляет от KaTeX-сегментирования). =====
 
-// Выделение маркером («текстовыделение 2.0», /test-base-marker): сплошная заливка, тёмная цифра, без рамки и второго уменьшения.
+// Цвет пропуска основания в тренировке.
 const MARK_COLOR = GGEGE_PALETTE.blue.button
-const markStyle = { background: MARK_COLOR, color: '#10181C', lineHeight: 1.15 } as const
-const BaseMark = ({ value }: { value: number | string }) => (
-    <motion.span
-        initial={{ scale: 2.4, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 15 }}
-        className="inline-block rounded-[3px] px-[3px] font-extrabold"
-        style={markStyle}
-    >
-        {value}
-    </motion.span>
-)
 
 const Plain = ({ children }: { children: React.ReactNode }) => (
     <span className="text-[#F2F7FB]">{children}</span>
@@ -98,27 +86,32 @@ const Exp = ({ children }: { children: React.ReactNode }) => (
     <span className="relative inline-block ml-px" style={{ fontSize: '0.78em', top: '-0.8em' }}>{children}</span>
 )
 
-// Формула «log_{a^n} b^m» без правой части; marked — показатели выделены маркером (в тренировке всегда выделены).
+// «Бледно/ярко»: 'exp' — горят и подрастают только степени, 'main' — только основание и число под логарифмом.
+type PowFocus = 'exp' | 'main' | null
+const expStyle = (focus: PowFocus) => ({ opacity: focus === 'main' ? 0.25 : 1, transform: focus === 'exp' ? 'scale(1.3)' : undefined, transition: 'opacity 0.5s, transform 0.5s' })
+const mainStyle = (focus: PowFocus) => ({ opacity: focus === 'exp' ? 0.2 : 1, transition: 'opacity 0.5s' })
+
+// Формула «log_{a^n} b^m» без правой части (тренировка).
 const PowFormula = ({
-    a = A, n = N, b = B, m = M, marked = true,
-}: { a?: number; n?: number; b?: number; m?: number; marked?: boolean }) => (
+    a = A, n = N, b = B, m = M, focus = null,
+}: { a?: number; n?: number; b?: number; m?: number; focus?: PowFocus }) => (
     <div className="w-full flex items-center justify-center flex-wrap gap-x-2 gap-y-3 text-2xl md:text-3xl font-extrabold py-1">
         <span className="inline-flex items-baseline whitespace-nowrap">
-            <Plain>log</Plain>
+            <span style={mainStyle(focus)}><Plain>log</Plain></span>
             <sub className="ml-0.5 inline-flex items-baseline">
-                <Plain>{a}</Plain>
-                <Exp>{marked ? <BaseMark value={n} /> : <Plain>{n}</Plain>}</Exp>
+                <span style={mainStyle(focus)}><Plain>{a}</Plain></span>
+                <Exp><span className="inline-block" style={expStyle(focus)}><Plain>{n}</Plain></span></Exp>
             </sub>
             <span className="ml-1.5 inline-flex items-baseline">
-                <Plain>{b}</Plain>
-                <Exp>{marked ? <BaseMark value={m} /> : <Plain>{m}</Plain>}</Exp>
+                <span style={mainStyle(focus)}><Plain>{b}</Plain></span>
+                <Exp><span className="inline-block" style={expStyle(focus)}><Plain>{m}</Plain></span></Exp>
             </span>
         </span>
     </div>
 )
 
 // Показатель в сцене-разборе: можно спрятать (улетел) и затем схлопнуть по ширине (после приземления соседа не оставляем дыру).
-const SceneExp = ({ marker, value, marked, gone, collapsed }: { marker: string; value: number; marked: boolean; gone: boolean; collapsed: boolean }) => (
+const SceneExp = ({ marker, value, focus, gone, collapsed }: { marker: string; value: number; focus: boolean; gone: boolean; collapsed: boolean }) => (
     <motion.span
         className="relative inline-block ml-px"
         style={{ fontSize: '0.78em', top: '-0.8em', overflow: collapsed ? 'hidden' : 'visible' }}
@@ -127,7 +120,7 @@ const SceneExp = ({ marker, value, marked, gone, collapsed }: { marker: string; 
         transition={{ duration: 0.4, ease: 'easeInOut' }}
     >
         <span data-marker={marker} className="inline-block" style={{ opacity: gone ? 0 : 1 }}>
-            {marked ? <BaseMark value={value} /> : <Plain>{value}</Plain>}
+            <span className="inline-block" style={expStyle(focus ? 'exp' : null)}><Plain>{value}</Plain></span>
         </span>
     </motion.span>
 )
@@ -147,12 +140,10 @@ const PowFlyerView = ({ f }: { f: PowFlyer }) => {
     const x = useTransform(p, (v) => f.dx * v)
     const y = useTransform(p, (v) => f.dy * v + f.arc * 4 * v * (1 - v))
     const scale = useTransform(p, (v) => 1 + (f.scale - 1) * v + 0.18 * 4 * v * (1 - v))
-    const bg = useTransform(p, [0.7, 1], [hexToRgba(MARK_COLOR, 1), hexToRgba(MARK_COLOR, 0)])
-    const color = useTransform(p, [0.7, 1], ['rgb(16, 24, 28)', 'rgb(242, 247, 251)'])
     return (
         <motion.span
-            className="absolute inline-block rounded-[3px] px-[3px] font-extrabold"
-            style={{ left: f.left, top: f.top, fontSize: f.fs, lineHeight: 1.15, x, y, scale, backgroundColor: bg, color }}
+            className="absolute inline-block px-[3px] font-extrabold text-[#F2F7FB]"
+            style={{ left: f.left, top: f.top, fontSize: f.fs, lineHeight: 1.15, x, y, scale }}
         >
             {f.n}
         </motion.span>
@@ -161,7 +152,7 @@ const PowFlyerView = ({ f }: { f: PowFlyer }) => {
 
 const MergedPowScene = ({ step, onSettled }: { step: number; onSettled: () => void }) => {
     const [lines, setLines] = useState(0)
-    const [marked, setMarked] = useState(false)
+    const [focus, setFocus] = useState(false)
     const [shift, setShift] = useState<number | null>(null)
     const [slide, setSlide] = useState(false)
     const [barOn, setBarOn] = useState(false)
@@ -216,9 +207,7 @@ const MergedPowScene = ({ step, onSettled }: { step: number; onSettled: () => vo
     useEffect(() => {
         const list = timers.current
         if (step === 0) later(() => setLines(1), 1000)
-        if (step === 1) {
-            later(() => setLines(2), 300)
-        }
+        if (step === 1) { setFocus(false); later(() => setLines(2), 700) }
         return () => { list.forEach(clearTimeout); list.length = 0 }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [step])
@@ -246,14 +235,14 @@ const MergedPowScene = ({ step, onSettled }: { step: number; onSettled: () => vo
                             </span>
                         </span>
                         <span className="inline-flex items-baseline whitespace-nowrap">
-                            <Plain>log</Plain>
+                            <span style={mainStyle(focus ? 'exp' : null)}><Plain>log</Plain></span>
                             <sub className="ml-0.5 inline-flex items-baseline">
-                                <Plain>{A}</Plain>
-                                <SceneExp marker="exp-n" value={N} marked={marked} gone={gone.n} collapsed={collapsed.n} />
+                                <span style={mainStyle(focus ? 'exp' : null)}><Plain>{A}</Plain></span>
+                                <SceneExp marker="exp-n" value={N} focus={focus} gone={gone.n} collapsed={collapsed.n} />
                             </sub>
                             <span className="ml-1.5 inline-flex items-baseline">
-                                <Plain>{B}</Plain>
-                                <SceneExp marker="exp-m" value={M} marked={marked} gone={gone.m} collapsed={collapsed.m} />
+                                <span style={mainStyle(focus ? 'exp' : null)}><Plain>{B}</Plain></span>
+                                <SceneExp marker="exp-m" value={M} focus={focus} gone={gone.m} collapsed={collapsed.m} />
                             </span>
                         </span>
                     </motion.div>
@@ -267,9 +256,9 @@ const MergedPowScene = ({ step, onSettled }: { step: number; onSettled: () => vo
                         className="w-full text-base md:text-lg text-[#F2F7FB]"
                         text="Вижу степень сверху и снизу."
                         onSettled={() => {
-                            // показатели выделяются маркером → кнопка
-                            setMarked(true)
-                            later(onSettled, 900)
+                            // всё, кроме степеней, бледнеет → кнопка
+                            later(() => setFocus(true), 400)
+                            later(onSettled, 1800)
                         }}
                     />
                 </div>
@@ -478,7 +467,7 @@ export const TypeLogPowWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
     const [introNextLabel, setIntroNextLabel] = useState('Дальше')
     const [trialNextLabel, setTrialNextLabel] = useState('Дальше')
     useEffect(() => { setIntroNextLabel(pickWalkthroughNextLabel('Дальше')) }, [step])
-    const stepLabel = ['Вижу обе степени', 'Степени переехали'][step] ?? introNextLabel
+    const stepLabel = ['Вижу 👀 степени 7 и 3', 'Степени переехали'][step] ?? introNextLabel
 
     // Счётчики "повторов" — нужны кнопке "назад" для перемонтирования
     // содержимого целевой сцены (см. type-sinwalk.tsx).
@@ -600,7 +589,8 @@ export const TypeLogPowWalk = ({ onAnswer, onComplete, isAdmin = false }: Props 
                             </div>
 </TrialDifficulty>
                             <DiagramBlock>
-                                <PowFormula a={t.a} n={t.n} b={t.b} m={t.m} marked={i < 2} />
+                                {/* в первых двух заданиях подсказка яркостью: сначала горят степени, потом основание и число */}
+                                <PowFormula a={t.a} n={t.n} b={t.b} m={t.m} focus={i < 2 && isCurrent && !isDone ? (stage < 2 ? 'exp' : 'main') : null} />
                                 <PowAnswer t={t} filled={isDone ? 4 : (isCurrent ? stage : 4)} done={isDone} />
                             </DiagramBlock>
                             {isCurrent && !checked && (

@@ -1,13 +1,13 @@
 // app/t-lesson/[t_lessonId]/type-logcombowalk.tsx
 //
 // Тип LOGCOMBOWALK — «К-к-комбо логарифмов»: log_a b · log_b c = log_a c (число под первым логарифмом = основание второго).
-// Два примера (log₂3·log₃4 и log₅7·log₇3), каждый — одна сцена: две одинаковые цифры в маркере → вычёркиваем →
+// Два примера (log₂3·log₃4 и log₅7·log₇3), каждый — одна сцена: горят две одинаковые цифры, остальное бледное → обводим →
 // первое основание и последнее число перелетают в итоговый логарифм. Движок и тренировка — в log-chain-walk.tsx.
 
 'use client'
 
 import type { QuestionType } from './page'
-import { LogChainWalk, Plain, Mark, COL_MATCH, COL_BASE, COL_ARG, type ChainExample, type ChainWalkConfig, type LeftOpts } from './log-chain-walk'
+import { LogChainWalk, Plain, Big, pale, IDLE, type ChainExample, type ChainWalkConfig, type LeftOpts } from './log-chain-walk'
 
 type Props = {
     question: QuestionType
@@ -17,23 +17,19 @@ type Props = {
 
 const Combo = ({ a, b, c, o }: { a: number; b: number; c: number; o: LeftOpts }) => (
     <span className="inline-flex items-baseline whitespace-nowrap">
-        <Plain>log</Plain>
+        <span style={pale(o.focus)}><Plain>log</Plain></span>
         <sub className="ml-0.5">
-            <span data-marker="a" className="inline-block" style={{ opacity: o.sent ? 0.3 : 1, transition: 'opacity 0.5s' }}>
-                {o.fly ? <Mark value={a} color={COL_BASE} /> : <Plain>{a}</Plain>}
-            </span>
+            <span data-marker="a" className="inline-block" style={pale(o.focus || o.sent.includes('a'), o.focus ? 0.2 : 0.3)}><Plain>{a}</Plain></span>
         </sub>
-        <span data-marker="s1" className="ml-1 inline-block" style={{ opacity: o.dim ? 0.3 : 1, transition: 'opacity 0.5s' }}>
-            {o.marked ? <Mark value={b} color={COL_MATCH} /> : <Plain>{b}</Plain>}
+        <span data-marker="s1" className="ml-1 inline-block" style={pale(o.dim, 0.3)}>
+            <Big on={o.focus}><Plain>{b}</Plain></Big>
         </span>
-        <span className="mx-2" style={{ opacity: o.dim ? 0.3 : 1, transition: 'opacity 0.5s' }}><Plain>·</Plain></span>
-        <span data-marker="s2" className="inline-flex items-baseline" style={{ opacity: o.dim ? 0.3 : 1, transition: 'opacity 0.5s' }}>
-            <Plain>log</Plain>
-            <sub className="ml-0.5">{o.marked ? <Mark value={b} color={COL_MATCH} /> : <Plain>{b}</Plain>}</sub>
+        <span className="mx-2" style={pale(o.focus || o.dim, o.focus ? 0.2 : 0.3)}><Plain>·</Plain></span>
+        <span data-marker="s2" className="inline-flex items-baseline" style={pale(o.dim, 0.3)}>
+            <span style={pale(o.focus)}><Plain>log</Plain></span>
+            <sub className="ml-0.5"><Big on={o.focus}><Plain>{b}</Plain></Big></sub>
         </span>
-        <span data-marker="c" className="ml-1 inline-block" style={{ opacity: o.sent ? 0.3 : 1, transition: 'opacity 0.5s' }}>
-            {o.fly ? <Mark value={c} color={COL_ARG} /> : <Plain>{c}</Plain>}
-        </span>
+        <span data-marker="c" className="ml-1 inline-block" style={pale(o.focus || o.sent.includes('c'), o.focus ? 0.2 : 0.3)}><Plain>{c}</Plain></span>
     </span>
 )
 
@@ -43,7 +39,7 @@ const example = (a: number, b: number, c: number, lines: ChainExample['lines'], 
     // обводится «3 · log₃»: число под первым логарифмом и основание второго
     strike: ['s1', 's2'],
     // первое основание летит по нижней дуге (вниз-вправо и вверх), последнее число — дугой сверху
-    flyers: [{ from: 'a', to: 'base', n: a, color: COL_BASE, arc: 70 }, { from: 'c', to: 'arg', n: c, color: COL_ARG, arc: -60 }],
+    flyers: [{ from: 'a', to: 'base', n: a, arc: 70 }, { from: 'c', to: 'arg', n: c, arc: -60 }],
     lines,
     labels,
 })
@@ -67,7 +63,7 @@ const CFG: ChainWalkConfig = {
             ],
             ['Вижу 👀 одинаковые семёрки', 'Конструкцию вижу', 'Как приведение! 👻', 'Комбо собрано 🍔🍟🥤']),
     ],
-    prompt: ([a, b, c]) => <Combo a={a} b={b} c={c} o={{ marked: false, dim: false, fly: false, sent: false }} />,
+    prompt: ([a, b, c]) => <Combo a={a} b={b} c={c} o={IDLE} />,
     answer: ([a, , c]) => [a, c],
     stagePrompts: ['Какое основание?', 'Что под логарифмом?'],
     dessert: { question: 'Какое у тебя комбо?', options: ['Мозг плюс харизма', 'Три логарифма с одного удара', 'Понял и не забыл', 'Бесконечное, не сбить'], correct: ['Мозг плюс харизма', 'Три логарифма с одного удара', 'Понял и не забыл', 'Бесконечное, не сбить'] },

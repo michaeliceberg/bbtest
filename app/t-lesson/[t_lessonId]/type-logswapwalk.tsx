@@ -2,9 +2,9 @@
 //
 // Тип LOGSWAPWALK — разбор «Логарифм в степени»: a^{log_b c} = c^{log_b a} (числа a и c можно менять местами, b остаётся).
 // Два примера (8^{log₂3} и 25^{log₅4}), каждый — одна сцена с одной формулой, «текстовыделение 2.0»:
-// 0: формула → маркером выделяются 8 и 3 → «числа 8 и 3 можно поменять местами» → двойная стрелка → кнопка «Давай поменяем местами»;
+// 0: формула → «числа 8 и 3 можно поменять местами» → всё, кроме 8 и 3, бледнеет → кнопка «Поменяем местами 8 и 3»;
 // 1: анимация обмена: тройка летит вниз-налево на место восьмёрки, восьмёрка огибает логарифм сверху и опускается на место
-//    тройки (маркер к концу растворяется) → кнопка «Мы настоящие жонглеры!».
+//    тройки → кнопка «Мы настоящие жонглеры!».
 // После разбора — тренировочные задания (a^{log_b c} = ?), клик по верной формуле среди 4 вариантов.
 
 'use client'
@@ -62,20 +62,8 @@ const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.le
 // и в LOGPOWWALK: короткая целочисленная запись не требует формульного
 // рендера, а HTML избавляет от KaTeX-сегментирования). =====
 
-// Выделение маркером («текстовыделение 2.0», /test-base-marker): сплошная заливка, тёмная цифра, без рамки и второго уменьшения.
+// Цвет пропуска числа снаружи в тренировке.
 const MARK_COLOR = GGEGE_PALETTE.blue.button
-const markStyle = { background: MARK_COLOR, color: '#10181C', lineHeight: 1.15 } as const
-const BaseMark = ({ value }: { value: number | string }) => (
-    <motion.span
-        initial={{ scale: 2.4, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 15 }}
-        className="inline-block rounded-[3px] px-[3px] font-extrabold"
-        style={markStyle}
-    >
-        {value}
-    </motion.span>
-)
 
 const Plain = ({ children }: { children: React.ReactNode }) => (
     <span className="text-[#F2F7FB]">{children}</span>
@@ -91,127 +79,30 @@ const Exp = ({ children }: { children: React.ReactNode }) => (
     <span className="relative inline-block ml-px" style={{ fontSize: '0.78em', top: '-0.8em' }}>{children}</span>
 )
 
-// «a^{log_b c}» — вся формула. marked — 8 и 3 выделены маркером; hideOuter/hideArg — число улетело (место остаётся).
-// data-marker="outer"/"arg" — точки для стрелки и перелёта.
+// «a^{log_b c}» — вся формула. «Бледно/ярко»: при focus горят и подрастают только два числа, которые поменяются местами.
+// hideOuter/hideArg — число улетело (место остаётся). data-marker="outer"/"arg" — точки перелёта.
+const focusStyle = (focus: boolean) => ({ opacity: focus ? 0.2 : 1, transition: 'opacity 0.5s' })
 const PowLogExpr = ({
-    a, b, c, marked = false, hideOuter = false, hideArg = false,
-}: { a: number; b: number; c: number; marked?: boolean; hideOuter?: boolean; hideArg?: boolean }) => (
-    <div className="w-full flex items-center justify-center text-2xl md:text-3xl font-extrabold py-1">
-        <span className="inline-flex items-baseline whitespace-nowrap">
-            <span data-marker="outer" className="inline-block" style={{ opacity: hideOuter ? 0 : 1 }}>
-                {marked ? <BaseMark value={a} /> : <Plain>{a}</Plain>}
-            </span>
-            <Exp>
-                <span className="inline-flex items-baseline whitespace-nowrap">
-                    <Plain>log</Plain>
-                    <sub className="ml-0.5"><Plain>{b}</Plain></sub>
-                    <span data-marker="arg" className="ml-0.5 inline-block" style={{ opacity: hideArg ? 0 : 1 }}>
-                        {marked ? <BaseMark value={c} /> : <Plain>{c}</Plain>}
-                    </span>
-                </span>
-            </Exp>
+    a, b, c, focus = false, hideOuter = false, hideArg = false,
+}: { a: number; b: number; c: number; focus?: boolean; hideOuter?: boolean; hideArg?: boolean }) => {
+    const num = (value: number, marker: string, hide: boolean) => (
+        <span data-marker={marker} className="inline-block" style={{ opacity: hide ? 0 : 1 }}>
+            <span className="inline-block" style={{ transform: focus ? 'scale(1.3)' : undefined, transition: 'transform 0.5s' }}><Plain>{value}</Plain></span>
         </span>
-    </div>
-)
-
-// "Уголок" (elbow/orthogonal-connector) со скруглёнными углами — тот же
-// приём, что и в LOGPOWWALK (см. там подробный комментарий): скругление —
-// квадратичная кривая через САМУ угловую точку как control point.
-function buildElbowPath(x1: number, y1: number, x2: number, y2: number, bridgeY: number, radius = 10): string {
-    const vDir1 = bridgeY < y1 ? -1 : 1
-    const vDir2 = y2 < bridgeY ? -1 : 1
-    const hDir = x2 >= x1 ? 1 : -1
-    const rV1 = Math.min(radius, Math.abs(bridgeY - y1))
-    const rH = Math.min(radius, Math.abs(x2 - x1) / 2)
-    const rV2 = Math.min(radius, Math.abs(y2 - bridgeY))
-
-    const p2 = `${x1} ${bridgeY - vDir1 * rV1}`
-    const p3 = `${x1 + hDir * rH} ${bridgeY}`
-    const p4 = `${x2 - hDir * rH} ${bridgeY}`
-    const p5 = `${x2} ${bridgeY + vDir2 * rV2}`
-
-    return `M ${x1} ${y1} L ${p2} Q ${x1} ${bridgeY} ${p3} L ${p4} Q ${x2} ${bridgeY} ${p5} L ${x2} ${y2}`
-}
-
-// Двусторонняя (оба конца со стрелкой) угловая линия между data-marker
-// "outer" (a, слева, на главной строке) и "arg" (c, справа, внутри
-// показателя степени — заметно выше) — показывает, что числа МЕНЯЮТСЯ
-// МЕСТАМИ друг с другом (не "куда-то переносятся", как однонаправленные
-// стрелки в LOGPOWWALK). Мост ВСЕГДА выше обоих концов (оба маркера и так
-// у верхней части формулы, "arg" даже выше "outer" — бридж-вверх не
-// пересекает "log_b" текст между ними). Якорные точки — ВЕРХНИЙ край
-// каждого маркера (линия уходит/приходит СВЕРХУ, минуя тело стикера, тот
-// же фикс, что уже применён в LOGPOWWALK против "стрелка налезает на
-// цифры"). markerStart с orient="auto-start-reverse" — стандартный SVG2-
-// приём для стрелки на НАЧАЛЕ пути (разворачивает касательную начала на
-// 180°, отсюда наконечник смотрит НАЗАД вдоль пути, то есть вниз-в-маркер,
-// а не вверх-от-него).
-// Зазор между якорной точкой стрелки и реальным краем элемента — SVG-
-// маркер наконечника (markerWidth=8, refX=6) физически выступает за
-// path-координату конца линии на ~5-6px В НАПРАВЛЕНИИ движения; без
-// отступа наконечник залезает НА маркер (класс бага, найденный
-// пользователем в LOGWALK — "стрелка залезает на цифры со стикерами").
-const ARROW_TIP_GAP = 8
-const ARROW_MEASURE_MS = 400
-const ARROW_DRAW_MS = ARROW_MEASURE_MS + 1000
-
-const DoubleArrow = ({
-    containerRef, fromMarker, toMarker, color,
-}: { containerRef: React.RefObject<HTMLDivElement | null>; fromMarker: string; toMarker: string; color: string }) => {
-    const [d, setD] = useState<string | null>(null)
-
-    useEffect(() => {
-        const measure = () => {
-            const container = containerRef.current
-            if (!container) return
-            const fromEl = container.querySelector<HTMLElement>(`[data-marker="${fromMarker}"]`)
-            const toEl = container.querySelector<HTMLElement>(`[data-marker="${toMarker}"]`)
-            if (!fromEl || !toEl) return
-            const cRect = container.getBoundingClientRect()
-            const fRect = fromEl.getBoundingClientRect()
-            const tRect = toEl.getBoundingClientRect()
-            const x1 = fRect.left + fRect.width / 2 - cRect.left
-            const y1 = fRect.top - cRect.top - ARROW_TIP_GAP
-            const x2 = tRect.left + tRect.width / 2 - cRect.left
-            const y2 = tRect.top - cRect.top - ARROW_TIP_GAP
-            const bridgeY = Math.min(y1, y2) - 26
-            setD(buildElbowPath(x1, y1, x2, y2, bridgeY))
-        }
-        // Ждём, пока bounce-стикеры и раскладка осядут, прежде чем мерить
-        // реальные позиции (тот же таймаут, что и в LOGPOWWALK).
-        const t = setTimeout(measure, ARROW_MEASURE_MS)
-        window.addEventListener('resize', measure)
-        return () => { clearTimeout(t); window.removeEventListener('resize', measure) }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
-
-    if (!d) return null
-    const startId = `logswapwalk-arrowhead-start-${fromMarker}`
-    const endId = `logswapwalk-arrowhead-end-${toMarker}`
+    )
     return (
-        <svg className="absolute inset-0 pointer-events-none" style={{ overflow: 'visible', width: '100%', height: '100%' }}>
-            <defs>
-                <marker id={startId} markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto-start-reverse">
-                    <path d="M0,0 L8,4 L0,8 Z" fill={color} />
-                </marker>
-                <marker id={endId} markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-                    <path d="M0,0 L8,4 L0,8 Z" fill={color} />
-                </marker>
-            </defs>
-            <motion.path
-                d={d}
-                stroke={color}
-                strokeWidth={2.5}
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                markerStart={`url(#${startId})`}
-                markerEnd={`url(#${endId})`}
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 0.8, ease: 'easeInOut', delay: 0.2 }}
-            />
-        </svg>
+        <div className="w-full flex items-center justify-center text-2xl md:text-3xl font-extrabold py-1">
+            <span className="inline-flex items-baseline whitespace-nowrap">
+                {num(a, 'outer', hideOuter)}
+                <Exp>
+                    <span className="inline-flex items-baseline whitespace-nowrap">
+                        <span style={focusStyle(focus)}><Plain>log</Plain></span>
+                        <sub className="ml-0.5" style={focusStyle(focus)}><Plain>{b}</Plain></sub>
+                        <span className="ml-0.5">{num(c, 'arg', hideArg)}</span>
+                    </span>
+                </Exp>
+            </span>
+        </div>
     )
 }
 
@@ -230,23 +121,20 @@ const SwapFlyerView = ({ f }: { f: SwapFlyer }) => {
     const x = useTransform(p, (v) => f.dx * v)
     const y = useTransform(p, (v) => f.dy * v + f.arc * 4 * v * (1 - v))
     const scale = useTransform(p, (v) => 1 + (f.scale - 1) * v)
-    const bg = useTransform(p, [0.7, 1], [hexToRgba(MARK_COLOR, 1), hexToRgba(MARK_COLOR, 0)])
-    const color = useTransform(p, [0.7, 1], ['rgb(16, 24, 28)', 'rgb(242, 247, 251)'])
     return (
         <motion.span
-            className="absolute inline-block rounded-[3px] px-[3px] font-extrabold"
-            style={{ left: f.left, top: f.top, fontSize: f.fs, lineHeight: 1.15, x, y, scale, backgroundColor: bg, color, zIndex: 5 }}
+            className="absolute inline-block font-extrabold text-[#F2F7FB]"
+            style={{ left: f.left, top: f.top, fontSize: f.fs, lineHeight: 1.15, x, y, scale, zIndex: 5 }}
         >
             {f.n}
         </motion.span>
     )
 }
 
-// Сцена одного примера: phase 0 — выделение, текст, двойная стрелка; phase 1 — обмен местами.
+// Сцена одного примера: phase 0 — текст, потом всё, кроме двух чисел, бледнеет; phase 1 — яркость вернулась, обмен местами.
 const SwapScene = ({ ex, text, phase, onSettled }: { ex: { a: number; b: number; c: number }; text: string; phase: number; onSettled: () => void }) => {
-    const [marked, setMarked] = useState(false)
+    const [focus, setFocus] = useState(false)
     const [textOn, setTextOn] = useState(false)
-    const [arrow, setArrow] = useState(false)
     const [swapped, setSwapped] = useState(false)
     const [hidden, setHidden] = useState(false)
     const [flyers, setFlyers] = useState<SwapFlyer[] | null>(null)
@@ -257,11 +145,10 @@ const SwapScene = ({ ex, text, phase, onSettled }: { ex: { a: number; b: number;
     useEffect(() => {
         const list = timers.current
         if (phase === 0) {
-            later(() => setMarked(true), 1100)
-            later(() => setTextOn(true), 2200)
+            later(() => setTextOn(true), 1100)
         } else {
             // обмен: тройка вниз-налево на место восьмёрки, восьмёрка огибает логарифм сверху на место тройки
-            setArrow(false)
+            setFocus(false)
             const c = ref.current
             const outer = c?.querySelector<HTMLElement>('[data-marker="outer"]')
             const arg = c?.querySelector<HTMLElement>('[data-marker="arg"]')
@@ -274,7 +161,7 @@ const SwapScene = ({ ex, text, phase, onSettled }: { ex: { a: number; b: number;
                     { n: ex.a, left: or.left - cr.left, top: or.top - cr.top, fs: fsO, dx: ac.x - oc.x, dy: ac.y - oc.y, arc: -96, scale: fsA / fsO },
                 ])
                 setHidden(true)
-                later(() => { setFlyers(null); setSwapped(true); setHidden(false); setMarked(false) }, FLIGHT_MS)
+                later(() => { setFlyers(null); setSwapped(true); setHidden(false) }, FLIGHT_MS)
                 later(onSettled, FLIGHT_MS + 900)
             } else { setSwapped(true); later(onSettled, 500) }
         }
@@ -288,9 +175,8 @@ const SwapScene = ({ ex, text, phase, onSettled }: { ex: { a: number; b: number;
                 <div ref={ref} className="relative w-full pt-12 pb-6">
                     <PowLogExpr
                         a={swapped ? ex.c : ex.a} b={ex.b} c={swapped ? ex.a : ex.c}
-                        marked={marked} hideOuter={hidden} hideArg={hidden}
+                        focus={focus} hideOuter={hidden} hideArg={hidden}
                     />
-                    {arrow && <DoubleArrow containerRef={ref} fromMarker="outer" toMarker="arg" color={ACTIVE_COLOR} />}
                     {flyers?.map((f) => <SwapFlyerView key={`${f.n}-${f.left}`} f={f} />)}
                 </div>
             </DiagramBlock>
@@ -299,7 +185,7 @@ const SwapScene = ({ ex, text, phase, onSettled }: { ex: { a: number; b: number;
                     <TypedLine
                         className="w-full text-base md:text-lg text-[#F2F7FB]"
                         text={text}
-                        onSettled={() => { setArrow(true); later(onSettled, ARROW_DRAW_MS + 300) }}
+                        onSettled={() => { later(() => setFocus(true), 400); later(onSettled, 1800) }}
                     />
                 </div>
             )}
@@ -485,7 +371,7 @@ export const TypeLogSwapWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
     const [introNextLabel, setIntroNextLabel] = useState('Дальше')
     const [trialNextLabel, setTrialNextLabel] = useState('Дальше')
     useEffect(() => { setIntroNextLabel(pickWalkthroughNextLabel('Дальше')) }, [step])
-    const stepLabel = ['Давай поменяем местами', 'Мы настоящие жонглеры!', 'Давай ещё раз поменяем', 'Цирк уехал, жонглёры остались!'][step] ?? introNextLabel
+    const stepLabel = ['Поменяем местами 8 и 3', 'Мы настоящие жонглеры!', 'Поменяем местами 25 и 4', 'Цирк уехал, жонглёры остались!'][step] ?? introNextLabel
 
     // Счётчики "повторов" — нужны кнопке "назад" для перемонтирования
     // содержимого целевой сцены (см. type-sinwalk.tsx).
@@ -546,7 +432,7 @@ export const TypeLogSwapWalk = ({ onAnswer, onComplete, isAdmin = false }: Props
     }
 
     // Админская карта этапов: быстрый переход к любой сцене или заданию (без прохождения урока целиком)
-    const SCENE_MAP_LABELS = ['Пример 1: выделяем', 'Пример 1: меняем местами', 'Пример 2: выделяем', 'Пример 2: меняем местами']
+    const SCENE_MAP_LABELS = ['Пример 1: смотрим на числа', 'Пример 1: меняем местами', 'Пример 2: смотрим на числа', 'Пример 2: меняем местами']
     const jumpTo = (key: string) => {
         if (advancing) return
         setChecked(false); setStage(0); setWrongTried([]); setWrongFlash(null)

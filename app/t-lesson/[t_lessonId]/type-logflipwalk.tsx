@@ -1,13 +1,13 @@
 // app/t-lesson/[t_lessonId]/type-logflipwalk.tsx
 //
 // Тип LOGFLIPWALK — «Перевёртыш»: log_a b = 1 / log_b a (основание и число под логарифмом меняются местами, логарифм уезжает в знаменатель).
-// Два примера (log₈2 и log₉3), каждый — одна сцена: числа в маркерах → справа вырастает «= 1 / log □ □» →
+// Два примера (log₈2 и log₉3), каждый — одна сцена: горят два числа → они подпрыгивают навстречу → справа вырастает «= 1 / log □ □» →
 // основание и число перелетают крест-накрест (одно по нижней дуге, другое по верхней). Движок и тренировка — в log-chain-walk.tsx.
 
 'use client'
 
 import type { QuestionType } from './page'
-import { LogChainWalk, Plain, Mark, COL_BASE, COL_ARG, type ChainExample, type ChainWalkConfig, type LeftOpts } from './log-chain-walk'
+import { LogChainWalk, Plain, Big, pale, IDLE, type ChainExample, type ChainWalkConfig, type LeftOpts } from './log-chain-walk'
 
 type Props = {
     question: QuestionType
@@ -15,13 +15,12 @@ type Props = {
     onComplete: (isCorrect: boolean) => void
 }
 
-// log_a b: a (основание) — маркер синий, b (число) — зелёный; после взлёта оригиналы бледнеют.
-// log_a b: a (основание) — маркер синий, b (число) — зелёный; маркер появляется после текста (marked).
+// log_a b: при focus горят только два числа; при hop они подпрыгивают навстречу друг другу (хотят поменяться).
 const Flip = ({ a, b, o }: { a: number; b: number; o: LeftOpts }) => (
     <span className="inline-flex items-baseline whitespace-nowrap">
-        <Plain>log</Plain>
-        <sub className="ml-0.5"><span data-marker="a" className="inline-block">{o.marked ? <Mark value={a} color={COL_BASE} /> : <Plain>{a}</Plain>}</span></sub>
-        <span data-marker="b" className="ml-1 inline-block">{o.marked ? <Mark value={b} color={COL_ARG} /> : <Plain>{b}</Plain>}</span>
+        <span style={pale(o.focus)}><Plain>log</Plain></span>
+        <sub className="ml-0.5"><span data-marker="a" className="inline-block"><Big on={o.focus} hop={o.hop ? 9 : 0}><Plain>{a}</Plain></Big></span></sub>
+        <span data-marker="b" className="ml-1 inline-block"><Big on={o.focus} hop={o.hop ? -9 : 0}><Plain>{b}</Plain></Big></span>
     </span>
 )
 
@@ -31,7 +30,7 @@ const example = (a: number, b: number, lines: ChainExample['lines'], labels: Cha
     flip: { a, b },
     strike: ['a', 'b'],
     // основание уходит под логарифм и наоборот: одно число по нижней дуге, другое по верхней
-    flyers: [{ from: 'b', to: 'base', n: b, color: COL_ARG, arc: 34 }, { from: 'a', to: 'arg', n: a, color: COL_BASE, arc: -50 }],
+    flyers: [{ from: 'b', to: 'base', n: b, arc: 34 }, { from: 'a', to: 'arg', n: a, arc: -50 }],
     lines,
     labels,
 })
@@ -61,7 +60,7 @@ const CFG: ChainWalkConfig = {
             ],
             ['Снова вижу 👀 обе цифры', 'Повторим кульбит!', 'Кульбит повторён!']),
     ],
-    prompt: ([a, b]) => <Flip a={a} b={b} o={{ marked: false, dim: false, fly: false, sent: false }} />,
+    prompt: ([a, b]) => <Flip a={a} b={b} o={IDLE} />,
     answer: ([a, b]) => [b, a],
     stagePrompts: ['Что станет основанием?', 'Что под логарифмом?'],
     dessert: { question: 'Логарифм перевернули. Что дальше?', options: ['Оценку: из двойки в пятёрку', 'Игру на ЕГЭ', 'Подушку холодной стороной', 'Мнение о математике'], correct: ['Оценку: из двойки в пятёрку', 'Игру на ЕГЭ', 'Подушку холодной стороной', 'Мнение о математике'] },

@@ -3,9 +3,9 @@
 // Общий движок разборов «Деление логарифмов» (470) и «К-к-комбо логарифмов» (471) в стиле 465–469:
 // один пример = ОДНА сцена, формула растёт на месте, «текстовыделение 2.0» (сплошной маркер), короткие строки по одной.
 // Фазы сцены (кнопка внизу переключает фазу, сцена не пересоздаётся):
-// 0: формула → маркером выделяем совпадающее → короткий текст;
-// 1: совпавшее вычёркивается и бледнеет → короткий текст (с шуткой);
-// 2: справа появляется «= log □ □», нужные числа (в маркерах) перелетают по параболе в основание и под логарифм → текст.
+// 0: формула → короткий текст → «бледно/ярко»: всё, кроме совпадающего, бледнеет;
+// 1: яркость вернулась → совпавшее вычёркивается и бледнеет → короткий текст (с шуткой);
+// 2: справа появляется «= log □ □», числа по очереди перелетают по параболе в основание и под логарифм (откуда улетели — бледно).
 // После разбора — тренировка-конструктор (основание → число под логарифмом), шуточный вопрос и «десерт» (любой ответ верный).
 
 'use client'
@@ -34,7 +34,7 @@ import { TrialDifficulty } from '@/components/difficulty-badge'
 import { TrialCounter } from '@/components/trial-counter'
 
 const SCENE_TRANSITION_PAUSE_MS = 1000
-const FLIGHT_MS = 2200
+const FLIGHT_MS = 1700
 
 // Роли цветов: фиолетовый — «ищем» (совпадающее), синий — основание, зелёный (teal) — число под логарифмом.
 export const COL_MATCH = GGEGE_PALETTE.purple.button
@@ -43,25 +43,21 @@ export const COL_ARG = GGEGE_PALETTE.teal.button
 
 export const Plain = ({ children }: { children: ReactNode }) => <span className="text-[#F2F7FB]">{children}</span>
 
-// Сплошной маркер с тёмной цифрой (эталон BaseMark в type-logwalk.tsx).
-export const Mark = ({ value, color }: { value: number | string; color: string }) => (
-    <motion.span
-        initial={{ scale: 2.2, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 15 }}
-        className="inline-block rounded-[3px] px-[3px] font-extrabold"
-        style={{ background: color, color: '#10181C', lineHeight: 1.15 }}
-    >
-        {value}
+// «Бледно/ярко»: pale — приглушить то, на что сейчас не смотрим; Big — число, на которое смотрим, чуть подрастает.
+export const pale = (on: boolean, to = 0.2) => ({ opacity: on ? to : 1, transition: 'opacity 0.5s' })
+export const Big = ({ on, hop = 0, children }: { on: boolean; hop?: number; children: ReactNode }) => (
+    <motion.span className="inline-block" initial={false}
+        animate={hop ? { x: [0, hop, 0, hop, 0], y: [0, -10, 0, -10, 0], scale: 1 } : { x: 0, y: 0, scale: on ? 1.3 : 1 }}
+        transition={{ duration: hop ? 1.8 : 0.5, ease: 'easeInOut' }}>
+        {children}
     </motion.span>
 )
 
-export type LeftOpts = { marked: boolean; dim: boolean; fly: boolean; sent: boolean }
-type Flyer = { from: string; to: 'base' | 'arg'; n: number; color: string; arc: number }
-type FlyerRun = { n: number; left: number; top: number; fs: number; dx: number; dy: number; arc: number; scale: number; color: string }
-
-// Строка текста: простая или с вставленным числом-стикером (маркер цвета роли).
-export type Line = string | ({ t: string } | { n: number; color: string })[]
+// focus — горит только совпадающее; dim — конструкция вычеркнута; sent — откуда число уже улетело; hop — числа «примеряются» поменяться.
+export type LeftOpts = { focus: boolean; dim: boolean; sent: string[]; hop: boolean }
+export const IDLE: LeftOpts = { focus: false, dim: false, sent: [], hop: false }
+type Flyer = { from: string; to: 'base' | 'arg'; n: number; arc: number }
+type FlyerRun = { n: number; left: number; top: number; fs: number; dx: number; dy: number; arc: number; scale: number }
 
 export type ChainExample = {
     left: (o: LeftOpts) => ReactNode
@@ -71,7 +67,7 @@ export type ChainExample = {
     // 'flip' — «перевёртыш»: справа вырастает «= 1 / log □ □», числа меняются местами (3 фазы)
     flip?: { a: number; b: number }   // для kind 'flip': основание и число под логарифмом
     kind: 'strike' | 'oval' | 'flip'
-    lines: Line[][]
+    lines: string[][]
     labels: string[]
 }
 
@@ -167,82 +163,30 @@ const FlyerView = ({ f }: { f: FlyerRun }) => {
     const x = useTransform(p, (v) => f.dx * v)
     const y = useTransform(p, (v) => f.dy * v + f.arc * 4 * v * (1 - v))
     const scale = useTransform(p, (v) => 1 + (f.scale - 1) * v)
-    const bg = useTransform(p, [0.7, 1], [hexToRgba(f.color, 1), hexToRgba(f.color, 0)])
-    const color = useTransform(p, [0.7, 1], ['rgb(16, 24, 28)', 'rgb(242, 247, 251)'])
     return (
         <motion.span
-            className="absolute inline-block rounded-[3px] px-[3px] font-extrabold"
-            style={{ left: f.left, top: f.top, fontSize: f.fs, lineHeight: 1.15, x, y, scale, backgroundColor: bg, color, zIndex: 5 }}
+            className="absolute inline-block font-extrabold text-[#F2F7FB]"
+            style={{ left: f.left, top: f.top, fontSize: f.fs, lineHeight: 1.15, x, y, scale, zIndex: 5 }}
         >
             {f.n}
         </motion.span>
     )
 }
 
-// Строка с числом-стикером: Typewriter печатает плоский текст, после печати вид подменяется на размеченный.
-const TypedParts = ({ parts, onSettled }: { parts: Exclude<Line, string>; onSettled: () => void }) => {
-    const [typed, setTyped] = useState(false)
-    const plain = parts.map((p) => ('t' in p ? p.t : String(p.n))).join('')
-    return (
-        <div className="w-full text-base md:text-lg text-[#F2F7FB]">
-            {!typed ? (
-                <Typewriter text={plain} onDone={() => { setTyped(true); setTimeout(onSettled, 450) }} />
-            ) : parts.map((p, i) => ('t' in p ? <span key={i}>{withBreaks(p.t)}</span> : <Mark key={i} value={p.n} color={p.color} />))}
-        </div>
-    )
-}
-
 // Блок коротких строк: печатаются по одной, следующая — после предыдущей.
-const Lines = ({ lines, dim, onDone }: { lines: Line[]; dim: boolean; onDone: () => void }) => {
+const Lines = ({ lines, dim, onDone }: { lines: string[]; dim: boolean; onDone: () => void }) => {
     const [n, setN] = useState(1)
     return (
         <div className="flex flex-col gap-1.5" style={dim ? { opacity: 0.35, filter: 'grayscale(1)', transition: 'opacity 0.4s' } : undefined}>
             {lines.slice(0, n).map((t, i) => {
                 const settled = () => { if (i === lines.length - 1) onDone(); else setN(i + 2) }
-                return typeof t === 'string'
-                    ? <TypedLine key={i} className="w-full text-base md:text-lg text-[#F2F7FB]" text={t} onSettled={settled} />
-                    : <TypedParts key={i} parts={t} onSettled={settled} />
+                return <TypedLine key={i} className="w-full text-base md:text-lg text-[#F2F7FB]" text={t} onSettled={settled} />
             })}
         </div>
     )
 }
 
 // ===== «Перевёртыш» (kind 'flip') =====
-
-// Двойная стрелка над парой чисел: «качается» — наконечники по очереди загораются (то у a, то у b), вся стрелка слегка покачивается.
-const SwayArrow = ({ containerRef, from, to, color }: { containerRef: RefObject<HTMLDivElement | null>; from: string; to: string; color: string }) => {
-    const [g, setG] = useState<{ d: string; h1: string; h2: string; px: number; py: number } | null>(null)
-    useEffect(() => {
-        const c = containerRef.current
-        const fe = c?.querySelector<HTMLElement>(`[data-marker="${from}"]`), te = c?.querySelector<HTMLElement>(`[data-marker="${to}"]`)
-        if (!c || !fe || !te) return
-        const cr = c.getBoundingClientRect(), fr = fe.getBoundingClientRect(), tr = te.getBoundingClientRect()
-        // концы стрелки чуть внутри рамок цифр: при качании она не выходит за левый край 8 и правый край 2
-        const x1 = fr.left + fr.width / 2 - cr.left + 2, x2 = tr.left + tr.width / 2 - cr.left - 2
-        const y1 = fr.top - cr.top - 8, y2 = tr.top - cr.top - 8
-        const cx = (x1 + x2) / 2, cy = Math.min(y1, y2) - 26
-        const head = (x: number, y: number, ang: number) => {
-            const L = 10, W = 5.5
-            const p = (dx: number, dy: number) => `${(x + dx * Math.cos(ang) - dy * Math.sin(ang)).toFixed(1)},${(y + dx * Math.sin(ang) + dy * Math.cos(ang)).toFixed(1)}`
-            return `${p(0, 0)} ${p(-L, -W)} ${p(-L, W)}`
-        }
-        // касательные квадратичной кривой на концах
-        const a1 = Math.atan2(y1 - cy, x1 - cx), a2 = Math.atan2(y2 - cy, x2 - cx)
-        setG({ d: `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`, h1: head(x1, y1, a1), h2: head(x2, y2, a2), px: cx, py: (y1 + y2) / 2 + 8 })
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
-    if (!g) return null
-    return (
-        <motion.svg className="pointer-events-none absolute inset-0" style={{ overflow: 'visible', width: '100%', height: '100%', transformOrigin: `${g.px}px ${g.py}px` }}
-            // качается по и против часовой на небольшой угол вокруг точки между цифрами
-            animate={{ rotate: [-7, 7, -7] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}>
-            <motion.path d={g.d} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round"
-                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, ease: 'easeOut' }} />
-            <motion.polygon points={g.h1} fill={color} animate={{ opacity: [1, 0.25, 1] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut', times: [0, 0.5, 1] }} />
-            <motion.polygon points={g.h2} fill={color} animate={{ opacity: [0.25, 1, 0.25] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut', times: [0, 0.5, 1] }} />
-        </motion.svg>
-    )
-}
 
 // Правая часть «= 1 / log_b a»: stage 1 — «=» и копия логарифма (по центру строки); 2 — числа меняются местами, логарифм опускается;
 // 3 — рисуется черта дроби; 4 — над чертой появляется 1. Место под дробь зарезервировано, ничего не прыгает.
@@ -282,13 +226,13 @@ const FlipRight = ({ stage, a, b, onWidth }: { stage: number; a: number; b: numb
                         <motion.span ref={baseRef} className="inline-block" initial={false}
                             animate={swap ? { x: [0, swap.a.x * 0.5, swap.a.x], y: [0, swap.a.y - 26, swap.a.y], scale: [1, 1, swap.a.s] } : { x: 0, y: 0, scale: 1 }}
                             transition={{ duration: dur, ease: 'easeInOut', times: [0, 0.5, 1] }}>
-                            <Mark value={a} color={COL_BASE} />
+                            <Plain>{a}</Plain>
                         </motion.span>
                     </sub>
                     <motion.span ref={argRef} className="ml-1 inline-block" initial={false}
                         animate={swap ? { x: [0, swap.b.x * 0.5, swap.b.x], y: [0, swap.b.y + 22, swap.b.y], scale: [1, 1, swap.b.s] } : { x: 0, y: 0, scale: 1 }}
                         transition={{ duration: dur, ease: 'easeInOut', times: [0, 0.5, 1] }}>
-                        <Mark value={b} color={COL_ARG} />
+                        <Plain>{b}</Plain>
                     </motion.span>
                 </motion.span>
             </span>
@@ -313,18 +257,17 @@ const TrialFrac = ({ thrown, children }: { thrown: boolean; children: ReactNode 
 }
 
 const ChainScene = ({ ex, phase, onSettled }: { ex: ChainExample; phase: number; onSettled: () => void }) => {
-    const [marked, setMarked] = useState(false)
+    const [focus, setFocus] = useState(false)
     const [struck, setStruck] = useState(false)
     const [oval, setOval] = useState(false)
     const [dim, setDim] = useState(false)
     const [rightOn, setRightOn] = useState(false)
-    const [fly, setFly] = useState(false)
-    const [sent, setSent] = useState(false)
+    const [sent, setSent] = useState<string[]>([])
     const [flyers, setFlyers] = useState<FlyerRun[] | null>(null)
-    const [landed, setLanded] = useState(false)
+    const [landed, setLanded] = useState(0)
     const [shown, setShown] = useState<boolean[]>(() => ex.lines.map(() => false))
-    // «перевёртыш»: стрелка-качалка, сдвиг левой части, этап правой части (0..4), ширина резерва
-    const [arrowOn, setArrowOn] = useState(false)
+    // «перевёртыш»: числа подпрыгивают навстречу, сдвиг левой части, этап правой части (0..4), ширина резерва
+    const [hop, setHop] = useState(false)
     const [shift, setShift] = useState(false)
     const [flipStage, setFlipStage] = useState(0)
     const [off, setOff] = useState(0)
@@ -335,40 +278,35 @@ const ChainScene = ({ ex, phase, onSettled }: { ex: ChainExample; phase: number;
     const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)) }
     const showText = (p: number) => setShown((s) => s.map((v, i) => v || i === p))
     // Порядок «текст → действие»: сначала строка печатается, и только потом вычёркивание/перелёт; кнопка — после действия.
-    const launch = () => {
+    // Числа летят по очереди: сначала в основание, потом под логарифм.
+    const launch = (i = 0) => {
+        const f = ex.flyers[i]
+        if (!f) { later(onSettled, 700); return }
         const c = ref.current
-        if (!c) { setLanded(true); later(onSettled, 300); return }
-        const cr = c.getBoundingClientRect()
-        const run: FlyerRun[] = []
-        ex.flyers.forEach((f) => {
-            const src = c.querySelector<HTMLElement>(`[data-marker="${f.from}"]`)
-            const dst = c.querySelector<HTMLElement>(`[data-marker="${f.to}"]`)
-            if (!src || !dst) return
-            const sr = src.getBoundingClientRect(), dr = dst.getBoundingClientRect()
-            const fsS = parseFloat(getComputedStyle(src).fontSize), fsD = parseFloat(getComputedStyle(dst).fontSize)
-            run.push({
-                n: f.n, color: f.color, left: sr.left - cr.left, top: sr.top - cr.top, fs: fsS,
-                dx: dr.left + dr.width / 2 - (sr.left + sr.width / 2), dy: dr.top + dr.height / 2 - (sr.top + sr.height / 2),
-                arc: f.arc, scale: fsD / fsS,
-            })
-        })
-        setFlyers(run)
-        setSent(true)
-        later(() => { setFlyers(null); setLanded(true) }, FLIGHT_MS)
-        later(onSettled, FLIGHT_MS + 900)
+        const src = c?.querySelector<HTMLElement>(`[data-marker="${f.from}"]`)
+        const dst = c?.querySelector<HTMLElement>(`[data-marker="${f.to}"]`)
+        if (!c || !src || !dst) { setLanded(i + 1); launch(i + 1); return }
+        const cr = c.getBoundingClientRect(), sr = src.getBoundingClientRect(), dr = dst.getBoundingClientRect()
+        const fsS = parseFloat(getComputedStyle(src).fontSize), fsD = parseFloat(getComputedStyle(dst).fontSize)
+        setFlyers([{
+            n: f.n, left: sr.left - cr.left, top: sr.top - cr.top, fs: fsS,
+            dx: dr.left + dr.width / 2 - (sr.left + sr.width / 2), dy: dr.top + dr.height / 2 - (sr.top + sr.height / 2),
+            arc: f.arc, scale: fsD / fsS,
+        }])
+        setSent((v) => [...v, f.from])
+        later(() => { setFlyers(null); setLanded(i + 1); later(() => launch(i + 1), 400) }, FLIGHT_MS)
     }
     const lastPhase = ex.lines.length - 1
     const typed = (p: number) => () => {
         if (phaseRef.current !== p) return
         if (ex.kind === 'flip') {
             // текст → действие: 0 — маркеры после текста, 1 — стрелка-качалка после текста
-            if (p === 0) { later(() => setMarked(true), 300); later(onSettled, 1200) }
-            else if (p === 1) { later(() => setArrowOn(true), 400); later(onSettled, 2600) }
-        } else if (p === 0) later(onSettled, 300)
+            if (p === 0) { later(() => setFocus(true), 400); later(onSettled, 1700) }
+            else if (p === 1) { later(() => setHop(true), 400); later(onSettled, 2500) }
+        } else if (p === 0) { later(() => setFocus(true), 400); later(onSettled, 1700) }
         else if (p === lastPhase) {
             later(() => setRightOn(true), 300)
-            later(() => setFly(true), 900)
-            later(launch, 1800)
+            later(() => launch(), 1300)
         } else if (ex.kind === 'oval') {
             if (p === 1) { later(() => setOval(true), 400); later(onSettled, 1900) }
             else { later(() => setDim(true), 400); later(onSettled, 1500) }
@@ -381,12 +319,13 @@ const ChainScene = ({ ex, phase, onSettled }: { ex: ChainExample; phase: number;
 
     useEffect(() => {
         const list = timers.current
+        if (phase > 0) setFocus(false)
         if (ex.kind === 'flip') {
             if (phase === 0) later(() => showText(0), 500)
             else if (phase === 1) showText(1)
             else {
                 // без текста: исходный логарифм съезжает влево, справа такой же; пауза; числа меняются местами и логарифм опускается; черта; единица
-                setArrowOn(false)
+                setHop(false)
                 later(() => setShift(true), 100)
                 later(() => setFlipStage(1), 800)
                 later(() => setFlipStage(2), 2800)
@@ -394,7 +333,7 @@ const ChainScene = ({ ex, phase, onSettled }: { ex: ChainExample; phase: number;
                 later(() => setFlipStage(4), 5200)
                 later(onSettled, 6300)
             }
-        } else if (phase === 0) { later(() => setMarked(true), 900); later(() => showText(0), 1700) }
+        } else if (phase === 0) later(() => showText(0), 900)
         else showText(phase)
         return () => { list.forEach(clearTimeout); list.length = 0 }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -406,15 +345,14 @@ const ChainScene = ({ ex, phase, onSettled }: { ex: ChainExample; phase: number;
                 {ex.kind === 'flip' && ex.flip ? (
                     <div ref={ref} className="relative w-full py-6 flex items-center justify-center gap-3 text-2xl md:text-3xl font-extrabold">
                         <div style={{ transform: `translateX(${shift ? 0 : off}px)`, transition: shift ? 'transform 0.7s ease-in-out' : 'none' }}>
-                            {ex.left({ marked, dim, fly, sent })}
+                            {ex.left({ focus, dim, sent, hop })}
                         </div>
                         <FlipRight stage={flipStage} a={ex.flip.a} b={ex.flip.b} onWidth={(w) => setOff((w + 12) / 2)} />
-                        {arrowOn && <SwayArrow containerRef={ref} from="a" to="b" color={COL_MATCH} />}
                     </div>
                 ) : (
                 <div ref={ref} className="relative w-full py-4 flex items-center justify-center gap-5 text-2xl md:text-3xl font-extrabold">
-                    {ex.left({ marked, dim, fly, sent })}
-                    <RightExpr on={rightOn} base={landed ? ex.flyers[0].n : null} arg={landed ? ex.flyers[1].n : null} />
+                    {ex.left({ focus, dim, sent, hop })}
+                    <span style={pale(focus)}><RightExpr on={rightOn} base={landed >= 1 ? ex.flyers[0].n : null} arg={landed >= 2 ? ex.flyers[1].n : null} /></span>
                     {struck && <Strikes containerRef={ref} markers={ex.strike} dim={dim} />}
                     {oval && <HandOval containerRef={ref} markers={ex.strike} dim={dim} />}
                     {flyers?.map((f) => <FlyerView key={`${f.n}-${f.left}`} f={f} />)}
